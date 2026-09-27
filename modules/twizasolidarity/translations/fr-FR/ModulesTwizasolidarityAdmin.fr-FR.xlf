@@ -219,7 +219,7 @@
       </trans-unit>
       <trans-unit id="4b2468c184f79478a367d8d853f97e9b48a67581" resname="This module currently provides technical infrastructure only: lifecycle, schema versioning, this page and diagnostics. No cooperative, sales point, stock or order behaviour is implemented yet.">
         <source>This module currently provides technical infrastructure only: lifecycle, schema versioning, this page and diagnostics. No cooperative, sales point, stock or order behaviour is implemented yet.</source>
-        <target>Ce module ne fournit actuellement que l'infrastructure technique : cycle de vie, versionnage du schéma, cette page et les diagnostics. Aucun comportement lié aux coopératives, points de vente, stocks ou commandes n'est encore implémenté.</target>
+        <target>Ce module ne fournit actuellement que l'infrastructure technique : cycle de vie, versionnage du schéma, cette page et les diagnostics. Aucun comportement lié aux partenaires, points de vente, stocks ou commandes n'est encore implémenté.</target>
       </trans-unit>
       <trans-unit id="167e1da5fb5d57c8c312e4a162f419fa2bb1f21d" resname="Run non-destructive diagnostics">
         <source>Run non-destructive diagnostics</source>
@@ -315,7 +315,7 @@
       </trans-unit>
       <trans-unit id="dace505b616f66ecc2e8e22cbce97c8327622ad4" resname="Cooperatives">
         <source>Cooperatives</source>
-        <target>Coopératives</target>
+        <target>Partenaires</target>
       </trans-unit>
       <trans-unit id="039711232507cd9753ddba093da2350b27e67dca" resname="Regions">
         <source>Regions</source>
@@ -439,7 +439,7 @@
       </trans-unit>
       <trans-unit id="b87ea157d1520ad95e60e839b9dd82ce62a202ea" resname="coop.">
         <source>coop.</source>
-        <target>coop.</target>
+        <target>partenaires</target>
       </trans-unit>
       <trans-unit id="63ebe3f69c5c757da6e36d3920537146dc407f6b" resname="prov.">
         <source>prov.</source>
@@ -527,19 +527,19 @@
       </trans-unit>
       <trans-unit id="68c7e55c1864f9c2e6bef1bb5f8e6fb55d3ef87e" resname="Add a cooperative">
         <source>Add a cooperative</source>
-        <target>Ajouter une coopérative</target>
+        <target>Ajouter un partenaire</target>
       </trans-unit>
       <trans-unit id="2915c801c8024a5fd74774a96c272c42c3121f7f" resname="New cooperative">
         <source>New cooperative</source>
-        <target>Nouvelle coopérative</target>
+        <target>Nouveau partenaire</target>
       </trans-unit>
       <trans-unit id="c993a615c701d04321f34881a444d03817be2261" resname="Edit cooperative">
         <source>Edit cooperative</source>
-        <target>Modifier la coopérative</target>
+        <target>Modifier le partenaire</target>
       </trans-unit>
       <trans-unit id="3e8a244b1882351d035cf52e9f793d03e6a080d7" resname="Save cooperative">
         <source>Save cooperative</source>
-        <target>Enregistrer la coopérative</target>
+        <target>Enregistrer le partenaire</target>
       </trans-unit>
       <trans-unit id="7e5a975b6add84fd53e3710a9ceac15eb06663b7" resname="Identity">
         <source>Identity</source>
@@ -651,11 +651,11 @@
       </trans-unit>
       <trans-unit id="a0b3a7ef74b022ef5bf24a1a63af1ba2cb7e6386" resname="Only an approved cooperative can be active.">
         <source>Only an approved cooperative can be active.</source>
-        <target>Seule une coopérative approuvée peut être active.</target>
+        <target>Seul un partenaire approuvé peut être actif.</target>
       </trans-unit>
       <trans-unit id="c973a1e067fcc7da1520141d3f3db684e35f89a7" resname="A cooperative is a supply counterparty, not a storefront. Product offers, purchase prices and stock arrive in later phases.">
         <source>A cooperative is a supply counterparty, not a storefront. Product offers, purchase prices and stock arrive in later phases.</source>
-        <target>Une coopérative est un partenaire d'approvisionnement, pas une boutique. Les offres produits, prix d'achat et stocks arrivent plus tard.</target>
+        <target>Un partenaire est un fournisseur, pas une boutique. Les offres produits, prix d'achat et stocks arrivent plus tard.</target>
       </trans-unit>
       <trans-unit id="10a5ea7ea4a7fe4a55915130cc107b21cb73e4e8" resname="There is no delete action. Archiving keeps the record and its history, which later phases will depend on.">
         <source>There is no delete action. Archiving keeps the record and its history, which later phases will depend on.</source>
@@ -667,11 +667,11 @@
       </trans-unit>
       <trans-unit id="34f70a5ae0f02854a0d33c9182c79155baa47011" resname="No cooperative matches these filters.">
         <source>No cooperative matches these filters.</source>
-        <target>Aucune coopérative ne correspond à ces filtres.</target>
+        <target>Aucun partenaire ne correspond à ces filtres.</target>
       </trans-unit>
       <trans-unit id="d627457ed0ac50f98118d43f30a5a30dde19be9e" resname="Archive this cooperative? Nothing is deleted.">
         <source>Archive this cooperative? Nothing is deleted.</source>
-        <target>Archiver cette coopérative ? Rien n'est supprimé.</target>
+        <target>Archiver ce partenaire ? Rien n'est supprimé.</target>
       </trans-unit>
       <trans-unit id="23d33e22acfcb9ecddb4a85f10607dc4ff49e23c" resname="Draft">
         <source>Draft</source>
@@ -743,11 +743,11 @@
       </trans-unit>
       <trans-unit id="96c2db0db0eb81ff5f7f8929aa57f50ec52406cc" resname="Cooperatives without a name in the store default language">
         <source>Cooperatives without a name in the store default language</source>
-        <target>Coopératives sans nom dans la langue par défaut</target>
+        <target>Partenaires sans nom dans la langue par défaut</target>
       </trans-unit>
       <trans-unit id="dbe7b45969a38d39fc482c8b553552b0550bde9d" resname="Cooperatives linked to a region that no longer exists">
         <source>Cooperatives linked to a region that no longer exists</source>
-        <target>Coopératives liées à une région inexistante</target>
+        <target>Partenaires liés à une région inexistante</target>
       </trans-unit>
       <trans-unit id="91e3be9455eb1df3fa5f4a5c0644c14e92483019" resname="Provinces linked to a region that no longer exists">
         <source>Provinces linked to a region that no longer exists</source>
@@ -759,15 +759,15 @@
       </trans-unit>
       <trans-unit id="fd59869b188d83f5ff72cf491ee4582165812078" resname="Cooperatives whose province belongs to a different region">
         <source>Cooperatives whose province belongs to a different region</source>
-        <target>Coopératives dont la province appartient à une autre région</target>
+        <target>Partenaires dont la province appartient à une autre région</target>
       </trans-unit>
       <trans-unit id="4f7ab5228ae9a720bc7e578c943c30dc0fb9885d" resname="Cooperatives whose city belongs to a different region">
         <source>Cooperatives whose city belongs to a different region</source>
-        <target>Coopératives dont la ville appartient à une autre région</target>
+        <target>Partenaires dont la ville appartient à une autre région</target>
       </trans-unit>
       <trans-unit id="f4937fb6430d1250fdd4415670029237553cb816" resname="Active cooperatives sitting on disabled geography">
         <source>Active cooperatives sitting on disabled geography</source>
-        <target>Coopératives actives sur une géographie désactivée</target>
+        <target>Partenaires actifs sur une géographie désactivée</target>
       </trans-unit>
       <trans-unit id="ffe6e916ff39d4259525b085f7f04a2f2b59c642" resname="Duplicate external links">
         <source>Duplicate external links</source>
@@ -787,7 +787,7 @@
       </trans-unit>
       <trans-unit id="049a2e8c49702ff207e6b66488c0067106719671" resname="Duplicate cooperative codes">
         <source>Duplicate cooperative codes</source>
-        <target>Codes de coopérative en double</target>
+        <target>Codes de partenaire en double</target>
       </trans-unit>
       <trans-unit id="87eaf4a17fb05d2e59a45fcdb5a71dfa67598421" resname="You do not have permission to edit this.">
         <source>You do not have permission to edit this.</source>
@@ -807,19 +807,19 @@
       </trans-unit>
       <trans-unit id="d86f3d718d61a0185c47bcbef7848e4e4b270e9a" resname="Cooperative saved.">
         <source>Cooperative saved.</source>
-        <target>Coopérative enregistrée.</target>
+        <target>Partenaire enregistré.</target>
       </trans-unit>
       <trans-unit id="6d47952f80dcd74ece7d4600e14d044643e367be" resname="Cooperative activated.">
         <source>Cooperative activated.</source>
-        <target>Coopérative activée.</target>
+        <target>Partenaire activé.</target>
       </trans-unit>
       <trans-unit id="ee8788952204f359947a50280563346968e2c6d9" resname="Cooperative deactivated.">
         <source>Cooperative deactivated.</source>
-        <target>Coopérative désactivée.</target>
+        <target>Partenaire désactivé.</target>
       </trans-unit>
       <trans-unit id="6681f78ba964438793edc77e1e0d0eed49efc5c4" resname="Cooperative archived. No data was deleted.">
         <source>Cooperative archived. No data was deleted.</source>
-        <target>Coopérative archivée. Aucune donnée supprimée.</target>
+        <target>Partenaire archivé. Aucune donnée supprimée.</target>
       </trans-unit>
       <trans-unit id="56642565df143ee22e4c2f2e446e1acde160145b" resname="Record enabled.">
         <source>Record enabled.</source>
@@ -843,15 +843,15 @@
       </trans-unit>
       <trans-unit id="a9f95cee14c7b5a91af74a5f4d7b1c7479d534c4" resname="The cooperative could not be saved.">
         <source>The cooperative could not be saved.</source>
-        <target>La coopérative n'a pas pu être enregistrée.</target>
+        <target>Le partenaire n'a pas pu être enregistré.</target>
       </trans-unit>
       <trans-unit id="ba19df48bd360dff4ff7a4851a405764e6cdedd9" resname="The cooperative could not be archived.">
         <source>The cooperative could not be archived.</source>
-        <target>La coopérative n'a pas pu être archivée.</target>
+        <target>Le partenaire n'a pas pu être archivé.</target>
       </trans-unit>
       <trans-unit id="7656b3f3f3d2a52701081e5c4750d613bffab205" resname="The cooperative could not be updated.">
         <source>The cooperative could not be updated.</source>
-        <target>La coopérative n'a pas pu être mise à jour.</target>
+        <target>Le partenaire n'a pas pu être mis à jour.</target>
       </trans-unit>
       <trans-unit id="d1693826e97152af9dcc5b9c279d24682d0c3564" resname="The record could not be updated.">
         <source>The record could not be updated.</source>
@@ -859,7 +859,7 @@
       </trans-unit>
       <trans-unit id="75f8da08974270db3747861b4fb5e52deb40b257" resname="This cooperative does not exist.">
         <source>This cooperative does not exist.</source>
-        <target>Cette coopérative n'existe pas.</target>
+        <target>Ce partenaire n'existe pas.</target>
       </trans-unit>
       <trans-unit id="6190c6c901861fd723572717b33da094eb567b97" resname="This region does not exist.">
         <source>This region does not exist.</source>
@@ -875,7 +875,7 @@
       </trans-unit>
       <trans-unit id="2a3cd0fbf6fb0377519c2a09bae583c8a410e844" resname="This cooperative cannot be archived from its current status.">
         <source>This cooperative cannot be archived from its current status.</source>
-        <target>Cette coopérative ne peut pas être archivée depuis son statut actuel.</target>
+        <target>Ce partenaire ne peut pas être archivé depuis son statut actuel.</target>
       </trans-unit>
       <trans-unit id="44d10b95d34438024c9150084cb34fca1653b596" resname="This status change is not allowed.">
         <source>This status change is not allowed.</source>
@@ -919,7 +919,7 @@
       </trans-unit>
       <trans-unit id="5f5944025c6b2aea13fbc4a20ff46ffb11f4e967" resname="This code is already used by another cooperative.">
         <source>This code is already used by another cooperative.</source>
-        <target>Ce code est déjà utilisé par une autre coopérative.</target>
+        <target>Ce code est déjà utilisé par un autre partenaire.</target>
       </trans-unit>
       <trans-unit id="8b7794e54375a83f8d3b6da8d6445293aeb23538" resname="Choose whether this is a province or a prefecture.">
         <source>Choose whether this is a province or a prefecture.</source>
@@ -927,7 +927,7 @@
       </trans-unit>
       <trans-unit id="b8c9f6db40fccb594bf34ca76940590bdaf0b8c7" resname="A cooperative code is required.">
         <source>A cooperative code is required.</source>
-        <target>Un code de coopérative est requis.</target>
+        <target>Un code de partenaire est requis.</target>
       </trans-unit>
       <trans-unit id="7db21387602220203eb4317861dbbb035692e46f" resname="The code must be 2 to 32 characters: A-Z, 0-9, dash or underscore, starting with a letter or digit.">
         <source>The code must be 2 to 32 characters: A-Z, 0-9, dash or underscore, starting with a letter or digit.</source>
@@ -1015,7 +1015,7 @@
       </trans-unit>
       <trans-unit id="4c23ad517816282578c85aa0655b358e132fb184" resname="Cooperatives and geographic reference data for the TWIZA solidarity marketplace, on a safe module lifecycle with schema versioning and health diagnostics. No product, stock or order behaviour yet.">
         <source>Cooperatives and geographic reference data for the TWIZA solidarity marketplace, on a safe module lifecycle with schema versioning and health diagnostics. No product, stock or order behaviour yet.</source>
-        <target>Coopératives et données géographiques de référence pour la place de marché solidaire TWIZA, sur un cycle de vie sûr avec versionnage du schéma et diagnostics. Aucun comportement produit, stock ou commande pour le moment.</target>
+        <target>Partenaires et données géographiques de référence pour la place de marché solidaire TWIZA, sur un cycle de vie sûr avec versionnage du schéma et diagnostics. Aucun comportement produit, stock ou commande pour le moment.</target>
       </trans-unit>
       <trans-unit id="2dbf16cfba0c85e0fa9ea8f76f54fcd88e2692ce" resname="PrestaShop base installation failed: %error%">
         <source>PrestaShop base installation failed: %error%</source>
@@ -1507,7 +1507,7 @@
       </trans-unit>
       <trans-unit id="12ffd8f872eb851408edc204bdcf52ad3048dc0d" resname="A sales point is a place: where it is, what it is equipped to do, and where things are stored inside it. It holds no stock quantity and no cooperative or product relationship.">
         <source>A sales point is a place: where it is, what it is equipped to do, and where things are stored inside it. It holds no stock quantity and no cooperative or product relationship.</source>
-        <target>Un point de vente est un lieu : où il se trouve, ce qu'il est équipé pour faire, et où les choses y sont rangées. Il ne porte aucune quantité de stock ni aucune relation avec une coopérative ou un produit.</target>
+        <target>Un point de vente est un lieu : où il se trouve, ce qu'il est équipé pour faire, et où les choses y sont rangées. Il ne porte aucune quantité de stock ni aucune relation avec un partenaire ou un produit.</target>
       </trans-unit>
       <trans-unit id="746377648e61a86f4457de69087a43b3c66eaa45" resname="Default fulfilment point only">
         <source>Default fulfilment point only</source>
@@ -1615,19 +1615,19 @@
       </trans-unit>
       <trans-unit id="b93b0d117e162f8308e084eda1292c25d673552b" resname="Cooperative offers">
         <source>Cooperative offers</source>
-        <target>Offres coopératives</target>
+        <target>Offres des partenaires</target>
       </trans-unit>
       <trans-unit id="e5a7055db1b8715eb00ebbdbdced76afa12dedcf" resname="An offer records that a cooperative can supply a catalogue product on given acquisition, preparation and eligibility terms. It holds no stock quantity and no customer-facing price.">
         <source>An offer records that a cooperative can supply a catalogue product on given acquisition, preparation and eligibility terms. It holds no stock quantity and no customer-facing price.</source>
-        <target>Une offre indique qu'une coopérative peut fournir un produit du catalogue selon des conditions d'acquisition, de préparation et d'éligibilité données. Elle ne porte aucune quantité de stock ni aucun prix destiné au client.</target>
+        <target>Une offre indique qu'un partenaire peut fournir un produit du catalogue selon des conditions d'acquisition, de préparation et d'éligibilité données. Elle ne porte aucune quantité de stock ni aucun prix destiné au client.</target>
       </trans-unit>
       <trans-unit id="7c4c3a37d22d08562ad299c8a228308ffcdffe6e" resname="Code, cooperative or product">
         <source>Code, cooperative or product</source>
-        <target>Code, coopérative ou produit</target>
+        <target>Code, partenaire ou produit</target>
       </trans-unit>
       <trans-unit id="82caae1abcd9a2797a2ab17a0fff2f69332458b7" resname="Any cooperative">
         <source>Any cooperative</source>
-        <target>Toutes les coopératives</target>
+        <target>Tous les partenaires</target>
       </trans-unit>
       <trans-unit id="8af5b0624c5360a7ad21f13e8e6b6423085db5af" resname="Any supply mode">
         <source>Any supply mode</source>
@@ -1663,7 +1663,7 @@
       </trans-unit>
       <trans-unit id="11c0e9b8b4b018e187453af4f8c164ab5e1f5ba1" resname="Cooperative">
         <source>Cooperative</source>
-        <target>Coopérative</target>
+        <target>Partenaire</target>
       </trans-unit>
       <trans-unit id="dd3b86d1ef21b9fb2e1edc30f524e7afb491b1ad" resname="Product">
         <source>Product</source>
@@ -1779,7 +1779,7 @@
       </trans-unit>
       <trans-unit id="ad47e6731777500a9797d751961778ec107634a6" resname="Only an approved, verified and active cooperative may own an active offer.">
         <source>Only an approved, verified and active cooperative may own an active offer.</source>
-        <target>Seule une coopérative approuvée, vérifiée et active peut détenir une offre active.</target>
+        <target>Seul un partenaire approuvé, vérifié et actif peut détenir une offre active.</target>
       </trans-unit>
       <trans-unit id="07596f183f5e91b1778d5e47b2752b8d42aa763d" resname="disabled">
         <source>disabled</source>
@@ -1799,7 +1799,7 @@
       </trans-unit>
       <trans-unit id="488223d0663c988e30d2ba860632f6b3ee302611" resname="What TWIZA pays the cooperative. Never shown to a customer.">
         <source>What TWIZA pays the cooperative. Never shown to a customer.</source>
-        <target>Ce que TWIZA paie à la coopérative. Jamais affiché à un client.</target>
+        <target>Ce que TWIZA paie au partenaire. Jamais affiché à un client.</target>
       </trans-unit>
       <trans-unit id="0412154498b1186ee306dbdd2b72e6e5bb5bf620" resname="Reason for a price change">
         <source>Reason for a price change</source>
@@ -1835,7 +1835,7 @@
       </trans-unit>
       <trans-unit id="74228d5c2e261ed3ca5ec6b10fd0d7af4b2b0206" resname="How long the cooperative needs to prepare goods, in calendar days. This is not a delivery promise: it excludes transport and handling, and no customer-facing date is calculated from it.">
         <source>How long the cooperative needs to prepare goods, in calendar days. This is not a delivery promise: it excludes transport and handling, and no customer-facing date is calculated from it.</source>
-        <target>Le temps nécessaire à la coopérative pour préparer la marchandise, en jours calendaires. Ce n'est pas une promesse de livraison : le transport et la manutention en sont exclus, et aucune date destinée au client n'en est calculée.</target>
+        <target>Le temps nécessaire au partenaire pour préparer la marchandise, en jours calendaires. Ce n'est pas une promesse de livraison : le transport et la manutention en sont exclus, et aucune date destinée au client n'en est calculée.</target>
       </trans-unit>
       <trans-unit id="dc55d66cd6ea297f06a5276eac7901ea75cf8b09" resname="Minimum days">
         <source>Minimum days</source>
@@ -1871,7 +1871,7 @@
       </trans-unit>
       <trans-unit id="c9a2a63095f4c993b046a646f54d1c852375e1c1" resname="An active offer must be approved, eligible, priced, and owned by an approved, verified and active cooperative.">
         <source>An active offer must be approved, eligible, priced, and owned by an approved, verified and active cooperative.</source>
-        <target>Une offre active doit être approuvée, éligible, valorisée, et détenue par une coopérative approuvée, vérifiée et active.</target>
+        <target>Une offre active doit être approuvée, éligible, valorisée, et détenue par un partenaire approuvé, vérifié et actif.</target>
       </trans-unit>
       <trans-unit id="a2c2ffc93c062924b140c25b7c2a7faa8730e928" resname="Internal notes">
         <source>Internal notes</source>
@@ -2031,11 +2031,11 @@
       </trans-unit>
       <trans-unit id="2c1b1108db58cc13b6d01804aa6d56f4e5c6ca49" resname="Disabled geography still used by an active cooperative">
         <source>Disabled geography still used by an active cooperative</source>
-        <target>Géographie désactivée encore utilisée par une coopérative active</target>
+        <target>Géographie désactivée encore utilisée par un partenaire actif</target>
       </trans-unit>
       <trans-unit id="03a2931bd5385e7a4939ad938c018d552d4a6fcc" resname="Archived cooperatives that are still active">
         <source>Archived cooperatives that are still active</source>
-        <target>Coopératives archivées encore actives</target>
+        <target>Partenaires archivés encore actifs</target>
       </trans-unit>
       <trans-unit id="26b38eb9327834ad542c530c64dc61369a2c3e3e" resname="External ids recorded without an external source">
         <source>External ids recorded without an external source</source>
@@ -2047,7 +2047,7 @@
       </trans-unit>
       <trans-unit id="e101b7c9ba6bbb920899621225903aa0070682a7" resname="Offers whose cooperative no longer exists">
         <source>Offers whose cooperative no longer exists</source>
-        <target>Offres dont la coopérative n'existe plus</target>
+        <target>Offres dont le partenaire n'existe plus</target>
       </trans-unit>
       <trans-unit id="57a8f3b3ba5df0a1b731289f21cdd1789b96c51b" resname="Offers whose product no longer exists in the catalogue">
         <source>Offers whose product no longer exists in the catalogue</source>
@@ -2063,19 +2063,19 @@
       </trans-unit>
       <trans-unit id="c07f0258c727144ffd5c7dc19ed2b96523bc27d9" resname="Duplicate cooperative / product / combination offers">
         <source>Duplicate cooperative / product / combination offers</source>
-        <target>Offres en double pour coopérative / produit / combinaison</target>
+        <target>Offres en double pour partenaire / produit / combinaison</target>
       </trans-unit>
       <trans-unit id="53d68ce4fed3b3009fb2baa579362c2c71d0cb5b" resname="Active offers under an inactive cooperative">
         <source>Active offers under an inactive cooperative</source>
-        <target>Offres actives sous une coopérative inactive</target>
+        <target>Offres actives sous un partenaire inactif</target>
       </trans-unit>
       <trans-unit id="9be9840671bc14e7980c7ec80ef34699f8de1edc" resname="Active offers under a cooperative that is not approved">
         <source>Active offers under a cooperative that is not approved</source>
-        <target>Offres actives sous une coopérative non approuvée</target>
+        <target>Offres actives sous un partenaire non approuvé</target>
       </trans-unit>
       <trans-unit id="63da9ad4b066f2566691f301c81153db01af5038" resname="Active offers under a cooperative that is not verified">
         <source>Active offers under a cooperative that is not verified</source>
-        <target>Offres actives sous une coopérative non vérifiée</target>
+        <target>Offres actives sous un partenaire non vérifié</target>
       </trans-unit>
       <trans-unit id="df320f67c06a55a64245791e5a0bcd431aa7093c" resname="Active offers with an invalid purchase price or currency">
         <source>Active offers with an invalid purchase price or currency</source>
@@ -2127,7 +2127,7 @@
       </trans-unit>
       <trans-unit id="d92bbe63370553b3ec1f6a2966be76aefcf8cd8b" resname="The cooperative usage guard does not count offers">
         <source>The cooperative usage guard does not count offers</source>
-        <target>Le garde-fou d'utilisation des coopératives ne compte pas les offres</target>
+        <target>Le garde-fou d'utilisation des partenaires ne compte pas les offres</target>
       </trans-unit>
       <trans-unit id="05f169092e6f2209ceafa994fb6f511adc0667c6" resname="Offers whose product has no name in the default language">
         <source>Offers whose product has no name in the default language</source>
@@ -2291,7 +2291,7 @@
       </trans-unit>
       <trans-unit id="065639a8d4aac2f6809a3c9ca3bc7e669c40af7b" resname="An opening balance is not a receipt from a cooperative. It exists for verification and administratively-authorised opening stock; real receiving arrives in a later phase.">
         <source>An opening balance is not a receipt from a cooperative. It exists for verification and administratively-authorised opening stock; real receiving arrives in a later phase.</source>
-        <target>Un solde d'ouverture n'est pas une réception depuis une coopérative. Il sert à la vérification et au stock initial autorisé administrativement ; la réception réelle arrivera dans une phase ultérieure.</target>
+        <target>Un solde d'ouverture n'est pas une réception depuis un partenaire. Il sert à la vérification et au stock initial autorisé administrativement ; la réception réelle arrivera dans une phase ultérieure.</target>
       </trans-unit>
       <trans-unit id="aef36502d67b0520654deb764dd055a7e905cfdd" resname="In">
         <source>In</source>
@@ -2471,7 +2471,7 @@
       </trans-unit>
       <trans-unit id="783b50fd505cca233336f7125a2f7562c226a964" resname="Stock batches whose cooperative snapshot no longer resolves">
         <source>Stock batches whose cooperative snapshot no longer resolves</source>
-        <target>Lots dont l'instantané de coopérative ne se résout plus</target>
+        <target>Lots dont l'instantané de partenaire ne se résout plus</target>
       </trans-unit>
       <trans-unit id="4af6bed2fefabd2b517e148842bd1effadc71e9b" resname="Stock batches whose product no longer exists">
         <source>Stock batches whose product no longer exists</source>
@@ -2743,7 +2743,7 @@
       </trans-unit>
       <trans-unit id="4b3fd8bba64e25da2b65e3a3b33d55ad969dd6cb" resname="An opening balance is not a receipt from a cooperative. It declares stock that already exists — for verification, migration, or administratively-authorised opening stock. Real receiving arrives in a later phase.">
         <source>An opening balance is not a receipt from a cooperative. It declares stock that already exists — for verification, migration, or administratively-authorised opening stock. Real receiving arrives in a later phase.</source>
-        <target>Un solde d'ouverture n'est pas une réception d'une coopérative. Il déclare un stock qui existe déjà — pour vérification, migration ou stock d'ouverture autorisé administrativement. La réception réelle arrive dans une phase ultérieure.</target>
+        <target>Un solde d'ouverture n'est pas une réception d'un partenaire. Il déclare un stock qui existe déjà — pour vérification, migration ou stock d'ouverture autorisé administrativement. La réception réelle arrive dans une phase ultérieure.</target>
       </trans-unit>
       <trans-unit id="fb48f08d154d4d22c112dfb87081a718134b2f03" resname="Declare this opening balance? A batch may have only one, and it cannot be undone except by a correction.">
         <source>Declare this opening balance? A batch may have only one, and it cannot be undone except by a correction.</source>
@@ -2931,7 +2931,7 @@
       </trans-unit>
       <trans-unit id="bee2f41c132ee972275425a4ca7e683480e2a780" resname="Code, external reference or cooperative">
         <source>Code, external reference or cooperative</source>
-        <target>Code, référence externe ou coopérative</target>
+        <target>Code, référence externe ou partenaire</target>
       </trans-unit>
       <trans-unit id="583e68e6fe7a7f91c509490a8949d7a29e93b4ad" resname="Add expected item">
         <source>Add expected item</source>
@@ -2955,7 +2955,7 @@
       </trans-unit>
       <trans-unit id="ec624be091ff39f1c2619f560eb680e911597e57" resname="A shipment records what a cooperative is sending and what arrived at the door. It is not stock: stock exists only once a receiving session is committed and receipt movements are posted to the ledger.">
         <source>A shipment records what a cooperative is sending and what arrived at the door. It is not stock: stock exists only once a receiving session is committed and receipt movements are posted to the ledger.</source>
-        <target>Une livraison enregistre ce qu'une coopérative envoie et ce qui est arrivé à la porte. Ce n'est pas du stock : le stock n'existe qu'une fois une session de réception validée et les mouvements de réception inscrits au registre.</target>
+        <target>Une livraison enregistre ce qu'un partenaire envoie et ce qui est arrivé à la porte. Ce n'est pas du stock : le stock n'existe qu'une fois une session de réception validée et les mouvements de réception inscrits au registre.</target>
       </trans-unit>
       <trans-unit id="15e5086c990d6f692bde91e656ed3a38ad501240" resname="Receiving session">
         <source>Receiving session</source>
@@ -3235,7 +3235,7 @@
       </trans-unit>
       <trans-unit id="33898bb0d3ce67dee4a50c5d6338f99787ff6f48" resname="Cooperative delivery">
         <source>Cooperative delivery</source>
-        <target>Livraison de coopérative</target>
+        <target>Livraison de partenaire</target>
       </trans-unit>
       <trans-unit id="f367f54200122e66bb064403b56cb4655190d61d" resname="Manually expected delivery">
         <source>Manually expected delivery</source>
@@ -3335,7 +3335,7 @@
       </trans-unit>
       <trans-unit id="bdc4255d68e159e2c193076bcaae7e8679824094" resname="Shipments without a cooperative">
         <source>Shipments without a cooperative</source>
-        <target>Livraisons sans coopérative</target>
+        <target>Livraisons sans partenaire</target>
       </trans-unit>
       <trans-unit id="1b5284845e01c301b55be2185a3f7ec3797fe3df" resname="Shipments without a destination sales point">
         <source>Shipments without a destination sales point</source>
@@ -3347,7 +3347,7 @@
       </trans-unit>
       <trans-unit id="b6da2b730822baaf0128621b2f33e6c0856ffe2a" resname="Shipment items whose offer belongs to another cooperative">
         <source>Shipment items whose offer belongs to another cooperative</source>
-        <target>Articles dont l'offre appartient à une autre coopérative</target>
+        <target>Articles dont l'offre appartient à un autre partenaire</target>
       </trans-unit>
       <trans-unit id="a2853957536613b5c9c7ff77c93d611399507d4d" resname="Shipment items with a non-positive expected quantity">
         <source>Shipment items with a non-positive expected quantity</source>
@@ -3835,7 +3835,7 @@
         </trans-unit>
         <trans-unit id="ec8b92084470b44257730fa99b4146ff6a0aad73" resname="A replenishment request asks a cooperative to supply something in future. It is not stock, not a purchase order, and not a payment. Goods become stock only when a receiving session is committed.">
           <source>A replenishment request asks a cooperative to supply something in future. It is not stock, not a purchase order, and not a payment. Goods become stock only when a receiving session is committed.</source>
-          <target>Une demande de réapprovisionnement demande à une coopérative de fournir quelque chose à l'avenir. Ce n'est ni du stock, ni un bon de commande, ni un paiement. La marchandise ne devient du stock qu'une fois une session de réception validée.</target>
+          <target>Une demande de réapprovisionnement demande à un partenaire de fournir quelque chose à l'avenir. Ce n'est ni du stock, ni un bon de commande, ni un paiement. La marchandise ne devient du stock qu'une fois une session de réception validée.</target>
         </trans-unit>
         <trans-unit id="b3747834b87f18eb0e85e8fb72c7abbb66dccfd1" resname="Calculated at">
           <source>Calculated at</source>
@@ -3947,7 +3947,7 @@
         </trans-unit>
         <trans-unit id="33ed4ca5b190635388416489466417ed5e9d54b7" resname="Reported, never decided. Nothing here approves a request, picks a cooperative, changes a quantity or creates stock.">
           <source>Reported, never decided. Nothing here approves a request, picks a cooperative, changes a quantity or creates stock.</source>
-          <target>Signalé, jamais décidé. Rien ici n'approuve une demande, ne choisit une coopérative, ne modifie une quantité ni ne crée du stock.</target>
+          <target>Signalé, jamais décidé. Rien ici n'approuve une demande, ne choisit un partenaire, ne modifie une quantité ni ne crée du stock.</target>
         </trans-unit>
         <trans-unit id="5108c2f7e94f38ca64af427de0fb5d1d8b5da0dc" resname="Requested by">
           <source>Requested by</source>
@@ -3983,7 +3983,7 @@
         </trans-unit>
         <trans-unit id="95f8748ea75737d81ddf127b0555d70ad4bcfe5d" resname="This commits TWIZA to asking the cooperative. It freezes the price and preparation terms.">
           <source>This commits TWIZA to asking the cooperative. It freezes the price and preparation terms.</source>
-          <target>Ceci engage TWIZA à solliciter la coopérative. Cela fige le prix et les délais de préparation.</target>
+          <target>Ceci engage TWIZA à solliciter le partenaire. Cela fige le prix et les délais de préparation.</target>
         </trans-unit>
         <trans-unit id="c7b144f1eff327f6e803ba4202ccaece88b4d51a" resname="Unresolved needs">
           <source>Unresolved needs</source>
@@ -4071,7 +4071,7 @@
         </trans-unit>
         <trans-unit id="c6516ff03a6087b8d9f726fe4d555a7ed1ed1736" resname="Acknowledgement statuses are operator-recorded. TWIZA sends nothing to cooperatives and receives nothing back; a status says what somebody entered, not what a cooperative confirmed.">
           <source>Acknowledgement statuses are operator-recorded. TWIZA sends nothing to cooperatives and receives nothing back; a status says what somebody entered, not what a cooperative confirmed.</source>
-          <target>Les statuts d'accusé de réception sont saisis par un opérateur. TWIZA n'envoie rien aux coopératives et ne reçoit rien en retour ; un statut indique ce que quelqu'un a saisi, non ce qu'une coopérative a confirmé.</target>
+          <target>Les statuts d'accusé de réception sont saisis par un opérateur. TWIZA n'envoie rien aux partenaires et ne reçoit rien en retour ; un statut indique ce que quelqu'un a saisi, non ce qu'un partenaire a confirmé.</target>
         </trans-unit>
       <trans-unit id="aa833f9bfedcb871014fbd776ca92fa93e5889a0">
         <source>A payment can only be recorded against an approved statement. Paying an unapproved figure would pay a number nobody agreed.</source>
@@ -4155,7 +4155,7 @@
       </trans-unit>
       <trans-unit id="8a5afe72d594a4708d7b113dec09578e33c99f09">
         <source>Cooperative settlements</source>
-        <target>Règlements coopératives</target>
+        <target>Règlements des partenaires</target>
       </trans-unit>
       <trans-unit id="d051a8c33121d143223f354b98c0454227a2946a">
         <source>Create draft period</source>
@@ -4239,7 +4239,7 @@
       </trans-unit>
       <trans-unit id="7e1e96da05ea34cefb3f92b54f542bdca272fed6">
         <source>More than the remaining amount is refused, not warned about. An overpayment would make a cooperative appear to owe TWIZA money, and nothing in this module can resolve that.</source>
-        <target>Tout montant supérieur au reste dû est refusé, et non simplement signalé. Un trop-perçu ferait apparaître la coopérative comme débitrice envers TWIZA, et rien dans ce module ne sait résoudre cela.</target>
+        <target>Tout montant supérieur au reste dû est refusé, et non simplement signalé. Un trop-perçu ferait apparaître le partenaire comme débiteur envers TWIZA, et rien dans ce module ne sait résoudre cela.</target>
       </trans-unit>
       <trans-unit id="dc812752b758972aef424a8f84837913571199c0">
         <source>Movement</source>
@@ -5419,7 +5419,7 @@
       </trans-unit>
       <trans-unit id="5027d589dc9e62fabbb2fda40da6c6baf0ff5770" resname="A record of which cooperatives could have supplied a real customer demand, and why each of the others could not. Nothing here assigns an order: no cooperative was chosen, and this panel offers no action that would choose one.">
         <source>A record of which cooperatives could have supplied a real customer demand, and why each of the others could not. Nothing here assigns an order: no cooperative was chosen, and this panel offers no action that would choose one.</source>
-        <target>Un relevé des coopératives qui auraient pu fournir une demande client réelle, et pourquoi chacune des autres ne le pouvait pas. Rien ici n'attribue une commande : aucune coopérative n'a été choisie, et ce panneau n'offre aucune action qui en choisirait une.</target>
+        <target>Un relevé des partenaires qui auraient pu fournir une demande client réelle, et pourquoi chacun des autres ne le pouvait pas. Rien ici n'attribue une commande : aucun partenaire n'a été choisi, et ce panneau n'offre aucune action qui en choisirait un.</target>
       </trans-unit>
       <trans-unit id="6cc222fd01b882ca2e4c42b23634ea9853efe3f8" resname="Observation is switched off. Nothing is being recorded, and the rows below are historical.">
         <source>Observation is switched off. Nothing is being recorded, and the rows below are historical.</source>
@@ -5463,7 +5463,7 @@
       </trans-unit>
       <trans-unit id="b5b01f07915852d61de40d2296cce69f29ee37fc" resname="Cooperatives, geography and the physical sales-point network for the TWIZA solidarity marketplace. Administrative records only: no product offers, no stock quantities and no order behaviour yet.">
         <source>Cooperatives, geography and the physical sales-point network for the TWIZA solidarity marketplace. Administrative records only: no product offers, no stock quantities and no order behaviour yet.</source>
-        <target>Coopératives, géographie et réseau physique de points de vente pour la place de marché solidaire TWIZA. Enregistrements administratifs uniquement : aucune offre de produit, aucune quantité de stock et aucun comportement de commande pour l'instant.</target>
+        <target>Partenaires, géographie et réseau physique de points de vente pour la place de marché solidaire TWIZA. Enregistrements administratifs uniquement : aucune offre de produit, aucune quantité de stock et aucun comportement de commande pour l'instant.</target>
       </trans-unit>
       <trans-unit id="75ce3b70b0fc5ae44fed7b4a20280bdfe34fd4d1" resname="This link is informational only.">
         <source>This link is informational only.</source>
@@ -5619,15 +5619,15 @@
       </trans-unit>
       <trans-unit id="f600e7227ceb643fc71c33cb15b65af5fc1e7739" resname="Cooperative proposals">
         <source>Cooperative proposals</source>
-        <target>Propositions des coopératives</target>
+        <target>Propositions des partenaires</target>
       </trans-unit>
       <trans-unit id="ee6c7d09996578323d4fc597a92f7eed41048146" resname="A cooperative can propose different commercial terms for one of its approved offers. Nothing it proposes is in force: the offer keeps supplying under its approved terms until you approve the proposal here.">
         <source>A cooperative can propose different commercial terms for one of its approved offers. Nothing it proposes is in force: the offer keeps supplying under its approved terms until you approve the proposal here.</source>
-        <target>Une coopérative peut proposer d'autres conditions commerciales pour l'une de ses offres approuvées. Rien de ce qu'elle propose n'est en vigueur : l'offre continue de fournir selon ses conditions approuvées jusqu'à ce que vous approuviez la proposition ici.</target>
+        <target>Un partenaire peut proposer d'autres conditions commerciales pour l'une de ses offres approuvées. Rien de ce qu'il propose n'est en vigueur : l'offre continue de fournir selon ses conditions approuvées jusqu'à ce que vous approuviez la proposition ici.</target>
       </trans-unit>
       <trans-unit id="cd593461f2d1d9bc760e76316913321d07add5b4" resname="No cooperative has proposed new terms yet.">
         <source>No cooperative has proposed new terms yet.</source>
-        <target>Aucune coopérative n'a encore proposé de nouvelles conditions.</target>
+        <target>Aucun partenaire n'a encore proposé de nouvelles conditions.</target>
       </trans-unit>
       <trans-unit id="929017ada05ac8077c3ebc10b0f695a210b9db02" resname="Proposal">
         <source>Proposal</source>
@@ -5655,7 +5655,7 @@
       </trans-unit>
       <trans-unit id="c65a29e0641f96f35369555b35cc17be8c36f761" resname="Proposed by cooperative customer #%customer% on %created%.">
         <source>Proposed by cooperative customer #%customer% on %created%.</source>
-        <target>Proposée par le client coopérateur n° %customer% le %created%.</target>
+        <target>Proposée par le client partenaire n° %customer% le %created%.</target>
       </trans-unit>
       <trans-unit id="09bd450afad3cdfe10279cd78b0ea782c94e89cb" resname="Submitted by customer #%customer% on %submitted%.">
         <source>Submitted by customer #%customer% on %submitted%.</source>
@@ -5667,7 +5667,7 @@
       </trans-unit>
       <trans-unit id="88af70c1dcc8fe8ea3ec4bfced0eed30708f4405" resname="Approving it will not overwrite the newer terms: the proposal will be closed as superseded and the cooperative can send a new one. Nothing is merged.">
         <source>Approving it will not overwrite the newer terms: the proposal will be closed as superseded and the cooperative can send a new one. Nothing is merged.</source>
-        <target>L'approuver n'écrasera pas les conditions plus récentes : la proposition sera close comme dépassée et la coopérative pourra en envoyer une nouvelle. Rien n'est fusionné.</target>
+        <target>L'approuver n'écrasera pas les conditions plus récentes : la proposition sera close comme dépassée et le partenaire pourra en envoyer une nouvelle. Rien n'est fusionné.</target>
       </trans-unit>
       <trans-unit id="770bce19da07e2e1106cc2efe505cb8d89227491" resname="Term">
         <source>Term</source>
@@ -5691,7 +5691,7 @@
       </trans-unit>
       <trans-unit id="5f11e163f83d58da1e26c9c5deb9e57b1be22143" resname="%n% of these terms differ. Approving promotes the proposed column onto the offer and nothing else: the status, the eligibility, the active flag, the product and the cooperative are not touched, and whether the offer can actually supply is still decided by the canonical eligibility rule.">
         <source>%n% of these terms differ. Approving promotes the proposed column onto the offer and nothing else: the status, the eligibility, the active flag, the product and the cooperative are not touched, and whether the offer can actually supply is still decided by the canonical eligibility rule.</source>
-        <target>%n% de ces conditions diffèrent. Approuver promeut la colonne proposée sur l'offre et rien d'autre : le statut, l'éligibilité, l'indicateur actif, le produit et la coopérative ne sont pas touchés, et la capacité réelle de l'offre à fournir reste décidée par la règle d'éligibilité canonique.</target>
+        <target>%n% de ces conditions diffèrent. Approuver promeut la colonne proposée sur l'offre et rien d'autre : le statut, l'éligibilité, l'indicateur actif, le produit et le partenaire ne sont pas touchés, et la capacité réelle de l'offre à fournir reste décidée par la règle d'éligibilité canonique.</target>
       </trans-unit>
       <trans-unit id="6402496abef01b0875d7617af6c44defa6b6f6cb" resname="Note for the price journal (optional)">
         <source>Note for the price journal (optional)</source>
@@ -5703,7 +5703,7 @@
       </trans-unit>
       <trans-unit id="a85e9c4f25d3110a49bedcd9d288e1ae48d22367" resname="Reason for rejecting — the cooperative reads this">
         <source>Reason for rejecting — the cooperative reads this</source>
-        <target>Motif du refus — la coopérative le lira</target>
+        <target>Motif du refus — le partenaire le lira</target>
       </trans-unit>
       <trans-unit id="09f46fae288a821003b32c53b0af3230c4ffaa1d" resname="Reject this proposal">
         <source>Reject this proposal</source>
@@ -5719,15 +5719,15 @@
       </trans-unit>
       <trans-unit id="d73d8b87c6974d2ac5e6b9aa5ae4b298bdc3bdf8" resname="Cooperative product proposals">
         <source>Cooperative product proposals</source>
-        <target>Propositions de produits des coopératives</target>
+        <target>Propositions de produits des partenaires</target>
       </trans-unit>
       <trans-unit id="75cc1d5aa6a23cb8d97336631e83f6f77b27b836" resname="A cooperative can propose a product TWIZA does not carry. Approving a proposal does NOT create a catalogue product: you create or choose the product yourself, then link it here. Only then is a draft offer created, and that offer still needs its own approval.">
         <source>A cooperative can propose a product TWIZA does not carry. Approving a proposal does NOT create a catalogue product: you create or choose the product yourself, then link it here. Only then is a draft offer created, and that offer still needs its own approval.</source>
-        <target>Une coopérative peut proposer un produit que TWIZA ne référence pas. Approuver une proposition ne crée PAS de produit au catalogue : vous créez ou choisissez le produit vous-même, puis vous le liez ici. Ce n'est qu'alors qu'une offre brouillon est créée, et cette offre nécessite encore sa propre approbation.</target>
+        <target>Un partenaire peut proposer un produit que TWIZA ne référence pas. Approuver une proposition ne crée PAS de produit au catalogue : vous créez ou choisissez le produit vous-même, puis vous le liez ici. Ce n'est qu'alors qu'une offre brouillon est créée, et cette offre nécessite encore sa propre approbation.</target>
       </trans-unit>
       <trans-unit id="63beaba192dcdaa4cf2eadc6dca154a0692f7ca0" resname="No cooperative has proposed a product yet.">
         <source>No cooperative has proposed a product yet.</source>
-        <target>Aucune coopérative n'a encore proposé de produit.</target>
+        <target>Aucun partenaire n'a encore proposé de produit.</target>
       </trans-unit>
       <trans-unit id="ff2fb4b9fb3ef34f3f9a30b15d31b820c0192ade" resname="Proposed product">
         <source>Proposed product</source>
@@ -5767,7 +5767,7 @@
       </trans-unit>
       <trans-unit id="b284312bf1331e8eb84054bbd62fa95756c0646a" resname="TWIZA sets the customer price and the tax configuration when the catalogue product is created. Nothing on this screen does either, and the requested purchase price above is what TWIZA would pay the cooperative — never a selling price.">
         <source>TWIZA sets the customer price and the tax configuration when the catalogue product is created. Nothing on this screen does either, and the requested purchase price above is what TWIZA would pay the cooperative — never a selling price.</source>
-        <target>TWIZA fixe le prix client et la configuration de TVA lors de la création du produit au catalogue. Rien sur cet écran ne fait l'un ou l'autre, et le prix d'achat demandé ci-dessus est ce que TWIZA paierait à la coopérative — jamais un prix de vente.</target>
+        <target>TWIZA fixe le prix client et la configuration de TVA lors de la création du produit au catalogue. Rien sur cet écran ne fait l'un ou l'autre, et le prix d'achat demandé ci-dessus est ce que TWIZA paierait au partenaire — jamais un prix de vente.</target>
       </trans-unit>
       <trans-unit id="9348c28e0a715ded175a5544207e485d31c26537" resname="Open this for review">
         <source>Open this for review</source>
@@ -5783,7 +5783,7 @@
       </trans-unit>
       <trans-unit id="b803ea492c5fb459c7e694aeb8530370a3b27c38" resname="What should the cooperative change?">
         <source>What should the cooperative change?</source>
-        <target>Que doit changer la coopérative ?</target>
+        <target>Que doit changer le partenaire ?</target>
       </trans-unit>
       <trans-unit id="66bb1fd38bfbd3cda54b28d1b016f5b65edf58f4" resname="Ask for changes">
         <source>Ask for changes</source>
@@ -5815,11 +5815,11 @@
       </trans-unit>
       <trans-unit id="32e60a403c73f158e102614eb11e4fcb79099617" resname="Cooperative accounts">
         <source>Cooperative accounts</source>
-        <target>Comptes coopératives</target>
+        <target>Comptes partenaires</target>
       </trans-unit>
       <trans-unit id="6b8f8319abe5e27f9ae4b3688e7324fb6da25820" resname="A cooperative account is an existing store customer who is allowed to act for one cooperative. It is not a Back Office account, it carries no password of its own, and it grants nothing beyond that cooperative.">
         <source>A cooperative account is an existing store customer who is allowed to act for one cooperative. It is not a Back Office account, it carries no password of its own, and it grants nothing beyond that cooperative.</source>
-        <target>Un compte coopérative est un client existant de la boutique autorisé à agir pour une seule coopérative. Ce n'est pas un compte du Back Office, il ne porte aucun mot de passe propre, et il n'accorde rien au-delà de cette coopérative.</target>
+        <target>Un compte partenaire est un client existant de la boutique autorisé à agir pour un seul partenaire. Ce n'est pas un compte du Back Office, il ne porte aucun mot de passe propre, et il n'accorde rien au-delà de ce partenaire.</target>
       </trans-unit>
       <trans-unit id="0c91ac17b7356ae1075617c59377c9210a3518fd" resname="Mapping is explicit. Nothing here is inferred from a matching email address, name or phone number, and no membership is ever created by an upgrade.">
         <source>Mapping is explicit. Nothing here is inferred from a matching email address, name or phone number, and no membership is ever created by an upgrade.</source>
@@ -5831,7 +5831,7 @@
       </trans-unit>
       <trans-unit id="5c28aa20aa41df85163628ea492e9c9e8c1bf9a5" resname="A membership is created from an id typed into a box, and a typo in that box gives a stranger the run of a cooperative. Look the id up before you grant it. This is not a search by name — the mapping must stay deliberate.">
         <source>A membership is created from an id typed into a box, and a typo in that box gives a stranger the run of a cooperative. Look the id up before you grant it. This is not a search by name — the mapping must stay deliberate.</source>
-        <target>Une adhésion est créée à partir d'un identifiant saisi dans un champ, et une faute de frappe dans ce champ livre une coopérative à un inconnu. Vérifiez l'identifiant avant de l'accorder. Ceci n'est pas une recherche par nom — l'association doit rester délibérée.</target>
+        <target>Une adhésion est créée à partir d'un identifiant saisi dans un champ, et une faute de frappe dans ce champ livre un partenaire à un inconnu. Vérifiez l'identifiant avant de l'accorder. Ceci n'est pas une recherche par nom — l'association doit rester délibérée.</target>
       </trans-unit>
       <trans-unit id="1186e5df47b2a93caf3467d8dadbf270735cc3d6" resname="Customer ID">
         <source>Customer ID</source>
@@ -5855,11 +5855,11 @@
       </trans-unit>
       <trans-unit id="46838ce5e0cf6e4c7a06c8fc318b278320be791e" resname="Cooperative access">
         <source>Cooperative access</source>
-        <target>Accès coopérative</target>
+        <target>Accès partenaire</target>
       </trans-unit>
       <trans-unit id="cdc5bf17f6e993a74944a18d48d38e6e17208c1a" resname="One customer may act for one cooperative. Revoke this before granting another.">
         <source>One customer may act for one cooperative. Revoke this before granting another.</source>
-        <target>Un client ne peut agir que pour une seule coopérative. Révoquez celle-ci avant d'en accorder une autre.</target>
+        <target>Un client ne peut agir que pour un seul partenaire. Révoquez l'adhésion actuelle avant d'en accorder une autre.</target>
       </trans-unit>
       <trans-unit id="bf9452cbdac59c96c442f2dd290af14b4bfd9f2c" resname="none — free to link">
         <source>none — free to link</source>
@@ -5891,7 +5891,7 @@
       </trans-unit>
       <trans-unit id="c834ed6c6ee62778de2878150839a8eeb88ab59b" resname="No cooperative account exists yet. That is the expected state until somebody is deliberately given one.">
         <source>No cooperative account exists yet. That is the expected state until somebody is deliberately given one.</source>
-        <target>Aucun compte coopérative n'existe encore. C'est l'état attendu tant que personne n'en a délibérément reçu un.</target>
+        <target>Aucun compte partenaire n'existe encore. C'est l'état attendu tant que personne n'en a délibérément reçu un.</target>
       </trans-unit>
       <trans-unit id="43b11ec486dd57233b0d1de336aa501937635986" resname="Granted">
         <source>Granted</source>
@@ -5907,7 +5907,7 @@
       </trans-unit>
       <trans-unit id="dd533b2d88328ca0b952af4b6d2e939ea5e46fb5" resname="The cooperative is not approved, verified and active.">
         <source>The cooperative is not approved, verified and active.</source>
-        <target>La coopérative n'est pas approuvée, vérifiée et active.</target>
+        <target>Le partenaire n'est pas approuvé, vérifié et actif.</target>
       </trans-unit>
       <trans-unit id="1e3a857bd2e3096e636641d9ac86fc2f6d0a517c" resname="by employee">
         <source>by employee</source>
@@ -5951,7 +5951,7 @@
       </trans-unit>
       <trans-unit id="6eb2b4340b35f29829bdd441f146951d920372ac" resname="What this cooperative may do. Blank means it is on marketplace terms — the default is held in code, and a row exists here only where TWIZA has deliberately decided otherwise.">
         <source>What this cooperative may do. Blank means it is on marketplace terms — the default is held in code, and a row exists here only where TWIZA has deliberately decided otherwise.</source>
-        <target>Ce que cette coopérative peut faire. Vide signifie qu'elle est aux conditions de la place de marché : la valeur par défaut est tenue dans le code, et une ligne n'existe ici que là où TWIZA en a délibérément décidé autrement.</target>
+        <target>Ce que ce partenaire peut faire. Vide signifie qu'il est aux conditions de la place de marché : la valeur par défaut est tenue dans le code, et une ligne n'existe ici que là où TWIZA en a délibérément décidé autrement.</target>
       </trans-unit>
       <trans-unit id="7e66a3420ebace5a2b708c9d1dbecdc3eab09ab4" resname="Marketplace default">
         <source>Marketplace default</source>
@@ -5991,7 +5991,7 @@
       </trans-unit>
       <trans-unit id="0b887c108d54031168465342a191a6607342db76" resname="A capability marked NEVER cannot be granted to a cooperative by any override. TWIZA may extend a vendor's permissions; it may not extend them into its own authority.">
         <source>A capability marked NEVER cannot be granted to a cooperative by any override. TWIZA may extend a vendor's permissions; it may not extend them into its own authority.</source>
-        <target>Une capacité marquée JAMAIS ne peut être accordée à une coopérative par aucune dérogation. TWIZA peut étendre les permissions d'un vendeur ; elle ne peut pas les étendre jusqu'à sa propre autorité.</target>
+        <target>Une capacité marquée JAMAIS ne peut être accordée à un partenaire par aucune dérogation. TWIZA peut étendre les permissions d'un vendeur ; elle ne peut pas les étendre jusqu'à sa propre autorité.</target>
       </trans-unit>
       <trans-unit id="568018362154a3a218e067014153e1f0097e1c63" resname="Active cities with no province between them and their region">
         <source>Active cities with no province between them and their region</source>
@@ -6319,7 +6319,7 @@
       </trans-unit>
       <trans-unit id="c97929a4afaa0d1c1f4509eda4ea0017393730d6" resname="Cooperative assignment">
         <source>Cooperative assignment</source>
-        <target>Affectation de coopérative</target>
+        <target>Affectation de partenaire</target>
       </trans-unit>
       <trans-unit id="2f6d3eca5a849f14e9764ff9a4a76e9f53e690a8" resname="ordered">
         <source>ordered</source>
@@ -6339,7 +6339,7 @@
       </trans-unit>
       <trans-unit id="6e88aa09681c25040d5dda3651c3012379395e4a" resname="Release this line from its cooperative?">
         <source>Release this line from its cooperative?</source>
-        <target>Libérer cette ligne de sa coopérative ?</target>
+        <target>Libérer cette ligne de son partenaire ?</target>
       </trans-unit>
       <trans-unit id="e119401e104f00a829357c1a841a095a210d730a" resname="Release this line">
         <source>Release this line</source>
@@ -6347,7 +6347,7 @@
       </trans-unit>
       <trans-unit id="f4870a16f5bd8a3f4ea5540c13da531ac71fed74" resname="Cooperative and offer">
         <source>Cooperative and offer</source>
-        <target>Coopérative et offre</target>
+        <target>Partenaire et offre</target>
       </trans-unit>
       <trans-unit id="98362e3f05e068d984409345395d028c9563e9f1" resname="offer">
         <source>offer</source>
@@ -6363,7 +6363,7 @@
       </trans-unit>
       <trans-unit id="3584a47209b2c6e09010e891e8bcf4157bdd387f" resname="Listed as the eligibility rule returned them. There is no recommended cooperative.">
         <source>Listed as the eligibility rule returned them. There is no recommended cooperative.</source>
-        <target>Listées telles que la règle d'éligibilité les a renvoyées. Aucune coopérative n'est recommandée.</target>
+        <target>Listées telles que la règle d'éligibilité les a renvoyées. Aucun partenaire n'est recommandé.</target>
       </trans-unit>
       <trans-unit id="d1ee68d75ee622fcd773491275048d66efccd673" resname="Assign this line">
         <source>Assign this line</source>
@@ -6371,7 +6371,7 @@
       </trans-unit>
       <trans-unit id="6dda2e56abfd6484319d7d01b00223b6e78713a7" resname="No cooperative is currently eligible to supply this product.">
         <source>No cooperative is currently eligible to supply this product.</source>
-        <target>Aucune coopérative n'est actuellement éligible pour fournir ce produit.</target>
+        <target>Aucun partenaire n'est actuellement éligible pour fournir ce produit.</target>
       </trans-unit>
       <trans-unit id="05c803f5f52ed70b9e06ea37408511bb59b17ef6" resname="Assignments can only be made through a form submission.">
         <source>Assignments can only be made through a form submission.</source>
@@ -6383,7 +6383,7 @@
       </trans-unit>
       <trans-unit id="cef9462f60c57c73996169d316969aacb8dddd31" resname="That cooperative offer does not exist.">
         <source>That cooperative offer does not exist.</source>
-        <target>Cette offre de coopérative n'existe pas.</target>
+        <target>Cette offre de partenaire n'existe pas.</target>
       </trans-unit>
       <trans-unit id="2a9d01167d888f0693dccc3ccdd820c2bc0ead47" resname="The line was assigned.">
         <source>The line was assigned.</source>
@@ -6443,7 +6443,7 @@
       </trans-unit>
       <trans-unit id="5b28d1a128fd76beed9c6c6277f489ad6be3d88b" resname="Facts attributed to a cooperative that does not own the offer">
         <source>Facts attributed to a cooperative that does not own the offer</source>
-        <target>Faits attribués à une coopérative qui ne détient pas l'offre</target>
+        <target>Faits attribués à un partenaire qui ne détient pas l'offre</target>
       </trans-unit>
       <trans-unit id="c09950c534d77dc5378ade573990d48b754f6480" resname="Measured facts">
         <source>Measured facts</source>
@@ -6451,7 +6451,7 @@
       </trans-unit>
       <trans-unit id="aa39dab069472b2291ed5498caea94d3ecc7a39e" resname="What the evidence can show about this cooperative. These are facts, not an assessment: nothing here ranks cooperatives, scores them or recommends one.">
         <source>What the evidence can show about this cooperative. These are facts, not an assessment: nothing here ranks cooperatives, scores them or recommends one.</source>
-        <target>Ce que les preuves peuvent montrer sur cette coopérative. Ce sont des faits, pas une évaluation : rien ici ne classe les coopératives, ne les note ni n'en recommande une.</target>
+        <target>Ce que les preuves peuvent montrer sur ce partenaire. Ce sont des faits, pas une évaluation : rien ici ne classe les partenaires, ne les note ni n'en recommande un.</target>
       </trans-unit>
       <trans-unit id="5a24102340b692c8b5e3c153fc978f48924f5458" resname="Catalogue">
         <source>Catalogue</source>
@@ -6463,7 +6463,7 @@
       </trans-unit>
       <trans-unit id="598808ca9d0cdf3fde19d51819d48c7dd1812cb2" resname="No governed evidence in this installation can attribute responsibility to a cooperative. Seller-attributable failures are therefore NOT MEASURABLE — which is not the same as none having happened.">
         <source>No governed evidence in this installation can attribute responsibility to a cooperative. Seller-attributable failures are therefore NOT MEASURABLE — which is not the same as none having happened.</source>
-        <target>Aucune preuve gouvernée dans cette installation ne peut attribuer une responsabilité à une coopérative. Les échecs imputables au vendeur sont donc NON MESURABLES — ce qui n'est pas la même chose qu'aucun échec.</target>
+        <target>Aucune preuve gouvernée dans cette installation ne peut attribuer une responsabilité à un partenaire. Les échecs imputables au vendeur sont donc NON MESURABLES — ce qui n'est pas la même chose qu'aucun échec.</target>
       </trans-unit>
       <trans-unit id="e0930077f2b148812df888941f2d13cf6e9ddce0" resname="Fact">
         <source>Fact</source>
@@ -6563,7 +6563,7 @@
       </trans-unit>
       <trans-unit id="6d728b526e34053e4752824891b28b8b187069e1" resname="A stock batch that no longer names the cooperative that supplied it">
         <source>A stock batch that no longer names the cooperative that supplied it</source>
-        <target>Un lot qui ne nomme plus la coopérative qui l'a fourni</target>
+        <target>Un lot qui ne nomme plus le partenaire qui l'a fourni</target>
       </trans-unit>
       <trans-unit id="f75a26bc4e5aed88878e9b5082ca688535e23c66" resname="Historical fulfilment attribution read from the offer as it is today">
         <source>Historical fulfilment attribution read from the offer as it is today</source>
@@ -6583,7 +6583,7 @@
       </trans-unit>
       <trans-unit id="2bc85d43df98f2ab46fa76719e93b00dcea038ac" resname="An executing cooperative named where nothing can evidence one">
         <source>An executing cooperative named where nothing can evidence one</source>
-        <target>Une coopérative exécutante nommée alors que rien ne peut l'attester</target>
+        <target>Un partenaire exécutant nommé alors que rien ne peut l'attester</target>
       </trans-unit>
       <trans-unit id="db9135acaea59cde00071022485adfbcc7176e69" resname="The employee who recorded a completion treated as the party that performed it">
         <source>The employee who recorded a completion treated as the party that performed it</source>
@@ -6591,7 +6591,7 @@
       </trans-unit>
       <trans-unit id="9b524e64dfc00ffb2c08db52bb80a4864d430cde" resname="A stock consumption that resolves to no cooperative">
         <source>A stock consumption that resolves to no cooperative</source>
-        <target>Une consommation de stock qui ne se rattache à aucune coopérative</target>
+        <target>Une consommation de stock qui ne se rattache à aucun partenaire</target>
       </trans-unit>
       <trans-unit id="6bfd920504ad7ae279c9a3cdf5634adc642983b5" resname="Attributed quantities exceeding the quantity actually fulfilled">
         <source>Attributed quantities exceeding the quantity actually fulfilled</source>
@@ -6599,7 +6599,7 @@
       </trans-unit>
       <trans-unit id="fe115db5b6184408a3f5894d1160e1e5ffe0d524" resname="A fulfilled line whose executing cooperative cannot be evidenced">
         <source>A fulfilled line whose executing cooperative cannot be evidenced</source>
-        <target>Une ligne exécutée dont la coopérative exécutante ne peut être attestée</target>
+        <target>Une ligne exécutée dont le partenaire exécutant ne peut être attesté</target>
       </trans-unit>
       <trans-unit id="9faf3a2271c2a9e6e6f78c2a621ada53b50cf138" resname="The module is active but not enabled for any shop, so its hooks never run">
         <source>The module is active but not enabled for any shop, so its hooks never run</source>
@@ -6667,7 +6667,7 @@
       </trans-unit>
       <trans-unit id="62b8a9d536e3fe483e16e61c0a7ce2648859bd48" resname="Direct cooperative">
         <source>Direct cooperative</source>
-        <target>Coopérative en direct</target>
+        <target>Partenaire en direct</target>
       </trans-unit>
       <trans-unit id="704eada8ab873a3ca711c920bc821ed5715f142a" resname="Unknown fulfilment execution mode.">
         <source>Unknown fulfilment execution mode.</source>
@@ -6679,7 +6679,7 @@
       </trans-unit>
       <trans-unit id="05ba3c748065b36e2d0661739bd89717b36988a8" resname="The dispatch path takes a cooperative identity from the request">
         <source>The dispatch path takes a cooperative identity from the request</source>
-        <target>Le flux d'expédition tire l'identité de la coopérative de la requête</target>
+        <target>Le flux d'expédition tire l'identité du partenaire de la requête</target>
       </trans-unit>
       <trans-unit id="024de44cc8f46a3934cd88b448cac482fa4a5277" resname="Declaring a dispatch creates stock for goods nobody has counted">
         <source>Declaring a dispatch creates stock for goods nobody has counted</source>
@@ -6691,7 +6691,7 @@
       </trans-unit>
       <trans-unit id="953f1bd9e525db54b80651f388058643f1bb6026" resname="A dispatch whose line belongs to a different cooperative than its sender">
         <source>A dispatch whose line belongs to a different cooperative than its sender</source>
-        <target>Une expédition dont la ligne appartient à une coopérative différente de l'expéditeur</target>
+        <target>Une expédition dont la ligne appartient à un partenaire différent de l'expéditeur</target>
       </trans-unit>
       <trans-unit id="c6545418de96940ae3da8f7312a6974c18971c06" resname="More units accepted against a line than were ever dispatched">
         <source>More units accepted against a line than were ever dispatched</source>
@@ -6699,15 +6699,15 @@
       </trans-unit>
       <trans-unit id="09152f6bec3c66302cd2c4d5c29929e79b8c0863" resname="A write form on the cooperative page posts no CSRF token">
         <source>A write form on the cooperative page posts no CSRF token</source>
-        <target>Un formulaire de la page coopérative n'envoie aucun jeton CSRF</target>
+        <target>Un formulaire de la page partenaire n'envoie aucun jeton CSRF</target>
       </trans-unit>
       <trans-unit id="7900197ebb3a0e3e458c17eb1f10389ee681a615" resname="The cooperative page takes a cooperative or actor identity from the request">
         <source>The cooperative page takes a cooperative or actor identity from the request</source>
-        <target>La page coopérative tire une identité de coopérative ou d'acteur de la requête</target>
+        <target>La page partenaire tire une identité de partenaire ou d'acteur de la requête</target>
       </trans-unit>
       <trans-unit id="88ac11d87e1a90862cad15eaedc2632c87427088" resname="Business logic or SQL has moved into the cooperative-facing controller">
         <source>Business logic or SQL has moved into the cooperative-facing controller</source>
-        <target>De la logique métier ou du SQL est passé dans le contrôleur côté coopérative</target>
+        <target>De la logique métier ou du SQL est passé dans le contrôleur côté partenaire</target>
       </trans-unit>
       <trans-unit id="9dc431d5ca7f5dee358217ade83faefaa73b0f30" resname="Customer data appears on a dispatch screen that has no customer">
         <source>Customer data appears on a dispatch screen that has no customer</source>
@@ -6715,7 +6715,7 @@
       </trans-unit>
       <trans-unit id="b420b87ca8dc5b6be425d44b2f93c969327506a9" resname="An inventory query no longer scopes to one cooperative or one sales point">
         <source>An inventory query no longer scopes to one cooperative or one sales point</source>
-        <target>Une requête d'inventaire ne se limite plus à une coopérative ou à un point de vente</target>
+        <target>Une requête d'inventaire ne se limite plus à un partenaire ou à un point de vente</target>
       </trans-unit>
       <trans-unit id="99e4097972221d2fede55261655d84a3a593807e" resname="Units declared as sent are counted as stock nobody has counted">
         <source>Units declared as sent are counted as stock nobody has counted</source>
@@ -6783,11 +6783,11 @@
       </trans-unit>
       <trans-unit id="5daade0bc5896c069cf1f9036196c0b3d1ffed32" resname="Active memberships to a cooperative that is not approved, verified and active">
         <source>Active memberships to a cooperative that is not approved, verified and active</source>
-        <target>Adhésions actives à une coopérative qui n'est pas approuvée, vérifiée et active</target>
+        <target>Adhésions actives à un partenaire qui n'est pas approuvé, vérifié et actif</target>
       </trans-unit>
       <trans-unit id="1aa98b95ff8e9dd63cf2e8fc4a7776f32acf59a7" resname="A cooperative can only be compared at region level">
         <source>A cooperative can only be compared at region level</source>
-        <target>Coopérative comparable uniquement au niveau de la région</target>
+        <target>Partenaire comparable uniquement au niveau de la région</target>
       </trans-unit>
       <trans-unit id="bdc4b193ce3ac0c82449d7b6ab665023542cf52b" resname="A CLI command calls a repository method that does not exist">
         <source>A CLI command calls a repository method that does not exist</source>
@@ -6831,7 +6831,7 @@
       </trans-unit>
       <trans-unit id="27b4ae84c7e33037e88e6fb5df7011feda116024" resname="Cooperatives %first% to %last% of %total%">
         <source>Cooperatives %first% to %last% of %total%</source>
-        <target>Coopératives %first% à %last% sur %total%</target>
+        <target>Partenaires %first% à %last% sur %total%</target>
       </trans-unit>
       <trans-unit id="eb27a190c0733b4991d4e1b2ba39a3a2c4d9e023" resname="Unverified">
         <source>Unverified</source>
@@ -6839,7 +6839,7 @@
       </trans-unit>
       <trans-unit id="5dc1264c066dced18676f25711a495fc5ed84465" resname="Cooperative code or name">
         <source>Cooperative code or name</source>
-        <target>Code ou nom de coopérative</target>
+        <target>Code ou nom de partenaire</target>
       </trans-unit>
       <trans-unit id="c7274cb43067637368cb3c704ecbb7895c5ae845" resname="Any state">
         <source>Any state</source>
@@ -6859,7 +6859,7 @@
       </trans-unit>
       <trans-unit id="23e8ff881d3362917974047aa0c3723ebf62bc73" resname="&quot;Active, but does not resolve&quot; means the membership itself is fine and the cooperative is not yet approved, verified and active. The account cannot open its space until the cooperative is.">
         <source>"Active, but does not resolve" means the membership itself is fine and the cooperative is not yet approved, verified and active. The account cannot open its space until the cooperative is.</source>
-        <target>« Active, mais ne se résout pas » signifie que l'adhésion elle-même est saine et que la coopérative n'est pas encore approuvée, vérifiée et active. Le compte ne pourra pas ouvrir son espace tant qu'elle ne l'est pas.</target>
+        <target>« Active, mais ne se résout pas » signifie que l'adhésion elle-même est saine et que le partenaire n'est pas encore approuvé, vérifié et actif. Le compte ne pourra pas ouvrir son espace tant qu'il ne l'est pas.</target>
       </trans-unit>
       <trans-unit id="94f6db77d70f703ceb22562f736e7e8b684a2b58" resname="Does not resolve">
         <source>Does not resolve</source>
@@ -6951,11 +6951,11 @@
       </trans-unit>
       <trans-unit id="b30bc1cd92253c77e5dff27e991d853d9fcbfd75" resname="Accepted by the cooperative">
         <source>Accepted by the cooperative</source>
-        <target>Acceptée par la coopérative</target>
+        <target>Acceptée par le partenaire</target>
       </trans-unit>
       <trans-unit id="30713e4bb1c002e3c10267df634c31a2919ff96f" resname="Declined by the cooperative">
         <source>Declined by the cooperative</source>
-        <target>Refusée par la coopérative</target>
+        <target>Refusée par le partenaire</target>
       </trans-unit>
       <trans-unit id="6e150e7f17804df05b0b14e1ac6cbf4c839c39de" resname="Withdrawn by TWIZA">
         <source>Withdrawn by TWIZA</source>
@@ -6969,9 +6969,9 @@
         <source>Fulfilled</source>
         <target>Exécutée</target>
       </trans-unit>
-      <trans-unit id="8a0c5a84b035d3cd6cbc1293e4e75a6a20b1de09" resname="Page « Artisans &amp; Coopératives »">
-        <source>Page « Artisans &amp; Coopératives »</source>
-        <target>Page « Artisans &amp; Coopératives »</target>
+      <trans-unit id="d0f975526b25b9c841d1659b891e79cdc6f61676" resname="Page « Artisans &amp; Partenaires »">
+        <source>Page « Artisans &amp; Partenaires »</source>
+        <target>Page « Artisans &amp; Partenaires »</target>
       </trans-unit>
       <trans-unit id="43c1be7770858dd4f8fc59002827fd46eac34e87" resname="The sale, the settlement line and the approved statement all stay exactly as they were; what you see below explains what happened afterwards.">
         <source>The sale, the settlement line and the approved statement all stay exactly as they were; what you see below explains what happened afterwards.</source>
@@ -7007,7 +7007,7 @@
       </trans-unit>
       <trans-unit id="6cf5e79d1d33fdf62fddd681c519789fa84b9734" resname="Assignments citing an offer owned by another cooperative">
         <source>Assignments citing an offer owned by another cooperative</source>
-        <target>Affectations citant une offre appartenant à une autre coopérative</target>
+        <target>Affectations citant une offre appartenant à un autre partenaire</target>
       </trans-unit>
       <trans-unit id="4f762461517510a3eeebe7439bcd32494ac090bf" resname="Assignments whose product differs from the order line">
         <source>Assignments whose product differs from the order line</source>
@@ -7027,7 +7027,7 @@
       </trans-unit>
       <trans-unit id="334d9cd75bbe4ccd0bec1401b8d5b30a6f972a7e" resname="Assignments naming a cooperative that no longer exists">
         <source>Assignments naming a cooperative that no longer exists</source>
-        <target>Affectations nommant une coopérative qui n'existe plus</target>
+        <target>Affectations nommant un partenaire qui n'existe plus</target>
       </trans-unit>
       <trans-unit id="fdcbd04629b98e48872ef6634910541717f92137" resname="Assignments citing an offer that no longer exists">
         <source>Assignments citing an offer that no longer exists</source>
@@ -7039,7 +7039,7 @@
       </trans-unit>
       <trans-unit id="d05b62813164a342217e494d945549492e374f1d" resname="Assigned cooperative differs from the one whose stock was consumed">
         <source>Assigned cooperative differs from the one whose stock was consumed</source>
-        <target>La coopérative affectée diffère de celle dont le stock a été consommé</target>
+        <target>Le partenaire affecté diffère de celui dont le stock a été consommé</target>
       </trans-unit>
       <trans-unit id="d6adf44ce1d8535cbbcd689951b3b5ca59f4fb5c" resname="An allocation policy V1 invariant no longer holds">
         <source>An allocation policy V1 invariant no longer holds</source>
@@ -7103,7 +7103,7 @@
       </trans-unit>
       <trans-unit id="f9e3591fa9597e8e2dc932d2c3d8bce257612abd" resname="A cooperative's offers are not collapsed to one fairness identity">
         <source>A cooperative's offers are not collapsed to one fairness identity</source>
-        <target>Les offres d'une coopérative ne sont pas ramenées à une seule identité d'équité</target>
+        <target>Les offres d'un partenaire ne sont pas ramenées à une seule identité d'équité</target>
       </trans-unit>
       <trans-unit id="2ed4702dd449ba8d30a90e1b8882ab7960bef024" resname="A simulation-policy check is defined but never run">
         <source>A simulation-policy check is defined but never run</source>
@@ -7131,7 +7131,7 @@
       </trans-unit>
       <trans-unit id="90a59c8a36032397266081ec9bcf0c3b1ccc0f2d" resname="A cooperative declares a city or province without the level above it">
         <source>A cooperative declares a city or province without the level above it</source>
-        <target>Une coopérative déclare une ville ou une province sans le niveau supérieur</target>
+        <target>Un partenaire déclare une ville ou une province sans le niveau supérieur</target>
       </trans-unit>
       <trans-unit id="f7eb56013d371d2adc36188705cd0364b50bb4b4" resname="The reason policy now proposes a seller">
         <source>The reason policy now proposes a seller</source>
@@ -7211,7 +7211,7 @@
       </trans-unit>
       <trans-unit id="1f8cd9a431a551dafbe8e8456fa0118ff243d951" resname="Revisions whose cooperative differs from their offer's">
         <source>Revisions whose cooperative differs from their offer's</source>
-        <target>Révisions dont la coopérative diffère de celle de leur offre</target>
+        <target>Révisions dont le partenaire diffère de celui de leur offre</target>
       </trans-unit>
       <trans-unit id="784e236f5577c13a1f481db71a5b1a5629671629" resname="Revisions with a missing or malformed base fingerprint">
         <source>Revisions with a missing or malformed base fingerprint</source>
@@ -7231,7 +7231,7 @@
       </trans-unit>
       <trans-unit id="9161d884fcc7a738040becb397bf7eb02aa5a6ef" resname="The write surface takes a cooperative identifier from the request">
         <source>The write surface takes a cooperative identifier from the request</source>
-        <target>La surface d'écriture prend un identifiant de coopérative dans la requête</target>
+        <target>La surface d'écriture prend un identifiant de partenaire dans la requête</target>
       </trans-unit>
       <trans-unit id="b9f30090a56fc77943012a3fb29cf9902bf64399" resname="A role has been granted a revision action beyond the accepted matrix">
         <source>A role has been granted a revision action beyond the accepted matrix</source>
@@ -7267,7 +7267,7 @@
       </trans-unit>
       <trans-unit id="46327877aeb3e85853d4792d9554b18d3f4f74c0" resname="Craft specialisations pointing at a missing category or cooperative">
         <source>Craft specialisations pointing at a missing category or cooperative</source>
-        <target>Spécialisations artisanales pointant vers une catégorie ou une coopérative absente</target>
+        <target>Spécialisations artisanales pointant vers une catégorie ou un partenaire absent</target>
       </trans-unit>
       <trans-unit id="b7a3a08373d6ff6f8c5308f594ea83c6d49bfa1b" resname="A supply path reading craft specialisation as eligibility">
         <source>A supply path reading craft specialisation as eligibility</source>
@@ -7295,7 +7295,7 @@
       </trans-unit>
       <trans-unit id="651fd44ea5f50b3b3c9a02f40f9d764ecc07a96a" resname="Candidates pointing at a missing cooperative or opportunity">
         <source>Candidates pointing at a missing cooperative or opportunity</source>
-        <target>Candidats pointant vers une coopérative ou une opportunité absente</target>
+        <target>Candidats pointant vers une opportunité ou un partenaire absent</target>
       </trans-unit>
       <trans-unit id="ac2c4073afde4db206f747ed0d66a70f28bd64a3" resname="Shadow recommendations carrying no policy version">
         <source>Shadow recommendations carrying no policy version</source>
@@ -7367,7 +7367,7 @@
       </trans-unit>
       <trans-unit id="052e67b446f1d3629bfa96795007fcb638a6c271" resname="Active offers under an ineligible cooperative">
         <source>Active offers under an ineligible cooperative</source>
-        <target>Offres actives sous une coopérative inéligible</target>
+        <target>Offres actives sous un partenaire inéligible</target>
       </trans-unit>
       <trans-unit id="b03ec1257f5dcd8c3125e9cc9b2a072c98b4bc6b" resname="Availability answers containing a negative amount">
         <source>Availability answers containing a negative amount</source>
@@ -7699,11 +7699,11 @@
       </trans-unit>
       <trans-unit id="a0af4951adcf81a98ebcd811c1b42ca7a3029485" resname="Statements naming no cooperative">
         <source>Statements naming no cooperative</source>
-        <target>Relevés ne nommant aucune coopérative</target>
+        <target>Relevés ne nommant aucun partenaire</target>
       </trans-unit>
       <trans-unit id="b6e6af33ceab7a45c464dded82b617b55614a470" resname="More than one statement for the same cooperative, period and currency">
         <source>More than one statement for the same cooperative, period and currency</source>
-        <target>Plus d'un relevé pour la même coopérative, période et devise</target>
+        <target>Plus d'un relevé pour le même partenaire, la même période et la même devise</target>
       </trans-unit>
       <trans-unit id="2ab1d0d7d58294a5946ba67dbf30ef1541c3b5e0" resname="Statements with no lines">
         <source>Statements with no lines</source>
@@ -7739,7 +7739,7 @@
       </trans-unit>
       <trans-unit id="134582a44f5e847930f465793c6a6fb040897aee" resname="Unpaid statements owed to an archived or missing cooperative">
         <source>Unpaid statements owed to an archived or missing cooperative</source>
-        <target>Relevés impayés dus à une coopérative archivée ou absente</target>
+        <target>Relevés impayés dus à un partenaire archivé ou absent</target>
       </trans-unit>
       <trans-unit id="e60dba13ae0df9be37868cc598d67f8c38e23af5" resname="Settlement lines whose statement is missing">
         <source>Settlement lines whose statement is missing</source>
@@ -7775,7 +7775,7 @@
       </trans-unit>
       <trans-unit id="c5187f090c6f4dfac58b55889e2ee8a8088a5f98" resname="Settlement lines naming a different cooperative than the batch">
         <source>Settlement lines naming a different cooperative than the batch</source>
-        <target>Lignes de règlement nommant une coopérative différente de celle du lot</target>
+        <target>Lignes de règlement nommant un partenaire différent de celui du lot</target>
       </trans-unit>
       <trans-unit id="a72942d5ec6f513ed1ce6f054ae1a26aadeaa99d" resname="Settlement lines in a currency this version does not settle">
         <source>Settlement lines in a currency this version does not settle</source>
@@ -7967,11 +7967,11 @@
       </trans-unit>
       <trans-unit id="6bac3a737919e3f76f07792fa14bbfa91027fffa" resname="Cooperative memberships whose PrestaShop customer is gone">
         <source>Cooperative memberships whose PrestaShop customer is gone</source>
-        <target>Adhésions de coopérative dont le client PrestaShop a disparu</target>
+        <target>Adhésions de partenaire dont le client PrestaShop a disparu</target>
       </trans-unit>
       <trans-unit id="11bdb8da1480a69f6db8d20e863ec86ebe08541a" resname="Cooperative memberships whose cooperative no longer exists">
         <source>Cooperative memberships whose cooperative no longer exists</source>
-        <target>Adhésions dont la coopérative n'existe plus</target>
+        <target>Adhésions dont le partenaire n'existe plus</target>
       </trans-unit>
       <trans-unit id="a75be29a71c33afa83b2bd646a4503b6674835b9" resname="Cooperative memberships carrying a role this version does not know">
         <source>Cooperative memberships carrying a role this version does not know</source>
@@ -7979,7 +7979,7 @@
       </trans-unit>
       <trans-unit id="38a1a662adc139a2dadd20942be48a2c158fae51" resname="Customers holding more than one active cooperative membership">
         <source>Customers holding more than one active cooperative membership</source>
-        <target>Clients détenant plus d'une adhésion active à une coopérative</target>
+        <target>Clients détenant plus d'une adhésion active à un partenaire</target>
       </trans-unit>
       <trans-unit id="ef0369c274890debeb666525e1340e31f22fb192" resname="Memberships whose active flag and revocation date disagree">
         <source>Memberships whose active flag and revocation date disagree</source>
@@ -7987,7 +7987,7 @@
       </trans-unit>
       <trans-unit id="c1bd4aed7cc5fd6a27a46d9d1c03df3e309663b2" resname="Cooperative memberships with no employee behind the grant">
         <source>Cooperative memberships with no employee behind the grant</source>
-        <target>Adhésions de coopérative sans employé derrière l'octroi</target>
+        <target>Adhésions de partenaire sans employé derrière l'octroi</target>
       </trans-unit>
       <trans-unit id="640ed20f0b6964351c7b72b1a4f0aa111d5bf49c" resname="SSP audit events carrying an action this version does not know">
         <source>SSP audit events carrying an action this version does not know</source>
@@ -7999,11 +7999,11 @@
       </trans-unit>
       <trans-unit id="15db1f23afcd94b95dd9394638427e1f00a44a30" resname="SSP code reading a cooperative identifier from the request">
         <source>SSP code reading a cooperative identifier from the request</source>
-        <target>Code SSP lisant un identifiant de coopérative dans la requête</target>
+        <target>Code SSP lisant un identifiant de partenaire dans la requête</target>
       </trans-unit>
       <trans-unit id="a196a40dae8a84ad04a4f257797d2f0a429f74b5" resname="A write control on the read-only cooperative area">
         <source>A write control on the read-only cooperative area</source>
-        <target>Un contrôle d'écriture dans l'espace coopérative en lecture seule</target>
+        <target>Un contrôle d'écriture dans l'espace partenaire en lecture seule</target>
       </trans-unit>
       <trans-unit id="fb3ca5915e0e6ad999ae80da6cb205b00f578e62" resname="Rows where TWIZA holds sellable stock the shop is not offering">
         <source>Rows where TWIZA holds sellable stock the shop is not offering</source>
@@ -8203,7 +8203,7 @@
       </trans-unit>
       <trans-unit id="ab28ea0c6a4c772d2c14ad7dd9220111b6f83db4" resname="Approved request lines with no offer, and therefore no cooperative">
         <source>Approved request lines with no offer, and therefore no cooperative</source>
-        <target>Lignes de demande approuvées sans offre, et donc sans coopérative</target>
+        <target>Lignes de demande approuvées sans offre, et donc sans partenaire</target>
       </trans-unit>
       <trans-unit id="4272b39a5e2e2aac5e05dff1b42bd315e9b44de7" resname="Requests with an undeclared status">
         <source>Requests with an undeclared status</source>
@@ -8251,7 +8251,7 @@
       </trans-unit>
       <trans-unit id="588f0d6d13c945ffa81962f7d07a03a2a4ecb0cf" resname="Live request lines whose cooperative is no longer eligible">
         <source>Live request lines whose cooperative is no longer eligible</source>
-        <target>Lignes de demande vivantes dont la coopérative n'est plus éligible</target>
+        <target>Lignes de demande vivantes dont le partenaire n'est plus éligible</target>
       </trans-unit>
       <trans-unit id="0d3ad6bcbc829aae6990af608cb52ad2ee274949" resname="Request lines with a negative quoted price">
         <source>Request lines with a negative quoted price</source>
@@ -8295,7 +8295,7 @@
       </trans-unit>
       <trans-unit id="e5ed0c28f711588ecf8061440a273bf815598a84" resname="Shipments raised against a different cooperative than the offer">
         <source>Shipments raised against a different cooperative than the offer</source>
-        <target>Expéditions émises pour une coopérative différente de celle de l'offre</target>
+        <target>Expéditions émises pour un partenaire différent de celui de l'offre</target>
       </trans-unit>
       <trans-unit id="fb21cdf5d340a07b0adaf7dc2c0a186927f8ab77" resname="Replenishment code creating stock, a movement or a receipt">
         <source>Replenishment code creating stock, a movement or a receipt</source>
@@ -8951,7 +8951,7 @@
       </trans-unit>
       <trans-unit id="8dfe45ee0cd04d2e88c63437f305ae5ef7460db1" resname="Proposals whose resulting offer belongs to another cooperative">
         <source>Proposals whose resulting offer belongs to another cooperative</source>
-        <target>Propositions dont l'offre résultante appartient à une autre coopérative</target>
+        <target>Propositions dont l'offre résultante appartient à un autre partenaire</target>
       </trans-unit>
       <trans-unit id="7eaa8393ccb9ce291fc0ba65b6efe1eb55b03de7" resname="Proposal decisions with no employee behind them">
         <source>Proposal decisions with no employee behind them</source>
@@ -8971,7 +8971,7 @@
       </trans-unit>
       <trans-unit id="13f53159b09123403a29175c4e28f4dfeed349f1" resname="The proposal surface takes a cooperative identifier from the request">
         <source>The proposal surface takes a cooperative identifier from the request</source>
-        <target>La surface des propositions prend un identifiant de coopérative dans la requête</target>
+        <target>La surface des propositions prend un identifiant de partenaire dans la requête</target>
       </trans-unit>
       <trans-unit id="41891b1ada136fc6a897eae3acb6f89e0d35c5c7" resname="Submitted proposals TWIZA cannot actually decide on">
         <source>Submitted proposals TWIZA cannot actually decide on</source>
@@ -9267,15 +9267,15 @@
       </trans-unit>
       <trans-unit id="f4e0154c4adb8968ff6f8c898bca9c852abc5aee" resname="Invite a cooperative to sign in">
         <source>Invite a cooperative to sign in</source>
-        <target>Inviter une coopérative à se connecter</target>
+        <target>Inviter un partenaire à se connecter</target>
       </trans-unit>
       <trans-unit id="76612aac0bf4c348ecab2000a31f30797655bd2b" resname="This is the step that turns a membership into an account somebody can use. The cooperative receives a link and chooses its own password — TWIZA never sets one, never sees one and never sends one.">
         <source>This is the step that turns a membership into an account somebody can use. The cooperative receives a link and chooses its own password — TWIZA never sets one, never sees one and never sends one.</source>
-        <target>C'est l'étape qui transforme une adhésion en un compte utilisable. La coopérative reçoit un lien et choisit son propre mot de passe — TWIZA n'en fixe aucun, n'en voit aucun et n'en envoie aucun.</target>
+        <target>C'est l'étape qui transforme une adhésion en un compte utilisable. Le partenaire reçoit un lien et choisit son propre mot de passe — TWIZA n'en fixe aucun, n'en voit aucun et n'en envoie aucun.</target>
       </trans-unit>
       <trans-unit id="318951bba6bd8f569e8580d32b190759a3c22666" resname="The address is typed here because the module does not know it: no cooperative record carries one. Nothing is matched or guessed — you are naming the person who may act for this cooperative.">
         <source>The address is typed here because the module does not know it: no cooperative record carries one. Nothing is matched or guessed — you are naming the person who may act for this cooperative.</source>
-        <target>L'adresse se saisit ici parce que le module ne la connaît pas : aucune fiche de coopérative n'en porte. Rien n'est rapproché ni deviné — vous désignez la personne autorisée à agir pour cette coopérative.</target>
+        <target>L'adresse se saisit ici parce que le module ne la connaît pas : aucune fiche de partenaire n'en porte. Rien n'est rapproché ni deviné — vous désignez la personne autorisée à agir pour ce partenaire.</target>
       </trans-unit>
       <trans-unit id="c94d3175a6560565410511df2cebab9cda96027e" resname="Email address">
         <source>Email address</source>
@@ -9295,7 +9295,7 @@
       </trans-unit>
       <trans-unit id="d91e98767dbae09e69b0040d25cc547b2c6e2bd5" resname="The link expires after 24 hours. A cooperative that already has a working account is refused here — reset its password from the customer screen instead.">
         <source>The link expires after 24 hours. A cooperative that already has a working account is refused here — reset its password from the customer screen instead.</source>
-        <target>Le lien expire au bout de 24 heures. Une coopérative qui dispose déjà d'un compte fonctionnel est refusée ici — réinitialisez plutôt son mot de passe depuis la fiche client.</target>
+        <target>Le lien expire au bout de 24 heures. Un partenaire qui dispose déjà d'un compte fonctionnel est refusé ici — réinitialisez plutôt son mot de passe depuis la fiche client.</target>
       </trans-unit>
       <trans-unit id="57568aea4671a553d41152cb8c2f5c58ea443d7b" resname="Placeholder — cannot sign in">
         <source>Placeholder — cannot sign in</source>
@@ -9303,11 +9303,11 @@
       </trans-unit>
       <trans-unit id="19169322a1d86dcd656db1dbc9cf5cb7fcbdf338" resname="Invitation sent. The cooperative chooses its own password from the link.">
         <source>Invitation sent. The cooperative chooses its own password from the link.</source>
-        <target>Invitation envoyée. La coopérative choisit son propre mot de passe depuis le lien.</target>
+        <target>Invitation envoyée. Le partenaire choisit son propre mot de passe depuis le lien.</target>
       </trans-unit>
       <trans-unit id="0678533d95dc19c3ecae9178efa44cab8ae96529" resname="Your TWIZA cooperative space">
         <source>Your TWIZA cooperative space</source>
-        <target>Votre espace coopérative TWIZA</target>
+        <target>Votre espace partenaire TWIZA</target>
       </trans-unit>
       <trans-unit id="fdd2a30b92da79d8c46812c592e5af3410c5e57b" resname="An invitation can only be sent by a signed-in employee.">
         <source>An invitation can only be sent by a signed-in employee.</source>
@@ -9327,11 +9327,11 @@
       </trans-unit>
       <trans-unit id="22b6808e8594be762114168f567f5f835fddf0d0" resname="That cooperative does not exist.">
         <source>That cooperative does not exist.</source>
-        <target>Cette coopérative n'existe pas.</target>
+        <target>Ce partenaire n'existe pas.</target>
       </trans-unit>
       <trans-unit id="20157b0f09cacd3f5007fec2d98d1b8a41e79f38" resname="This cooperative already has an account that can sign in. Revoke it first, or reset its password from the customer screen.">
         <source>This cooperative already has an account that can sign in. Revoke it first, or reset its password from the customer screen.</source>
-        <target>Cette coopérative dispose déjà d'un compte permettant de se connecter. Révoquez-le d'abord, ou réinitialisez son mot de passe depuis la fiche client.</target>
+        <target>Ce partenaire dispose déjà d'un compte permettant de se connecter. Révoquez-le d'abord, ou réinitialisez son mot de passe depuis la fiche client.</target>
       </trans-unit>
       <trans-unit id="ea7e930217d7966a14a90d7ca38df6d764500d45" resname="Another customer account already uses that address.">
         <source>Another customer account already uses that address.</source>
@@ -9377,25 +9377,25 @@
         <source>Partenaire TWIZA</source>
         <target>Partenaire TWIZA</target>
       </trans-unit>
-      <trans-unit id="0c0374e037cc176b12d6d9c6206514e6fa37c936" resname="Coopérative partenaire">
-        <source>Coopérative partenaire</source>
-        <target>Coopérative partenaire</target>
+      <trans-unit id="1eae7bddc862315c53d3c3d974e845f4d2a8f995" resname="Unité de production artisanale">
+        <source>Unité de production artisanale</source>
+        <target>Unité de production artisanale</target>
       </trans-unit>
-      <trans-unit id="17ef642f9fd5d09ca01b82675d9bdafeb2bd42ce" resname="Artisan partenaire">
-        <source>Artisan partenaire</source>
-        <target>Artisan partenaire</target>
+      <trans-unit id="6a89261ce2ced28b8c93d406b93b301c0a3ad34c" resname="Artisan producteur">
+        <source>Artisan producteur</source>
+        <target>Artisan producteur</target>
       </trans-unit>
       <trans-unit id="e8c64a17648bf290e0ff1ea1dd65015e13e4f03e" resname="Association partenaire">
         <source>Association partenaire</source>
         <target>Association partenaire</target>
       </trans-unit>
-      <trans-unit id="54d784fcfac0edc527fbf5d19179fae78e52f29f" resname="Partenaire agrégateur">
-        <source>Partenaire agrégateur</source>
-        <target>Partenaire agrégateur</target>
+      <trans-unit id="66a9c62ee7a45bdc005f1899e02ad2f08ae34c7e" resname="Agrégateur de production">
+        <source>Agrégateur de production</source>
+        <target>Agrégateur de production</target>
       </trans-unit>
-      <trans-unit id="eba30adb29b514fa7657453206397a058c340a73" resname="Partenaire distributeur">
-        <source>Partenaire distributeur</source>
-        <target>Partenaire distributeur</target>
+      <trans-unit id="f66e8c9e2413a72da9f8d8b1be2b9cbd6282f47c" resname="Revendeur collecteur">
+        <source>Revendeur collecteur</source>
+        <target>Revendeur collecteur</target>
       </trans-unit>
       <trans-unit id="f4018045cfb458b2734d2b09cf762c2567878c41" resname="Counter">
         <source>Counter</source>
@@ -9743,7 +9743,7 @@
       </trans-unit>
       <trans-unit id="9ea70ca3521daa076d88fb4b96e6db5030ff5c02" resname="name, reference, cooperative…">
         <source>name, reference, cooperative…</source>
-        <target>nom, référence, coopérative…</target>
+        <target>nom, référence, partenaire…</target>
       </trans-unit>
       <trans-unit id="50103863b5134cc05f809361ec3c02971b929756" resname="%1$d of %2$d articles match.">
         <source>%1$d of %2$d articles match.</source>
@@ -9968,7 +9968,7 @@
       </trans-unit>
       <trans-unit id="932cbd8c1ec3ba3a8300646ff105eaf5b7536821" resname="Sent to the cooperative">
         <source>Sent to the cooperative</source>
-        <target>Envoyée à la coopérative</target>
+        <target>Envoyée au partenaire</target>
       </trans-unit>
       <trans-unit id="bf498575e01fdc578161b6c3c0bebc0a2dbde2a8" resname="Partially acknowledged">
         <source>Partially acknowledged</source>
@@ -10030,11 +10030,11 @@
     
       <trans-unit id="fad518097e0a47b4e2bd6490b5c47065774057f7" resname="Enabled for this cooperative">
         <source>Enabled for this cooperative</source>
-        <target>Activée pour cette coopérative</target>
+        <target>Activée pour ce partenaire</target>
       </trans-unit>
       <trans-unit id="e8983db9bdbdedb556d9b2d0366a67b90464f95f" resname="Disabled for this cooperative">
         <source>Disabled for this cooperative</source>
-        <target>Désactivée pour cette coopérative</target>
+        <target>Désactivée pour ce partenaire</target>
       </trans-unit>
     
       <trans-unit id="e621a97f7b9eb7402b63f9c6a46fc212aa26b779" resname="Attached successfully">
@@ -10623,7 +10623,7 @@
       </trans-unit>
       <trans-unit id="478367508cba839fea3becbb503216cd1b0d9cc2" resname="Cooperative supply possible">
         <source>Cooperative supply possible</source>
-        <target>Approvisionnement par la coopérative possible</target>
+        <target>Approvisionnement par le partenaire possible</target>
       </trans-unit>
       <trans-unit id="7546f0071a3352063ddc150c2d84a11acf59e115" resname="POST field (authoritative)">
         <source>POST field (authoritative)</source>
@@ -11514,7 +11514,7 @@
       </trans-unit>
       <trans-unit id="402f87452149e091e5759f803a922f02ddce43b3" resname="No cooperative in this region has anything approved yet. Try across Morocco.">
         <source>No cooperative in this region has anything approved yet. Try across Morocco.</source>
-        <target>Aucune coopérative de cette région n’a encore d’offre approuvée. Essayez « partout au Maroc ».</target>
+        <target>Aucun partenaire de cette région n’a encore d’offre approuvée. Essayez « partout au Maroc ».</target>
       </trans-unit>
       <trans-unit id="629316b836047d047c1fcf55116efa59f6b50247" resname="Nothing is approved anywhere yet beyond what is already on this shelf.">
         <source>Nothing is approved anywhere yet beyond what is already on this shelf.</source>
@@ -11534,7 +11534,7 @@
       </trans-unit>
       <trans-unit id="b4c0d0a494d47c6139db0ff1685221e161049f5d" resname="No showroom has one to send. Ask the cooperative instead.">
         <source>No showroom has one to send. Ask the cooperative instead.</source>
-        <target>Aucun showroom n’en a un à envoyer. Demandez plutôt à la coopérative.</target>
+        <target>Aucun showroom n’en a un à envoyer. Demandez plutôt au partenaire.</target>
       </trans-unit>
       <trans-unit id="982a17e6fe709ff28eab3dc6adfc7e47c604e0e3" resname="Order %1$s placed. The goods are held and will be collected here — nothing is paid until then.">
         <source>Order %1$s placed. The goods are held and will be collected here — nothing is paid until then.</source>
@@ -11614,7 +11614,7 @@
       </trans-unit>
       <trans-unit id="dc2942be8f170e85bd667cd079e3c4873702dfbe" resname="A badge is a short word shown to customers on a product, a cooperative or a category. It organises and explains; it never changes a price, a stock figure or who is paid.">
         <source>A badge is a short word shown to customers on a product, a cooperative or a category. It organises and explains; it never changes a price, a stock figure or who is paid.</source>
-        <target>Une vignette est un mot court montré aux clients sur un produit, une coopérative ou une catégorie. Elle organise et explique ; elle ne change jamais un prix, un stock ni qui est payé.</target>
+        <target>Une vignette est un mot court montré aux clients sur un produit, un partenaire ou une catégorie. Elle organise et explique ; elle ne change jamais un prix, un stock ni qui est payé.</target>
       </trans-unit>
       <trans-unit id="7ffe92219890f7f43f8b353b27951f26c2b09d57" resname="A DESCRIPTION is published as soon as you assign it. A CLAIM is not: it is something TWIZA can be asked to prove, so it stays invisible until somebody verifies it here and records what that verification rests on.">
         <source>A DESCRIPTION is published as soon as you assign it. A CLAIM is not: it is something TWIZA can be asked to prove, so it stays invisible until somebody verifies it here and records what that verification rests on.</source>
@@ -11622,7 +11622,7 @@
       </trans-unit>
       <trans-unit id="7c2a647eaa24da521c8c2cc9daf60eb9f66f510c" resname="Nothing is inherited. A badge on a category says something about the category, and a badge on a cooperative says something about the cooperative — neither appears on a product. TWIZA is the seller; a cooperative is a supplier shown by name.">
         <source>Nothing is inherited. A badge on a category says something about the category, and a badge on a cooperative says something about the cooperative — neither appears on a product. TWIZA is the seller; a cooperative is a supplier shown by name.</source>
-        <target>Rien n&apos;est hérité. Une vignette sur une catégorie parle de la catégorie, une vignette sur une coopérative parle de la coopérative — aucune n&apos;apparaît sur un produit. TWIZA est le vendeur ; une coopérative est un fournisseur montré par son nom.</target>
+        <target>Rien n'est hérité. Une vignette sur une catégorie parle de la catégorie, une vignette sur un partenaire parle du partenaire — aucune n'apparaît sur un produit. TWIZA est le vendeur ; un partenaire est un fournisseur montré par son nom.</target>
       </trans-unit>
       <trans-unit id="1de078d5a807d7256eb7dea3ae746252d8dd1f06" resname="You may create and assign badges. Making a claim appear to customers needs the verification permission, which you do not have here.">
         <source>You may create and assign badges. Making a claim appear to customers needs the verification permission, which you do not have here.</source>
@@ -11810,7 +11810,7 @@
       </trans-unit>
       <trans-unit id="5c83c26c5d1e36781ade8779c02a3f31b8e0e906" resname="A badge goes on a product, a cooperative or a category.">
         <source>A badge goes on a product, a cooperative or a category.</source>
-        <target>Une vignette se pose sur un produit, une coopérative ou une catégorie.</target>
+        <target>Une vignette se pose sur un produit, un partenaire ou une catégorie.</target>
       </trans-unit>
       <trans-unit id="002ae36eebb3d208670946e3d23883d95516dbff" resname="A badge needs a name in at least one language.">
         <source>A badge needs a name in at least one language.</source>
@@ -11982,7 +11982,7 @@
       </trans-unit>
       <trans-unit id="9d190ad39f06eb4608fa73fed17b333cf9a3e89a" resname="Badges assigned to a cooperative that no longer exists">
         <source>Badges assigned to a cooperative that no longer exists</source>
-        <target>Vignettes attribuées à une coopérative qui n&apos;existe plus</target>
+        <target>Vignettes attribuées à un partenaire qui n'existe plus</target>
       </trans-unit>
       <trans-unit id="1f61bf37e359e03dba3f86e9b65d394ea245f2f5" resname="Badges assigned to a category that no longer exists">
         <source>Badges assigned to a category that no longer exists</source>
