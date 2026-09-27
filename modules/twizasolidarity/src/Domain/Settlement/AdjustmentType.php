@@ -34,12 +34,28 @@ final class AdjustmentType
     /** A centime, so a payment can close exactly. */
     public const ROUNDING_ADJUSTMENT = 'rounding_adjustment';
 
+    /**
+     * An advance paid BEFORE anything was owed — « acompte possible pour une
+     * commande personnalisée » (Profils Twiza.xlsx). Owner decision 4: it is
+     * recorded on the next statement as a deduction, not in an advances table,
+     * because a table of advances is a seller balance by another name (§3).
+     */
+    public const ADVANCE_PAID = 'advance_paid';
+
+    /**
+     * The exploitant's target bonus. Owner decision 6: an AMOUNT an employee
+     * writes with the reason in `reason_note` — « qualité de service » is not
+     * a column, and no formula pretends it is. In the partner's favour.
+     */
+    public const OPERATOR_BONUS = 'operator_bonus';
+
     /** @return string[] */
     public static function all(): array
     {
         return [
             self::CREDIT, self::DEBIT, self::MANUAL_CORRECTION,
             self::COMMERCIAL_DISPUTE, self::ROUNDING_ADJUSTMENT,
+            self::ADVANCE_PAID, self::OPERATOR_BONUS,
         ];
     }
 
@@ -57,7 +73,7 @@ final class AdjustmentType
      */
     public static function signOf(?string $type): int
     {
-        return $type === self::CREDIT ? 1 : (self::isValid($type) ? -1 : 0);
+        return in_array($type, self::raising(), true) ? 1 : (self::isValid($type) ? -1 : 0);
     }
 
     /**
@@ -74,6 +90,18 @@ final class AdjustmentType
             : $normalised;
     }
 
+    /**
+     * The types that RAISE what is owed. Everything else lowers it. One list,
+     * read by signOf() and by the statement's SQL total, so the two cannot
+     * disagree about a bonus.
+     *
+     * @return string[]
+     */
+    public static function raising(): array
+    {
+        return [self::CREDIT, self::OPERATOR_BONUS];
+    }
+
     /** @return array<string, string> */
     public static function labels(): array
     {
@@ -83,6 +111,8 @@ final class AdjustmentType
             self::MANUAL_CORRECTION => 'Manual correction',
             self::COMMERCIAL_DISPUTE => 'Commercial dispute',
             self::ROUNDING_ADJUSTMENT => 'Rounding adjustment',
+            self::ADVANCE_PAID => 'Advance already paid — deducted',
+            self::OPERATOR_BONUS => 'Operator bonus — TWIZA owes more',
         ];
     }
 }

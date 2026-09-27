@@ -197,6 +197,11 @@ class SchemaInstaller
            decision somebody took; switched off, never deleted, and kept
            across an uninstall like the badges it sits beside. */
         'ts_tag_placement',
+        /* v45 — commission, recorded only (ADR-292). An agreement is what TWIZA
+           signed; an accrual is what it owes under it. Both outlive an
+           uninstall: « why was this partner paid that » must keep an answer. */
+        'ts_commission_agreement',
+        'ts_commission_accrual',
     ];
 
     /**
@@ -367,6 +372,11 @@ class SchemaInstaller
            decision somebody took; switched off, never deleted, and kept
            across an uninstall like the badges it sits beside. */
         'ts_tag_placement',
+        /* v45 — commission, recorded only (ADR-292). An agreement is what TWIZA
+           signed; an accrual is what it owes under it. Both outlive an
+           uninstall: « why was this partner paid that » must keep an answer. */
+        'ts_commission_agreement',
+        'ts_commission_accrual',
     ];
 
     /**
@@ -648,6 +658,12 @@ class SchemaInstaller
            of Profils Twiza.xlsx which supply nothing readable — who referred a
            partner, and which partner runs a sales point. */
         '44' => [],
+
+        /* Commission, recorded only (ADR-292). */
+        '45' => [
+            'ts_commission_agreement',
+            'ts_commission_accrual',
+        ],
     ];
 
     /** @var \Db */

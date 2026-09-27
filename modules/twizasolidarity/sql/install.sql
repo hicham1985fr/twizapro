@@ -135,6 +135,10 @@ CREATE TABLE IF NOT EXISTS `PREFIX_ts_cooperative` (
      foreign key: the référenceur is itself a row of this table. */
   `referred_by_partner_id` INT UNSIGNED NULL DEFAULT NULL,
   `referred_at` DATETIME NULL DEFAULT NULL,
+  /* Schema 45 — written ONCE, the first time the partner is activated
+     (approved · verified · active · one approved active offer). It is what
+     generates a référenceur's bonus, and never moves again. */
+  `activated_at` DATETIME NULL DEFAULT NULL,
   `registration_number` VARCHAR(64) NULL DEFAULT NULL,
   `tax_identifier` VARCHAR(64) NULL DEFAULT NULL,
   `ice` VARCHAR(32) NULL DEFAULT NULL,
@@ -1516,6 +1520,7 @@ CREATE TABLE IF NOT EXISTS `PREFIX_ts_settlement_statement` (
   `policy_version` VARCHAR(32) NOT NULL,
 
   `gross_amount` DECIMAL(20,6) NOT NULL DEFAULT 0.000000,
+  `commission_amount` DECIMAL(20,6) NOT NULL DEFAULT 0.000000,
   `adjustment_amount` DECIMAL(20,6) NOT NULL DEFAULT 0.000000,
   `net_amount` DECIMAL(20,6) NOT NULL DEFAULT 0.000000,
 
@@ -3696,4 +3701,81 @@ CREATE TABLE IF NOT EXISTS `PREFIX_ts_tag_placement` (
   PRIMARY KEY (`id_ts_tag_placement`),
   UNIQUE KEY `uq_ts_tag_placement` (`id_category_tag`, `id_context`),
   KEY `idx_ts_tag_placement_context` (`id_context`, `active`, `position`)
+) ENGINE=ENGINE_TYPE DEFAULT CHARSET=utf8mb4;
+
+/* ── Schema 45 — COMMISSION, RECORDED AND NEVER PAID BY CODE (ADR-292) ──
+
+   The owner unfroze SSP_BOUNDARIES §3 on 2026-09-27 for a commission model
+   that RECORDS only: an agreement frozen at signature (terms_fingerprint, one signed
+   agreement per partner × rule × scope through active_scope_key), and an
+   APPEND-ONLY entitlement — no updated_at, a reversal is a new negative row,
+   operation_key makes every event count once. No balance column, no
+   withdrawal, no payout: a statement carries the commission as its own
+   category and an employee pays by hand, exactly as purchase lines. */
+CREATE TABLE IF NOT EXISTS `PREFIX_ts_commission_agreement` (
+  `id_ts_commission_agreement` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `code` VARCHAR(32) NOT NULL,
+  `id_ts_cooperative` INT UNSIGNED NOT NULL,
+  `partner_role` VARCHAR(24) NOT NULL,
+  `rule` VARCHAR(32) NOT NULL,
+  `rate_percent` DECIMAL(9,6) NULL DEFAULT NULL,
+  `fixed_amount` DECIMAL(20,6) NULL DEFAULT NULL,
+  `currency_iso` CHAR(3) NOT NULL DEFAULT 'MAD',
+  `scope_type` VARCHAR(24) NOT NULL DEFAULT 'global',
+  `scope_id_ts_sales_point` INT UNSIGNED NULL DEFAULT NULL,
+  `scope_sales_channel` VARCHAR(24) NULL DEFAULT NULL,
+  `valid_from` DATETIME NOT NULL,
+  `valid_to` DATETIME NULL DEFAULT NULL,
+  `agreement_status` VARCHAR(16) NOT NULL DEFAULT 'draft',
+  `signed_by_employee` INT UNSIGNED NULL DEFAULT NULL,
+  `signed_at` DATETIME NULL DEFAULT NULL,
+  `supersedes_id` INT UNSIGNED NULL DEFAULT NULL,
+  `superseded_by_id` INT UNSIGNED NULL DEFAULT NULL,
+  `terms_fingerprint` CHAR(64) NULL DEFAULT NULL,
+  `active_scope_key` VARCHAR(64) NULL DEFAULT NULL,
+  `end_reason` VARCHAR(255) NOT NULL DEFAULT '',
+  `policy_version` VARCHAR(32) NOT NULL,
+  `notes_internal` TEXT NULL,
+  `created_by_employee` INT UNSIGNED NOT NULL,
+  `created_at` DATETIME NOT NULL,
+  `updated_at` DATETIME NOT NULL,
+  PRIMARY KEY (`id_ts_commission_agreement`),
+  UNIQUE KEY `uq_ts_commission_agreement_code` (`code`),
+  UNIQUE KEY `uq_ts_commission_agreement_active` (`active_scope_key`),
+  KEY `idx_ts_commission_agreement_partner` (`id_ts_cooperative`, `agreement_status`),
+  KEY `idx_ts_commission_agreement_point` (`scope_id_ts_sales_point`)
+) ENGINE=ENGINE_TYPE DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS `PREFIX_ts_commission_accrual` (
+  `id_ts_commission_accrual` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `code` VARCHAR(32) NOT NULL,
+  `id_ts_commission_agreement` INT UNSIGNED NOT NULL,
+  `id_ts_cooperative_snapshot` INT UNSIGNED NOT NULL,
+  `accrual_type` VARCHAR(16) NOT NULL,
+  `trigger_event` VARCHAR(40) NOT NULL,
+  `id_ts_receiving_line` INT UNSIGNED NULL DEFAULT NULL,
+  `id_ts_till_movement` INT UNSIGNED NULL DEFAULT NULL,
+  `id_order` INT UNSIGNED NULL DEFAULT NULL,
+  `id_ts_cooperative_activated` INT UNSIGNED NULL DEFAULT NULL,
+  `reverses_accrual_id` INT UNSIGNED NULL DEFAULT NULL,
+  `basis_quantity` INT UNSIGNED NULL DEFAULT NULL,
+  `basis_unit_amount` DECIMAL(20,6) NULL DEFAULT NULL,
+  `basis_amount` DECIMAL(20,6) NOT NULL,
+  `rate_percent_snapshot` DECIMAL(9,6) NULL DEFAULT NULL,
+  `fixed_amount_snapshot` DECIMAL(20,6) NULL DEFAULT NULL,
+  `amount` DECIMAL(20,6) NOT NULL,
+  `currency_iso` CHAR(3) NOT NULL,
+  `sales_channel_snapshot` VARCHAR(24) NULL DEFAULT NULL,
+  `terms_fingerprint_snapshot` CHAR(64) NOT NULL,
+  `policy_version` VARCHAR(32) NOT NULL,
+  `id_ts_settlement_statement` INT UNSIGNED NULL DEFAULT NULL,
+  `operation_key` VARCHAR(64) NOT NULL,
+  `occurred_at` DATETIME NOT NULL,
+  `created_at` DATETIME NOT NULL,
+  PRIMARY KEY (`id_ts_commission_accrual`),
+  UNIQUE KEY `uq_ts_commission_accrual_code` (`code`),
+  UNIQUE KEY `uq_ts_commission_accrual_operation` (`operation_key`),
+  KEY `idx_ts_commission_accrual_agreement` (`id_ts_commission_agreement`),
+  KEY `idx_ts_commission_accrual_partner` (`id_ts_cooperative_snapshot`, `id_ts_settlement_statement`),
+  KEY `idx_ts_commission_accrual_reverses` (`reverses_accrual_id`)
 ) ENGINE=ENGINE_TYPE DEFAULT CHARSET=utf8mb4;

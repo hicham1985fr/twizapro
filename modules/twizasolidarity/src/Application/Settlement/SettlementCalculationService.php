@@ -244,6 +244,59 @@ final class SettlementCalculationService
                 $touched[$idStatement] = true;
             }
 
+            /* ADR-292 — the commission entitlements that occurred in this
+               period ride on the partner's statement for it, as their own
+               category. Attached once (the repository refuses a row already
+               carried); an approved statement never grows, so a late one waits
+               for the next period like a late movement. */
+            $accruals = new \Twiza\Solidarity\Infrastructure\Persistence\CommissionAccrualRepository($this->db);
+            $commissions = 0;
+
+            foreach ($accruals->unattachedIn((string) $period['period_start'], (string) $period['period_end']) as $accrual) {
+                $idCooperative = (int) $accrual['id_ts_cooperative_snapshot'];
+                $currency = (string) $accrual['currency_iso'];
+                $statement = $this->repository->findStatementForScope($idPeriod, $idCooperative, $currency);
+
+                if ($statement === null) {
+                    $idStatement = $this->repository->createStatement([
+                        'code' => $this->repository->nextStatementCode($now),
+                        'id_ts_settlement_period' => $idPeriod,
+                        'id_ts_cooperative_snapshot' => $idCooperative,
+                        'statement_status' => StatementStatus::CALCULATED,
+                        'currency_iso' => $currency,
+                        'policy_version' => SettlementPolicy::VERSION,
+                        'calculated_at' => $now,
+                        'payload_hash' => null,
+                        'created_at' => $now,
+                        'updated_at' => $now,
+                    ]);
+
+                    if ($idStatement <= 0) {
+                        $this->db->execute('ROLLBACK');
+
+                        return self::refuse('statement_not_written',
+                            'A statement could not be written; nothing was calculated.', $idPeriod);
+                    }
+
+                    ++$created['statements'];
+                } else {
+                    $idStatement = (int) $statement['id_ts_settlement_statement'];
+
+                    if (!StatementStatus::isMutable((string) $statement['statement_status'])) {
+                        $excluded['late_commission_in_approved_statement'] =
+                            ($excluded['late_commission_in_approved_statement'] ?? 0) + 1;
+                        continue;
+                    }
+                }
+
+                if ($accruals->attach((int) $accrual['id_ts_commission_accrual'], $idStatement)) {
+                    ++$commissions;
+                    $touched[$idStatement] = true;
+                }
+            }
+
+            $created['commissions'] = $commissions;
+
             foreach (array_keys($touched) as $idStatement) {
                 $this->repository->recomputeStatementTotals((int) $idStatement);
             }
@@ -260,6 +313,7 @@ final class SettlementCalculationService
                 [
                     'statements_created' => $created['statements'],
                     'lines_created' => $created['lines'],
+                    'commissions_attached' => $created['commissions'] ?? 0,
                     'movements_examined' => count($movements),
                     /* Every excluded quantity, by reason. Nothing vanishes. */
                     'excluded' => $excluded,

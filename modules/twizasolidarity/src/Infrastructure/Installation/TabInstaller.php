@@ -79,6 +79,10 @@ class TabInstaller
        badges and the keywords — the three ways the catalogue is described. */
     public const TAGS_TAB_CLASS = 'AdminTsTags';
 
+    /* ADR-292 — commission agreements and the entitlements they generate,
+       recorded only. In الشركاء beside the settlements they ride on. */
+    public const COMMISSIONS_TAB_CLASS = 'AdminTsCommissions';
+
     /* ── THREE GROUPS, AND NO CONTROLLER BEHIND ANY OF THEM ──
        `AdminParentOrders`, `AdminParentCustomer` and the rest of the
        core's groups have no file on disk either: a group tab is a row
@@ -151,6 +155,8 @@ class TabInstaller
             ['class' => self::OFFERS_TAB_CLASS, 'parent' => self::PARTNERS_GROUP_CLASS, 'icon' => 'local_offer'],
             ['class' => self::COOPERATIVE_USERS_TAB_CLASS, 'parent' => self::PARTNERS_GROUP_CLASS, 'icon' => 'badge'],
             ['class' => self::SETTLEMENTS_TAB_CLASS, 'parent' => self::PARTNERS_GROUP_CLASS, 'icon' => 'account_balance_wallet'],
+
+            ['class' => self::COMMISSIONS_TAB_CLASS, 'parent' => self::PARTNERS_GROUP_CLASS, 'icon' => 'percent'],
             ['class' => self::REPLENISHMENT_TAB_CLASS, 'parent' => self::PARTNERS_GROUP_CLASS, 'icon' => 'autorenew'],
 
             /* ── الإعداد · set once, read rarely ── */
@@ -257,6 +263,11 @@ class TabInstaller
                 'fr' => 'Mots-clés et héritage',
                 'ar' => 'الكلماتُ المفتاحيّة والتوارث',
                 'en' => 'Keywords and inheritance',
+            ],
+            self::COMMISSIONS_TAB_CLASS => [
+                'fr' => 'Commissions',
+                'ar' => 'العمولات',
+                'en' => 'Commissions',
             ],
             self::TAGS_TAB_CLASS => [
                 'fr' => 'Tags principaux',

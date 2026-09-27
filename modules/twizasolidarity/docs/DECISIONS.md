@@ -7193,3 +7193,50 @@ leaving them external, which P17-E4 already flagged as a durability risk.
   edited, because a wrong citation propagates: it had already reached a brief,
   and ADR-289 was very nearly written as a reference to a decision that says
   nothing about availability.
+
+### ADR-292 — Commission is recorded, never paid by code: §3 unfrozen for recording only
+
+- **Date.** 2026-09-27. **Status.** **accepted** — the owner, D-F0-1 (« نعم »),
+  and the eight recommendations of `PARTNER_PROFILES_DESIGN.md` §12 accepted as
+  a whole in the same exchange.
+- **What is unfrozen.** Only « No commission model » in `SSP_BOUNDARIES.md` §3.
+  « No seller balance » and « no withdrawal workflow » stand word for word: the
+  amount a partner is owed is the SUM of append-only rows, never a column, and
+  payment is recorded by an employee on the settlement statement as before.
+- **The model (schema 45, 1.50.0).**
+  - `ts_commission_agreement` — terms written only while `draft`; at signature a
+    `terms_fingerprint` fingerprints them and `active_scope_key` (UNIQUE) makes two
+    signed agreements for the same partner × rule × scope impossible in the
+    database. Ending one dates `valid_to` and frees the key; a draft may be
+    discarded because it generated nothing.
+  - `ts_commission_accrual` — APPEND-ONLY, no `updated_at`. A refund is a new
+    `reversal` row pointing at what it reverses, capped at what remains.
+    `operation_key` = `trigger:agreement:source` (UNIQUE): a pass run twice
+    records nothing twice. The one write after insert is attaching the row to
+    the statement that carries it, once.
+  - `ts_settlement_statement.commission_amount` — the commission as its own
+    category; `net = gross + adjustments + commission`.
+  - `ts_cooperative.activated_at` — written once; a suspended partner brought
+    back is not a second referral bonus.
+- **Three rules** (`CommissionRule`): `fixed_once` (référenceur),
+  `pct_of_purchase_received` on ACCEPTED quantity (agrégateur),
+  `pct_of_net_sales_collected` on till money minus till refunds (exposant,
+  exploitant; a référenceur « qui participe au suivi des ventes » too).
+  bcmath at scale 12 then divided to 6; truncation declared, never rounded.
+- **The eight sub-decisions, as accepted.**
+  2. activated = approved · verified · active · one approved active offer.
+  3. sales commission on COUNTER sales only; a digital channel may be signed and
+     accrues nothing until its collection is recorded.
+  4. an advance is `advance_paid`, a deduction on the next statement.
+  5. the producer's floor price already exists (1.44.0).
+  6. the operator's target bonus is `operator_bonus`, an amount an employee
+     writes with its reason — not a formula.
+  7. the aggregator's ORDER DISTRIBUTION stays deferred (the allocator is off);
+     its commission on what TWIZA accepts at reception is recorded.
+  8. no public page for exposant / exploitant (already in 1.49.0).
+  9. a zero purchase price is recorded as a zero-base line and REPORTED on the
+     commissions screen, not refused.
+- **Not built, deliberately.** Duplicate-referral fingerprints (design §6.4)
+  and the per-(point × category) regime table (§4.5): the scope on the
+  agreement answers the same question for the points that exist today. Both can
+  be added without touching a recorded row.

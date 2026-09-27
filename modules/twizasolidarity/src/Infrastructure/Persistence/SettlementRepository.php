@@ -350,17 +350,24 @@ final class SettlementRepository
                      WHERE l.`id_ts_settlement_statement` = s.`id_ts_settlement_statement`),
                  s.`adjustment_amount` = (
                      SELECT COALESCE(SUM(
-                         CASE WHEN a.`adjustment_type` = "credit" THEN a.`amount` ELSE -a.`amount` END
+                         CASE WHEN a.`adjustment_type` IN ("' . implode('", "', \Twiza\Solidarity\Domain\Settlement\AdjustmentType::raising()) . '") THEN a.`amount` ELSE -a.`amount` END
                      ), 0)
                      FROM `' . _DB_PREFIX_ . self::TABLE_ADJUSTMENT . '` a
-                     WHERE a.`id_ts_settlement_statement` = s.`id_ts_settlement_statement`)
+                     WHERE a.`id_ts_settlement_statement` = s.`id_ts_settlement_statement`),
+                 /* ADR-292 — the commission as its OWN category: the signed sum
+                    of the entitlements this statement carries. Never folded
+                    into gross (purchase lines) or adjustments (decisions). */
+                 s.`commission_amount` = (
+                     SELECT COALESCE(SUM(x.`amount`), 0)
+                     FROM `' . _DB_PREFIX_ . 'ts_commission_accrual` x
+                     WHERE x.`id_ts_settlement_statement` = s.`id_ts_settlement_statement`)
              WHERE s.`id_ts_settlement_statement` = ' . (int) $idStatement
         );
 
         /* Net second, so it uses the gross and adjustments just written. */
         $this->db->execute(
             'UPDATE `' . _DB_PREFIX_ . self::TABLE_STATEMENT . '`
-             SET `net_amount` = `gross_amount` + `adjustment_amount`
+             SET `net_amount` = `gross_amount` + `adjustment_amount` + `commission_amount`
              WHERE `id_ts_settlement_statement` = ' . (int) $idStatement
         );
     }

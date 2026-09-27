@@ -12476,6 +12476,306 @@
         <source>Sales point updated.</source>
         <target>حُدِّث المرفق.</target>
       </trans-unit>
+      <trans-unit id="c51e0bc19c90838a0d1a3e5e7e1b960c1ee9b135" resname="Commissions">
+        <source>Commissions</source>
+        <target>العمولات</target>
+      </trans-unit>
+      <trans-unit id="dceb0d9321b244d3b4369e070a2553af2cb1433f" resname="A commission is recorded, never paid by the system. Sign an agreement, run the pass, and what it owes appears on the partner&apos;s next settlement statement as its own line. Payment is recorded by hand, as for purchases.">
+        <source>A commission is recorded, never paid by the system. Sign an agreement, run the pass, and what it owes appears on the partner&apos;s next settlement statement as its own line. Payment is recorded by hand, as for purchases.</source>
+        <target>العمولة تُسجَّل ولا يدفعها النظام أبدًا. وقِّع اتفاقًا وشغِّل الاحتساب، فيظهر ما يستحقه الشريك في كشف تسويته التالي كبند مستقل. ويُسجَّل الدفع يدويًا كما في المشتريات.</target>
+      </trans-unit>
+      <trans-unit id="257f305b043a469cf483af28b88025aeffa6e98d" resname="Earned">
+        <source>Earned</source>
+        <target>المستحَق</target>
+      </trans-unit>
+      <trans-unit id="307404eb4604073d606c079017161700efe63ca2" resname="Reversed">
+        <source>Reversed</source>
+        <target>المعكوس</target>
+      </trans-unit>
+      <trans-unit id="a729ff555871073157983ba27230acc2cbd406ed" resname="Net owed">
+        <source>Net owed</source>
+        <target>الصافي المستحَق</target>
+      </trans-unit>
+      <trans-unit id="1378b55ecacd89762a1ef2ab1116f503e80634bb" resname="Not yet on a statement">
+        <source>Not yet on a statement</source>
+        <target>لم يدخل كشفًا بعد</target>
+      </trans-unit>
+      <trans-unit id="9617daaaa532f643301912c5a7e56fea733cb0db" resname="Commission calculated on a zero base:">
+        <source>Commission calculated on a zero base:</source>
+        <target>عمولة محسوبة على أساس صفري:</target>
+      </trans-unit>
+      <trans-unit id="0cc558099ada21cfcb0e9c528c726e08d6f6a012" resname="the purchase price of those offers is 0. The line is recorded and shows 0; fix the price, not the commission.">
+        <source>the purchase price of those offers is 0. The line is recorded and shows 0; fix the price, not the commission.</source>
+        <target>ثمن شراء هذه العروض صفر. السطر مسجَّل ويعرض 0؛ صحِّح الثمن لا العمولة.</target>
+      </trans-unit>
+      <trans-unit id="a82d19550d53a0e719526e83ef117d650e41eac0" resname="Preview the pass">
+        <source>Preview the pass</source>
+        <target>معاينة الاحتساب</target>
+      </trans-unit>
+      <trans-unit id="df6f1ee858b6c5386a80701e5c3eefb24afad75a" resname="Run the pass">
+        <source>Run the pass</source>
+        <target>تشغيل الاحتساب</target>
+      </trans-unit>
+      <trans-unit id="098e246d754bb2c71c7d252d560eab1ea410d72e" resname="Would be recorded">
+        <source>Would be recorded</source>
+        <target>سيُسجَّل</target>
+      </trans-unit>
+      <trans-unit id="bbd0b7b1b85a589d7256b9748b18ad9e9eb5cbfd" resname="Partners activated for the first time">
+        <source>Partners activated for the first time</source>
+        <target>شركاء فُعِّلوا لأول مرة</target>
+      </trans-unit>
+      <trans-unit id="69e67d39b7f706f1a1155a4f039c59edab81cb1b" resname="Already recorded — skipped">
+        <source>Already recorded — skipped</source>
+        <target>مسجَّل سابقًا — تُرك</target>
+      </trans-unit>
+      <trans-unit id="8fd739f07387de312e056a84c1defa0d6b9f8da6" resname="Agreements">
+        <source>Agreements</source>
+        <target>الاتفاقات</target>
+      </trans-unit>
+      <trans-unit id="9357e0ad0671a44d7a127ee33e7d96470effcf40" resname="Partner">
+        <source>Partner</source>
+        <target>الشريك</target>
+      </trans-unit>
+      <trans-unit id="78e1790e29a5541b6d02348fc3f45f18445709f4" resname="Rule">
+        <source>Rule</source>
+        <target>القاعدة</target>
+      </trans-unit>
+      <trans-unit id="a55a275aa676930d9258569485d5b38eb1196630" resname="Terms">
+        <source>Terms</source>
+        <target>الشروط</target>
+      </trans-unit>
+      <trans-unit id="4651a34e4df9619783ad372f905d6d3b84e9d76d" resname="Scope">
+        <source>Scope</source>
+        <target>النطاق</target>
+      </trans-unit>
+      <trans-unit id="a4aefa35c3b5ad26cd56f18c500001b89f66a9ce" resname="Valid">
+        <source>Valid</source>
+        <target>السريان</target>
+      </trans-unit>
+      <trans-unit id="8bf7ef1ac9c95b976743bdd9f19ea803c7440272" resname="Accrued">
+        <source>Accrued</source>
+        <target>المستحَق</target>
+      </trans-unit>
+      <trans-unit id="8b3d8d665a765918b70a3f5f0378d51df00b92dd" resname="Sign">
+        <source>Sign</source>
+        <target>توقيع</target>
+      </trans-unit>
+      <trans-unit id="36fff63ccbcd7bf96ac9014e3e482702fc2b02d4" resname="Discard">
+        <source>Discard</source>
+        <target>تجاهل</target>
+      </trans-unit>
+      <trans-unit id="3953dc67f97ed50292d3ba4b7a1cbe744b7d2b2f" resname="Why it ends">
+        <source>Why it ends</source>
+        <target>سبب الإنهاء</target>
+      </trans-unit>
+      <trans-unit id="a2bb9d34b8a1a79665858d354585cf147e0dee4e" resname="End">
+        <source>End</source>
+        <target>إنهاء</target>
+      </trans-unit>
+      <trans-unit id="49fe96baa7d96a28e914a3a08d79d1ada7b75102" resname="No agreement yet. Nothing accrues until one is signed.">
+        <source>No agreement yet. Nothing accrues until one is signed.</source>
+        <target>لا اتفاق بعد. لا يُستحَق شيء حتى يُوقَّع اتفاق.</target>
+      </trans-unit>
+      <trans-unit id="2f2735ef9bf738edb44df9e451b59a406617f24b" resname="New agreement">
+        <source>New agreement</source>
+        <target>اتفاق جديد</target>
+      </trans-unit>
+      <trans-unit id="948df0a9e301149f09743c2c39ef6ecc1a3740a8" resname="No partner is recorded as Référenceur, Agrégateur, Vendeur exposant or Exploitant yet. Set the role on the partner screen first.">
+        <source>No partner is recorded as Référenceur, Agrégateur, Vendeur exposant or Exploitant yet. Set the role on the partner screen first.</source>
+        <target>لا يوجد بعدُ شريك مسجَّل بصفة مُحيل أو مُجمِّع أو بائع عارض أو مستغِلّ. حدِّد الدور أولًا من شاشة الشريك.</target>
+      </trans-unit>
+      <trans-unit id="e25a281b0acdc669bbe799c6f0989d15d41fdbb1" resname="Rate (%)">
+        <source>Rate (%)</source>
+        <target>النسبة (%)</target>
+      </trans-unit>
+      <trans-unit id="dba769f2919f47a319a7688ccfbd96e5a89f0757" resname="Fixed amount (MAD)">
+        <source>Fixed amount (MAD)</source>
+        <target>مبلغ ثابت (درهم)</target>
+      </trans-unit>
+      <trans-unit id="160fdedf5c4e86942b5000450c3a0ca95b3784f6" resname="Valid from">
+        <source>Valid from</source>
+        <target>يسري ابتداءً من</target>
+      </trans-unit>
+      <trans-unit id="70440046a3dc2e079f23ee1c57dfa76669b732aa" resname="Notes">
+        <source>Notes</source>
+        <target>ملاحظات</target>
+      </trans-unit>
+      <trans-unit id="22b5c10af20a19472ae85af52e30acd7355c37c5" resname="Sales commissions accrue on counter sales only: a digital channel may be signed, and accrues nothing until its collection is recorded.">
+        <source>Sales commissions accrue on counter sales only: a digital channel may be signed, and accrues nothing until its collection is recorded.</source>
+        <target>عمولات البيع تُحتسب على مبيعات الشبّاك فقط: يمكن توقيع اتفاق على قناة رقمية، لكنه لا يولّد شيئًا حتى يُسجَّل تحصيلها.</target>
+      </trans-unit>
+      <trans-unit id="7de7578263120d8e6c980faf1b2d61bb7f8d6df0" resname="Entitlements">
+        <source>Entitlements</source>
+        <target>الاستحقاقات</target>
+      </trans-unit>
+      <trans-unit id="eb9a4bc1c0c153e4e4b042a79113b815b7e3021d" resname="Date">
+        <source>Date</source>
+        <target>التاريخ</target>
+      </trans-unit>
+      <trans-unit id="ad8919ace091b14011c6439cfd5e1707b58f5abd" resname="Event">
+        <source>Event</source>
+        <target>الحدث</target>
+      </trans-unit>
+      <trans-unit id="077fe9c54ed5ed26fa547f4ded3ef9a9bb066d65" resname="Base">
+        <source>Base</source>
+        <target>الأساس</target>
+      </trans-unit>
+      <trans-unit id="a72ca256dc49e55a1a57b9a727fbde9834c9a3f7" resname="Statement">
+        <source>Statement</source>
+        <target>الكشف</target>
+      </trans-unit>
+      <trans-unit id="5346ec67c46e13074bd231804708232876c29b91" resname="No entitlement recorded yet.">
+        <source>No entitlement recorded yet.</source>
+        <target>لا استحقاق مسجَّل بعد.</target>
+      </trans-unit>
+      <trans-unit id="e3719e879eb49ded7fbe7259ff0a0e3cde020b21" resname="The pass ran. Every event is recorded once, whatever ran before.">
+        <source>The pass ran. Every event is recorded once, whatever ran before.</source>
+        <target>جرى الاحتساب. كل حدث يُسجَّل مرة واحدة مهما سبقه من تشغيل.</target>
+      </trans-unit>
+      <trans-unit id="c366f299d529a9bdcaf58cd01df4db09a874de5e" resname="Preview only — nothing was written.">
+        <source>Preview only — nothing was written.</source>
+        <target>معاينة فقط — لم يُكتب شيء.</target>
+      </trans-unit>
+      <trans-unit id="629aea0391ffce854df07432fa12c8aaf93f1ece" resname="Choose how the commission is calculated.">
+        <source>Choose how the commission is calculated.</source>
+        <target>اختر طريقة احتساب العمولة.</target>
+      </trans-unit>
+      <trans-unit id="411f622c115d83b7696debc75abe8fd12dc9dc5f" resname="This partner&apos;s role is not paid under this rule.">
+        <source>This partner&apos;s role is not paid under this rule.</source>
+        <target>دور هذا الشريك لا يُدفع له بهذه القاعدة.</target>
+      </trans-unit>
+      <trans-unit id="d8a844e746c5cf658ac86fc20ed767dd6e850b04" resname="That scope does not apply to this rule.">
+        <source>That scope does not apply to this rule.</source>
+        <target>هذا النطاق لا ينطبق على هذه القاعدة.</target>
+      </trans-unit>
+      <trans-unit id="eb91d88b19124c0e41ded4a255c9f1c0bc9fe8b4" resname="Choose the sales point the agreement covers.">
+        <source>Choose the sales point the agreement covers.</source>
+        <target>اختر المرفق الذي يشمله الاتفاق.</target>
+      </trans-unit>
+      <trans-unit id="4c503deb8a318d8d49b3ce9dade3364e6eedf3b8" resname="Choose the channel the agreement covers.">
+        <source>Choose the channel the agreement covers.</source>
+        <target>اختر القناة التي يشملها الاتفاق.</target>
+      </trans-unit>
+      <trans-unit id="9800a383e5a1c8e3f794b09ef50f1e74473c261f" resname="Give the date the agreement starts.">
+        <source>Give the date the agreement starts.</source>
+        <target>حدِّد تاريخ بدء الاتفاق.</target>
+      </trans-unit>
+      <trans-unit id="abb57e70ec42880f110a117af158b27441e8ef67" resname="A percentage rule needs a rate.">
+        <source>A percentage rule needs a rate.</source>
+        <target>القاعدة بالنسبة المئوية تحتاج نسبة.</target>
+      </trans-unit>
+      <trans-unit id="5c906353dc246584bde77f165167c0e4426a7d13" resname="A rate is between 0 and 100.">
+        <source>A rate is between 0 and 100.</source>
+        <target>النسبة بين 0 و100.</target>
+      </trans-unit>
+      <trans-unit id="b81ae23324ca55ac03d57f6d816c7c7557e59a46" resname="A percentage rule has no fixed amount.">
+        <source>A percentage rule has no fixed amount.</source>
+        <target>القاعدة بالنسبة المئوية لا مبلغ ثابتًا لها.</target>
+      </trans-unit>
+      <trans-unit id="54feba6207834597221a606befbd6e3c0b727c21" resname="A fixed bonus needs an amount above zero.">
+        <source>A fixed bonus needs an amount above zero.</source>
+        <target>المكافأة الثابتة تحتاج مبلغًا أكبر من صفر.</target>
+      </trans-unit>
+      <trans-unit id="45a7aa2fdae624dfabcd6d256b13d90f2219e37a" resname="Agreement drafted.">
+        <source>Agreement drafted.</source>
+        <target>أُنشئ الاتفاق مسودةً.</target>
+      </trans-unit>
+      <trans-unit id="f1d8453595e79aa96dfb6dac146aea4234d4e2bd" resname="The agreement could not be written.">
+        <source>The agreement could not be written.</source>
+        <target>تعذّرت كتابة الاتفاق.</target>
+      </trans-unit>
+      <trans-unit id="f957bd5194c111f284486ffc27dfc30d94e0c913" resname="Only a draft can be signed.">
+        <source>Only a draft can be signed.</source>
+        <target>لا تُوقَّع إلا المسودة.</target>
+      </trans-unit>
+      <trans-unit id="094c3db2d41227afb64c3d8a25c6ce584e311733" resname="Agreement signed. Its terms can no longer change.">
+        <source>Agreement signed. Its terms can no longer change.</source>
+        <target>وُقِّع الاتفاق. لم يعد ممكنًا تغيير شروطه.</target>
+      </trans-unit>
+      <trans-unit id="1994121d2f96158fe989617f5bc7a900a7efd1c8" resname="This partner already has a signed agreement under this rule and scope. End it first.">
+        <source>This partner already has a signed agreement under this rule and scope. End it first.</source>
+        <target>لهذا الشريك اتفاق موقَّع بالقاعدة والنطاق نفسيهما. أنهِه أولًا.</target>
+      </trans-unit>
+      <trans-unit id="f1500da2464f747f092fcd3c592b7a862a71950c" resname="Say why the agreement ends.">
+        <source>Say why the agreement ends.</source>
+        <target>اذكر سبب إنهاء الاتفاق.</target>
+      </trans-unit>
+      <trans-unit id="f863e86d05c5efab16f94360ea1f4a46891fa473" resname="Agreement ended. Nothing accrues under it after today.">
+        <source>Agreement ended. Nothing accrues under it after today.</source>
+        <target>أُنهي الاتفاق. لا يُستحَق بموجبه شيء بعد اليوم.</target>
+      </trans-unit>
+      <trans-unit id="59171474ab30646086c8d059fc52c32ec8dc2b16" resname="Only a signed agreement can be ended.">
+        <source>Only a signed agreement can be ended.</source>
+        <target>لا يُنهى إلا اتفاق موقَّع.</target>
+      </trans-unit>
+      <trans-unit id="6a9c2bea03bde0d988736f4c2d0d4d9b38224548" resname="Draft discarded.">
+        <source>Draft discarded.</source>
+        <target>تُركت المسودة.</target>
+      </trans-unit>
+      <trans-unit id="52372f645b67075a7867d8087221ae0593efc537" resname="Only a draft can be discarded.">
+        <source>Only a draft can be discarded.</source>
+        <target>لا تُترك إلا المسودة.</target>
+      </trans-unit>
+      <trans-unit id="13d697deb9c9993cca1a739521982fb2f46469c3" resname="Fixed bonus, once per activated partner">
+        <source>Fixed bonus, once per activated partner</source>
+        <target>مكافأة ثابتة، مرة واحدة لكل شريك مُفعَّل</target>
+      </trans-unit>
+      <trans-unit id="f9a373c16e68c85a514158ea46a040c6f88d7e47" resname="Percentage of the purchase value accepted at reception">
+        <source>Percentage of the purchase value accepted at reception</source>
+        <target>نسبة من قيمة الشراء المقبولة عند الاستلام</target>
+      </trans-unit>
+      <trans-unit id="e9dd0fe0eba9e86c84304433a0d0628a82948b26" resname="Percentage of net sales collected at the counter">
+        <source>Percentage of net sales collected at the counter</source>
+        <target>نسبة من صافي المبيعات المحصَّلة في الشبّاك</target>
+      </trans-unit>
+      <trans-unit id="9cdf3af2eb43dab45ae5903146e9822b66702cc2" resname="Everything the rule applies to">
+        <source>Everything the rule applies to</source>
+        <target>كل ما تنطبق عليه القاعدة</target>
+      </trans-unit>
+      <trans-unit id="a744f1893ccef5be8781dc52a2fae917a94925da" resname="One sales point">
+        <source>One sales point</source>
+        <target>مرفق واحد</target>
+      </trans-unit>
+      <trans-unit id="e30c23b9ef33719097e866509edcce2b605cff31" resname="One sales point, one channel">
+        <source>One sales point, one channel</source>
+        <target>مرفق واحد وقناة واحدة</target>
+      </trans-unit>
+      <trans-unit id="6e3665d85fde70112ccec1bb287428d4fd142fcc" resname="Signed">
+        <source>Signed</source>
+        <target>موقَّع</target>
+      </trans-unit>
+      <trans-unit id="8b462d9208b3ade7fda9d7c61176d90faf59fcb1" resname="Superseded">
+        <source>Superseded</source>
+        <target>مستبدَل</target>
+      </trans-unit>
+      <trans-unit id="a1848f42ec78aee77b748ec882f6e551b18dd6e5" resname="Terminated">
+        <source>Terminated</source>
+        <target>منتهٍ</target>
+      </trans-unit>
+      <trans-unit id="e79b516f1824a7a84442b7b28c09fa22a1694f23" resname="Referred partner activated">
+        <source>Referred partner activated</source>
+        <target>تفعيل شريك مُحال</target>
+      </trans-unit>
+      <trans-unit id="0e8981129b02a3a25975247db6779b77eb09b02e" resname="Goods accepted at reception">
+        <source>Goods accepted at reception</source>
+        <target>بضائع مقبولة عند الاستلام</target>
+      </trans-unit>
+      <trans-unit id="3b607cad8e826df51e5c7c51ac8a402b01160088" resname="Counter sale collected">
+        <source>Counter sale collected</source>
+        <target>بيع شبّاك محصَّل</target>
+      </trans-unit>
+      <trans-unit id="5bece9b86f2810dcfeba552a7af97e75fee80672" resname="Counter sale refunded">
+        <source>Counter sale refunded</source>
+        <target>بيع شبّاك مسترَد</target>
+      </trans-unit>
+      <trans-unit id="b9ddcb513860d988bb893d89c7ad4a28100c43a7" resname="Advance already paid — deducted">
+        <source>Advance already paid — deducted</source>
+        <target>عربون مدفوع سابقًا — يُخصم</target>
+      </trans-unit>
+      <trans-unit id="da13c1de1bdf483e7179fcd5ceb96b2ce21723d2" resname="Operator bonus — TWIZA owes more">
+        <source>Operator bonus — TWIZA owes more</source>
+        <target>مكافأة المستغِلّ — تستحق تويزا دفع المزيد</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

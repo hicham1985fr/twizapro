@@ -325,8 +325,9 @@ $r->test('6. Tab definition is deterministic', function (TestRunner $r) {
        the list below is, and it is checked whole. */
     /* TWENTY-TWO since the main tags (1.48.0) added « الأوسمة الرئيسية » in
        الإعداد beside the badges and the keywords. */
-    $r->assertSame(22, count(TabInstaller::tabs()),
-        'twenty-two tabs: the root, three groups, and eighteen screens');
+    /* TWENTY-THREE since 1.50.0: « العمولات » in الشركاء (ADR-292). */
+    $r->assertSame(23, count(TabInstaller::tabs()),
+        'twenty-three tabs: the root, three groups, and nineteen screens');
     $r->assertSame(TabInstaller::tabs(), TabInstaller::tabs(), 'tabs() is deterministic');
     $r->assertSame(
         [
@@ -340,7 +341,7 @@ $r->test('6. Tab definition is deterministic', function (TestRunner $r) {
             'AdminTsOrderOutcomes',
             /* التعاونيات */
             'AdminTsCooperatives', 'AdminTsCooperativeOffers', 'AdminTsCooperativeUsers',
-            'AdminTsSettlements', 'AdminTsReplenishment',
+            'AdminTsSettlements', 'AdminTsCommissions', 'AdminTsReplenishment',
             /* الإعداد */
             'AdminTsSalesPoints', 'AdminTsGeography', 'AdminTsReceiving',
             'AdminTsBadges',
@@ -5599,8 +5600,8 @@ $r->test('123. The offers tab is labelled in French, Arabic and English', functi
         'the Arabic label is in Arabic script'
     );
 
-    $r->assertSame(22, count(TabInstaller::tabs()),
-        'twenty-two tabs: eighteen screens, three groups and the root');
+    $r->assertSame(23, count(TabInstaller::tabs()),
+        'twenty-three tabs: nineteen screens, three groups and the root');
     $r->assert(
         in_array('AdminTsCooperativeOffers', TabInstaller::tabClasses(), true),
         'and the offers tab is registered'
@@ -7189,8 +7190,8 @@ $r->test('161. The stock ledger tab is labelled in French, Arabic and English', 
         'the Arabic label is in Arabic script'
     );
 
-    $r->assertSame(22, count(TabInstaller::tabs()),
-        'twenty-two tabs: eighteen screens, three groups and the root');
+    $r->assertSame(23, count(TabInstaller::tabs()),
+        'twenty-three tabs: nineteen screens, three groups and the root');
     $r->assert(in_array('AdminTsStockLedger', TabInstaller::tabClasses(), true), 'and the ledger tab is registered');
     $r->assert(in_array('AdminTsReceiving', TabInstaller::tabClasses(), true), 'and so is the receiving tab');
     $r->assert(
@@ -15896,7 +15897,10 @@ $r->test('440. No customer name, email, phone or address is stored or shown', fu
 
     if (preg_match('/CREATE TABLE[^;]*ts_settlement_[a-z]+[^;]*;/is', $install, $m, PREG_OFFSET_CAPTURE)) {
         $tables = [];
-        preg_match_all('/CREATE TABLE[^;]*?ts_settlement_[a-z]+.*?;/is', $install, $all);
+        /* Anchored on the TABLE NAME. 1.50.0's ts_commission_accrual carries a
+           column `id_ts_settlement_statement`, and the unanchored pattern
+           counted that table as a seventh settlement table. */
+        preg_match_all('/CREATE TABLE IF NOT EXISTS `PREFIX_ts_settlement_[a-z]+`.*?;/is', $install, $all);
 
         foreach ($all[0] as $ddl) {
             foreach (['customer_name', 'firstname', 'lastname', 'email', 'phone',
@@ -18099,11 +18103,11 @@ $r->test('530. P14 changed no frozen rule, and P15 is unbuilt', function (TestRu
        and to 16 when POS-TERMINAL T1 added the terminal: different phases,
        different surfaces, and the point of this assertion is that NONE of them
        is P15's. */
-    $r->assertSame(22, count(TabInstaller::tabs()),
+    $r->assertSame(23, count(TabInstaller::tabs()),
         'P15 adds no tab; the last four screens belong to P17-B.1, P18, POS-CASH-4'
         . ' and POS-TERMINAL, the three groups to the 2026-09-24 regrouping, the'
         . ' twentieth to BADGE-1, the twenty-first to CPS §16-2 and the twenty-second'
-        . ' to the main tags — and none of them to P15');
+        . ' to the main tags, the twenty-third to commissions — and none of them to P15');
 
     /* Still exactly the three accepted hooks. P14 registers none: a hook on a
        stock update is how a coexistence phase becomes a synchronisation one by
@@ -24098,10 +24102,16 @@ function (TestRunner $r) use ($moduleDir) {
        The list is still a CLOSED list, and that is the point: a seventh file
        doing money arithmetic fails this assertion and has to argue its case
        here, in writing. */
-    $r->assertSame(['CounterDiscountPolicy.php', 'CounterQuotePolicy.php',
+    /* SEVEN SINCE 1.50.0 — `CommissionPolicy` (ADR-292). A commission is a
+       percentage of a purchase value or of money a till took, both this
+       module's own figures; it reads no customer price. It is here because
+       123.45 must be 123.450000 and not 123.45000000000000284 (design §7.1),
+       and the pass that applies it was made to call the policy rather than
+       bcmath directly, so the list stays closed. */
+    $r->assertSame(['CommissionPolicy.php', 'CounterDiscountPolicy.php', 'CounterQuotePolicy.php',
                     'OfferSelectionPolicy.php', 'ProducerPriceFloor.php',
                     'SettlementPolicy.php', 'TillPolicy.php'], $bc,
-        'money arithmetic lives in six named policies and nowhere else');
+        'money arithmetic lives in seven named policies and nowhere else');
 
     /* And the sixth touches only the purchase side. The customer price and VAT
        stay PrestaShop's, which is what §637 is for. */
@@ -40535,8 +40545,8 @@ function (TestRunner $r) {
        badge catalogue in الإعداد. The sum is checked rather than each door,
        because a screen that slipped out of every group is the defect — and
        part 1 above already proves none is loose. */
-    $r->assertSame(18, array_sum($byGroup),
-        'and all eighteen screens are accounted for');
+    $r->assertSame(19, array_sum($byGroup),
+        'and all nineteen screens are accounted for');
 
     /* ── 3. A GROUP IS CREATED BEFORE ANYTHING POINTS AT IT ──
        `installOne()` resolves the parent by class name, so a child listed
@@ -45063,6 +45073,90 @@ $r->test('986. The main tags (أوسمة) — doors that open their products wit
     }
     $r->assert(count($sources['Admin'] ?? []) > 30, 'the tag screen\'s strings are read');
     $r->assertSame([], $missing, 'and every one has a unit in French and in Arabic');
+});
+
+$r->test('987. Commission is recorded, never paid by code — ADR-292', function (TestRunner $r) use ($moduleDir) {
+    $P = \Twiza\Solidarity\Domain\Commission\CommissionPolicy::class;
+    $R = \Twiza\Solidarity\Domain\Commission\CommissionRule::class;
+    $S = \Twiza\Solidarity\Domain\Commission\CommissionScope::class;
+    $E = \Twiza\Solidarity\Domain\Commission\AccrualEvent::class;
+
+    /* ── the arithmetic, against the numbers of design §7 ── */
+    $r->assertSame('123.450000', $P::percentage('1234.50', '10'), '10 % of 1 234,50 is 123,45 exactly — not a float');
+    $r->assertSame('337.500000', $P::percentage('4500', '7.5'), 'and a fractional rate');
+    $r->assertSame('0.333333', $P::percentage('10', '3.333333'), 'bcdiv truncates, declared');
+    $r->assertSame('1220.000000', $P::basis(80, '15.25'), 'the base is ACCEPTED quantity × purchase price');
+    $r->assertSame('294.600000', $P::percentage('2455', '12'), 'the Marrakech counter at 12 % (§7.4)');
+
+    /* ── a reversal never exceeds what is left ── */
+    $r->assertSame('120.000000', $P::reversal('120', '225.6', '0'), 'a refund reverses what it asks');
+    $r->assertSame('105.600000', $P::reversal('120', '225.6', '-120'), 'capped at what is left');
+    $r->assertSame('0.000000', $P::reversal('50', '225.6', '-225.6'), 'nothing once all is reversed');
+    $r->assertSame('-7.625000', $P::negate('7.625'), 'a reversal row is negative');
+
+    /* ── the terms ── */
+    $r->assert($P::refuseTerms($R::PCT_OF_NET_SALES_COLLECTED, '150', null) !== '', 'a rate above 100 is refused');
+    $r->assert($P::refuseTerms($R::FIXED_ONCE, null, '0') !== '', 'a zero bonus is refused');
+    $r->assert($P::refuseTerms($R::PCT_OF_PURCHASE_RECEIVED, '10', '5') !== '', 'a rate and an amount together are refused');
+    $r->assertSame('', $P::refuseTerms($R::PCT_OF_PURCHASE_RECEIVED, '10', null), 'and a clean rate passes');
+
+    $base = ['id_ts_cooperative' => 1, 'partner_role' => 'aggregator', 'rule' => $R::PCT_OF_PURCHASE_RECEIVED,
+        'rate_percent' => '10', 'fixed_amount' => null, 'currency_iso' => 'MAD', 'scope_type' => 'global',
+        'scope_id_ts_sales_point' => null, 'scope_sales_channel' => null, 'valid_from' => '2026-01-01 00:00:00'];
+    $r->assert($P::termsFingerprint($base) === $P::termsFingerprint(['rate_percent' => '10.000000'] + $base),
+        'the fingerprint reads the terms, not their spelling');
+    $r->assert($P::termsFingerprint($base) !== $P::termsFingerprint(['rate_percent' => '11'] + $base),
+        'and a changed rate changes it');
+
+    /* ── who is paid how ── */
+    $r->assertSame(['referrer'], $R::kindsFor($R::FIXED_ONCE), 'the bonus is the référenceur\'s');
+    $r->assertSame(['aggregator'], $R::kindsFor($R::PCT_OF_PURCHASE_RECEIVED), 'the reception % the agrégateur\'s');
+    $r->assert(!in_array('production_unit', $R::kindsFor($R::PCT_OF_NET_SALES_COLLECTED), true),
+        'a producer is paid its purchase price, never a commission');
+    $r->assertSame([$S::GLOBAL_SCOPE], $S::forRule($R::FIXED_ONCE), 'a bonus is global');
+    $r->assert(!in_array($S::GLOBAL_SCOPE, $S::forRule($R::PCT_OF_NET_SALES_COLLECTED), true),
+        'a sales commission always names its point');
+    $r->assertSame('pos_counter', $S::COLLECTED_CHANNEL, 'decision 3: counter sales only');
+    $r->assertSame('sale_collected:4:17', $E::operationKey($E::SALE_COLLECTED, 4, 17),
+        'an event\'s key has no date and no counter — it is the same key every run');
+
+    /* ── the invariants, in the code that holds the money ── */
+    $accrual = strip_php_comments((string) file_get_contents($moduleDir . '/src/Infrastructure/Persistence/CommissionAccrualRepository.php'));
+    $r->assert(stripos($accrual, '->delete(') === false && stripos($accrual, 'DELETE ') === false,
+        'an entitlement is never deleted');
+    $r->assertSame(1, substr_count($accrual, '->update('), 'and updated in one place only');
+    $r->assert(preg_match("~function attach\(.*?\['id_ts_settlement_statement' => \(int\) \\\$idStatement\].*?IS NULL~s", $accrual) === 1,
+        'which writes nothing but the statement id, and only on an unattached row');
+
+    $agreement = strip_php_comments((string) file_get_contents($moduleDir . '/src/Infrastructure/Persistence/CommissionAgreementRepository.php'));
+    $r->assert(preg_match("~function updateDraft\(.*?AgreementStatus::DRAFT~s", $agreement) === 1,
+        'a signed agreement\'s terms cannot be written');
+
+    $sql = (string) file_get_contents($moduleDir . '/sql/install.sql');
+    $r->assert(strpos($sql, 'UNIQUE KEY `uq_ts_commission_accrual_operation` (`operation_key`)') !== false,
+        'the database refuses the same event twice');
+    $r->assert(strpos($sql, 'UNIQUE KEY `uq_ts_commission_agreement_active` (`active_scope_key`)') !== false,
+        'and two signed agreements for one scope');
+    preg_match('~CREATE TABLE IF NOT EXISTS `PREFIX_ts_commission_accrual`.*?;~s', $sql, $ddl);
+    $r->assert(isset($ddl[0]) && strpos($ddl[0], 'updated_at') === false, 'the accrual table has no updated_at, by design');
+    /* In the two commission tables: no balance, no withdrawal, no payout, no
+       bank detail. (`withdrawn_at` elsewhere in the schema is an attestation
+       being withdrawn, not money.) */
+    preg_match_all('~CREATE TABLE IF NOT EXISTS `PREFIX_ts_commission_[a-z]+`.*?;~s', strip_sql_comments($sql), $commissionDdl);
+    $r->assertSame(2, count($commissionDdl[0]), 'both commission tables are read');
+    foreach (['balance', 'withdraw', 'payout', 'iban'] as $forbidden) {
+        $r->assert(stripos(implode('', $commissionDdl[0]), $forbidden) === false,
+            'no ' . $forbidden . ' column in the commission tables');
+    }
+
+    $repo = (string) file_get_contents($moduleDir . '/src/Infrastructure/Persistence/SettlementRepository.php');
+    $r->assert(strpos($repo, 'SET `net_amount` = `gross_amount` + `adjustment_amount` + `commission_amount`') !== false,
+        'the statement\'s net includes the commission as its own category');
+    $r->assert(in_array('operator_bonus', \Twiza\Solidarity\Domain\Settlement\AdjustmentType::raising(), true)
+        && \Twiza\Solidarity\Domain\Settlement\AdjustmentType::signOf('advance_paid') === -1,
+        'decision 6 raises what is owed, decision 4 lowers it');
+    $r->assert(strpos((string) file_get_contents($moduleDir . '/docs/SSP_BOUNDARIES.md'), 'ADR-292') !== false,
+        'and SSP_BOUNDARIES §3 says what was unfrozen, and by whom');
 });
 
 exit($r->summary());

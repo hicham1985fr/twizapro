@@ -44,14 +44,16 @@ than technical.
 
 ---
 
-## 3. Financial model — frozen
+## 3. Financial model — frozen, except commission RECORDING (ADR-292)
 
 ```
 purchase_price → frozen on StockBatch → sale_out → settlement entitlement
 ```
 
-- **No commission model.** There is no commission column in any of the 56 owned
-  tables, and none is introduced.
+- **Commission is recorded, never paid by code.** Unfrozen on 2026-09-27 by the
+  owner (ADR-292): signed agreements and append-only accruals, carried on the
+  statement as their own category. The purchase-price chain above is untouched,
+  and the two rules below stand word for word.
 - **No seller balance.** A mutable balance field would contradict an
   append-only ledger; the entitlement is derived, not stored.
 - **No withdrawal workflow.**
