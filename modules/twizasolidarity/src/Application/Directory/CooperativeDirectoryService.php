@@ -366,15 +366,15 @@ class CooperativeDirectoryService
     {
         if ($iso === 'ar') {
             return [
-                'h_eyebrow' => 'الحرفيون والتعاونيات',
+                'h_eyebrow' => 'الحرفيون والشركاء',
                 'h_h1' => "التراث لا يُحفَظ.\n<em>بل يُبعَث حيًّا.</em>",
                 'h_p1' => 'في تويزا، نؤمن أن <b>المهارات</b> لا تكتسب قيمتها الكاملة إلا حين تخلق <b>فرصًا</b> لمن يحملونها.',
-                'h_p2' => 'نبني <b>منظومة</b> يساهم فيها <b>الحرفيون والتعاونيات والمؤسسات والشركاء</b> و<b>المستهلكون</b> معًا في إحياء هذا التراث وتنمية مناطقنا.',
+                'h_p2' => 'نبني <b>منظومة</b> يساهم فيها <b>الحرفيون ووحدات الإنتاج والمؤسسات والشركاء</b> و<b>المستهلكون</b> معًا في إحياء هذا التراث وتنمية مناطقنا.',
                 'h_cta1' => 'انضمّ إلى منظومة تويزا',
-                'h_cta2' => 'اكتشف الحرفيين والتعاونيات',
+                'h_cta2' => 'اكتشف الحرفيين والشركاء',
                 'stats' => [
                     ['n' => '+800', 'l' => 'حرفي مُواكَب'],
-                    ['n' => '+60', 'l' => 'تعاونية شريكة'],
+                    ['n' => '+60', 'l' => 'شريكًا'],
                     ['n' => '+15', 'l' => 'منطقة ممثَّلة'],
                     ['n' => 'أثر', 'l' => 'اقتصادي واجتماعي وثقافي مستدام'],
                 ],
@@ -412,7 +412,7 @@ class CooperativeDirectoryService
                 'r_eyebrow' => 'جوابنا',
                 'r_h1' => 'تغيير <em>قواعد</em> اللعبة.',
                 'r_sub' => 'وماذا لو استعاد الحرفي أخيرًا مكانته كاملةً؟',
-                'r_p' => 'نؤمن أن الحرفيين لم يعُد عليهم التكيّف مع نظام يُجحف بحقهم. <b>بل النظام هو الذي يجب أن يتطوّر.</b> تربط تويزا <b>الحرفيين والتعاونيات والمناطق والمؤسسات والشركاء</b> و<b>المستهلكين</b> ضمن نموذج فريد يخلق فيه كلٌّ منهم <b>قيمة أكبر</b>.',
+                'r_p' => 'نؤمن أن الحرفيين لم يعُد عليهم التكيّف مع نظام يُجحف بحقهم. <b>بل النظام هو الذي يجب أن يتطوّر.</b> تربط تويزا <b>الحرفيين ووحدات الإنتاج والمناطق والمؤسسات والشركاء</b> و<b>المستهلكين</b> ضمن نموذج فريد يخلق فيه كلٌّ منهم <b>قيمة أكبر</b>.',
                 'r_cta' => 'لنبنِ حرفةً أكثر عدلاً',
                 'r_pillars' => [
                     ['t' => 'التثمين', 'd' => 'إبراز المهارة.'],
@@ -428,21 +428,21 @@ class CooperativeDirectoryService
                     ['v' => 'أثر أكبر للمغرب'],
                 ],
                 'c_eyebrow' => 'مُبدعونا',
-                'c_h2' => "لكل حرفيٍّ حكاية.\n<em>ولكل تعاونية الآن متجرها الخاص.</em>",
-                'c_sub' => 'في تويزا، لا نكتفي بعرض المنتجات على الإنترنت. بل نُنشئ واجهات رقمية حقيقية يستطيع فيها كل حرفي وكل تعاونية <b>سرد حكايتهم وإبراز مهاراتهم</b> و<b>تنمية نشاطهم</b> أمام مجتمع متفاعل.',
+                'c_h2' => "لكل حرفيٍّ حكاية.\n<em>ولكل شريك الآن متجره الخاص.</em>",
+                'c_sub' => 'في تويزا، لا نكتفي بعرض المنتجات على الإنترنت. بل نُنشئ واجهات رقمية حقيقية يستطيع فيها كل حرفي وكل شريك <b>سرد حكايتهم وإبراز مهاراتهم</b> و<b>تنمية نشاطهم</b> أمام مجتمع متفاعل.',
             ];
         }
 
         return [
-            'h_eyebrow' => 'Artisans & Coopératives',
+            'h_eyebrow' => 'Artisans & Partenaires',
             'h_h1' => "Le patrimoine ne se conserve pas.\n<em>Il se fait vivre.</em>",
             'h_p1' => 'Chez TWIZA, nous croyons que les <b>savoir-faire</b> ne prennent toute leur valeur que lorsqu’ils créent des <b>opportunités</b> pour celles et ceux qui les portent.',
-            'h_p2' => 'Nous construisons un <b>écosystème</b> où <b>artisans, coopératives, institutions, partenaires</b> et <b>consommateurs</b> contribuent ensemble à faire vivre ce patrimoine et à développer nos territoires.',
+            'h_p2' => 'Nous construisons un <b>écosystème</b> où <b>artisans, unités de production, institutions, partenaires</b> et <b>consommateurs</b> contribuent ensemble à faire vivre ce patrimoine et à développer nos territoires.',
             'h_cta1' => 'Rejoindre l’écosystème TWIZA',
-            'h_cta2' => 'Découvrir les artisans & coopératives',
+            'h_cta2' => 'Découvrir les artisans & partenaires',
             'stats' => [
                 ['n' => '800+', 'l' => 'Artisans accompagnés'],
-                ['n' => '60+', 'l' => 'Coopératives partenaires'],
+                ['n' => '60+', 'l' => 'Partenaires'],
                 ['n' => '15+', 'l' => 'Territoires représentés'],
                 ['n' => 'Un impact', 'l' => 'économique, social et culturel durable'],
             ],
@@ -480,7 +480,7 @@ class CooperativeDirectoryService
             'r_eyebrow' => 'Notre réponse',
             'r_h1' => 'Changer les <em>règles</em> du jeu.',
             'r_sub' => 'Et si l’artisan retrouvait enfin toute sa place ?',
-            'r_p' => 'Nous croyons que les artisans ne doivent plus s’adapter à un système qui les désavantage. <b>C’est le système qui doit évoluer.</b> TWIZA connecte les <b>artisans, les coopératives, les territoires, les institutions, les partenaires</b> et les <b>consommateurs</b> au sein d’un modèle unique où chacun <b>crée davantage de valeur</b>.',
+            'r_p' => 'Nous croyons que les artisans ne doivent plus s’adapter à un système qui les désavantage. <b>C’est le système qui doit évoluer.</b> TWIZA connecte les <b>artisans, les unités de production, les territoires, les institutions, les partenaires</b> et les <b>consommateurs</b> au sein d’un modèle unique où chacun <b>crée davantage de valeur</b>.',
             'r_cta' => 'Construisons un artisanat plus juste',
             'r_pillars' => [
                 ['t' => 'Valoriser', 'd' => 'Révéler le savoir-faire.'],
@@ -496,8 +496,8 @@ class CooperativeDirectoryService
                 ['v' => 'Plus d’impact pour le Maroc'],
             ],
             'c_eyebrow' => 'Nos créateurs',
-            'c_h2' => "Chaque artisan a une histoire.\n<em>Chaque coopérative possède désormais sa boutique.</em>",
-            'c_sub' => 'Chez TWIZA, nous ne mettons pas seulement les produits en ligne. Nous créons de véritables vitrines digitales où chaque artisan et chaque coopérative peuvent <b>raconter leur histoire, présenter leur savoir-faire</b> et <b>développer leur activité</b> auprès d’une communauté engagée.',
+            'c_h2' => "Chaque artisan a une histoire.\n<em>Chaque partenaire possède désormais sa boutique.</em>",
+            'c_sub' => 'Chez TWIZA, nous ne mettons pas seulement les produits en ligne. Nous créons de véritables vitrines digitales où chaque artisan et chaque partenaire peuvent <b>raconter leur histoire, présenter leur savoir-faire</b> et <b>développer leur activité</b> auprès d’une communauté engagée.',
         ];
     }
 
@@ -739,7 +739,7 @@ class CooperativeDirectoryService
                 ],
                 'repeat' => [],
                 'images' => ['crea'],
-                'note' => $this->t('La liste des coopératives est affichée automatiquement sous ce chapeau.'),
+                'note' => $this->t('La liste des partenaires est affichée automatiquement sous ce chapeau.'),
             ],
         ];
     }
@@ -822,6 +822,6 @@ class CooperativeDirectoryService
             return $this->displayError(implode('<br>', $errors));
         }
 
-        return ($this->t('Contenu de la page « Artisans & Coopératives » enregistré.'));
+        return ($this->t('Contenu de la page « Artisans & Partenaires » enregistré.'));
     }
 }

@@ -117,14 +117,14 @@ class TwizasolidarityCooperativesModuleFrontController extends ModuleFrontContro
         $title = trim(strip_tags((string) ($landing['h_eyebrow'] ?? '')));
 
         if ($title === '') {
-            $title = $this->module->l('Artisans & coopératives');
+            $title = $this->module->l('Artisans & partenaires');
         }
 
         $page['meta']['title'] = $title;
 
         $count = count($directory->all($idLang));
         $page['meta']['description'] = sprintf(
-            $this->module->l('Les %d coopératives et artisans partenaires de TWIZA, leur savoir-faire et leurs créations.'),
+            $this->module->l('Les %d artisans et partenaires de TWIZA, leur savoir-faire et leurs créations.'),
             $count
         );
 

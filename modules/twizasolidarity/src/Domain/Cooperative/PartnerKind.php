@@ -181,11 +181,15 @@ final class PartnerKind
     {
         return [
             self::UNSPECIFIED => 'Partenaire TWIZA',
-            self::PRODUCTION_UNIT => 'Coopérative partenaire',
-            self::ARTISAN => 'Artisan partenaire',
+            /* The role names of Profils Twiza.xlsx, the owner's reference
+               (2026-09-27): TWIZA works with PARTNERS in seven roles, and a
+               production unit is called one even when its legal form is a
+               cooperative. */
+            self::PRODUCTION_UNIT => 'Unité de production artisanale',
+            self::ARTISAN => 'Artisan producteur',
             self::ASSOCIATION => 'Association partenaire',
-            self::RESELLER => 'Partenaire distributeur',
-            self::AGGREGATOR => 'Partenaire agrégateur',
+            self::RESELLER => 'Revendeur collecteur',
+            self::AGGREGATOR => 'Agrégateur de production',
         ];
     }
 

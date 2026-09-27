@@ -31,7 +31,7 @@
       </trans-unit>
       <trans-unit id="0fe0df0e7826bee3c4089e2219332a9d726aa8d8" resname="Cooperative area">
         <source>Cooperative area</source>
-        <target>Espace coopérative</target>
+        <target>Espace partenaire</target>
       </trans-unit>
       <trans-unit id="f1999e9f65bffeb32be2430689ea5567c22af067" resname="Editing your offers and submitting them for review — not available yet.">
         <source>Editing your offers and submitting them for review — not available yet.</source>
@@ -87,7 +87,7 @@
       </trans-unit>
       <trans-unit id="3331669d41c9b49182a9d025f73b79d4c350b2b8" resname="TWIZA has not recorded any product offer for your cooperative yet. Your TWIZA contact creates the first one with you.">
         <source>TWIZA has not recorded any product offer for your cooperative yet. Your TWIZA contact creates the first one with you.</source>
-        <target>TWIZA n'a encore enregistré aucune offre de produit pour votre coopérative. Votre interlocuteur TWIZA crée la première avec vous.</target>
+        <target>TWIZA n'a encore enregistré aucune offre de produit pour votre structure partenaire. Votre interlocuteur TWIZA crée la première avec vous.</target>
       </trans-unit>
       <trans-unit id="e8edfed8961688a96c4d41dc7521170c3f887322" resname="TWIZA is not currently holding any of your stock.">
         <source>TWIZA is not currently holding any of your stock.</source>
@@ -95,19 +95,19 @@
       </trans-unit>
       <trans-unit id="1833d433374ce1967d6e1ca5c34aef038b0579cc" resname="This account cannot open the cooperative area.">
         <source>This account cannot open the cooperative area.</source>
-        <target>Ce compte ne peut pas ouvrir l'espace coopérative.</target>
+        <target>Ce compte ne peut pas ouvrir l'espace partenaire.</target>
       </trans-unit>
       <trans-unit id="930adb473a7164de9fdf2633efed213205d11cda" resname="This account is linked to more than one cooperative, which is not supported. Please contact TWIZA.">
         <source>This account is linked to more than one cooperative, which is not supported. Please contact TWIZA.</source>
-        <target>Ce compte est rattaché à plusieurs coopératives, ce qui n'est pas pris en charge. Contactez TWIZA.</target>
+        <target>Ce compte est rattaché à plusieurs partenaires, ce qui n'est pas pris en charge. Contactez TWIZA.</target>
       </trans-unit>
       <trans-unit id="e446e1d37fa91146b8074e7fe038c31328479843" resname="This account is not linked to a cooperative. If you represent one, ask your TWIZA contact to set it up.">
         <source>This account is not linked to a cooperative. If you represent one, ask your TWIZA contact to set it up.</source>
-        <target>Ce compte n'est rattaché à aucune coopérative. Si vous en représentez une, demandez à votre interlocuteur TWIZA de le configurer.</target>
+        <target>Ce compte n'est rattaché à aucun partenaire. Si vous en représentez un, demandez à votre interlocuteur TWIZA de le configurer.</target>
       </trans-unit>
       <trans-unit id="6283b99fc47465901c5842286f39b2f02c6141b0" resname="This account's cooperative role is not recognised. Please contact TWIZA.">
         <source>This account's cooperative role is not recognised. Please contact TWIZA.</source>
-        <target>Le rôle coopérative de ce compte n'est pas reconnu. Contactez TWIZA.</target>
+        <target>Le rôle partenaire de ce compte n'est pas reconnu. Contactez TWIZA.</target>
       </trans-unit>
       <trans-unit id="e1e3a36b4bd62140ad443081cdbe14eb2601d93e" resname="This area is read-only for now. Everything below is arranged with your TWIZA contact.">
         <source>This area is read-only for now. Everything below is arranged with your TWIZA contact.</source>
@@ -139,7 +139,7 @@
       </trans-unit>
       <trans-unit id="e63288271717fe5727a8570d9754eb5d279b8bb1" resname="Your cooperative's participation is currently on hold. Please contact TWIZA.">
         <source>Your cooperative's participation is currently on hold. Please contact TWIZA.</source>
-        <target>La participation de votre coopérative est actuellement suspendue. Contactez TWIZA.</target>
+        <target>La participation de votre structure partenaire est actuellement suspendue. Contactez TWIZA.</target>
       </trans-unit>
       <trans-unit id="111592255c1737c7da676c24185b6595f9ae06c1" resname="Your offers and your stock at TWIZA">
         <source>Your offers and your stock at TWIZA</source>
@@ -231,7 +231,7 @@
       </trans-unit>
       <trans-unit id="3f6a3576343c9ee16ade1aea2a04abe1680745f8" resname="Your role cannot do this. Only the cooperative's owner may submit or withdraw a proposal.">
         <source>Your role cannot do this. Only the cooperative's owner may submit or withdraw a proposal.</source>
-        <target>Votre rôle ne le permet pas. Seul le responsable de la coopérative peut envoyer ou retirer une proposition.</target>
+        <target>Votre rôle ne le permet pas. Seul le responsable du partenaire peut envoyer ou retirer une proposition.</target>
       </trans-unit>
       <trans-unit id="b85f6ea6e3930605db5c77972c51b1eb9279e138" resname="That offer was not found.">
         <source>That offer was not found.</source>
@@ -427,7 +427,7 @@
       </trans-unit>
       <trans-unit id="6e45ca56bc2b23de0324f644356e40910a6193cf" resname="Your role cannot do this. Only the cooperative's owner may send a proposal to TWIZA or withdraw it.">
         <source>Your role cannot do this. Only the cooperative's owner may send a proposal to TWIZA or withdraw it.</source>
-        <target>Votre rôle ne le permet pas. Seul le responsable de la coopérative peut transmettre une proposition à TWIZA ou la retirer.</target>
+        <target>Votre rôle ne le permet pas. Seul le responsable du partenaire peut transmettre une proposition à TWIZA ou la retirer.</target>
       </trans-unit>
       <trans-unit id="177280735629e66db8b81402ba1d15a0a3d59594" resname="You already have an open proposal with this name. Edit or withdraw it before starting another.">
         <source>You already have an open proposal with this name. Edit or withdraw it before starting another.</source>
@@ -443,7 +443,7 @@
       </trans-unit>
       <trans-unit id="bd6f9c300d5e5fdcffd69ae66e8290c7a0500b9b" resname="Your cooperative is not enabled to declare dispatches. Contact TWIZA.">
         <source>Your cooperative is not enabled to declare dispatches. Contact TWIZA.</source>
-        <target>Votre coopérative n'est pas habilitée à déclarer des expéditions. Contactez TWIZA.</target>
+        <target>Votre structure partenaire n'est pas habilitée à déclarer des expéditions. Contactez TWIZA.</target>
       </trans-unit>
       <trans-unit id="45a3d7238c3cdb0466a82019a6d5643d2cb0c392" resname="Enter a quantity of at least one unit.">
         <source>Enter a quantity of at least one unit.</source>
@@ -768,7 +768,7 @@
       </trans-unit>
       <trans-unit id="a95ff0c850d408446c3994644289a79efb65fcae" resname="Gated on correct tax configuration and on governance authorising cooperative participation in settlement.">
         <source>Gated on correct tax configuration and on governance authorising cooperative participation in settlement.</source>
-        <target>Conditionné à une configuration fiscale correcte et à une gouvernance autorisant la participation des coopératives au règlement.</target>
+        <target>Conditionné à une configuration fiscale correcte et à une gouvernance autorisant la participation des partenaires au règlement.</target>
       </trans-unit>
       <trans-unit id="7d7356276fbeb25b2fdba6f1263ead1b37a888a1" resname="Returns that affect you">
         <source>Returns that affect you</source>
@@ -956,11 +956,11 @@
       </trans-unit>
       <trans-unit id="e2f236f592ea424fb04bcd034117588551cfec30" resname="Declaring a dispatch is not available for your cooperative.">
         <source>Declaring a dispatch is not available for your cooperative.</source>
-        <target>La déclaration d’envoi n’est pas disponible pour votre coopérative.</target>
+        <target>La déclaration d’envoi n’est pas disponible pour votre structure partenaire.</target>
       </trans-unit>
       <trans-unit id="f277220c8287fd94d1addeb640e9b1afbfa1d6a1" resname="Supply requests are not available for your cooperative.">
         <source>Supply requests are not available for your cooperative.</source>
-        <target>Les demandes d’approvisionnement ne sont pas disponibles pour votre coopérative.</target>
+        <target>Les demandes d’approvisionnement ne sont pas disponibles pour votre structure partenaire.</target>
       </trans-unit>
       <trans-unit id="4eaec4bc0f1df68ab2a7c896845068f9bba671b9" resname="Owners">
         <source>Owners</source>
@@ -1053,7 +1053,7 @@
       </trans-unit>
       <trans-unit id="a3f7504485d98444fefb115f76731ec7fd597398" resname="What TWIZA says about your cooperative">
         <source>What TWIZA says about your cooperative</source>
-        <target>Ce que TWIZA dit de votre coopérative</target>
+        <target>Ce que TWIZA dit de votre structure partenaire</target>
       </trans-unit>
       <trans-unit id="3f3731029a7a2899f239c7020094ee2ccd835472" resname="These are set by TWIZA. A badge that makes a claim is only shown to customers once TWIZA has verified it and recorded what that verification rests on — ask your TWIZA contact.">
         <source>These are set by TWIZA. A badge that makes a claim is only shown to customers once TWIZA has verified it and recorded what that verification rests on — ask your TWIZA contact.</source>

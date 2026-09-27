@@ -35547,8 +35547,17 @@ function (TestRunner $r) {
     $r->assertSame('Partenaire TWIZA', $kind::label('something_else'),
         'and so is one carrying a value this version does not know');
     $r->assertSame('Partenaire TWIZA', $kind::label(null), 'and one carrying nothing');
-    $r->assertSame('Coopérative partenaire', $kind::label($kind::PRODUCTION_UNIT),
-        'a declared cooperative still reads as one');
+    /* Owner, 2026-09-27: the roles are named as Profils Twiza.xlsx names them.
+       A production unit whose legal form is a cooperative is still a production
+       unit to TWIZA — the legal form stays in its registered name. */
+    $r->assertSame('Unité de production artisanale', $kind::label($kind::PRODUCTION_UNIT),
+        'a production unit reads as the reference file names it');
+    $r->assertSame('Artisan producteur', $kind::label($kind::ARTISAN), 'and so does an artisan');
+    $r->assertSame('Revendeur collecteur', $kind::label($kind::RESELLER), 'and a reseller');
+    $r->assertSame('Agrégateur de production', $kind::label($kind::AGGREGATOR), 'and an aggregator');
+    foreach ($kind::labels() as $label) {
+        $r->assert(stripos($label, 'coopérative') === false, 'no role is called a cooperative: ' . $label);
+    }
 
     /* ── a reseller does not make what it sells ── */
     $r->assert(!$kind::makesWhatItSells($kind::RESELLER),
@@ -44350,7 +44359,7 @@ $r->test('980. The page tells the truth about who made the thing, or says nothin
 
     /* Every string that presumed this partner made the goods now branches. */
     foreach (['Voir ses produits', 'Ses produits', 'produits en vente',
-              'ce partenaire propose', 'Nos coopératives'] as $honest) {
+              'ce partenaire propose', 'Nos partenaires'] as $honest) {
         $r->assert(strpos($tpl, $honest) !== false,
             'the page has wording for a partner that makes nothing: « ' . $honest . ' »');
     }
@@ -44364,15 +44373,19 @@ $r->test('980. The page tells the truth about who made the thing, or says nothin
     $r->assert(strpos($tpl, 'value={if ') === false,
         'no {if} inside an attribute value — that shape 500s the whole page');
 
-    /* ── and the wording that is still wrong, recorded rather than hidden ──
-       « Toutes les coopératives » names the DIRECTORY, which holds 199 partners
-       of which 121 are production units. Renaming a list is an editorial
-       decision about what TWIZA calls its directory, and it is ⛔ with the
-       owner rather than decided here. The guard pins the count so that the day
-       it is renamed, this test says so. */
-    $r->assertSame(4, substr_count($tpl, 'Toutes les coopératives')
-        + substr_count($tpl, 'Voir toutes les coopératives'),
-        'the four navigation labels naming the directory are untouched, and ⛔ with the owner');
+    /* ── the directory's name, decided ──
+       « Toutes les coopératives » named the DIRECTORY, which holds 199 partners
+       of which 121 are production units. That was ⛔ with the owner, and the
+       owner decided on 2026-09-27: it is a directory of PARTNERS. No string the
+       page prints may call a partner a cooperative any more. */
+    preg_match_all("~\\{l s='((?:[^'\\\\]|\\\\.)*)'~", $tpl, $printed);
+    $r->assert(count($printed[1]) > 20, 'the page\'s printed strings are read (' . count($printed[1]) . ')');
+    $r->assertSame([], array_values(array_filter($printed[1], static function ($s) {
+        return stripos($s, 'coopérative') !== false;
+    })), 'and none of them says coopérative');
+    $r->assertSame(3, substr_count($tpl, "{l s='Tous les partenaires'")
+        + substr_count($tpl, "{l s='Voir tous les partenaires'"),
+        'the three navigation labels name the directory « partenaires »');
 });
 
 $r->test('981. A producer that stated a floor cannot be taken under it', function (TestRunner $r) use ($moduleDir) {
@@ -44850,6 +44863,68 @@ $r->test('984. Every catalogue loads — the translator rejects a WHOLE file for
 
         $r->assert($valid, basename($file) . ' is valid XLIFF' . ($errors ? ' — ' . $errors[0] : ''));
     }
+});
+
+$r->test('985. A supplier is a partner — no screen calls one a coopérative', function (TestRunner $r) use ($moduleDir) {
+    /* Owner, 2026-09-27, after Profils Twiza.xlsx: TWIZA works with PARTNERS
+       in seven roles. A cooperative's legal form stays in its registered name
+       and in its own description; TWIZA's own words no longer use it.
+
+       Read every place TWIZA's words live — both XLIFF catalogues in both
+       languages, the legacy Arabic catalogue, the tab labels, the role labels,
+       the directory landing defaults — rather than a list of strings someone
+       remembers. */
+    $offenders = [];
+
+    foreach (glob($moduleDir . '/translations/*/*.xlf') ?: [] as $file) {
+        preg_match_all('~<source>(.*?)</source>\s*<target>(.*?)</target>~s',
+            (string) file_get_contents($file), $m, PREG_SET_ORDER);
+
+        foreach ($m as [, $source, $target]) {
+            if (preg_match('/coopérati|تعاوني/iu', $target)) {
+                $offenders[] = basename($file) . ': ' . $source;
+            }
+        }
+    }
+
+    $legacy = (string) file_get_contents($moduleDir . '/translations/ar.php');
+    preg_match_all("~^\\\$_MODULE\\['[^']+'\\] = '(.*)';~m", $legacy, $lm);
+
+    foreach ($lm[1] as $value) {
+        if (preg_match('/تعاوني/u', $value)) {
+            $offenders[] = 'ar.php: ' . $value;
+        }
+    }
+
+    foreach (\Twiza\Solidarity\Infrastructure\Installation\TabInstaller::labelsByTab() as $class => $labels) {
+        foreach ($labels as $iso => $label) {
+            if (preg_match('/coopérati|cooperative|تعاوني/iu', $label)) {
+                $offenders[] = 'tab ' . $class . ' (' . $iso . '): ' . $label;
+            }
+        }
+    }
+
+    foreach (\Twiza\Solidarity\Domain\Cooperative\PartnerKind::labels() as $label) {
+        if (stripos($label, 'coopérati') !== false) {
+            $offenders[] = 'PartnerKind: ' . $label;
+        }
+    }
+
+    $svc = (string) file_get_contents($moduleDir . '/src/Application/Directory/CooperativeDirectoryService.php');
+    preg_match_all("~'(h_|r_|c_)[a-z0-9_]+' => ([\"'])(.*?)\\2,~s", $svc, $landing, PREG_SET_ORDER);
+    $r->assert(count($landing) > 20, 'the landing defaults are read (' . count($landing) . ')');
+
+    foreach ($landing as $row) {
+        if (preg_match('/coopérati|تعاوني/iu', $row[3])) {
+            $offenders[] = 'landing ' . $row[1] . ': ' . mb_substr($row[3], 0, 60);
+        }
+    }
+
+    $r->assertSame([], $offenders, 'nothing TWIZA says calls a partner a cooperative');
+
+    $r->assert(strpos((string) file_get_contents($moduleDir . '/upgrade/upgrade-1.47.0.php'),
+        'TabInstaller::COOPERATIVE_USERS_TAB_CLASS') !== false,
+        'and the migration renames the tabs a shop already has');
 });
 
 exit($r->summary());

@@ -123,8 +123,8 @@ final class BadgesStep implements DemoStep
                 'semantics' => BadgeSemantics::DESCRIPTIVE,
                 'tone' => BadgeTone::CRAFT,
                 'icon' => BadgeIcon::HAND,
-                'ar' => ['صناعة يدوية', 'شُغل اليد في تعاونية مغربية'],
-                'fr' => ['Fait main', 'Façonné à la main en coopérative'],
+                'ar' => ['صناعة يدوية', 'شُغل اليد لدى حرفي شريك'],
+                'fr' => ['Fait main', 'Façonné à la main par un artisan partenaire'],
             ],
             [
                 'code' => 'DEMO-LIMITED',
@@ -141,8 +141,8 @@ final class BadgesStep implements DemoStep
                 'semantics' => BadgeSemantics::DESCRIPTIVE,
                 'tone' => BadgeTone::NEUTRAL,
                 'icon' => BadgeIcon::GROUP,
-                'ar' => ['من تعاونية شريكة', 'تعرضه تعاونيةٌ شريكةٌ بعرضٍ معتمد'],
-                'fr' => ['D’une coopérative partenaire', 'Proposé par une coopérative partenaire, sur une offre approuvée'],
+                'ar' => ['من شريك تويزا', 'يعرضه شريكٌ لتويزا بعرضٍ معتمد'],
+                'fr' => ['D’un partenaire TWIZA', 'Proposé par un partenaire TWIZA, sur une offre approuvée'],
             ],
             [
                 'code' => 'DEMO-SEASONAL',
@@ -186,8 +186,8 @@ final class BadgesStep implements DemoStep
                 'semantics' => BadgeSemantics::CLAIM,
                 'tone' => BadgeTone::VERIFIED,
                 'icon' => BadgeIcon::CHECK,
-                'ar' => ['تعاونية موثَّقة', 'تحقّقت تويزا من وثائق تسجيلها'],
-                'fr' => ['Coopérative vérifiée', 'TWIZA a vérifié ses documents d’enregistrement'],
+                'ar' => ['شريك موثَّق', 'تحقّقت تويزا من وثائق تسجيله'],
+                'fr' => ['Partenaire vérifié', 'TWIZA a vérifié ses documents d’enregistrement'],
             ],
             [
                 'code' => 'DEMO-COOP-SUPPLIER',
@@ -204,8 +204,8 @@ final class BadgesStep implements DemoStep
                 'semantics' => BadgeSemantics::DESCRIPTIVE,
                 'tone' => BadgeTone::CRAFT,
                 'icon' => BadgeIcon::GROUP,
-                'ar' => ['تعاونية نسائية', 'تديرها وتعمل فيها نساء'],
-                'fr' => ['Coopérative féminine', 'Dirigée et animée par des femmes'],
+                'ar' => ['تديره نساء', 'تديره وتعمل فيه نساء'],
+                'fr' => ['Porté par des femmes', 'Dirigé et animé par des femmes'],
             ],
         ];
     }

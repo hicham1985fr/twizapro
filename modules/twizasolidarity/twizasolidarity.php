@@ -60,7 +60,7 @@ class TwizaSolidarity extends Module
      * Kept deliberately separate from SCHEMA_VERSION: code can change without
      * the database changing, and vice versa.
      */
-    public const MODULE_VERSION = '1.46.0';
+    public const MODULE_VERSION = '1.47.0';
 
     /**
      * Schema version — the database structure revision.
@@ -415,7 +415,7 @@ class TwizaSolidarity extends Module
             'tw_groups' => $groups,
             'tw_values' => $perLang,
             'tw_page_url' => $directory->getListUrl(),
-            'tw_panel_title' => $this->t('Page « Artisans & Coopératives »'),
+            'tw_panel_title' => $this->t('Page « Artisans & Partenaires »'),
             'tw_submit_name' => 'submitCoopLanding',
         ]);
 

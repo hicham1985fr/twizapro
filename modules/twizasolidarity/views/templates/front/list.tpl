@@ -217,7 +217,7 @@
         </div>
 
         {if $pager.pages > 1}
-          <nav class="cl-pager" aria-label="{l s='Pagination des coopératives' mod='twizasolidarity'}">
+          <nav class="cl-pager" aria-label="{l s='Pagination des partenaires' mod='twizasolidarity'}">
             {if $pager.prev}
               <a class="cl-pager__nav cl-pager__nav--prev" rel="prev" href="{$pager.prev|escape:'html':'UTF-8'}">{$ic_arrow nofilter} <span>{l s='Précédent' mod='twizasolidarity'}</span></a>
             {else}
@@ -247,11 +247,11 @@
              between two Arabic-Indic numbers is a neutral, the two halves swap
              around it and the range prints « 12-1 ». Same repair as the theme
              pager in _partials/pagination.tpl. *}
-          {capture name='clPagerCount'}{l s='Coopératives %from%-%to% sur %total%' sprintf=['%from%' => $pager.from, '%to%' => $pager.to, '%total%' => $pager.total] mod='twizasolidarity'}{/capture}
+          {capture name='clPagerCount'}{l s='Partenaires %from%-%to% sur %total%' sprintf=['%from%' => $pager.from, '%to%' => $pager.to, '%total%' => $pager.total] mod='twizasolidarity'}{/capture}
           <p class="cl-pager__count">{$smarty.capture.clPagerCount|regex_replace:'/(\d+[-\x{2013}]\d+)/u':'<bdi>$1</bdi>' nofilter}</p>
         {/if}
       {else}
-        <p class="cl-crea__empty">{l s='Aucune coopérative active pour le moment.' mod='twizasolidarity'}</p>
+        <p class="cl-crea__empty">{l s='Aucun partenaire actif pour le moment.' mod='twizasolidarity'}</p>
       {/if}
     </div>
   </section>

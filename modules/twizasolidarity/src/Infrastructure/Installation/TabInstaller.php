@@ -193,9 +193,9 @@ class TabInstaller
                 'en' => 'The showroom',
             ],
             self::PARTNERS_GROUP_CLASS => [
-                'fr' => 'Les coopératives',
-                'ar' => 'التعاونيات',
-                'en' => 'The cooperatives',
+                'fr' => 'Les partenaires',
+                'ar' => 'الشركاء',
+                'en' => 'The partners',
             ],
             self::SETUP_GROUP_CLASS => [
                 'fr' => 'Configuration',
@@ -204,9 +204,9 @@ class TabInstaller
             ],
 
             self::COOPERATIVES_TAB_CLASS => [
-                'fr' => 'Coopératives',
-                'ar' => 'التعاونيات',
-                'en' => 'Cooperatives',
+                'fr' => 'Partenaires',
+                'ar' => 'الشركاء',
+                'en' => 'Partners',
             ],
             self::GEOGRAPHY_TAB_CLASS => [
                 'fr' => 'Géographie',
@@ -219,9 +219,9 @@ class TabInstaller
                 'en' => 'Sales points',
             ],
             self::OFFERS_TAB_CLASS => [
-                'fr' => 'Offres coopératives',
-                'ar' => 'عروض التعاونيات',
-                'en' => 'Cooperative offers',
+                'fr' => 'Offres partenaires',
+                'ar' => 'عروض الشركاء',
+                'en' => 'Partner offers',
             ],
             self::LEDGER_TAB_CLASS => [
                 'fr' => 'Registre des stocks',
@@ -263,9 +263,9 @@ class TabInstaller
                 'en' => 'Replenishment',
             ],
             self::SETTLEMENTS_TAB_CLASS => [
-                'fr' => 'Règlements coopératives',
-                'ar' => 'تسويات التعاونيات',
-                'en' => 'Cooperative settlements',
+                'fr' => 'Règlements partenaires',
+                'ar' => 'تسويات الشركاء',
+                'en' => 'Partner settlements',
             ],
             self::RETURNS_TAB_CLASS => [
                 'fr' => 'Annulations et retours',
@@ -273,9 +273,9 @@ class TabInstaller
                 'en' => 'Cancellations and returns',
             ],
             self::COOPERATIVE_USERS_TAB_CLASS => [
-                'fr' => 'Comptes coopératives',
-                'ar' => 'حسابات التعاونيات',
-                'en' => 'Cooperative accounts',
+                'fr' => 'Comptes partenaires',
+                'ar' => 'حسابات الشركاء',
+                'en' => 'Partner accounts',
             ],
             self::ORDER_OUTCOMES_TAB_CLASS => [
                 'fr' => 'Résultats de commande',

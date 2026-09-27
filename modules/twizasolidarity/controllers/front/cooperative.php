@@ -255,7 +255,7 @@ class TwizasolidarityCooperativeModuleFrontController extends ModuleFrontControl
             $count = (int) ($coop['products_count'] ?? 0);
             $text = $count > 0
                 ? sprintf($this->module->l('%1$s : %2$d créations en vente sur TWIZA.'), $name, $count)
-                : sprintf($this->module->l('%s, coopérative partenaire de TWIZA.'), $name);
+                : sprintf($this->module->l('%s, partenaire de TWIZA.'), $name);
         } elseif (mb_strlen($text) > self::META_DESCRIPTION_MAX) {
             /* Cut on a space so the sentence does not end mid-word. */
             $cut = mb_substr($text, 0, self::META_DESCRIPTION_MAX);
@@ -275,7 +275,7 @@ class TwizasolidarityCooperativeModuleFrontController extends ModuleFrontControl
     {
         $breadcrumb = parent::getBreadcrumbLinks();
         $breadcrumb['links'][] = [
-            'title' => $this->module->l('Toutes les coopératives'),
+            'title' => $this->module->l('Tous les partenaires'),
             'url' => (new \Twiza\Solidarity\Application\Directory\CooperativeDirectoryService())->getListUrl(),
         ];
 
