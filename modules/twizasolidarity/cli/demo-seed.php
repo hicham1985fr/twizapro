@@ -62,6 +62,7 @@ use Twiza\Solidarity\Demo\Step\CapabilitiesStep;
 use Twiza\Solidarity\Demo\Step\CooperativesStep;
 use Twiza\Solidarity\Demo\Step\OffersStep;
 use Twiza\Solidarity\Demo\Step\BadgesStep;
+use Twiza\Solidarity\Demo\Step\PartnerRolesStep;
 use Twiza\Solidarity\Demo\Step\PortalStep;
 use Twiza\Solidarity\Demo\Step\ReplenishmentStep;
 use Twiza\Solidarity\Demo\Step\ReturnStep;
@@ -100,6 +101,9 @@ $steps = [
     new ReplenishmentStep(),
     new PortalStep(),
     new BadgesStep(),
+    /* 1.49.0 / 1.50.0 — the roles that supply nothing, and commission.
+       After accounts, because each role gets a sign-in there. */
+    new PartnerRolesStep(),
 ];
 
 /* ── the modes that are not seeding ───────────────────────────────────────── */

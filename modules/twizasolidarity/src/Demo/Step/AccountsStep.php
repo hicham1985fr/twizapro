@@ -96,6 +96,20 @@ final class AccountsStep implements DemoStep
             ['cooperative' => 'DEMO-C03', 'email' => 'demo-c03@twiza.invalid',
              'firstname' => 'Khadija', 'lastname' => 'Chefchaouen Démo',
              'role' => CooperativeRole::OWNER],
+            /* The four roles of the partner-roles step (1.49.0), one sign-in
+               each, so each space can be opened as its partner sees it. */
+            ['cooperative' => 'DEMO-C04', 'email' => 'demo-c04@twiza.invalid',
+             'firstname' => 'Youssef', 'lastname' => 'Référenceur Démo',
+             'role' => CooperativeRole::OWNER],
+            ['cooperative' => 'DEMO-C05', 'email' => 'demo-c05@twiza.invalid',
+             'firstname' => 'Salma', 'lastname' => 'Exposante Démo',
+             'role' => CooperativeRole::OWNER],
+            ['cooperative' => 'DEMO-C06', 'email' => 'demo-c06@twiza.invalid',
+             'firstname' => 'Hamza', 'lastname' => 'Exploitant Démo',
+             'role' => CooperativeRole::OWNER],
+            ['cooperative' => 'DEMO-C07', 'email' => 'demo-c07@twiza.invalid',
+             'firstname' => 'Nadia', 'lastname' => 'Agrégatrice Démo',
+             'role' => CooperativeRole::OWNER],
         ];
     }
 
@@ -260,7 +274,7 @@ final class AccountsStep implements DemoStep
 
     private function cooperativeIdFor(string $code): int
     {
-        foreach (CooperativesStep::definitions() as $definition) {
+        foreach (array_merge(CooperativesStep::definitions(), PartnerRolesStep::definitions()) as $definition) {
             if ($definition['code'] !== $code) {
                 continue;
             }
