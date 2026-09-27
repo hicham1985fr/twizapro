@@ -643,6 +643,11 @@ class SchemaInstaller
         '43' => [
             'ts_tag_placement',
         ],
+
+        /* Schema 44 — no table: two columns that make the three partner roles
+           of Profils Twiza.xlsx which supply nothing readable — who referred a
+           partner, and which partner runs a sales point. */
+        '44' => [],
     ];
 
     /** @var \Db */

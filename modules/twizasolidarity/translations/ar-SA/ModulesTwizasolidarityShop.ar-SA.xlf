@@ -1099,6 +1099,86 @@
         <source>See the whole tag</source>
         <target>عرض كل منتجات الوسم</target>
       </trans-unit>
+      <trans-unit id="6f4051bcdda232086f501b7a9b84067270913827" resname="Partners you referred">
+        <source>Partners you referred</source>
+        <target>الشركاء الذين أحلتموهم</target>
+      </trans-unit>
+      <trans-unit id="fe80fccfb48a2791f7e3a20c255900f53aa0377b" resname="The producers you brought to TWIZA, and where each one stands.">
+        <source>The producers you brought to TWIZA, and where each one stands.</source>
+        <target>المنتجون الذين جئتم بهم إلى تويزا، وأين وصل كلٌّ منهم.</target>
+      </trans-unit>
+      <trans-unit id="f06f4bc172e6ccbe1d8e206f9a121a58c838993d" resname="Your sales point">
+        <source>Your sales point</source>
+        <target>مرفقكم</target>
+      </trans-unit>
+      <trans-unit id="be414e5b6d0e9cd4549208f2667b0822760e0bfc" resname="The TWIZA point you run: what is on its shelves and how many sales it recorded.">
+        <source>The TWIZA point you run: what is on its shelves and how many sales it recorded.</source>
+        <target>مرفق تويزا الذي تشغّلونه: ما على رفوفه وعدد المبيعات المسجَّلة فيه.</target>
+      </trans-unit>
+      <trans-unit id="61775828100975905c9835e26729292c0008b7f9" resname="Your partner role does not supply products to TWIZA, so this action is not available.">
+        <source>Your partner role does not supply products to TWIZA, so this action is not available.</source>
+        <target>دوركم كشريك لا يشمل توريد المنتجات لتويزا، فهذا الإجراء غير متاح.</target>
+      </trans-unit>
+      <trans-unit id="e3287de066c5cffea8a689f6d381e35c6e8120af" resname="As a référenceur, you bring TWIZA real producers. The section « Partners you referred » lists them and where each one stands.">
+        <source>As a référenceur, you bring TWIZA real producers. The section « Partners you referred » lists them and where each one stands.</source>
+        <target>بصفتكم مُحيلين، تأتون تويزا بمنتجين حقيقيين. قسم «الشركاء الذين أحلتموهم» يعرضهم ويبيّن أين وصل كلٌّ منهم.</target>
+      </trans-unit>
+      <trans-unit id="d2d4a5f7283b85acde8adaed1e8c940a89ba0b80" resname="Counter sales in the last 30 days">
+        <source>Counter sales in the last 30 days</source>
+        <target>مبيعات الشبّاك في آخر 30 يومًا</target>
+      </trans-unit>
+      <trans-unit id="e14cce2651b3f698ee2d73825f210b0f30293c46" resname="Last sale recorded:">
+        <source>Last sale recorded:</source>
+        <target>آخر بيع مسجَّل:</target>
+      </trans-unit>
+      <trans-unit id="a8682d956f4d2bae4389026150fb65fc1129838d" resname="No partner is recorded as referred by you yet. When TWIZA registers a producer you brought, it appears here.">
+        <source>No partner is recorded as referred by you yet. When TWIZA registers a producer you brought, it appears here.</source>
+        <target>لا يوجد بعدُ شريك مسجَّل على أنكم أحلتموه. حين تسجّل تويزا منتجًا جئتم به، يظهر هنا.</target>
+      </trans-unit>
+      <trans-unit id="6e7534914e331467d63fca0340a5446be0cd2536" resname="No sales point is assigned to you yet. TWIZA links your point to your account.">
+        <source>No sales point is assigned to you yet. TWIZA links your point to your account.</source>
+        <target>لم يُسنَد إليكم بعدُ أي مرفق. تربط تويزا مرفقكم بحسابكم.</target>
+      </trans-unit>
+      <trans-unit id="8de95fd5b4121e2d7c337a70f664f13c28c3c275" resname="Not yet">
+        <source>Not yet</source>
+        <target>ليس بعد</target>
+      </trans-unit>
+      <trans-unit id="dc2332aadb558dc9e4c490207eb802d09be10262" resname="On sale at TWIZA">
+        <source>On sale at TWIZA</source>
+        <target>معروض للبيع لدى تويزا</target>
+      </trans-unit>
+      <trans-unit id="9357e0ad0671a44d7a127ee33e7d96470effcf40" resname="Partner">
+        <source>Partner</source>
+        <target>الشريك</target>
+      </trans-unit>
+      <trans-unit id="6aa91aa8e25ecb1810342f40ad9ccdbaf6e5e844" resname="Products on the shelves">
+        <source>Products on the shelves</source>
+        <target>المنتجات على الرفوف</target>
+      </trans-unit>
+      <trans-unit id="6ed7f8efc7c11673dfe929615bd4e94cb7f5840e" resname="Referred on">
+        <source>Referred on</source>
+        <target>تاريخ الإحالة</target>
+      </trans-unit>
+      <trans-unit id="c3f104d1365744b538bfde9f4adb6a6df4b80355" resname="Role">
+        <source>Role</source>
+        <target>الدور</target>
+      </trans-unit>
+      <trans-unit id="1c4e4e3780f79c60aa4cf99d66307b15d501bb6f" resname="TWIZA records who referred each partner. Ask your TWIZA contact if a producer you brought is missing.">
+        <source>TWIZA records who referred each partner. Ask your TWIZA contact if a producer you brought is missing.</source>
+        <target>تسجّل تويزا من أحال كل شريك. راجعوا مسؤولكم في تويزا إن كان منتجٌ جئتم به غير ظاهر.</target>
+      </trans-unit>
+      <trans-unit id="f33406a8a102741b158ddce0007868e73f5ab587" resname="Units available to sell">
+        <source>Units available to sell</source>
+        <target>الوحدات المتاحة للبيع</target>
+      </trans-unit>
+      <trans-unit id="752a338d3f14e95a6f5bbcbaeceae583cbf4e6f1" resname="Your role at TWIZA">
+        <source>Your role at TWIZA</source>
+        <target>دوركم في تويزا</target>
+      </trans-unit>
+      <trans-unit id="9b70827b2674bc2061b8152d4cc472f4af23a601" resname="You run a sales point where TWIZA products are shown and sold. The section « Your sales point » shows what is on its shelves and the sales it recorded.">
+        <source>You run a sales point where TWIZA products are shown and sold. The section « Your sales point » shows what is on its shelves and the sales it recorded.</source>
+        <target>تشغّلون مرفقًا تُعرض فيه منتجات تويزا وتُباع. قسم «مرفقكم» يبيّن ما على رفوفه والمبيعات المسجَّلة فيه.</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

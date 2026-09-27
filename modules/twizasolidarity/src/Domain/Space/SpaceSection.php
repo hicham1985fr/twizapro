@@ -58,6 +58,12 @@ final class SpaceSection
     public const ORDERS = 'orders';
     public const TEAM = 'team';
 
+    /** The partners a référenceur brought (Profils Twiza.xlsx, 2026-09-27). */
+    public const REFERRALS = 'referrals';
+
+    /** The sales point a vendeur exposant or an exploitant runs. */
+    public const PLACE = 'place';
+
     /* ── Declared, gated, not reachable ─────────────────────────────── */
 
     /** SSP-7 — gated on tax configuration and on governance (ADR-209). */
@@ -160,6 +166,24 @@ final class SpaceSection
                 'label' => 'What TWIZA has asked you to supply',
                 'description' => 'A request to supply, on the terms frozen when it was made.',
             ],
+            self::REFERRALS => [
+                'available' => true,
+                'phase' => 'PARTNER-ROLES',
+                'capability' => null,
+                'paginated' => false,
+                'order' => 15,
+                'label' => 'Partners you referred',
+                'description' => 'The producers you brought to TWIZA, and where each one stands.',
+            ],
+            self::PLACE => [
+                'available' => true,
+                'phase' => 'PARTNER-ROLES',
+                'capability' => null,
+                'paginated' => false,
+                'order' => 16,
+                'label' => 'Your sales point',
+                'description' => 'The TWIZA point you run: what is on its shelves and how many sales it recorded.',
+            ],
             self::TEAM => [
                 'available' => true,
                 'phase' => 'SSP-1',
@@ -219,6 +243,53 @@ final class SpaceSection
         return array_values(array_filter(self::all(), static function (string $key): bool {
             return self::matrix()[$key]['available'];
         }));
+    }
+
+    /**
+     * WHICH PARTNER SEES WHICH SECTION.
+     *
+     * Profils Twiza.xlsx names seven roles, and they do different work: a
+     * producer supplies, a référenceur brings producers, a vendeur exposant or
+     * an exploitant runs a point. One space showing a référenceur « your
+     * product offers » is a space built for somebody else.
+     *
+     * The supplier sections are refused to the three kinds that supply
+     * nothing (PartnerKind::nonSupplying()); REFERRALS belongs to the
+     * référenceur, PLACE to the two who run a point; OVERVIEW and TEAM to all.
+     * UNSPECIFIED keeps the supplier view: an unknown is not a declaration.
+     */
+    public static function isForKind(string $section, string $kind): bool
+    {
+        switch ($section) {
+            case self::OVERVIEW:
+            case self::TEAM:
+                return true;
+
+            case self::REFERRALS:
+                return $kind === \Twiza\Solidarity\Domain\Cooperative\PartnerKind::REFERRER;
+
+            case self::PLACE:
+                return \Twiza\Solidarity\Domain\Cooperative\PartnerKind::runsAPlace($kind);
+
+            default:
+                return \Twiza\Solidarity\Domain\Cooperative\PartnerKind::supplies($kind);
+        }
+    }
+
+    /** @return string[] the routable sections this kind of partner sees, in order */
+    public static function routableFor(string $kind): array
+    {
+        return array_values(array_filter(self::routable(), static function (string $key) use ($kind): bool {
+            return self::isForKind($key, $kind);
+        }));
+    }
+
+    /** Like normalise(), but a section this kind does not see is the overview. */
+    public static function normaliseFor(?string $section, string $kind): string
+    {
+        $section = self::normalise($section);
+
+        return self::isForKind($section, $kind) ? $section : self::DEFAULT_SECTION;
     }
 
     public static function isDeclared(string $section): bool

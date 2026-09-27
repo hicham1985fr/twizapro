@@ -35529,7 +35529,9 @@ function (TestRunner $r) {
     /* ── the vocabulary ── */
     $r->assertSame('unspecified', $kind::UNSPECIFIED, 'the honest starting value is named');
     $r->assert($kind::isValid($kind::UNSPECIFIED), 'and it is a declared value');
-    $r->assertSame(6, count($kind::all()), 'six kinds — not one per business role');
+    /* NINE since 1.49.0 (owner, 2026-09-27): the three roles below now have
+       readers — see the note after the loop. */
+    $r->assertSame(9, count($kind::all()), 'nine kinds — the seven roles, association and unspecified');
 
     /* ── WHY SIX AND NOT SEVEN OR FOUR (wave F1, 2026-09-27) ──
 
@@ -35549,10 +35551,17 @@ function (TestRunner $r) {
        `referrer` holds no offer and has no public page, so the value would
        have no reader; an `exhibitor` and an `operator` attach to a SALES POINT
        and `ts_sales_point` has no operator column yet. */
-    foreach (['referrer', 'exhibitor', 'operator_partner', 'operator'] as $absent) {
-        $r->assert(!$kind::isValid($absent),
-            'no vocabulary for the role "' . $absent . '", which nothing here can operate');
+    /* 1.49.0 GAVE THE OTHER THREE THEIR READERS, and the rule above is kept:
+       a `referrer` is read by `referred_by_partner_id` and the space's
+       « Partners you referred »; an `exhibitor` and an `operator` by
+       `ts_sales_point.operator_partner_id` and « Your sales point ». None of
+       the three is paid anything here — the commission stays deferred. */
+    foreach (['referrer', 'exhibitor', 'operator'] as $present) {
+        $r->assert($kind::isValid($present) && !$kind::supplies($present),
+            'the role "' . $present . '" has vocabulary, and supplies nothing');
     }
+    $r->assert(!$kind::isValid('operator_partner'),
+        'and no half-named value slipped in beside them');
 
     $r->assert($kind::isValid('aggregator'),
         'but the aggregator has vocabulary, because it supplies and that is operable today');
@@ -37452,8 +37461,21 @@ function (TestRunner $r) use ($moduleDir) {
        `OwnedResource` classified every resource one phase before the first
        screen. Declaring one must NOT make it reachable. */
     $r->assertSame(
-        ['overview', 'offers', 'proposals', 'stock', 'dispatches', 'orders', 'team'],
+        ['overview', 'referrals', 'place', 'offers', 'proposals', 'stock', 'dispatches', 'orders', 'team'],
         $S::routable(), 'the routable sections, in display order');
+    /* 1.49.0 — which partner sees which: the roles of Profils Twiza.xlsx. */
+    $r->assertSame(['overview', 'offers', 'proposals', 'stock', 'dispatches', 'orders', 'team'],
+        $S::routableFor('production_unit'), 'a producer sees the supplier space, as before');
+    $r->assertSame($S::routableFor('production_unit'), $S::routableFor('unspecified'),
+        'and so does a partner nobody classified — an unknown is not a declaration');
+    $r->assertSame(['overview', 'referrals', 'team'], $S::routableFor('referrer'),
+        'a référenceur sees the partners it brought, and no supplier section');
+    $r->assertSame(['overview', 'place', 'team'], $S::routableFor('exhibitor'),
+        'a vendeur exposant sees its point');
+    $r->assertSame(['overview', 'place', 'team'], $S::routableFor('operator'),
+        'and so does an exploitant');
+    $r->assertSame('overview', $S::normaliseFor('offers', 'referrer'),
+        'a section a role does not see is the overview, not an error');
 
     foreach (['settlements', 'returns'] as $gated) {
         $r->assert($S::isDeclared($gated), $gated . ' is declared');
@@ -44065,20 +44087,24 @@ $r->test('979. A middleman is not a maker, and the shop now refuses to say other
     /* The three roles that were NOT added. Adding vocabulary for a role the
        module refuses to operate is a value that can be stored and never
        honoured — `PartnerKind`'s own rule, applied to itself. */
+    /* 1.49.0 is the phase that gives them something to do: a référenceur's
+       referrals, the point an exhibitor or an exploitant runs. */
     foreach (['referrer', 'exhibitor', 'operator'] as $deferred) {
-        $r->assert(!in_array($deferred, $kind::all(), true),
-            $deferred . ' waits for the phase that gives it something to do');
+        $r->assert(in_array($deferred, $kind::nonSupplying(), true),
+            $deferred . ' is a kind that supplies nothing');
     }
 
     /* ── THE PARTITION. This is the test that survives the next kind ──
        A kind added next year lands in neither list and this fails, which is
        the whole point: `ProducerDisclosure` derives its scope from
        `intermediary()`, so an unclassified kind would silently owe nothing. */
-    $classified = array_merge($kind::producing(), $kind::intermediary(), [$kind::UNSPECIFIED]);
+    $classified = array_merge($kind::producing(), $kind::intermediary(), $kind::nonSupplying(), [$kind::UNSPECIFIED]);
     $r->assertSame([], array_values(array_diff($kind::all(), $classified)),
-        'every kind is either producing, an intermediary, or explicitly unspecified');
+        'every kind is producing, an intermediary, supplies nothing, or is explicitly unspecified');
     $r->assertSame([], array_values(array_intersect($kind::producing(), $kind::intermediary())),
         'and none is both');
+    $r->assertSame([], array_values(array_intersect(array_merge($kind::producing(), $kind::intermediary()), $kind::nonSupplying())),
+        'and a supplier is never also one that supplies nothing');
 
     /* ── the scope: a declaration, never an unknown ──
        `!makesWhatItSells()` reads better and is wrong by 297 offers: it sweeps

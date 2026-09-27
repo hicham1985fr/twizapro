@@ -12384,6 +12384,98 @@
         <source>Univers</source>
         <target>عالم</target>
       </trans-unit>
+      <trans-unit id="15a4dc3a437c97ed43250ce60595feba36c6716b" resname="Référenceur">
+        <source>Référenceur</source>
+        <target>مُحيل</target>
+      </trans-unit>
+      <trans-unit id="0678d1116748ac973f33fcd1ce2235c859c7de06" resname="Vendeur exposant">
+        <source>Vendeur exposant</source>
+        <target>بائع عارض</target>
+      </trans-unit>
+      <trans-unit id="802d5d6d18441ce0e5708c533ddedac144b490f4" resname="Exploitant partenaire TWIZA">
+        <source>Exploitant partenaire TWIZA</source>
+        <target>مستغِلّ شريك لتويزا</target>
+      </trans-unit>
+      <trans-unit id="637840308ff5007b208e3e2890a9a5732aa27457" resname="Assign to this partner">
+        <source>Assign to this partner</source>
+        <target>إسناده إلى هذا الشريك</target>
+      </trans-unit>
+      <trans-unit id="54ee4cf86bc5f2b9ba7fcbc9cc0bf855b3135c81" resname="Give back to TWIZA">
+        <source>Give back to TWIZA</source>
+        <target>إعادته إلى تويزا</target>
+      </trans-unit>
+      <trans-unit id="0b6b39a41d721f8dda0f2037fe06950711884f1e" resname="Nobody recorded">
+        <source>Nobody recorded</source>
+        <target>لا أحد مسجَّل</target>
+      </trans-unit>
+      <trans-unit id="2b44e32c1955448cef102284feec442788ec715b" resname="No partner is recorded as « Référenceur » yet.">
+        <source>No partner is recorded as « Référenceur » yet.</source>
+        <target>لا يوجد بعدُ أي شريك مسجَّل بصفة «مُحيل».</target>
+      </trans-unit>
+      <trans-unit id="94d989938a4e2bda99503efc87fc8f019d66d43f" resname="Partners it referred:">
+        <source>Partners it referred:</source>
+        <target>الشركاء الذين أحالهم:</target>
+      </trans-unit>
+      <trans-unit id="433a5789000d74b4593a1940d97fe6c354fd0d62" resname="Referred by">
+        <source>Referred by</source>
+        <target>أحاله</target>
+      </trans-unit>
+      <trans-unit id="cc3e54d7489315a00ae85ea1f19275bf0d0b8315" resname="Role and links">
+        <source>Role and links</source>
+        <target>الدور والروابط</target>
+      </trans-unit>
+      <trans-unit id="edcfc14f6337f79c586e73f99cc0148bb58b0d18" resname="Run by another partner">
+        <source>Run by another partner</source>
+        <target>يشغّله شريك آخر</target>
+      </trans-unit>
+      <trans-unit id="b7fca49c0f44cbf93261b0adcd84d0f15cd1a1eb" resname="Run by this partner">
+        <source>Run by this partner</source>
+        <target>يشغّله هذا الشريك</target>
+      </trans-unit>
+      <trans-unit id="055e02ae365417fa238513888d42036ce911ce19" resname="Run by TWIZA">
+        <source>Run by TWIZA</source>
+        <target>تشغّله تويزا</target>
+      </trans-unit>
+      <trans-unit id="415322ac9b1c2a3c70e88b703b7a3ad7f0cebb2d" resname="Sales points it runs">
+        <source>Sales points it runs</source>
+        <target>مرافق تويزا التي يشغّلها</target>
+      </trans-unit>
+      <trans-unit id="b4179fa0eba7cbe31c7037099a5ff0042bb2044a" resname="This partner supplies nothing to TWIZA: no offer can be approved in its name, and it has no page in the public directory.">
+        <source>This partner supplies nothing to TWIZA: no offer can be approved in its name, and it has no page in the public directory.</source>
+        <target>هذا الشريك لا يورّد شيئًا لتويزا: لا يمكن اعتماد أي عرض باسمه، وليست له صفحة في الدليل العام.</target>
+      </trans-unit>
+      <trans-unit id="1db9b0fe666ba773458c07031e52596a48c2964b" resname="That partner does not exist.">
+        <source>That partner does not exist.</source>
+        <target>هذا الشريك غير موجود.</target>
+      </trans-unit>
+      <trans-unit id="d77340e555ce98e25234599b7e32ea52147374e0" resname="A partner cannot have referred itself.">
+        <source>A partner cannot have referred itself.</source>
+        <target>لا يمكن أن يكون الشريك قد أحال نفسه.</target>
+      </trans-unit>
+      <trans-unit id="8af08f06d1842f622cd55520f2d53f6501a5ae6c" resname="Only a partner recorded as « Référenceur » can have referred another.">
+        <source>Only a partner recorded as « Référenceur » can have referred another.</source>
+        <target>وحده الشريك المسجَّل بصفة «مُحيل» يمكن أن يكون قد أحال غيره.</target>
+      </trans-unit>
+      <trans-unit id="723069a07c557887a222baf46f8b1d8bb239bf62" resname="Referral recorded.">
+        <source>Referral recorded.</source>
+        <target>سُجِّلت الإحالة.</target>
+      </trans-unit>
+      <trans-unit id="3d9e1e8cbc91e2842706e13849683ad1ab5eecb1" resname="The referral could not be recorded.">
+        <source>The referral could not be recorded.</source>
+        <target>تعذّر تسجيل الإحالة.</target>
+      </trans-unit>
+      <trans-unit id="2d8e4bb3012b5e6cd6c4938c6d1efac6e86563dd" resname="Choose a sales point.">
+        <source>Choose a sales point.</source>
+        <target>اختر مرفقًا.</target>
+      </trans-unit>
+      <trans-unit id="6cbac84dafc500f11090f8ce257c45f505a810e6" resname="Only a « Vendeur exposant » or an « Exploitant partenaire TWIZA » runs a sales point.">
+        <source>Only a « Vendeur exposant » or an « Exploitant partenaire TWIZA » runs a sales point.</source>
+        <target>وحده «البائع العارض» أو «المستغِلّ الشريك لتويزا» يشغّل مرفقًا.</target>
+      </trans-unit>
+      <trans-unit id="a9f89a89a5f7a2f6fd46e71cdeeff29f8da501a5" resname="Sales point updated.">
+        <source>Sales point updated.</source>
+        <target>حُدِّث المرفق.</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

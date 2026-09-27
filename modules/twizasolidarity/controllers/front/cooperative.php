@@ -202,6 +202,7 @@ class TwizasolidarityCooperativeModuleFrontController extends ModuleFrontControl
                INNER JOIN `' . _DB_PREFIX_ . 'ts_cooperative_product_offer` o
                        ON o.`id_ts_cooperative` = c.`id_ts_cooperative`
               WHERE c.`active` = 1
+                AND c.`partner_kind` NOT IN (\'' . implode('\', \'', \Twiza\Solidarity\Domain\Cooperative\PartnerKind::nonSupplying()) . '\')
                 AND c.`id_ts_cooperative` != ' . (int) $idCooperative . '
               GROUP BY c.`id_ts_cooperative`
               ORDER BY n DESC, c.`legal_name` ASC

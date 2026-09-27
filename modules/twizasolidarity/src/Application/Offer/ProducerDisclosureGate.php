@@ -72,9 +72,23 @@ final class ProducerDisclosureGate
             return '';
         }
 
+        /* A référenceur, a vendeur exposant or an exploitant supplies nothing
+           to TWIZA (Profils Twiza.xlsx). An approved offer in their name would
+           put a product on sale from somebody who never sells TWIZA anything —
+           so it is refused outright, not merely warned about. */
+        $kind = (string) ($cooperative['partner_kind'] ?? '');
+
+        if (!PartnerKind::supplies($kind)) {
+            return sprintf(
+                'This partner is recorded as « %s », which supplies nothing to TWIZA.'
+                . ' An offer can only be approved for a supplier.',
+                PartnerKind::label($kind)
+            );
+        }
+
         $enforcement = $this->rules->enforcementFor(
             ProducerDisclosure::RULE_REQUIRES_ACTUAL_PRODUCER,
-            (string) ($cooperative['partner_kind'] ?? '')
+            $kind
         );
 
         return ProducerDisclosure::refuseOfferApproval($cooperative, $enforcement);

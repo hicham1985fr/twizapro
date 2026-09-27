@@ -9,6 +9,21 @@
  * as unavailable things the space had since gained. A page that tells a
  * cooperative it cannot do what it can do is worse than a silent one.
  *}
+{* A partner that supplies nothing (référenceur, vendeur exposant,
+   exploitant) is not shown supply figures that are always zero: it is told
+   what its space is for, and the navigation holds its own section. *}
+{if !$ts_view.supplies}
+<div class="ts-space__note">
+  <h3 class="ts-space__note-title">{l s='Your role at TWIZA' d='Modules.Twizasolidarity.Shop'}</h3>
+  <p>
+    {if $ts_view.kind == 'referrer'}
+      {l s='As a référenceur, you bring TWIZA real producers. The section « Partners you referred » lists them and where each one stands.' d='Modules.Twizasolidarity.Shop'}
+    {else}
+      {l s='You run a sales point where TWIZA products are shown and sold. The section « Your sales point » shows what is on its shelves and the sales it recorded.' d='Modules.Twizasolidarity.Shop'}
+    {/if}
+  </p>
+</div>
+{else}
 <div class="ts-space__stats" role="list">
   <div class="ts-space__stat" role="listitem">
     <span class="ts-space__stat-value">{$ts_view.offers.total|intval}</span>
@@ -31,6 +46,7 @@
 <p class="ts-space__footnote">
   {l s='"Ready to supply today" counts your offers that could serve a customer right now. It is not a stock figure, and production capacity is never counted as stock.' d='Modules.Twizasolidarity.Shop'}
 </p>
+{/if}
 
 {* ─────────────── What TWIZA says about you ───────────────
  *

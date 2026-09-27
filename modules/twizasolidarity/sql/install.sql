@@ -130,6 +130,11 @@ CREATE TABLE IF NOT EXISTS `PREFIX_ts_cooperative` (
      (ADR-291, `ProducerDisclosure`). */
   `actual_producer_name` VARCHAR(255) NOT NULL DEFAULT '',
   `actual_producer_partner_id` INT UNSIGNED NULL DEFAULT NULL,
+  /* Schema 44 — « enregistrer l'origine du référencement » (Profils Twiza.xlsx):
+     the référenceur who brought this partner, and when. A partner id, not a
+     foreign key: the référenceur is itself a row of this table. */
+  `referred_by_partner_id` INT UNSIGNED NULL DEFAULT NULL,
+  `referred_at` DATETIME NULL DEFAULT NULL,
   `registration_number` VARCHAR(64) NULL DEFAULT NULL,
   `tax_identifier` VARCHAR(64) NULL DEFAULT NULL,
   `ice` VARCHAR(32) NULL DEFAULT NULL,
@@ -158,6 +163,7 @@ CREATE TABLE IF NOT EXISTS `PREFIX_ts_cooperative` (
   KEY `idx_ts_cooperative_province` (`id_ts_geo_province`),
   KEY `idx_ts_cooperative_city` (`id_ts_geo_city`),
   KEY `idx_ts_cooperative_kind` (`partner_kind`),
+  KEY `idx_ts_cooperative_referrer` (`referred_by_partner_id`),
   KEY `idx_ts_cooperative_status` (`status`),
   KEY `idx_ts_cooperative_verification` (`verification_status`),
   KEY `idx_ts_cooperative_active` (`active`),
@@ -199,6 +205,10 @@ CREATE TABLE IF NOT EXISTS `PREFIX_ts_sales_point` (
   `can_handle_returns` TINYINT(1) UNSIGNED NOT NULL DEFAULT 0,
   `status` VARCHAR(24) NOT NULL DEFAULT 'draft',
   `active` TINYINT(1) UNSIGNED NOT NULL DEFAULT 0,
+  /* Schema 44 — the partner who runs this point when TWIZA does not: a
+     vendeur exposant in its own place, or an exploitant running a TWIZA
+     Corner/Store. NULL = TWIZA runs it. */
+  `operator_partner_id` INT UNSIGNED NULL DEFAULT NULL,
   `created_at` DATETIME NOT NULL,
   `updated_at` DATETIME NOT NULL,
   PRIMARY KEY (`id_ts_sales_point`),
@@ -209,6 +219,7 @@ CREATE TABLE IF NOT EXISTS `PREFIX_ts_sales_point` (
   KEY `idx_ts_sales_point_status` (`status`),
   KEY `idx_ts_sales_point_active` (`active`),
   KEY `idx_ts_sales_point_type` (`point_type`),
+  KEY `idx_ts_sales_point_operator` (`operator_partner_id`),
   KEY `idx_ts_sales_point_store` (`can_store_stock`),
   KEY `idx_ts_sales_point_fulfil` (`can_fulfill_orders`)
 ) ENGINE=ENGINE_TYPE DEFAULT CHARSET=utf8mb4;

@@ -102,6 +102,34 @@ final class PartnerKind
      */
     public const AGGREGATOR = 'aggregator';
 
+    /**
+     * Référenceur — finds real producers and brings their file to TWIZA.
+     *
+     * Supplies nothing, holds no offer, has no public page: its work is
+     * recorded on the partners it referred (`referred_by_partner_id`), and
+     * its space shows those. Paid by a one-off bonus in Profils Twiza.xlsx —
+     * which is the commission model the owner deferred (2026-09-27), so none
+     * of that exists here.
+     */
+    public const REFERRER = 'referrer';
+
+    /**
+     * Vendeur exposant — shows and sells TWIZA's goods in its own place.
+     *
+     * Supplies nothing TO TWIZA. Its place is a sales point whose
+     * `operator_partner_id` names it; its space shows that point.
+     */
+    public const EXHIBITOR = 'exhibitor';
+
+    /**
+     * Exploitant partenaire TWIZA — runs a TWIZA Corner, Store or Experience.
+     *
+     * Same shape as the exhibitor: a sales point names it as its operator.
+     * The difference is the contract (brand, procedures, commission), and the
+     * contract is not software today.
+     */
+    public const OPERATOR = 'operator';
+
     /** @return string[] */
     public static function all(): array
     {
@@ -112,6 +140,9 @@ final class PartnerKind
             self::ASSOCIATION,
             self::RESELLER,
             self::AGGREGATOR,
+            self::REFERRER,
+            self::EXHIBITOR,
+            self::OPERATOR,
         ];
     }
 
@@ -169,6 +200,46 @@ final class PartnerKind
     }
 
     /**
+     * The kinds that supply NOTHING to TWIZA — the three roles of Profils
+     * Twiza.xlsx that are not suppliers at all.
+     *
+     * `all()` is now `producing()` + `intermediary()` + `nonSupplying()` +
+     * UNSPECIFIED, and a test asserts exactly that partition: a kind added
+     * later that nobody placed in one of these lists fails it.
+     *
+     * @return string[]
+     */
+    public static function nonSupplying(): array
+    {
+        return [self::REFERRER, self::EXHIBITOR, self::OPERATOR];
+    }
+
+    /**
+     * May this partner hold an approved offer? Everyone but the three who
+     * supply nothing. UNSPECIFIED may: an unknown is not a declaration.
+     */
+    public static function supplies(?string $value): bool
+    {
+        return !in_array((string) $value, self::nonSupplying(), true);
+    }
+
+    /**
+     * Does this partner get a page in the public directory? Only a supplier:
+     * a page for somebody who supplies nothing is what printed « Coopérative
+     * partenaire » on 196 partners before wave A (design §5, decision 8).
+     */
+    public static function hasPublicPage(?string $value): bool
+    {
+        return self::supplies($value);
+    }
+
+    /** Is this partner's work a PLACE — a sales point that names it? */
+    public static function runsAPlace(?string $value): bool
+    {
+        return in_array((string) $value, [self::EXHIBITOR, self::OPERATOR], true);
+    }
+
+    /**
      * The eyebrow printed above the partner's name on its public page.
      *
      * French, because the front templates are French-sourced and Arabic comes
@@ -190,6 +261,9 @@ final class PartnerKind
             self::ASSOCIATION => 'Association partenaire',
             self::RESELLER => 'Revendeur collecteur',
             self::AGGREGATOR => 'Agrégateur de production',
+            self::REFERRER => 'Référenceur',
+            self::EXHIBITOR => 'Vendeur exposant',
+            self::OPERATOR => 'Exploitant partenaire TWIZA',
         ];
     }
 

@@ -87,6 +87,11 @@ class CooperativeDirectoryService
                       ON pl.`id_ts_cooperative` = p.`id_ts_cooperative`
                      AND pl.`id_lang` = ' . (int) $idLang . '
               WHERE c.`active` = 1
+                /* A référenceur, a vendeur exposant or an exploitant supplies
+                   nothing: no page in a directory of the people who make and
+                   supply (design §5, decision 8). one() reads this list, so
+                   the detail page 404s for them too. */
+                AND c.`partner_kind` NOT IN (\'' . implode('\', \'', \Twiza\Solidarity\Domain\Cooperative\PartnerKind::nonSupplying()) . '\')
               ORDER BY c.`legal_name` ASC') ?: [];
 
         foreach ($rows as &$row) {

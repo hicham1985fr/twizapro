@@ -131,6 +131,10 @@
         {include file='module:twizasolidarity/views/templates/front/space/dispatches.tpl'}
       {elseif $ts_section.key == 'orders'}
         {include file='module:twizasolidarity/views/templates/front/space/orders.tpl'}
+      {elseif $ts_section.key == 'referrals'}
+        {include file='module:twizasolidarity/views/templates/front/space/referrals.tpl'}
+      {elseif $ts_section.key == 'place'}
+        {include file='module:twizasolidarity/views/templates/front/space/place.tpl'}
       {elseif $ts_section.key == 'team'}
         {include file='module:twizasolidarity/views/templates/front/space/team.tpl'}
       {else}

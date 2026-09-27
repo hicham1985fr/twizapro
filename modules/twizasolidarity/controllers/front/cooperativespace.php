@@ -161,6 +161,21 @@ class TwizasolidarityCooperativespaceModuleFrontController extends ModuleFrontCo
            service re-scopes every lookup by it. */
         $action = (string) Tools::getValue('ts_revision_action');
 
+        /* Every action on this surface is a SUPPLIER's: revise an offer,
+           propose a product, declare a dispatch. A référenceur, a vendeur
+           exposant or an exploitant supplies nothing (Profils Twiza.xlsx), and
+           the sections that carry these forms are not shown to them — but a
+           hidden form is not a refused request, so it is refused here too. */
+        if ($context->isGranted() && !\Twiza\Solidarity\Domain\Cooperative\PartnerKind::supplies(
+                (new \Twiza\Solidarity\Infrastructure\Persistence\PartnerRoleRepository())
+                    ->kindOf($context->idCooperative()))) {
+            $this->errors[] = $this->trans(
+                'Your partner role does not supply products to TWIZA, so this action is not available.',
+                [], 'Modules.Twizasolidarity.Shop');
+
+            return;
+        }
+
         /* SSP-5 — product proposals share this surface, this token check and
            this rule: the controller parses, the service decides. */
         if (strpos($action, 'proposal_') === 0) {
@@ -525,6 +540,21 @@ class TwizasolidarityCooperativespaceModuleFrontController extends ModuleFrontCo
             $dispatches,
             new \Twiza\Solidarity\Application\Inventory\CooperativeInventoryView()
         ))->build($context, (int) $this->context->language->id, $section, $page);
+
+        /* The read model has the last word on WHERE the visitor is: it knows
+           the partner's role, and a section that role does not see became the
+           overview there (SpaceSection::normaliseFor). */
+        if (!empty($view['section']['key'])) {
+            $section = (string) $view['section']['key'];
+        }
+
+        /* The role names of the partners a référenceur brought, in the
+           visitor's language — the same legacy catalogue the directory's
+           eyebrow reads them from (translations/ar.php). */
+        foreach ($view['referrals']['rows'] ?? [] as $i => $ref) {
+            $view['referrals']['rows'][$i]['kind_label'] =
+                $this->module->l((string) $ref['kind_label'], 'cooperativedirectoryservice');
+        }
 
         if (!$view['granted']) {
             /* The context resolved and the read model still refused — the

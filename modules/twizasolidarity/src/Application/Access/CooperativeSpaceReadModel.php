@@ -27,6 +27,8 @@ declare(strict_types=1);
 
 namespace Twiza\Solidarity\Application\Access;
 
+use Twiza\Solidarity\Domain\Cooperative\PartnerKind;
+use Twiza\Solidarity\Infrastructure\Persistence\PartnerRoleRepository;
 use Twiza\Solidarity\Domain\Offer\OfferLeadTime;
 use Twiza\Solidarity\Domain\Access\CooperativeAccessPolicy;
 use Twiza\Solidarity\Domain\Assignment\AssignmentStatus;
@@ -133,6 +135,7 @@ final class CooperativeSpaceReadModel
            offers, so it cannot come from the 25 on the current page — and
            reading all of them the display way, to count, would defeat the
            pagination it sits beside. */
+        $kind = (string) ($profile['partner_kind'] ?? PartnerKind::UNSPECIFIED);
         $facts = $this->repository->offerFacts($id);
         $counts = $this->offerCounts($facts);
         $stock = $this->repository->stockSummary($id);
@@ -167,6 +170,13 @@ final class CooperativeSpaceReadModel
                page that does not load it. */
             'badges' => ['rows' => [], 'loaded' => false],
             'capabilities' => self::capabilities(),
+            /* What this partner IS decides which sections it sees
+               (SpaceSection::isForKind). The two sections of the roles
+               that supply nothing load only when open, like every other. */
+            'kind' => $kind,
+            'supplies' => PartnerKind::supplies($kind),
+            'referrals' => ['rows' => [], 'loaded' => false],
+            'place' => ['points' => [], 'loaded' => false],
         ];
 
         /* ── THE ONE OPEN SECTION ─────────────────────────────────────────
@@ -175,7 +185,7 @@ final class CooperativeSpaceReadModel
            cooperative spent 83 queries and 29 ms on EVERY page load, 72 of
            those queries being two per offer for a revision and a decision
            the stock panel never showed. */
-        $section = SpaceSection::normalise($section);
+        $section = SpaceSection::normaliseFor($section, $kind);
         $total = $this->sectionTotal($section, $counts['total'], $openRequests);
         $page = SpaceSection::normalisePage((string) $page, $total);
 
@@ -223,6 +233,14 @@ final class CooperativeSpaceReadModel
                 $view['badges'] = $this->badgeView($id, $idLang) + ['loaded' => true];
                 break;
 
+            case SpaceSection::REFERRALS:
+                $view['referrals'] = $this->referralView($id, $idLang) + ['loaded' => true];
+                break;
+
+            case SpaceSection::PLACE:
+                $view['place'] = $this->placeView($id, $idLang) + ['loaded' => true];
+                break;
+
             case SpaceSection::TEAM:
             default:
                 /* Both are entirely shell. Kept as named cases rather than
@@ -239,7 +257,7 @@ final class CooperativeSpaceReadModel
             'paginated' => SpaceSection::isPaginated($section),
         ];
 
-        $view['nav'] = $this->nav($section, $counts['total'], $openRequests, $team, $stock);
+        $view['nav'] = $this->nav($section, $counts['total'], $openRequests, $team, $stock, $kind);
 
         return $view;
     }
@@ -314,7 +332,7 @@ final class CooperativeSpaceReadModel
      *
      * @return array<int, array{key: string, label: string, description: string, active: bool, count: ?int}>
      */
-    private function nav(string $active, int $offers, int $openRequests, array $team, array $stock): array
+    private function nav(string $active, int $offers, int $openRequests, array $team, array $stock, string $kind = ''): array
     {
         $counts = [
             SpaceSection::OFFERS => $offers,
@@ -325,7 +343,7 @@ final class CooperativeSpaceReadModel
 
         $nav = [];
 
-        foreach (SpaceSection::routable() as $key) {
+        foreach (SpaceSection::routableFor($kind) as $key) {
             $nav[] = [
                 'key' => $key,
                 'label' => SpaceSection::labelFor($key),
@@ -933,5 +951,57 @@ final class CooperativeSpaceReadModel
                 'paginated' => false,
             ],
         ];
+    }
+    /**
+     * The référenceur's work: the partners it brought and where each stands.
+     * Status words go through the same labels the rest of the space uses;
+     * nothing about money.
+     *
+     * @return array{rows: array<int, array<string, mixed>>}
+     */
+    private function referralView(int $idPartner, int $idLang): array
+    {
+        $rows = (new PartnerRoleRepository())->referralsOf($idPartner, $idLang);
+
+        foreach ($rows as &$row) {
+            $row['kind_label'] = PartnerKind::label((string) $row['partner_kind']);
+            $row['live'] = (int) $row['active'] === 1 && (int) $row['approved_offers'] > 0;
+        }
+        unset($row);
+
+        return ['rows' => $rows];
+    }
+
+    /**
+     * The point a vendeur exposant or an exploitant runs: what is sellable on
+     * its shelves (AvailabilityService, the one sellability figure) and how
+     * many counter sales it recorded in thirty days. Counts only.
+     *
+     * @return array{points: array<int, array<string, mixed>>}
+     */
+    private function placeView(int $idPartner, int $idLang): array
+    {
+        $roles = new PartnerRoleRepository();
+        $points = $roles->pointsRunBy($idPartner, $idLang);
+        $availability = new \Twiza\Solidarity\Application\Availability\AvailabilityService();
+
+        foreach ($points as &$point) {
+            $units = 0;
+            $products = [];
+
+            foreach ($availability->sellableTotals((int) $point['id']) as $line) {
+                if ((int) $line['sellable'] > 0) {
+                    $units += (int) $line['sellable'];
+                    $products[(int) $line['id_product']] = true;
+                }
+            }
+
+            $point['sellable_units'] = $units;
+            $point['sellable_products'] = count($products);
+            $point['sales'] = $roles->counterSalesAt((int) $point['id']);
+        }
+        unset($point);
+
+        return ['points' => $points];
     }
 }

@@ -490,6 +490,88 @@
 {/if}
 
 {* ═══════════════════════════════════════════════════════════════════════════
+   THE PARTNER'S ROLE — who referred it, and which point it runs.
+
+   Profils Twiza.xlsx names seven roles; three supply nothing. What makes them
+   readable is two facts the file asks TWIZA to record: « l'origine du
+   référencement », and the partner that runs a sales point. One field per
+   submission, like the capabilities above. No money on this panel.
+   ═══════════════════════════════════════════════════════════════════════════ *}
+{if isset($ts_role) && $ts_role.available}
+<div class="panel">
+  <div class="panel-heading">
+    <i class="icon-sitemap"></i>
+    {l s='Role and links' d='Modules.Twizasolidarity.Admin'}
+    <span class="badge">{$ts_role.kind_label|escape:'html':'UTF-8'}</span>
+  </div>
+
+  {if !$ts_role.supplies}
+    <p class="alert alert-info">
+      {l s='This partner supplies nothing to TWIZA: no offer can be approved in its name, and it has no page in the public directory.' d='Modules.Twizasolidarity.Admin'}
+    </p>
+  {/if}
+
+  <form method="post" action="{$ts_form_action|escape:'html':'UTF-8'}&amp;id_ts_cooperative={$ts_role.id_ts_cooperative|intval}&amp;update" class="form-inline">
+    <input type="hidden" name="id_ts_cooperative" value="{$ts_role.id_ts_cooperative|intval}" />
+    <label>{l s='Referred by' d='Modules.Twizasolidarity.Admin'}</label>
+    <select name="ts_referred_by" class="form-control">
+      <option value="0">{l s='Nobody recorded' d='Modules.Twizasolidarity.Admin'}</option>
+      {foreach from=$ts_role.referrers item=r}
+        <option value="{$r.id|intval}"{if $r.id == $ts_role.referred_by} selected="selected"{/if}>{$r.name|escape:'html':'UTF-8'}</option>
+      {/foreach}
+    </select>
+    {if $ts_role.referred_at}<small class="text-muted">{$ts_role.referred_at|escape:'html':'UTF-8'}</small>{/if}
+    {if $ts_can_edit}<button type="submit" name="submitTsPartnerRole" class="btn btn-default">{l s='Save' d='Modules.Twizasolidarity.Admin'}</button>{/if}
+  </form>
+  {if !$ts_role.referrers}
+    <p class="help-block">{l s='No partner is recorded as « Référenceur » yet.' d='Modules.Twizasolidarity.Admin'}</p>
+  {/if}
+
+  {if $ts_role.is_referrer}
+    <p><strong>{l s='Partners it referred:' d='Modules.Twizasolidarity.Admin'}</strong> {$ts_role.referrals|intval}</p>
+  {/if}
+
+  {if $ts_role.runs_a_place}
+    <hr />
+    <p><strong>{l s='Sales points it runs' d='Modules.Twizasolidarity.Admin'}</strong></p>
+    <table class="table">
+      <tbody>
+        {foreach from=$ts_role.points item=p}
+          <tr>
+            <td>{$p.name|escape:'html':'UTF-8'} <small class="text-muted">{$p.code|escape:'html':'UTF-8'}</small></td>
+            <td>
+              {if $p.operator_partner_id == $ts_role.id_ts_cooperative}
+                <span class="badge badge-success">{l s='Run by this partner' d='Modules.Twizasolidarity.Admin'}</span>
+              {elseif $p.operator_partner_id}
+                <span class="badge">{l s='Run by another partner' d='Modules.Twizasolidarity.Admin'}</span>
+              {else}
+                <span class="text-muted">{l s='Run by TWIZA' d='Modules.Twizasolidarity.Admin'}</span>
+              {/if}
+            </td>
+            <td class="text-right">
+              {if $ts_can_edit}
+                <form method="post" action="{$ts_form_action|escape:'html':'UTF-8'}&amp;id_ts_cooperative={$ts_role.id_ts_cooperative|intval}&amp;update" style="display:inline">
+                  <input type="hidden" name="id_ts_cooperative" value="{$ts_role.id_ts_cooperative|intval}" />
+                  <input type="hidden" name="ts_point" value="{$p.id|intval}" />
+                  {if $p.operator_partner_id == $ts_role.id_ts_cooperative}
+                    <input type="hidden" name="ts_point_action" value="release" />
+                    <button type="submit" name="submitTsPartnerRole" class="btn btn-default btn-xs">{l s='Give back to TWIZA' d='Modules.Twizasolidarity.Admin'}</button>
+                  {else}
+                    <input type="hidden" name="ts_point_action" value="assign" />
+                    <button type="submit" name="submitTsPartnerRole" class="btn btn-default btn-xs">{l s='Assign to this partner' d='Modules.Twizasolidarity.Admin'}</button>
+                  {/if}
+                </form>
+              {/if}
+            </td>
+          </tr>
+        {/foreach}
+      </tbody>
+    </table>
+  {/if}
+</div>
+{/if}
+
+{* ═══════════════════════════════════════════════════════════════════════════
    P17-D1 — measured facts about this cooperative.
 
    READ-ONLY, AND DELIBERATELY NOT A VERDICT. There is no score, no rank, no

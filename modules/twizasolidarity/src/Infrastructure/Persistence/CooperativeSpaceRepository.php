@@ -70,6 +70,7 @@ final class CooperativeSpaceRepository
         $rows = $this->db->executeS(
             'SELECT c.`id_ts_cooperative`, c.`code`, c.`legal_name`, c.`display_name_fallback`,
                     c.`status`, c.`verification_status`, c.`active`, c.`created_at`,
+                    c.`partner_kind`,
                     cl.`display_name`,
                     rl.`name` AS `region_name`,
                     pl.`name` AS `province_name`,

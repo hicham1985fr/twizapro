@@ -84,3 +84,8 @@ $_MODULE['<{twizasolidarity}prestashop>twizasolidarity_737eecbf44fefab13e2b68af4
 $_MODULE['<{twizasolidarity}prestashop>twizasolidarity_16621bb22466ba915d7357d61c33b4f1'] = '%d من الحرفيين وشركاء TWIZA، مهاراتهم وإبداعاتهم.';
 $_MODULE['<{twizasolidarity}prestashop>cooperativedirectoryservice_19b4e454c5434474de376ba818c5c653'] = 'تُعرض قائمة الشركاء تلقائيًا تحت هذه المقدّمة.';
 $_MODULE['<{twizasolidarity}prestashop>cooperativedirectoryservice_95264f1dea76c1e75ba9bc04cdfe91af'] = 'حُفظ محتوى صفحة « الحرفيون والشركاء ».';
+
+/* 2026-09-27 — the three roles of Profils Twiza.xlsx that supply nothing. */
+$_MODULE['<{twizasolidarity}prestashop>cooperativedirectoryservice_9232a3f16ebddbc0ee60930f4f7600fd'] = 'مُحيل';
+$_MODULE['<{twizasolidarity}prestashop>cooperativedirectoryservice_da60b33a28f304dde9a69c2ad8e56239'] = 'بائع عارض';
+$_MODULE['<{twizasolidarity}prestashop>cooperativedirectoryservice_42f359ccfc780b275087d09c749e0980'] = 'مستغِلّ شريك لتويزا';

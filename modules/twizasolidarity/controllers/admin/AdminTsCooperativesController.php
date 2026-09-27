@@ -83,7 +83,8 @@ class AdminTsCooperativesController extends ModuleAdminController
         $isWrite = Tools::isSubmit('submitTsCooperative')
             || Tools::isSubmit('submitTsCooperativeToggle')
             || Tools::isSubmit('submitTsCooperativeArchive')
-            || Tools::isSubmit('submitTsCapability');
+            || Tools::isSubmit('submitTsCapability')
+            || Tools::isSubmit('submitTsPartnerRole');
 
         if ($isWrite) {
             if (!$this->viewAccess() || !$this->access('edit')) {
@@ -107,6 +108,8 @@ class AdminTsCooperativesController extends ModuleAdminController
             $this->processArchive();
         } elseif (Tools::isSubmit('submitTsCapability')) {
             $this->processCapabilityOverride();
+        } elseif (Tools::isSubmit('submitTsPartnerRole')) {
+            $this->processPartnerRole();
         }
 
         return parent::postProcess();
@@ -152,6 +155,67 @@ class AdminTsCooperativesController extends ModuleAdminController
         }
 
         $this->confirmations[] = $this->module->t('Capability updated.');
+    }
+
+    /**
+     * The two facts that make the roles supplying nothing readable: who
+     * referred this partner, and — for a vendeur exposant or an exploitant —
+     * which sales point it runs. One field per submission, like capabilities.
+     */
+    private function processPartnerRole(): void
+    {
+        $idPartner = (int) Tools::getValue('id_ts_cooperative');
+        $service = new \Twiza\Solidarity\Application\Partner\PartnerRoleService();
+
+        if (Tools::getIsset('ts_referred_by')) {
+            $result = $service->setReferrer($idPartner, (int) Tools::getValue('ts_referred_by'));
+        } else {
+            $idPoint = (int) Tools::getValue('ts_point');
+            $result = $service->setPointOperator($idPoint,
+                Tools::getValue('ts_point_action') === 'release' ? 0 : $idPartner);
+        }
+
+        if ($result['ok']) {
+            $this->confirmations[] = $this->module->t($result['message']);
+        } else {
+            $this->errors[] = $this->module->t($result['message']);
+        }
+    }
+
+    /**
+     * What the role panel shows for one partner.
+     *
+     * @return array<string, mixed>
+     */
+    private function rolePanel(int $idPartner): array
+    {
+        if ($idPartner <= 0) {
+            return ['available' => false];
+        }
+
+        $repository = new \Twiza\Solidarity\Infrastructure\Persistence\PartnerRoleRepository();
+        $idLang = (int) $this->context->language->id;
+        $kind = $repository->kindOf($idPartner);
+        $referrer = $repository->referrerOf($idPartner);
+
+        return [
+            'available' => true,
+            'id_ts_cooperative' => $idPartner,
+            'kind' => $kind,
+            'kind_label' => $this->module->t(PartnerKind::label($kind)),
+            'referred_by' => $referrer['id'],
+            'referred_at' => $referrer['at'],
+            'referrers' => array_values(array_filter(
+                $repository->partnersOfKinds([PartnerKind::REFERRER], $idLang),
+                static function (array $row) use ($idPartner): bool {
+                    return (int) $row['id'] !== $idPartner;
+                })),
+            'is_referrer' => $kind === PartnerKind::REFERRER,
+            'referrals' => $kind === PartnerKind::REFERRER ? $repository->countReferrals($idPartner) : 0,
+            'runs_a_place' => PartnerKind::runsAPlace($kind),
+            'points' => PartnerKind::runsAPlace($kind) ? $repository->salesPoints($idLang) : [],
+            'supplies' => PartnerKind::supplies($kind),
+        ];
     }
 
     /**
@@ -434,6 +498,7 @@ class AdminTsCooperativesController extends ModuleAdminController
             /* SSP-2B — capability administration. Employee-only, one
                capability per submission, and no bulk grant anywhere. */
             'ts_capabilities' => $this->capabilityPanel((int) Tools::getValue('id_ts_cooperative')),
+            'ts_role' => $this->rolePanel((int) Tools::getValue('id_ts_cooperative')),
             'ts_facts' => $this->factsPanel((int) Tools::getValue('id_ts_cooperative')),
             'ts_count' => $total,
             'ts_shown' => count($rows),
