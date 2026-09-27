@@ -64,6 +64,16 @@ class TabInstaller
         `add` assigns a badge, `edit` verifies what it claims. */
     public const BADGES_TAB_CLASS = 'AdminTsBadges';
 
+    /* CPS §16-2 — « gestion back-office des tags avec visible_front /
+       searchable / inheritable / language ».
+
+       It sits in الإعداد for the same reason the badge catalogue does: the
+       vocabulary is decided rarely and read constantly. And it is a screen for
+       DECISIONS, not an inventory — the only flag it writes is `inheritable`,
+       because the other three are answered without a column (see
+       `TaxonomyWordPolicy::flags()`). */
+    public const TAXONOMY_TAB_CLASS = 'AdminTsTaxonomy';
+
     /* ── THREE GROUPS, AND NO CONTROLLER BEHIND ANY OF THEM ──
        `AdminParentOrders`, `AdminParentCustomer` and the rest of the
        core's groups have no file on disk either: a group tab is a row
@@ -143,6 +153,7 @@ class TabInstaller
             ['class' => self::GEOGRAPHY_TAB_CLASS, 'parent' => self::SETUP_GROUP_CLASS, 'icon' => 'public'],
             ['class' => self::RECEIVING_TAB_CLASS, 'parent' => self::SETUP_GROUP_CLASS, 'icon' => 'local_shipping'],
             ['class' => self::BADGES_TAB_CLASS, 'parent' => self::SETUP_GROUP_CLASS, 'icon' => 'sell'],
+            ['class' => self::TAXONOMY_TAB_CLASS, 'parent' => self::SETUP_GROUP_CLASS, 'icon' => 'label'],
         ];
     }
 
@@ -229,6 +240,14 @@ class TabInstaller
                 'fr' => 'Vignettes produits',
                 'ar' => 'أوسمة المنتجات',
                 'en' => 'Product badges',
+            ],
+            /* « Mots-clés » rather than « Tags »: the screen is about the
+               vocabulary the search inherits, and a « tag » in this shop is
+               invisible to customers — no template renders one. */
+            self::TAXONOMY_TAB_CLASS => [
+                'fr' => 'Mots-clés et héritage',
+                'ar' => 'الكلماتُ المفتاحيّة والتوارث',
+                'en' => 'Keywords and inheritance',
             ],
             self::FULFILLMENTS_TAB_CLASS => [
                 'fr' => 'Exécutions de commande',

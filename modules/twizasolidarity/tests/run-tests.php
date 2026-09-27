@@ -318,12 +318,13 @@ $r->test('6. Tab definition is deterministic', function (TestRunner $r) {
         $r->assert(isset($labels[$iso]) && $labels[$iso] !== '', 'tab label defined for ' . $iso);
     }
     $r->assertSame(TabInstaller::labels(), TabInstaller::labels(), 'labels() is deterministic across calls');
-    /* NINETEEN: the root, THREE GROUPS, and fifteen screens. It was
-       sixteen until 2026-09-24, when the owner said a flat list of
-       sixteen was why the project felt lost. The number is not the
-       point — the list below is, and it is checked whole. */
-    $r->assertSame(20, count(TabInstaller::tabs()),
-        'nineteen tabs: the root, three groups, and fifteen screens');
+    /* TWENTY-ONE: the root, THREE GROUPS, and seventeen screens. It was
+       sixteen flat until 2026-09-24, when the owner said a flat list of
+       sixteen was why the project felt lost; BADGE-1 made the twentieth,
+       and CPS §16-2 makes the twenty-first. The number is not the point —
+       the list below is, and it is checked whole. */
+    $r->assertSame(21, count(TabInstaller::tabs()),
+        'twenty-one tabs: the root, three groups, and seventeen screens');
     $r->assertSame(TabInstaller::tabs(), TabInstaller::tabs(), 'tabs() is deterministic');
     $r->assertSame(
         [
@@ -341,6 +342,9 @@ $r->test('6. Tab definition is deterministic', function (TestRunner $r) {
             /* الإعداد */
             'AdminTsSalesPoints', 'AdminTsGeography', 'AdminTsReceiving',
             'AdminTsBadges',
+            /* CPS §16-2 — the vocabulary the search inherits. Beside the badge
+               catalogue for the same reason: decided rarely, read constantly. */
+            'AdminTsTaxonomy',
         ],
         TabInstaller::tabClasses(),
         'tab classes are stable and ordered parent-first'
@@ -5586,8 +5590,8 @@ $r->test('123. The offers tab is labelled in French, Arabic and English', functi
         'the Arabic label is in Arabic script'
     );
 
-    $r->assertSame(20, count(TabInstaller::tabs()),
-        'nineteen tabs: fifteen screens, three groups and the root');
+    $r->assertSame(21, count(TabInstaller::tabs()),
+        'twenty-one tabs: seventeen screens, three groups and the root');
     $r->assert(
         in_array('AdminTsCooperativeOffers', TabInstaller::tabClasses(), true),
         'and the offers tab is registered'
@@ -7173,8 +7177,8 @@ $r->test('161. The stock ledger tab is labelled in French, Arabic and English', 
         'the Arabic label is in Arabic script'
     );
 
-    $r->assertSame(20, count(TabInstaller::tabs()),
-        'nineteen tabs: fifteen screens, three groups and the root');
+    $r->assertSame(21, count(TabInstaller::tabs()),
+        'twenty-one tabs: seventeen screens, three groups and the root');
     $r->assert(in_array('AdminTsStockLedger', TabInstaller::tabClasses(), true), 'and the ledger tab is registered');
     $r->assert(in_array('AdminTsReceiving', TabInstaller::tabClasses(), true), 'and so is the receiving tab');
     $r->assert(
@@ -18077,10 +18081,11 @@ $r->test('530. P14 changed no frozen rule, and P15 is unbuilt', function (TestRu
        and to 16 when POS-TERMINAL T1 added the terminal: different phases,
        different surfaces, and the point of this assertion is that NONE of them
        is P15's. */
-    $r->assertSame(20, count(TabInstaller::tabs()),
+    $r->assertSame(21, count(TabInstaller::tabs()),
         'P15 adds no tab; the last four screens belong to P17-B.1, P18, POS-CASH-4'
-        . ' and POS-TERMINAL, the three groups to the 2026-09-24 regrouping, and'
-        . ' the twentieth to BADGE-1 — and none of them to P15');
+        . ' and POS-TERMINAL, the three groups to the 2026-09-24 regrouping, the'
+        . ' twentieth to BADGE-1 and the twenty-first to CPS §16-2 — and none of'
+        . ' them to P15');
 
     /* Still exactly the three accepted hooks. P14 registers none: a hook on a
        stock update is how a coexistence phase becomes a synchronisation one by
@@ -40477,8 +40482,12 @@ function (TestRunner $r) {
         $r->assert($count > 0, $group . ' actually holds screens (' . $count . ')');
     }
 
-    $r->assertSame(16, array_sum($byGroup),
-        'and all sixteen screens are accounted for');
+    /* SEVENTEEN since CPS §16-2 added « Mots-clés et héritage » beside the
+       badge catalogue in الإعداد. The sum is checked rather than each door,
+       because a screen that slipped out of every group is the defect — and
+       part 1 above already proves none is loose. */
+    $r->assertSame(17, array_sum($byGroup),
+        'and all seventeen screens are accounted for');
 
     /* ── 3. A GROUP IS CREATED BEFORE ANYTHING POINTS AT IT ──
        `installOne()` resolves the parent by class name, so a child listed
@@ -44500,6 +44509,269 @@ $r->test('981. A producer that stated a floor cannot be taken under it', functio
     $sql = (string) file_get_contents($moduleDir . '/sql/install.sql');
     $r->assertSame(1, substr_count($sql, '`minimum_accepted_price`'),
         'exactly one table carries the floor, and it is the offer');
+});
+
+$r->test('982. CPS §16-2 — one flag is a control, three are answers, and R8 finally has a screen', function (TestRunner $r) use ($moduleDir) {
+    /* THE CPS ASKS FOR FOUR FLAGS: « gestion back-office des tags avec
+       visible_front / searchable / inheritable / language » (§16-2, step 2 of
+       its own recommended order).
+
+       Measured on this shop, they are not four equal things. Four checkboxes
+       would have been faithful to the letter and a lie in three places. */
+
+    $policy = \Twiza\Solidarity\Domain\Taxonomy\TaxonomyWordPolicy::class;
+
+    /* ── all four are named, and exactly one is editable ── */
+    $flags = $policy::flags();
+    $r->assertSame(4, count($flags), 'all four flags of §16-2 are accounted for');
+
+    foreach (['visible_front', 'searchable', 'inheritable', 'language'] as $flag) {
+        $r->assert($policy::isValidFlag($flag), $flag . ' is named');
+        $r->assert(($flags[$flag]['why'] ?? '') !== '', 'and carries the reason it is answered that way');
+    }
+
+    $r->assertSame(['inheritable'], $policy::editableFlags(),
+        'exactly one flag is a control — the other three would be switches wired to a measurement');
+
+    $r->assertSame('structural', $flags['visible_front']['source'],
+        'visible_front is structural: 35 templates read, none renders a product tag');
+    $r->assertSame('measured', $flags['searchable']['source'],
+        'searchable is measured — a column could only disagree with the index');
+    $r->assertSame('measured', $flags['language']['source'],
+        'language is ps_tag.id_lang and is not duplicated');
+    $r->assertSame('stored', $flags['inheritable']['source'], 'and only inheritable is stored');
+
+    /* ── THE NORMALISER MUST EQUAL THE ENGINE'S, CHARACTER FOR CHARACTER ──
+       `bin/taxonomy/inherit.php` normalises with
+       `Tools::replaceAccentedChars(mb_strtolower(trim($w)))`. A decision keyed
+       any other way is a decision the engine never finds: « Boujâd » excluded,
+       `boujad` inherited, and a screen that still shows the exclusion. Wave D
+       lost a day to exactly that shape — 20 000 tags written, nothing
+       findable. */
+    $engineSource = (string) file_get_contents($moduleDir . '/bin/taxonomy/inherit.php');
+    $r->assert(strpos($engineSource,
+        'Tools::replaceAccentedChars(mb_strtolower(trim($word)))') !== false,
+        "the engine's normaliser is still the one this policy copies");
+
+    $policySource = (string) file_get_contents(
+        $moduleDir . '/src/Domain/Taxonomy/TaxonomyWordPolicy.php');
+    $r->assert(strpos($policySource,
+        'Tools::replaceAccentedChars(mb_strtolower(trim($word)))') !== false,
+        'and the policy normalises identically — not equivalently, identically');
+
+    /* ── ABSENCE IS THE DEFAULT, which is why the table holds decisions ──
+       487 words are managed and 314 are live. A row each would be 487 rows
+       saying « nothing decided », and the count on the screen would answer no
+       question anybody has. */
+    $r->assert($policy::mayInherit('anything', []),
+        'a word with no decision is inheritable');
+    $r->assert(!$policy::mayInherit('boujad', ['boujad' => false]),
+        'and a recorded refusal is honoured');
+    $r->assert($policy::mayInherit('Boujâd', ['boujad' => false]) === false,
+        'through the normaliser, so the display form finds the stored key');
+
+    /* R8 — « Possibilité d'exclure un tag hérité au niveau produit ». */
+    $r->assert($policy::isExcludedFor(1281, 'Soin', [1281 => ['soin' => true]]),
+        'an exclusion matches whatever case the word was typed in');
+    $r->assert(!$policy::isExcludedFor(1282, 'Soin', [1281 => ['soin' => true]]),
+        'and it is per product, not per word');
+
+    /* ── what may not be stored ── */
+    $r->assert($policy::refuseWord('') !== '', 'an empty word is refused');
+    $r->assert($policy::refuseWord('   ') !== '', 'and so is whitespace');
+    $r->assert($policy::refuseWord('a<b') !== '', 'markup is refused — ps_tag does no escaping of its own');
+    $r->assert($policy::refuseWord(str_repeat('x', 200)) !== '', 'and so is a word longer than the column');
+    $r->assertSame('', $policy::refuseWord('zellige'), 'an ordinary word is allowed');
+    $r->assertSame('', $policy::refuseWord('أركان'), 'and so is an Arabic one');
+
+    /* A word nobody manages is NOT refused: the vocabulary grows, and refusing
+       an unknown word would make the screen useless for the case it exists for. */
+    $r->assertSame('', $policy::refuseWord('a-word-nobody-manages-yet'),
+        'an unmanaged word is allowed — the vocabulary grows');
+
+    /* ── THE ENGINE MUST ACTUALLY READ THEM, or the screen records nothing ──
+       The first version of this could not: `config.inc.php` does not register
+       the module autoloader, so the repository class was not found, the catch
+       wrote a line to STDERR and the pass continued — a decision recorded on
+       screen applied NEVER, and the message saying so read as noise. */
+    $r->assert(strpos($engineSource, "Module::getInstanceByName('twizasolidarity')") !== false,
+        'the inheritance pass registers the module autoloader before reading decisions');
+    /* Mutation 12 survived a guard that only asked whether the class was NAMED:
+       `$decisions = [];` keeps the `new` line and throws the answer away. The
+       guard now follows the value from the repository into the variable the
+       removal loop reads. */
+    $r->assert(preg_match('~\$decisions = \$repository->inheritDecisions\(\);~', $engineSource) === 1,
+        'the pass assigns the stored decisions');
+    $r->assert(preg_match('~\$boExclusions = \$repository->exclusions\(\);~', $engineSource) === 1,
+        'and the stored exclusions');
+    $r->assert(preg_match('~foreach \(\$decisions as \$word => \$inheritable\)~', $engineSource) === 1,
+        'and walks the decisions it assigned');
+    $r->assert(strpos($engineSource, "\$V['inherit_exclude']") !== false,
+        'while still reading the vocabulary array, so an exclusion written by hand keeps working');
+
+    /* Both are applied LAST, after every source that could add a word. */
+    $decisionsAt = strpos($engineSource, '$notInheritable = 0;');
+    $expectedAt = strpos($engineSource, '$expected[(int) $row[\'id_product\']]');
+    $r->assert($decisionsAt !== false && $expectedAt !== false && $decisionsAt > $expectedAt,
+        'decisions are applied after the sources that add words, so none passes outside them');
+
+    /* ── the repository: putting a default back DELETES the row ── */
+    $repo = (string) file_get_contents(
+        $moduleDir . '/src/Infrastructure/Persistence/TaxonomyWordRepository.php');
+    /* ── NO DELETE ANYWHERE, AND GUARD 9 IS WHY ──
+
+       The first version of this repository removed a row to mean « allowed
+       again », and removed an exclusion outright. Guard 9 caught both: it
+       permits a DELETE only for a current-state declaration whose history lives
+       in `ts_ssp_audit_event`, and neither of these has such a twin. An
+       exclusion changed what a customer could find, so « why was this not
+       searchable in March » must have an answer in April. */
+    $r->assert(strpos($repo, 'DELETE FROM') === false,
+        'the repository deletes nothing — a decision is a record, not a toggle');
+    $r->assert(strpos($repo, 'public function revokeExclusion(') !== false,
+        'an exclusion is REVOKED, the same shape a withdrawn attestation uses');
+    $r->assert(strpos($repo, "'revoked_at' => pSQL(date(") !== false,
+        'by stamping revoked_at rather than removing the row');
+    /* Mutation 8 survived a guard that only asked whether the string
+       « revoked_at IS NULL » appeared ANYWHERE in the file — it appears in the
+       revoke WHERE and in the count too, so deleting it from the READ changed
+       nothing the guard could see. It now anchors on the read itself. */
+    $r->assert(preg_match('~SELECT `id_product`, `word` FROM[^;]{0,180}WHERE `revoked_at` IS NULL~s', $repo) === 1,
+        'the exclusions the engine applies are filtered on revocation, in that query');
+    $r->assert(preg_match('~COUNT\(\*\) AS n[^;]{0,200}WHERE `revoked_at` IS NULL~s', $repo) === 1,
+        'and so is the per-word count the screen prints');
+
+    /* A first decision that says « inheritable » stores nothing: a row
+       recording the default is what the table exists not to hold. */
+    $r->assert(preg_match('~if \(\$inheritable\) \{\s*return true;\s*\}~s', $repo) === 1,
+        'a first decision of « inheritable » writes no row at all');
+
+    /* And the count must be refusals IN FORCE, not rows: since nothing is
+       deleted, a word refused and later allowed keeps its row, and counting
+       rows would report a refusal that was lifted. */
+    $r->assert(strpos($repo, 'public function refusalsInForce(): int') !== false,
+        'the screen counts refusals in force');
+    $r->assert(strpos($repo, '`inheritable` = 0') !== false, 'by the flag, not by row count');
+
+    $controllerCount = (string) file_get_contents(
+        $moduleDir . '/controllers/admin/AdminTsTaxonomyController.php');
+    $r->assert(strpos($controllerCount, 'refusalsInForce()') !== false,
+        'and the controller asks for that, not for a row count');
+
+    /* ONE LIVE EXCLUSION PER (PRODUCT, WORD), by ADR-211's generated column:
+       MySQL has no partial unique index, so a revoked exclusion must not keep
+       blocking the pair from being refused again. */
+    $sqlFile = (string) file_get_contents($moduleDir . '/sql/install.sql');
+    $r->assert(strpos($sqlFile, 'GENERATED ALWAYS AS (IF(`revoked_at` IS NULL, `id_product`, NULL)) STORED') !== false,
+        'the live key is a generated column, so revoked exclusions coexist');
+    $r->assert(strpos($sqlFile, 'UNIQUE KEY `uq_ts_taxonomy_exclusion` (`live_product_key`, `word`)') !== false,
+        'and the uniqueness is on the LIVE pair');
+
+    /* It reads ps_tag and writes nothing there: the taxonomy scripts own tags,
+       and a second writer is a second answer to what a product carries. */
+    /* Mutation 11 survived a list of forbidden literals: the escaping in the
+       needle and in the file did not have to match, and a write could be spelled
+       any of several ways. The guard now reads the OTHER WAY ROUND — every
+       table this file names must be one of its own two, plus the two it is
+       allowed to READ. */
+    preg_match_all('~_DB_PREFIX_ \. \'([a-z_]+)`~', $repo, $named);
+    preg_match_all('~self::TABLE_(WORD|EXCLUSION)~', $repo, $own);
+
+    $tablesNamed = array_values(array_unique($named[1] ?? []));
+    sort($tablesNamed);
+
+    $r->assertSame(['product', 'product_lang', 'product_tag', 'tag'], $tablesNamed,
+        'the only core tables it names are the four it READS: tag, product_tag, product, product_lang');
+    $r->assert(count($own[0] ?? []) > 0, 'and its own tables come from constants, never spelled out');
+
+    /* Writes: every one of them must target a constant, i.e. its own table. */
+    preg_match_all('~->(insert|update)\(([^,]+),~', $repo, $writes);
+
+    foreach ($writes[2] ?? [] as $target) {
+        $r->assert(strpos($target, 'self::TABLE_') === 0,
+            'every write targets one of this repository own tables, not ' . trim($target));
+    }
+
+    $r->assert(strpos($repo, 'addTags') === false, 'and it never calls Tag::addTags');
+
+    /* Mutation 11 survived both earlier versions. `tag` is on the readable
+       list, so naming it proves nothing — what makes a write a write is the
+       VERB. This file contains no raw write verb at all: every write goes
+       through `$this->db->insert()` or `->update()` with one of its own two
+       table constants, which the loop above already checks. */
+    $repoCode = strip_php_comments($repo);
+
+    foreach (['INSERT INTO', 'UPDATE `', 'DELETE FROM', 'TRUNCATE', 'REPLACE INTO'] as $verb) {
+        $r->assert(stripos($repoCode, $verb) === false,
+            'no raw write verb in the taxonomy repository: ' . $verb);
+    }
+
+    /* ── the screen ── */
+    $controller = (string) file_get_contents(
+        $moduleDir . '/controllers/admin/AdminTsTaxonomyController.php');
+
+    $r->assert(strpos($controller, "\$this->table = 'ts_taxonomy_word';") !== false,
+        'the table is a LITERAL — naming a module class before parent::__construct() is a hard 500');
+    $r->assert(strpos($controller, 'TaxonomyWordPolicy::flags()') !== false,
+        'the screen renders the flag table from the policy rather than restating it');
+    $r->assert(strpos($controller, '$this->context->employee->id') !== false
+        && strpos($controller, "Tools::getValue('ts_employee') ") === false,
+        'the employee comes from the session, never from the form');
+    $r->assert(strpos($controller, "REQUEST_METHOD'] !== 'POST'") !== false,
+        'and every action requires POST');
+
+    /* Three permissions for three different acts. */
+    foreach (["'set_inheritable' => 'edit'", "'add_exclusion' => 'add'",
+              "'remove_exclusion' => 'delete'"] as $grant) {
+        $r->assert(strpos($controller, $grant) !== false, 'a distinct grant for ' . $grant);
+    }
+
+    $tpl = (string) file_get_contents($moduleDir . '/views/templates/admin/taxonomy.tpl');
+
+    /* The posted value is the STATE ASKED FOR, not a toggle: two employees on
+       this screen would otherwise flip each other's decision unseen. */
+    $r->assert(strpos($tpl, 'name="ts_inheritable" value="{if $w.inheritable}0{else}1{/if}"') !== false,
+        'the form posts the state asked for, not a toggle');
+
+    /* Smarty cannot nest a tag in an attribute value — that shape 500s the
+       whole page, which F6 found by fetching it rather than reading it. */
+    $r->assert(strpos($tpl, 'value={if ') === false, 'no {if} inside an attribute value');
+
+    /* The screen must say what it cannot do: a click records a decision, the
+       pass applies it. */
+    $r->assert(strpos($tpl, 'applied by the inheritance pass') !== false,
+        'and it says a decision is applied by the pass, not by the click');
+    $r->assert(strpos($controller, 'Run the inheritance pass to apply it.') !== false,
+        'every confirmation repeats it');
+
+    /* ── the tab, and the migration ── */
+    $tabs = (string) file_get_contents($moduleDir . '/src/Infrastructure/Installation/TabInstaller.php');
+    $r->assertSame(3, substr_count($tabs, 'TAXONOMY_TAB_CLASS'),
+        'the tab is declared, placed and labelled');
+    $r->assert(preg_match("~TAXONOMY_TAB_CLASS => \[\s*'fr' =>.*'ar' =>.*'en' =>~s", $tabs) === 1,
+        'in all three languages');
+
+    $migration = (string) file_get_contents($moduleDir . '/upgrade/upgrade-1.45.0.php');
+    $r->assert(strpos($migration, 'SHOW INDEX FROM') !== false
+        && strpos($migration, 'uq_ts_taxonomy_exclusion') !== false
+        && strpos($migration, 'no uniqueness guard') !== false,
+        'the migration checks the uniqueness guard by name, not just that the table exists');
+    /* Mutation 18 survived a guard that asserted the column name and the error
+       message were present: `if (false)` leaves both and checks nothing. The
+       guard now anchors on the CONDITION. */
+    $r->assert(preg_match('~\$generated = \$db->executeS\(\s*\'SHOW COLUMNS FROM[^;]{0,120}live_product_key~s', $migration) === 1,
+        'the migration asks the engine for the generated column');
+    $r->assert(preg_match('~if \(!is_array\(\$generated\) \|\| \$generated === \[\]\) \{~', $migration) === 1,
+        'and fails when it is absent — the one thing an older engine would decline silently');
+    $r->assert(strpos($migration, 'wrote none') !== false,
+        'and says so if it finds a decision it did not write');
+
+    $installer = (string) file_get_contents(
+        $moduleDir . '/src/Infrastructure/Installation/SchemaInstaller.php');
+    $r->assertSame(3, substr_count($installer, "'ts_taxonomy_word'"),
+        'owned, business, and mapped to schema 42');
+    $r->assertSame(3, substr_count($installer, "'ts_taxonomy_exclusion'"),
+        'and so is the exclusion — an uninstall must not erase why a word was refused');
 });
 
 exit($r->summary());

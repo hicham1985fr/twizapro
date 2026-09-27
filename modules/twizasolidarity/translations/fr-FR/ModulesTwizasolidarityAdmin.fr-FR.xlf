@@ -12064,6 +12064,158 @@
         <source>The figure this producer said it will not go below. Volume pricing is allowed down to it and no further. Leave empty if nobody has stated one.</source>
         <target>Le montant sous lequel ce producteur a dit ne pas descendre. La tarification par volume est permise jusqu'à ce chiffre et pas au-delà. Laisser vide si personne ne l'a indiqué.</target>
       </trans-unit>
+      <trans-unit id="342e7486762d3dbec0a3cf4137ea449c98e41317" resname="Keywords and inheritance">
+        <source>Keywords and inheritance</source>
+        <target>Mots-clés et héritage</target>
+      </trans-unit>
+      <trans-unit id="2cf428f147d8cfb6f2fdf424c3f0c2c6c3791257" resname="These are the words the search reads. A customer never sees one: no template on this shop renders a product tag, so a word here changes what can be FOUND and nothing about what is shown.">
+        <source>These are the words the search reads. A customer never sees one: no template on this shop renders a product tag, so a word here changes what can be FOUND and nothing about what is shown.</source>
+        <target>Ce sont les mots que lit la recherche. Un client n'en voit aucun : aucun gabarit de cette boutique ne rend un tag produit, donc un mot ici change ce qui est TROUVABLE et rien de ce qui est affiché.</target>
+      </trans-unit>
+      <trans-unit id="fef0eb6223c56ef41ad002c4d5735b944a068d29" resname="A decision made here is applied by the inheritance pass, not by this screen. Nothing you do on this page rewrites a tag or reindexes a product.">
+        <source>A decision made here is applied by the inheritance pass, not by this screen. Nothing you do on this page rewrites a tag or reindexes a product.</source>
+        <target>Une décision prise ici est appliquée par la passe d'héritage, pas par cet écran. Rien sur cette page ne réécrit un tag ni ne réindexe un produit.</target>
+      </trans-unit>
+      <trans-unit id="a774409a00c21de377cf8ed5c6a56b8547973042" resname="Flag">
+        <source>Flag</source>
+        <target>Indicateur</target>
+      </trans-unit>
+      <trans-unit id="c518fc2eb35d9efd76042675003b418e0eb3a8df" resname="Answered by">
+        <source>Answered by</source>
+        <target>Répondu par</target>
+      </trans-unit>
+      <trans-unit id="21e2caea4476d26af34541ca7c909c7ff2fa4a7f" resname="Why">
+        <source>Why</source>
+        <target>Pourquoi</target>
+      </trans-unit>
+      <trans-unit id="dc87f35f71156dd4ecabeb334ecec80a1a86deb3" resname="you, on this screen">
+        <source>you, on this screen</source>
+        <target>vous, sur cet écran</target>
+      </trans-unit>
+      <trans-unit id="619b14bfec23e3c9f16a31e422edfae26ac3cd46" resname="measured from the catalogue">
+        <source>measured from the catalogue</source>
+        <target>mesuré depuis le catalogue</target>
+      </trans-unit>
+      <trans-unit id="0f3e374f2451282d7b3c5ac474952efc03186072" resname="structural — nothing to control">
+        <source>structural — nothing to control</source>
+        <target>structurel — rien à contrôler</target>
+      </trans-unit>
+      <trans-unit id="af15f68677d3acf15e3b813c20f3b007cd7fc178" resname="Decisions recorded so far:">
+        <source>Decisions recorded so far:</source>
+        <target>Décisions enregistrées à ce jour :</target>
+      </trans-unit>
+      <trans-unit id="77a5bb7c4d6cc807d858d66e297a8dd47cca2783" resname="a word with no decision is inheritable, so this count is what anyone has actually changed.">
+        <source>a word with no decision is inheritable, so this count is what anyone has actually changed.</source>
+        <target>un mot sans décision est héritable, donc ce nombre est ce que quelqu'un a réellement changé.</target>
+      </trans-unit>
+      <trans-unit id="03d5c92ba62f8589091f31e4f7b7f71e11d3542e" resname="Words the catalogue carries">
+        <source>Words the catalogue carries</source>
+        <target>Mots que porte le catalogue</target>
+      </trans-unit>
+      <trans-unit id="fa522632e247fb42a57706ce1b8b72cf697f6907" resname="Find a word">
+        <source>Find a word</source>
+        <target>Chercher un mot</target>
+      </trans-unit>
+      <trans-unit id="8706f608796659e43747c593286d8801411309ec" resname="No word matches.">
+        <source>No word matches.</source>
+        <target>Aucun mot ne correspond.</target>
+      </trans-unit>
+      <trans-unit id="44363ccb8230b892c5ab09c35a02a4ea41ff9976" resname="Word">
+        <source>Word</source>
+        <target>Mot</target>
+      </trans-unit>
+      <trans-unit id="fe0a091fdbfb3e9c31b7a1bd7975974938e702fa" resname="Products">
+        <source>Products</source>
+        <target>Produits</target>
+      </trans-unit>
+      <trans-unit id="69601c80c9dbb0f4ce9be4bad681e36e83719c2b" resname="Searchable">
+        <source>Searchable</source>
+        <target>Trouvable</target>
+      </trans-unit>
+      <trans-unit id="db07be184479f34078cd4fc76d248dc0975720e9" resname="Languages">
+        <source>Languages</source>
+        <target>Langues</target>
+      </trans-unit>
+      <trans-unit id="663409c2def7e18ac3e9cf2820f4029a8db33a7a" resname="Inheritable">
+        <source>Inheritable</source>
+        <target>Héritable</target>
+      </trans-unit>
+      <trans-unit id="ef8c3be048c41bfc03688f0468ee421981a1a010" resname="Excluded on">
+        <source>Excluded on</source>
+        <target>Exclu sur</target>
+      </trans-unit>
+      <trans-unit id="fb360f9c09ac8c5edb2f18be5de4e80ea4c430d0" resname="yes">
+        <source>yes</source>
+        <target>oui</target>
+      </trans-unit>
+      <trans-unit id="fd1286353570c5703799ba76999323b7c7447b06" resname="no">
+        <source>no</source>
+        <target>non</target>
+      </trans-unit>
+      <trans-unit id="c8283858bcc3b177526d6494d3473232c4198308" resname="(default)">
+        <source>(default)</source>
+        <target>(défaut)</target>
+      </trans-unit>
+      <trans-unit id="d30c985f111b6982303f7e1a937632c1c9a6dd7f" resname="product(s)">
+        <source>product(s)</source>
+        <target>produit(s)</target>
+      </trans-unit>
+      <trans-unit id="50da56b16227770c33797da6cad44eb698b8f158" resname="Stop inheriting">
+        <source>Stop inheriting</source>
+        <target>Arrêter l'héritage</target>
+      </trans-unit>
+      <trans-unit id="a840706c6ccea532b0e0cfc035b38d2e9fcae9cd" resname="Allow again">
+        <source>Allow again</source>
+        <target>Autoriser à nouveau</target>
+      </trans-unit>
+      <trans-unit id="80d470adb6f90b0ca729a366479a2afbff7904cc" resname="Words refused on one product">
+        <source>Words refused on one product</source>
+        <target>Mots refusés sur un produit</target>
+      </trans-unit>
+      <trans-unit id="2fefaf0027499a054e20ef4276dde3d553e0eaaf" resname="Use this when a word is right for a category and wrong for one product in it. Stopping the word everywhere would cost every other product that needs it.">
+        <source>Use this when a word is right for a category and wrong for one product in it. Stopping the word everywhere would cost every other product that needs it.</source>
+        <target>À utiliser quand un mot convient à une catégorie et pas à un produit qui s'y trouve. Arrêter le mot partout coûterait à tous les autres produits qui en ont besoin.</target>
+      </trans-unit>
+      <trans-unit id="7db8145885ade94b728688f7d7e2b18134a7cb2c" resname="Product id">
+        <source>Product id</source>
+        <target>Identifiant produit</target>
+      </trans-unit>
+      <trans-unit id="cab02bdcf35c8e95214aee2a5df42344659cab28" resname="Why (recorded)">
+        <source>Why (recorded)</source>
+        <target>Pourquoi (enregistré)</target>
+      </trans-unit>
+      <trans-unit id="b85dd9aa909da750dfe218eba50605cf70c06c2d" resname="Refuse this word here">
+        <source>Refuse this word here</source>
+        <target>Refuser ce mot ici</target>
+      </trans-unit>
+      <trans-unit id="af21dc5099d029f03950ae35014f182a369fa506" resname="No product refuses a word today.">
+        <source>No product refuses a word today.</source>
+        <target>Aucun produit ne refuse un mot aujourd'hui.</target>
+      </trans-unit>
+      <trans-unit id="d5383ea7af4c07b2179943841725c113f9a3b33d" resname="Recorded">
+        <source>Recorded</source>
+        <target>Enregistré</target>
+      </trans-unit>
+      <trans-unit id="252a32f2ff3a84b3e68ab97f93b418502a273444" resname="deleted product">
+        <source>deleted product</source>
+        <target>produit supprimé</target>
+      </trans-unit>
+      <trans-unit id="a519bdd647b483ac19c330227c50c45876e50dc7" resname="Words refused right now:">
+        <source>Words refused right now:</source>
+        <target>Mots refusés à l'instant :</target>
+      </trans-unit>
+      <trans-unit id="791e0f6a6eadc5897a66a18a6a0dee9c5380a8c2" resname="a word with no decision is inheritable. A decision is never deleted, so a word allowed again keeps its record and is not counted here.">
+        <source>a word with no decision is inheritable. A decision is never deleted, so a word allowed again keeps its record and is not counted here.</source>
+        <target>un mot sans décision est héritable. Une décision n'est jamais supprimée : un mot de nouveau autorisé garde sa trace et n'est pas compté ici.</target>
+      </trans-unit>
+      <trans-unit id="3498d31192aa03ec78dd04dbaa9d2a86b23a184f" resname="That exclusion could not be lifted.">
+        <source>That exclusion could not be lifted.</source>
+        <target>Cette exclusion n'a pas pu être levée.</target>
+      </trans-unit>
+      <trans-unit id="3c6c209bde3e10eb8c76be9f0f088d635d5d523d" resname="The word is allowed here again, and the record that it was refused is kept. Run the inheritance pass to apply it.">
+        <source>The word is allowed here again, and the record that it was refused is kept. Run the inheritance pass to apply it.</source>
+        <target>Le mot est de nouveau autorisé ici, et la trace de son refus est conservée. Lancez la passe d'héritage pour l'appliquer.</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

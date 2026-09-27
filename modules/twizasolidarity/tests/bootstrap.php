@@ -322,5 +322,33 @@ if (!class_exists('Tools')) {
         {
             return isset($_POST[$key]) || isset($_GET[$key]);
         }
-    }
+
+        /**
+         * PrestaShop's tag normaliser, reproduced for the suite.
+         *
+         * The real one strips accents through a table of replacements. The
+         * taxonomy compares on its output, so a stub that behaved differently
+         * would let a test pass on a normalisation the shop does not use — the
+         * exact defect `TaxonomyWordPolicy` exists to prevent. Only the
+         * characters this catalogue actually contains are mapped, and the test
+         * that matters asserts the POLICY and the ENGINE call the same
+         * function rather than that this stub is complete.
+         */
+        public static function replaceAccentedChars($str)
+        {
+            $patterns = [
+                '/[\x{00C0}-\x{00C5}\x{1E00}\x{0100}\x{0102}\x{0104}\x{00E0}-\x{00E5}\x{1E01}\x{0101}\x{0103}\x{0105}\x{0430}\x{00E6}\x{00C6}]/u' => 'a',
+                '/[\x{00C7}\x{0106}\x{0108}\x{010A}\x{010C}\x{00E7}\x{0107}\x{0109}\x{010B}\x{010D}\x{0446}]/u' => 'c',
+                '/[\x{00C8}-\x{00CB}\x{0112}\x{0114}\x{0116}\x{0118}\x{011A}\x{00E8}-\x{00EB}\x{0113}\x{0115}\x{0117}\x{0119}\x{011B}\x{0435}\x{044D}]/u' => 'e',
+                '/[\x{00CC}-\x{00CF}\x{0128}\x{012A}\x{012C}\x{012E}\x{0130}\x{00EC}-\x{00EF}\x{0129}\x{012B}\x{012D}\x{012F}\x{0131}\x{0438}\x{0456}\x{0457}\x{0439}]/u' => 'i',
+                '/[\x{00D1}\x{0143}\x{0145}\x{0147}\x{014A}\x{00F1}\x{0144}\x{0146}\x{0148}\x{014B}\x{043D}]/u' => 'n',
+                '/[\x{00D2}-\x{00D6}\x{00D8}\x{014C}\x{014E}\x{0150}\x{00F2}-\x{00F6}\x{00F8}\x{014D}\x{014F}\x{0151}\x{043E}]/u' => 'o',
+                '/[\x{00D9}-\x{00DC}\x{0168}\x{016A}\x{016C}\x{016E}\x{0170}\x{0172}\x{00F9}-\x{00FC}\x{0169}\x{016B}\x{016D}\x{016F}\x{0171}\x{0173}\x{0443}]/u' => 'u',
+                '/[\x{00DD}\x{0176}\x{0178}\x{00FD}\x{00FF}\x{0177}\x{044B}]/u' => 'y',
+                '/[\x{015A}\x{015C}\x{015E}\x{0160}\x{015B}\x{015D}\x{015F}\x{0161}\x{0441}]/u' => 's',
+                '/[\x{0179}\x{017B}\x{017D}\x{017A}\x{017C}\x{017E}\x{0437}]/u' => 'z',
+            ];
+
+            return (string) preg_replace(array_keys($patterns), array_values($patterns), (string) $str);
+        }    }
 }

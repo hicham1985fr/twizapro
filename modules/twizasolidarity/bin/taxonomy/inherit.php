@@ -29,6 +29,13 @@ define('_PS_ADMIN_DIR_', '/home/u811419378/domains/twiza.pro/public_html/adminst
 require_once 'config/config.inc.php';
 while (ob_get_level() > 0) { ob_end_flush(); }
 
+/* LE CHARGEUR DU MODULE, sans quoi les décisions back-office sont illisibles.
+   `config.inc.php` n'enregistre pas l'autoloader du module : la première
+   version de ce script attrapait « Class not found », l'écrivait sur STDERR
+   et continuait — donc une décision enregistrée à l'écran ne s'appliquait
+   jamais, et le message qui le disait passait pour du bruit. */
+Module::getInstanceByName('twizasolidarity');
+
 $apply = in_array('--apply', $argv, true);
 $only = 0;
 $batch = 0;
@@ -159,10 +166,57 @@ foreach ($V['name_synonyms'] ?? [] as $needle => $words) {
         }
     }
 }
-/* R8 — les exclusions, appliquées en dernier pour qu'aucune source ne passe outre. */
+/* ── Les décisions prises en back-office (CPS §16-2), lues AVANT R8 ─────────
+   `inheritable = 0` retire le mot PARTOUT ; une exclusion R8 le retire d'un
+   produit. Le premier est une décision sur le vocabulaire, le second sur une
+   fiche, et les deux passent en dernier pour qu'aucune source — catégorie,
+   valeur de caractéristique, nom — ne passe outre.
+
+   ABSENT VEUT DIRE HÉRITABLE : la table ne contient que des décisions. */
+$decisions = [];
+$boExclusions = [];
+
+try {
+    $repository = new \Twiza\Solidarity\Infrastructure\Persistence\TaxonomyWordRepository();
+    $decisions = $repository->inheritDecisions();
+    $boExclusions = $repository->exclusions();
+} catch (\Throwable $e) {
+    /* Le module peut ne pas être à jour : ce script doit rester utilisable
+       avant la migration qui crée les tables, sinon la seule façon de réparer
+       une taxonomie serait d'avoir déjà migré. */
+    fwrite(STDERR, "décisions back-office illisibles (" . $e->getMessage() . ") — aucune appliquée\n");
+}
+
+$notInheritable = 0;
+
+foreach ($decisions as $word => $inheritable) {
+    if ($inheritable) {
+        continue;
+    }
+
+    foreach ($expected as $idProduct => $words) {
+        if (isset($words[$word])) {
+            unset($expected[$idProduct][$word]);
+            ++$notInheritable;
+        }
+    }
+}
+
+/* R8 — les exclusions par produit, appliquées en dernier pour qu'aucune source
+   ne passe outre. Les deux origines sont fusionnées : le tableau de
+   `vocabulary.php` reste lu pour ne pas casser une exclusion écrite à la main
+   avant que la table existe. */
 $excluded = 0;
 
-foreach ($V['inherit_exclude'] as $idProduct => $words) {
+$allExclusions = $V['inherit_exclude'];
+
+foreach ($boExclusions as $idProduct => $words) {
+    foreach (array_keys($words) as $word) {
+        $allExclusions[(int) $idProduct][] = $word;
+    }
+}
+
+foreach ($allExclusions as $idProduct => $words) {
     foreach ($words as $word) {
         if (isset($expected[(int) $idProduct][$norm($word)])) {
             unset($expected[(int) $idProduct][$norm($word)]);
@@ -170,6 +224,10 @@ foreach ($V['inherit_exclude'] as $idProduct => $words) {
         }
     }
 }
+
+printf("décisions back-office : %d mot(s) non héritable(s) → %d retrait(s)\n",
+    count(array_filter($decisions, static function (bool $i): bool { return !$i; })),
+    $notInheritable);
 
 printf("attendu : %d produit(s) · %d exclusion(s) appliquée(s)\n", count($expected), $excluded);
 

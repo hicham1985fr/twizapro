@@ -187,6 +187,12 @@ class SchemaInstaller
            what strength, from when. An uninstall must not erase the record
            that a refusal had a reason. */
         'ts_partner_kind_rule',
+        /* v42 — CPS §16-2 and R8. A record that somebody decided a word may
+           not be inherited, or that a product does not take it. An exclusion
+           changes what a customer can find, so the decision outlives an
+           uninstall. */
+        'ts_taxonomy_word',
+        'ts_taxonomy_exclusion',
     ];
 
     /**
@@ -347,6 +353,12 @@ class SchemaInstaller
            what strength, from when. An uninstall must not erase the record
            that a refusal had a reason. */
         'ts_partner_kind_rule',
+        /* v42 — CPS §16-2 and R8. A record that somebody decided a word may
+           not be inherited, or that a product does not take it. An exclusion
+           changes what a customer can find, so the decision outlives an
+           uninstall. */
+        'ts_taxonomy_word',
+        'ts_taxonomy_exclusion',
     ];
 
     /**
@@ -612,6 +624,12 @@ class SchemaInstaller
            is also read as the list of schema versions: a missing key reads as
            a gap, and a gap is the defect this map is checked for. */
         '41' => [],
+
+        /* CPS §16-2 and R8 — the one flag with teeth, and the exclusion. */
+        '42' => [
+            'ts_taxonomy_word',
+            'ts_taxonomy_exclusion',
+        ],
     ];
 
     /** @var \Db */
