@@ -172,6 +172,17 @@ final class CooperativeAction
                 CooperativeRole::OPERATOR => [self::VIEW, self::EDIT],
                 CooperativeRole::OWNER => [self::VIEW, self::EDIT],
             ],
+
+            /* ADR-300 — NO SPLIT, like the dispatch. Telling TWIZA the shelf is
+               empty or the wool did not arrive is the daily work of whoever
+               holds the shelf or the loom; requiring the owner for it would
+               mean the person who saw the problem cannot say so. CREATE opens
+               a conversation or adds a message to one. There is no EDIT and
+               no WITHDRAW: a message said stays said. */
+            OwnedResource::PARTNER_THREAD => [
+                CooperativeRole::OPERATOR => [self::VIEW, self::CREATE],
+                CooperativeRole::OWNER => [self::VIEW, self::CREATE],
+            ],
         ];
     }
 

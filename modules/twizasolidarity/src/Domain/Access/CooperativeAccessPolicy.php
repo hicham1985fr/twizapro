@@ -104,6 +104,12 @@ final class CooperativeAccessPolicy
                is a deliberate widening of the write surface and is recorded
                as one. */
             OwnedResource::COOPERATIVE,
+
+            /* ADR-300. A conversation with TWIZA. The SIXTH entry, and like
+               the dispatch it creates a DOCUMENT — words addressed to TWIZA —
+               never a stock, offer or settlement row. A reported stockout
+               withdraws nothing: TWIZA reads it and decides. */
+            OwnedResource::PARTNER_THREAD,
         ];
     }
 

@@ -360,6 +360,42 @@ final class SspAuditService
      * act, not a cooperative's, and the trail should not suggest otherwise.
      * The cooperative is still recorded, because the event is about it.
      */
+    /**
+     * A conversation with TWIZA moved (ADR-300): opened, answered, refused,
+     * closed or reopened.
+     *
+     * Either a partner member (customer, cooperative, role) or an employee
+     * acts — never both. The words are NOT copied here: they live in the
+     * thread, and a trail that repeated them would be a second copy nobody
+     * could correct.
+     */
+    public function recordThread(
+        string $action,
+        int $idCooperative,
+        int $idThread,
+        int $idCustomer = 0,
+        string $role = '',
+        int $idEmployee = 0,
+        string $outcome = 'granted',
+        string $reason = ''
+    ): int {
+        return $this->append([
+            'action' => SspAuditAction::normalise($action),
+            'id_customer' => max(0, $idCustomer),
+            'id_ts_cooperative' => max(0, $idCooperative),
+            'role' => $role,
+            'id_employee' => max(0, $idEmployee),
+            'resource_type' => \Twiza\Solidarity\Domain\Access\OwnedResource::PARTNER_THREAD,
+            'resource_id' => max(0, $idThread),
+            'outcome' => $outcome,
+            'reason' => $reason,
+            'key_parts' => [
+                'thread', $action, $idCustomer, $idEmployee, $idCooperative,
+                $idThread, $outcome, $reason, microtime(true),
+            ],
+        ]);
+    }
+
     public function recordProposalDecision(
         string $action,
         int $idEmployee,

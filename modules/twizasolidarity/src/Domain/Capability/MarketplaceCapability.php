@@ -56,6 +56,13 @@ final class MarketplaceCapability
     public const PRODUCT_PROPOSAL_SUBMIT = 'product_proposal:submit';
     public const PRODUCT_PROPOSAL_WITHDRAW = 'product_proposal:withdraw';
 
+    /* ADR-300 — a conversation with TWIZA. On by default for every partner:
+       being able to tell TWIZA something is the least a partner space owes.
+       The override exists so TWIZA can pause one partner that abuses it,
+       without a release. */
+    public const PARTNER_THREAD_VIEW = 'partner_thread:view';
+    public const PARTNER_THREAD_CREATE = 'partner_thread:create';
+
     /**
      * ADMINISTRATIVE AUTHORITY. Named so it can be REFUSED, never granted.
      *
@@ -116,6 +123,8 @@ final class MarketplaceCapability
             self::PRODUCT_PROPOSAL_EDIT => true,
             self::PRODUCT_PROPOSAL_SUBMIT => true,
             self::PRODUCT_PROPOSAL_WITHDRAW => true,
+            self::PARTNER_THREAD_VIEW => true,
+            self::PARTNER_THREAD_CREATE => true,
 
             /* Administrative. FALSE, and also non-delegable — the default is
                belt, the delegability rule is braces, and both are needed

@@ -88,6 +88,9 @@ final class OwnedResource
     public const PARITY_SNAPSHOT = 'stock_parity_snapshot';
     public const SSP_AUDIT_EVENT = 'ssp_audit_event';
 
+    /* ADR-300. A conversation with TWIZA — a message or a reported problem. */
+    public const PARTNER_THREAD = 'partner_thread';
+
     /**
      * The matrix.
      *
@@ -152,6 +155,11 @@ final class OwnedResource
                    safe, but silently unusable. */
                 'owner_column' => 'id_ts_cooperative',
                 'note' => 'P17-D7.1. A dispatch DECLARATION. Writable from SSP; never a stock write.',
+            ],
+            self::PARTNER_THREAD => [
+                'class' => self::CLASS_OWNED,
+                'owner_column' => 'id_ts_cooperative',
+                'note' => 'ADR-300. A message or a reported problem. Writable from SSP; changes nothing operational.',
             ],
             self::STOCK_BATCH => [
                 'class' => self::CLASS_OWNED,

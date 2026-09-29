@@ -118,6 +118,15 @@ final class SspAuditAction
     public const SPECIALISATION_ADDED = 'specialisation.added';
     public const SPECIALISATION_REMOVED = 'specialisation.removed';
 
+    /* ADR-300 — a conversation with TWIZA. The partner OPENS and REPLIES;
+       TWIZA replies, CLOSES and REOPENS. Only the fact is recorded — the
+       words are in the thread, not in the trail. */
+    public const THREAD_OPENED = 'partner_thread.opened';
+    public const THREAD_REPLIED = 'partner_thread.replied';
+    public const THREAD_REFUSED = 'partner_thread.refused';
+    public const THREAD_CLOSED = 'partner_thread.closed';
+    public const THREAD_REOPENED = 'partner_thread.reopened';
+
     public const UNKNOWN = 'unknown';
 
     /** @return string[] */
@@ -155,6 +164,11 @@ final class SspAuditAction
             self::PROFILE_REFUSED,
             self::SPECIALISATION_ADDED,
             self::SPECIALISATION_REMOVED,
+            self::THREAD_OPENED,
+            self::THREAD_REPLIED,
+            self::THREAD_REFUSED,
+            self::THREAD_CLOSED,
+            self::THREAD_REOPENED,
             self::UNKNOWN,
         ];
     }
@@ -213,6 +227,11 @@ final class SspAuditAction
             self::PROPOSAL_REVIEWED => 'Product proposal reviewed',
             self::PROPOSAL_MATERIALIZED => 'Product proposal materialised',
             self::PROPOSAL_REFUSED => 'Product proposal write refused',
+            self::THREAD_OPENED => 'Conversation opened',
+            self::THREAD_REPLIED => 'Message added',
+            self::THREAD_REFUSED => 'Message refused',
+            self::THREAD_CLOSED => 'Conversation closed',
+            self::THREAD_REOPENED => 'Conversation reopened',
             self::UNKNOWN => 'Unknown',
         ];
     }
