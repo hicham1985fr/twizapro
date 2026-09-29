@@ -83,6 +83,11 @@ class TabInstaller
        recorded only. In الشركاء beside the settlements they ride on. */
     public const COMMISSIONS_TAB_CLASS = 'AdminTsCommissions';
 
+    /* ADR-300 — the conversations partners open from their space (messages
+       and reported problems), answered here. In الشركاء, first: it is the
+       screen that waits on TWIZA. */
+    public const MESSAGES_TAB_CLASS = 'AdminTsPartnerMessages';
+
     /* ── THREE GROUPS, AND NO CONTROLLER BEHIND ANY OF THEM ──
        `AdminParentOrders`, `AdminParentCustomer` and the rest of the
        core's groups have no file on disk either: a group tab is a row
@@ -157,6 +162,7 @@ class TabInstaller
             ['class' => self::SETTLEMENTS_TAB_CLASS, 'parent' => self::PARTNERS_GROUP_CLASS, 'icon' => 'account_balance_wallet'],
 
             ['class' => self::COMMISSIONS_TAB_CLASS, 'parent' => self::PARTNERS_GROUP_CLASS, 'icon' => 'percent'],
+            ['class' => self::MESSAGES_TAB_CLASS, 'parent' => self::PARTNERS_GROUP_CLASS, 'icon' => 'forum'],
             ['class' => self::REPLENISHMENT_TAB_CLASS, 'parent' => self::PARTNERS_GROUP_CLASS, 'icon' => 'autorenew'],
 
             /* ── الإعداد · set once, read rarely ── */
@@ -263,6 +269,11 @@ class TabInstaller
                 'fr' => 'Mots-clés et héritage',
                 'ar' => 'الكلماتُ المفتاحيّة والتوارث',
                 'en' => 'Keywords and inheritance',
+            ],
+            self::MESSAGES_TAB_CLASS => [
+                'fr' => 'Messages des partenaires',
+                'ar' => 'مراسلات الشركاء',
+                'en' => 'Partner messages',
             ],
             self::COMMISSIONS_TAB_CLASS => [
                 'fr' => 'Commissions',

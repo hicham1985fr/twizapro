@@ -12776,6 +12776,174 @@
         <source>Operator bonus — TWIZA owes more</source>
         <target>Prime d’exploitation — TWIZA doit davantage</target>
       </trans-unit>
+      <trans-unit id="32c90f075c5264cddfb47439b183b9be804bc87f" resname="Out of stock or unable to produce">
+        <source>Out of stock or unable to produce</source>
+        <target>Rupture ou impossibilité de produire</target>
+      </trans-unit>
+      <trans-unit id="aa7b23cf42afe98e0aada55a0def0d5fdbe0abec" resname="Difficulty in production or supply">
+        <source>Difficulty in production or supply</source>
+        <target>Difficulté de production ou d’approvisionnement</target>
+      </trans-unit>
+      <trans-unit id="3d8e6cf299587d636097b8f0fc05e1fd26421f20" resname="Change of capacity, material or process">
+        <source>Change of capacity, material or process</source>
+        <target>Changement de capacité, de matière ou de procédé</target>
+      </trans-unit>
+      <trans-unit id="72c43ce79c50898876f6de4eb42fbc41c38dc363" resname="Quality problem or non-conforming product">
+        <source>Quality problem or non-conforming product</source>
+        <target>Problème de qualité ou produit non conforme</target>
+      </trans-unit>
+      <trans-unit id="f52694f1ab69643b3cc264c6c4a6f0b553499aab" resname="Delay on a deadline">
+        <source>Delay on a deadline</source>
+        <target>Retard sur un délai</target>
+      </trans-unit>
+      <trans-unit id="95ade5dca8224a836bc2c429ea3b8e7147545165" resname="Shelves need restocking">
+        <source>Shelves need restocking</source>
+        <target>Réassort nécessaire en rayon</target>
+      </trans-unit>
+      <trans-unit id="19cf27de4431f82fe8d1cdb7b87efe6b37fe95ed" resname="Loss or damage">
+        <source>Loss or damage</source>
+        <target>Perte ou dommage</target>
+      </trans-unit>
+      <trans-unit id="8b1ac2e05e7114bcb0893ad972da1ee8b07cae66" resname="Write a subject of 3 to 160 characters.">
+        <source>Write a subject of 3 to 160 characters.</source>
+        <target>Écrivez un objet de 3 à 160 caractères.</target>
+      </trans-unit>
+      <trans-unit id="7d0182d979e4b0a61f640c9dda611629c4e0bf73" resname="Write a message of 2 to 4000 characters.">
+        <source>Write a message of 2 to 4000 characters.</source>
+        <target>Écrivez un message de 2 à 4000 caractères.</target>
+      </trans-unit>
+      <trans-unit id="8d183dbdcea3b29906090bd83fa6fa37923cc8ec" resname="Subject">
+        <source>Subject</source>
+        <target>Objet</target>
+      </trans-unit>
+      <trans-unit id="68f4145fee7dde76afceb910165924ad14cf0d00" resname="Message">
+        <source>Message</source>
+        <target>Message</target>
+      </trans-unit>
+      <trans-unit id="83741110a4f8a83e639df0e20ded8536dfb42c6b" resname="Last message">
+        <source>Last message</source>
+        <target>Dernier message</target>
+      </trans-unit>
+      <trans-unit id="3f283547740257451e9af7b0c6d77ba0505afc98" resname="Reported problem">
+        <source>Reported problem</source>
+        <target>Problème signalé</target>
+      </trans-unit>
+      <trans-unit id="684f43267490dab765d4511e94507286c2e2c473" resname="To answer">
+        <source>To answer</source>
+        <target>À traiter</target>
+      </trans-unit>
+      <trans-unit id="4874209d65800ded02b85820799cfb73fb3e7a01" resname="Waiting for the partner">
+        <source>Waiting for the partner</source>
+        <target>En attente du partenaire</target>
+      </trans-unit>
+      <trans-unit id="ffb95ef465ec8e7e18d3610c89c46fbf103f066b" resname="Conversation opened">
+        <source>Conversation opened</source>
+        <target>Conversation ouverte</target>
+      </trans-unit>
+      <trans-unit id="c070a9febdebf0bb3ee8be52ecb8eaa930826b18" resname="Message added">
+        <source>Message added</source>
+        <target>Message ajouté</target>
+      </trans-unit>
+      <trans-unit id="5f74d5e04b4200a392a1e144580417c0471330ee" resname="Message refused">
+        <source>Message refused</source>
+        <target>Message refusé</target>
+      </trans-unit>
+      <trans-unit id="b2d66e22bc04f950cec47d040094983dd216fdd0" resname="Conversation closed">
+        <source>Conversation closed</source>
+        <target>Conversation clôturée</target>
+      </trans-unit>
+      <trans-unit id="bb6bcb5b8197f5fbdef1e784e108b6c5222947ef" resname="Conversation reopened">
+        <source>Conversation reopened</source>
+        <target>Conversation rouverte</target>
+      </trans-unit>
+      <trans-unit id="4a39c69310f3d53538e736214b853173bfbf71ce" resname="Your answer is in the partner&apos;s space.">
+        <source>Your answer is in the partner&apos;s space.</source>
+        <target>Votre réponse est dans l’espace du partenaire.</target>
+      </trans-unit>
+      <trans-unit id="b0e142292f9a40f94622d7b8d461e8ecc8232467" resname="Answered and closed.">
+        <source>Answered and closed.</source>
+        <target>Répondu et clôturé.</target>
+      </trans-unit>
+      <trans-unit id="cd00d27e3ad0318fe0f1b6b249cd861246871ec3" resname="Conversation closed.">
+        <source>Conversation closed.</source>
+        <target>Conversation clôturée.</target>
+      </trans-unit>
+      <trans-unit id="255d4c74a3b87907503cf035e0497e235d3e9a94" resname="Conversation reopened.">
+        <source>Conversation reopened.</source>
+        <target>Conversation rouverte.</target>
+      </trans-unit>
+      <trans-unit id="512b5b96146ef9edf8a643f26fc901a630a2fc7a" resname="Your message is in the partner&apos;s space.">
+        <source>Your message is in the partner&apos;s space.</source>
+        <target>Votre message est dans l’espace du partenaire.</target>
+      </trans-unit>
+      <trans-unit id="44b7a8c2e4fd6a987fd5dc5a9fcf213c9a70deaa" resname="This conversation is closed. Reopen it to answer.">
+        <source>This conversation is closed. Reopen it to answer.</source>
+        <target>Cette conversation est clôturée. Rouvrez-la pour répondre.</target>
+      </trans-unit>
+      <trans-unit id="876bd3dae9e874a8beb5b43bd655b163be349631" resname="That conversation or partner was not found.">
+        <source>That conversation or partner was not found.</source>
+        <target>Conversation ou partenaire introuvable.</target>
+      </trans-unit>
+      <trans-unit id="fe1f93ec324867dbde068430c8dac2b37411fee7" resname="Partner messages">
+        <source>Partner messages</source>
+        <target>Messages des partenaires</target>
+      </trans-unit>
+      <trans-unit id="f5828f1f5d7af61c43a2f295d354b1efd3d576e2" resname="What partners wrote from their space — messages and reported problems — and TWIZA&apos;s answers. The partner reads your answer in its space: nothing is sent by email, SMS or WhatsApp. A reported problem changes nothing by itself; act on it from the screens that own offers and stock.">
+        <source>What partners wrote from their space — messages and reported problems — and TWIZA&apos;s answers. The partner reads your answer in its space: nothing is sent by email, SMS or WhatsApp. A reported problem changes nothing by itself; act on it from the screens that own offers and stock.</source>
+        <target>Ce que les partenaires ont écrit depuis leur espace — messages et problèmes signalés — et les réponses de TWIZA. Le partenaire lit votre réponse dans son espace : rien n’est envoyé par e-mail, SMS ni WhatsApp. Un problème signalé ne change rien à lui seul ; agissez depuis les écrans qui gèrent les offres et le stock.</target>
+      </trans-unit>
+      <trans-unit id="19d3abefbf6a593f6680d5758f2ac38796742f09" resname="Messages and reports">
+        <source>Messages and reports</source>
+        <target>Messages et signalements</target>
+      </trans-unit>
+      <trans-unit id="3ae5ff6e1731b62d6f2bb646dd66518e4695c868" resname="Your answer">
+        <source>Your answer</source>
+        <target>Votre réponse</target>
+      </trans-unit>
+      <trans-unit id="2f274ce5485f6fb27dbedec291970cbe6691ddd9" resname="Send the answer">
+        <source>Send the answer</source>
+        <target>Envoyer la réponse</target>
+      </trans-unit>
+      <trans-unit id="65d49f72d2a7d7b1b4370d5143e7dfc29c5275b8" resname="Answer and close">
+        <source>Answer and close</source>
+        <target>Répondre et clôturer</target>
+      </trans-unit>
+      <trans-unit id="a062cd8b3cd1e5545627c49f40c1fa7d01c41ae6" resname="Close without answering">
+        <source>Close without answering</source>
+        <target>Clôturer sans répondre</target>
+      </trans-unit>
+      <trans-unit id="61e05da2a47259dbae5eb58fad4b1af04dd69e07" resname="Reopen">
+        <source>Reopen</source>
+        <target>Rouvrir</target>
+      </trans-unit>
+      <trans-unit id="b70ce367115ccf7fa9002aae7c1f8d6147a12202" resname="Back to the list">
+        <source>Back to the list</source>
+        <target>Retour à la liste</target>
+      </trans-unit>
+      <trans-unit id="07c59b44128dbdb6c2e5604a9dc5b65e1b865e49" resname="Conversations">
+        <source>Conversations</source>
+        <target>Conversations</target>
+      </trans-unit>
+      <trans-unit id="7f420221dbfdcd3437ad530576a73fed5bb53844" resname="Nothing here.">
+        <source>Nothing here.</source>
+        <target>Rien ici.</target>
+      </trans-unit>
+      <trans-unit id="f49a527fc199916b733cc581cc9166ffd56b6cd2" resname="Write to a partner">
+        <source>Write to a partner</source>
+        <target>Écrire à un partenaire</target>
+      </trans-unit>
+      <trans-unit id="608b1bad149aafe47f15b2a0e454f7438bbeb3d5" resname="Only partners with at least one person who can sign in are listed: a message nobody can open would look answered-for.">
+        <source>Only partners with at least one person who can sign in are listed: a message nobody can open would look answered-for.</source>
+        <target>Seuls les partenaires ayant au moins une personne pouvant se connecter sont listés : un message que personne ne peut ouvrir aurait l’air traité.</target>
+      </trans-unit>
+      <trans-unit id="ec72b4f88cfb6511353937f78640cd16c18e24b9" resname="Send to the partner&apos;s space">
+        <source>Send to the partner&apos;s space</source>
+        <target>Envoyer dans l’espace du partenaire</target>
+      </trans-unit>
+      <trans-unit id="80373587a5871f9f04881beeb588073e113fb0bc" resname="No partner has a person who can sign in yet.">
+        <source>No partner has a person who can sign in yet.</source>
+        <target>Aucun partenaire n’a encore de personne pouvant se connecter.</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>
