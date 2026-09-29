@@ -290,4 +290,117 @@ final class VendorProfileRepository
             return ['ok' => false, 'reason' => 'pending_change_exists'];
         }
     }
+
+    /* ═══════════════ TWIZA's side of a reviewed change (ADR-301) ═══════════════ */
+
+    /**
+     * Every change waiting for an employee, oldest first — the order they
+     * were asked in.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public function pendingQueue(int $idLang, int $limit = 200): array
+    {
+        $rows = $this->db->executeS(
+            'SELECT ch.*, c.`code` AS `partner_code`, c.`partner_kind`,
+                    COALESCE(NULLIF(TRIM(cl.`display_name`), \'\'), c.`legal_name`) AS `partner_name`,
+                    TRIM(CONCAT(COALESCE(cu.`firstname`, \'\'), \' \', COALESCE(cu.`lastname`, \'\'))) AS `requested_by_name`
+               FROM `' . _DB_PREFIX_ . self::TABLE_CHANGE . '` ch
+               JOIN `' . _DB_PREFIX_ . 'ts_cooperative` c ON c.`id_ts_cooperative` = ch.`id_ts_cooperative`
+               LEFT JOIN `' . _DB_PREFIX_ . 'ts_cooperative_lang` cl
+                      ON cl.`id_ts_cooperative` = c.`id_ts_cooperative` AND cl.`id_lang` = ' . (int) $idLang . '
+               LEFT JOIN `' . _DB_PREFIX_ . 'customer` cu ON cu.`id_customer` = ch.`requested_by_customer`
+              WHERE ch.`status` = \'pending\'
+              ORDER BY ch.`requested_at` ASC
+              LIMIT ' . max(1, (int) $limit));
+
+        return is_array($rows) ? $rows : [];
+    }
+
+    /** @return array<string, mixed>|null */
+    public function findChange(int $idChange): ?array
+    {
+        $row = $this->db->getRow('SELECT * FROM `' . _DB_PREFIX_ . self::TABLE_CHANGE . '`
+            WHERE `id_ts_cooperative_profile_change` = ' . (int) $idChange);
+
+        return is_array($row) && $row !== [] ? $row : null;
+    }
+
+    /**
+     * The value becomes the partner's, and the request is closed — together.
+     * Only a REVIEWED field can be written this way, whatever the row says:
+     * a governance field smuggled into the change table stays unwritable.
+     */
+    public function approveChange(int $idChange, int $idEmployee): bool
+    {
+        $change = $this->findChange($idChange);
+
+        if ($change === null || $change['status'] !== 'pending'
+            || !ProfileFieldPolicy::isReviewed((string) $change['field'])) {
+            return false;
+        }
+
+        $field = (string) $change['field'];
+        $value = $change['proposed_value'];
+        $value = strpos($field, 'id_ts_geo_') === 0 ? (int) $value : ($value === null || $value === '' ? null : pSQL((string) $value));
+        $now = date('Y-m-d H:i:s');
+
+        $this->db->execute('START TRANSACTION');
+
+        try {
+            $this->db->update(self::TABLE_CHANGE, [
+                'status' => 'approved',
+                'reviewed_by_employee' => (int) $idEmployee,
+                'reviewed_at' => $now,
+            ], '`id_ts_cooperative_profile_change` = ' . (int) $idChange . ' AND `status` = \'pending\'', 1);
+
+            if ((int) $this->db->Affected_Rows() !== 1) {
+                $this->db->execute('ROLLBACK');
+
+                return false;
+            }
+
+            $this->db->update(self::TABLE, [$field => $value, 'updated_at' => $now],
+                '`id_ts_cooperative` = ' . (int) $change['id_ts_cooperative'], 1, true);
+
+            $this->db->execute('COMMIT');
+
+            return true;
+        } catch (\Throwable $e) {
+            $this->db->execute('ROLLBACK');
+
+            return false;
+        }
+    }
+
+    /** The request is closed with its reason; the verified value is untouched. */
+    public function rejectChange(int $idChange, int $idEmployee, string $reason): bool
+    {
+        $this->db->update(self::TABLE_CHANGE, [
+            'status' => 'rejected',
+            'reviewed_by_employee' => (int) $idEmployee,
+            'reviewed_at' => date('Y-m-d H:i:s'),
+            'review_reason' => pSQL(mb_substr($reason, 0, 255)),
+        ], '`id_ts_cooperative_profile_change` = ' . (int) $idChange . ' AND `status` = \'pending\'', 1);
+
+        return (int) $this->db->Affected_Rows() === 1;
+    }
+
+    /**
+     * The partner's recent answered requests — so it learns what TWIZA
+     * decided, not only what is still waiting.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public function recentDecisions(int $idCooperative, int $limit = 10): array
+    {
+        $rows = $this->db->executeS(
+            'SELECT `field`, `proposed_value`, `status`, `reviewed_at`, `review_reason`
+               FROM `' . _DB_PREFIX_ . self::TABLE_CHANGE . '`
+              WHERE `id_ts_cooperative` = ' . (int) $idCooperative . '
+                AND `status` IN (\'approved\', \'rejected\')
+              ORDER BY `reviewed_at` DESC LIMIT ' . max(1, (int) $limit));
+
+        return is_array($rows) ? $rows : [];
+    }
 }

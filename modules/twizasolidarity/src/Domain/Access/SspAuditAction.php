@@ -127,6 +127,16 @@ final class SspAuditAction
     public const THREAD_CLOSED = 'partner_thread.closed';
     public const THREAD_REOPENED = 'partner_thread.reopened';
 
+    /* ADR-301 — the profile, reviewed; a declaration; a document given and
+       read. An employee approves, rejects and publishes; a member declares
+       and downloads. */
+    public const PROFILE_CHANGE_APPROVED = 'profile.change_approved';
+    public const PROFILE_CHANGE_REJECTED = 'profile.change_rejected';
+    public const DECLARATION_RECORDED = 'profile.declaration_recorded';
+    public const DOCUMENT_PUBLISHED = 'document.published';
+    public const DOCUMENT_WITHDRAWN = 'document.withdrawn';
+    public const DOCUMENT_DOWNLOADED = 'document.downloaded';
+
     public const UNKNOWN = 'unknown';
 
     /** @return string[] */
@@ -169,6 +179,12 @@ final class SspAuditAction
             self::THREAD_REFUSED,
             self::THREAD_CLOSED,
             self::THREAD_REOPENED,
+            self::PROFILE_CHANGE_APPROVED,
+            self::PROFILE_CHANGE_REJECTED,
+            self::DECLARATION_RECORDED,
+            self::DOCUMENT_PUBLISHED,
+            self::DOCUMENT_WITHDRAWN,
+            self::DOCUMENT_DOWNLOADED,
             self::UNKNOWN,
         ];
     }
@@ -232,6 +248,23 @@ final class SspAuditAction
             self::THREAD_REFUSED => 'Message refused',
             self::THREAD_CLOSED => 'Conversation closed',
             self::THREAD_REOPENED => 'Conversation reopened',
+            self::DISPATCH_DECLARED => 'Dispatch declared',
+            self::DISPATCH_REFUSED => 'Dispatch refused',
+            self::CAPABILITY_GRANTED => 'Permission granted by TWIZA',
+            self::CAPABILITY_REVOKED => 'Permission withdrawn by TWIZA',
+            self::CAPABILITY_RESET => 'Permission reset to the default',
+            self::CAPABILITY_REFUSED => 'Action refused by a permission',
+            self::PROFILE_UPDATED => 'Profile updated',
+            self::PROFILE_CHANGE_REQUESTED => 'Profile change sent for review',
+            self::PROFILE_REFUSED => 'Profile change refused',
+            self::SPECIALISATION_ADDED => 'Specialisation added',
+            self::SPECIALISATION_REMOVED => 'Specialisation removed',
+            self::PROFILE_CHANGE_APPROVED => 'Profile change approved by TWIZA',
+            self::PROFILE_CHANGE_REJECTED => 'Profile change rejected by TWIZA',
+            self::DECLARATION_RECORDED => 'Declaration recorded',
+            self::DOCUMENT_PUBLISHED => 'Document published by TWIZA',
+            self::DOCUMENT_WITHDRAWN => 'Document withdrawn by TWIZA',
+            self::DOCUMENT_DOWNLOADED => 'Document downloaded',
             self::UNKNOWN => 'Unknown',
         ];
     }

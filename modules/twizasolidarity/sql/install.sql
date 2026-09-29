@@ -139,6 +139,14 @@ CREATE TABLE IF NOT EXISTS `PREFIX_ts_cooperative` (
      (approved · verified · active · one approved active offer). It is what
      generates a référenceur's bonus, and never moves again. */
   `activated_at` DATETIME NULL DEFAULT NULL,
+  /* Schema 47 (ADR-301) — where TWIZA pays this partner. REVIEWED fields:
+     a partner proposes them, an employee checks them against the bank
+     document and approves; a proposal never overwrites what was checked.
+     Shown masked in the partner's space. Nothing reads them to move money:
+     payment is still recorded by hand (ADR-161, amended by ADR-301). */
+  `bank_holder` VARCHAR(128) NULL DEFAULT NULL,
+  `bank_name` VARCHAR(128) NULL DEFAULT NULL,
+  `bank_rib` VARCHAR(24) NULL DEFAULT NULL,
   `registration_number` VARCHAR(64) NULL DEFAULT NULL,
   `tax_identifier` VARCHAR(64) NULL DEFAULT NULL,
   `ice` VARCHAR(32) NULL DEFAULT NULL,
@@ -3845,4 +3853,54 @@ CREATE TABLE IF NOT EXISTS `PREFIX_ts_partner_notice_seen` (
   `id_ts_cooperative` INT UNSIGNED NOT NULL,
   `seen_until` DATETIME NOT NULL,
   PRIMARY KEY (`id_customer`, `id_ts_cooperative`)
+) ENGINE=ENGINE_TYPE DEFAULT CHARSET=utf8mb4;
+
+/* ─────────────────────────────────────────────────────────────────────────
+   v47 — the rest of what every role shares (ADR-301): its own profile, the
+   documents TWIZA gives it, and the record of what was done in its space.
+   ───────────────────────────────────────────────────────────────────────── */
+
+/* A declaration a partner makes about itself — first, the conflict of
+   interest Profils Twiza.xlsx asks every référenceur to declare. APPEND-ONLY:
+   a new declaration supersedes the previous one by being newer, and the
+   history of what was declared, when and by whom, survives. */
+CREATE TABLE IF NOT EXISTS `PREFIX_ts_partner_declaration` (
+  `id_ts_partner_declaration` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `id_ts_cooperative` INT UNSIGNED NOT NULL,
+  `declaration_type` VARCHAR(32) NOT NULL,
+  `has_conflict` TINYINT(1) UNSIGNED NOT NULL DEFAULT 0,
+  `statement` TEXT NULL,
+  `declared_by_customer` INT UNSIGNED NOT NULL,
+  `declared_at` DATETIME NOT NULL,
+  PRIMARY KEY (`id_ts_partner_declaration`),
+  KEY `idx_ts_partner_declaration_partner` (`id_ts_cooperative`, `declaration_type`, `declared_at`)
+) ENGINE=ENGINE_TYPE DEFAULT CHARSET=utf8mb4;
+
+/* A document TWIZA gives its partners: a charter, the referral criteria, a
+   procedure, a training sheet — to everyone, to one role, or to ONE partner
+   (its signed contract). The file lives under var/, which the web server
+   refuses, and is only ever handed out by the partner-space controller after
+   it has checked who is asking. */
+CREATE TABLE IF NOT EXISTS `PREFIX_ts_partner_document` (
+  `id_ts_partner_document` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `code` VARCHAR(32) NOT NULL,
+  `title` VARCHAR(160) NOT NULL,
+  `description` VARCHAR(500) NULL DEFAULT NULL,
+  `category` VARCHAR(24) NOT NULL,
+  `audience` VARCHAR(16) NOT NULL,
+  `audience_kind` VARCHAR(32) NULL DEFAULT NULL,
+  `id_ts_cooperative` INT UNSIGNED NULL DEFAULT NULL,
+  `stored_name` VARCHAR(80) NOT NULL,
+  `original_name` VARCHAR(160) NOT NULL,
+  `mime_type` VARCHAR(100) NOT NULL,
+  `size_bytes` INT UNSIGNED NOT NULL,
+  `content_sha256` CHAR(64) NOT NULL,
+  `active` TINYINT(1) UNSIGNED NOT NULL DEFAULT 1,
+  `published_by_employee` INT UNSIGNED NOT NULL,
+  `created_at` DATETIME NOT NULL,
+  `updated_at` DATETIME NOT NULL,
+  PRIMARY KEY (`id_ts_partner_document`),
+  UNIQUE KEY `uq_ts_partner_document_code` (`code`),
+  UNIQUE KEY `uq_ts_partner_document_stored` (`stored_name`),
+  KEY `idx_ts_partner_document_audience` (`active`, `audience`, `audience_kind`, `id_ts_cooperative`)
 ) ENGINE=ENGINE_TYPE DEFAULT CHARSET=utf8mb4;

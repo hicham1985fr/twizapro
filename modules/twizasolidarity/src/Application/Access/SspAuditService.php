@@ -396,6 +396,57 @@ final class SspAuditService
         ]);
     }
 
+    /**
+     * A partner-space act on a partner's own record (ADR-301): a declaration,
+     * a download. The person, the partner and the role, as for every act a
+     * member performs.
+     */
+    public function recordPartnerAct(
+        string $action,
+        CooperativeContext $context,
+        string $resourceType,
+        int $resourceId,
+        string $outcome = 'granted',
+        string $reason = ''
+    ): int {
+        return $this->append([
+            'action' => SspAuditAction::normalise($action),
+            'id_customer' => $context->idCustomer(),
+            'id_ts_cooperative' => $context->isGranted() ? $context->idCooperative() : 0,
+            'role' => $context->isGranted() ? $context->role() : '',
+            'resource_type' => $resourceType,
+            'resource_id' => max(0, $resourceId),
+            'outcome' => $outcome,
+            'reason' => $reason,
+            'key_parts' => ['partner-act', $action, $context->idCustomer(), $resourceType, $resourceId, $outcome, microtime(true)],
+        ]);
+    }
+
+    /**
+     * An employee acted on a partner's record (ADR-301): approved or rejected
+     * a profile change, published or withdrew a document. `$idCooperative`
+     * is 0 for a document given to every partner.
+     */
+    public function recordEmployeeAct(
+        string $action,
+        int $idCooperative,
+        string $resourceType,
+        int $resourceId,
+        int $idEmployee,
+        string $reason = ''
+    ): int {
+        return $this->append([
+            'action' => SspAuditAction::normalise($action),
+            'id_ts_cooperative' => max(0, $idCooperative),
+            'id_employee' => max(0, $idEmployee),
+            'resource_type' => $resourceType,
+            'resource_id' => max(0, $resourceId),
+            'outcome' => 'granted',
+            'reason' => mb_substr($reason, 0, 64),
+            'key_parts' => ['employee-act', $action, $idEmployee, $idCooperative, $resourceType, $resourceId, microtime(true)],
+        ]);
+    }
+
     public function recordProposalDecision(
         string $action,
         int $idEmployee,

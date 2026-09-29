@@ -63,7 +63,11 @@ final class ProfileFieldPolicy
     public static function reviewedFields(): array
     {
         return ['legal_name', 'ice', 'registration_number', 'tax_identifier',
-            'id_ts_geo_region', 'id_ts_geo_province', 'id_ts_geo_city'];
+            'id_ts_geo_region', 'id_ts_geo_province', 'id_ts_geo_city',
+            /* ADR-301 — where TWIZA pays the partner. Reviewed, never
+               self-service: a changed account number is exactly what an
+               employee must check against the bank document first. */
+            'bank_holder', 'bank_name', 'bank_rib'];
     }
 
     /**

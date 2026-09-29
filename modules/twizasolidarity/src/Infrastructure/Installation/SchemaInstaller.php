@@ -208,6 +208,11 @@ class SchemaInstaller
         'ts_partner_thread',
         'ts_partner_thread_message',
         'ts_partner_notice_seen',
+        /* v47 — a partner's own declarations and the documents TWIZA gives
+           it (ADR-301). A declaration is evidence; a document is what TWIZA
+           published. Both outlive an uninstall. */
+        'ts_partner_declaration',
+        'ts_partner_document',
     ];
 
     /**
@@ -389,6 +394,11 @@ class SchemaInstaller
         'ts_partner_thread',
         'ts_partner_thread_message',
         'ts_partner_notice_seen',
+        /* v47 — a partner's own declarations and the documents TWIZA gives
+           it (ADR-301). A declaration is evidence; a document is what TWIZA
+           published. Both outlive an uninstall. */
+        'ts_partner_declaration',
+        'ts_partner_document',
     ];
 
     /**
@@ -682,6 +692,13 @@ class SchemaInstaller
             'ts_partner_thread',
             'ts_partner_thread_message',
             'ts_partner_notice_seen',
+        ],
+
+        /* Profile, documents, activity (ADR-301). The bank columns are on
+           ts_cooperative. */
+        '47' => [
+            'ts_partner_declaration',
+            'ts_partner_document',
         ],
     ];
 
