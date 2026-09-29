@@ -13264,6 +13264,10 @@
         <source>Your role at TWIZA has not been recorded yet, so neither has how you are paid. Ask your TWIZA contact.</source>
         <target>Votre rôle chez TWIZA n’est pas encore enregistré, ni donc la manière dont vous êtes payés. Demandez à votre interlocuteur TWIZA.</target>
       </trans-unit>
+      <trans-unit id="73e501b2f41febe238d86e021142251a89216702" resname="A statement with no goods and no commission has nothing to approve.">
+        <source>A statement with no goods and no commission has nothing to approve.</source>
+        <target>Un relevé sans marchandises ni commission n’a rien à approuver.</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

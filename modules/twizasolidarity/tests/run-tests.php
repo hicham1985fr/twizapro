@@ -45394,6 +45394,14 @@ $r->test('990. A partner reads its agreement, and an owner what it is owed — d
     foreach (['bcadd', 'bcsub', 'bcmul', 'bcdiv'] as $math) {
         $r->assert(stripos($svc . $repo, $math) === false, 'no money arithmetic outside the named policies (' . $math . ')');
     }
+    /* A statement paid only in commission can be approved — a référenceur,
+       an exposant, an exploitant has no purchase line, ever — and its
+       commission and net are verified like the goods (found 2026-09-29, when
+       the first such statement was refused « no lines »). */
+    $approval = strip_php_comments((string) file_get_contents($moduleDir . '/src/Application/Settlement/SettlementApprovalService.php'));
+    $r->assert(strpos($approval, 'if ($lines === [] && $commissionRows === [])') !== false, '« nothing to approve » means no goods AND no commission');
+    $r->assert(strpos($approval, "'commission_mismatch'") !== false && strpos($approval, "'net_mismatch'") !== false,
+        'and approval verifies the commission and the net independently');
     $r->assert(strpos((string) file_get_contents($moduleDir . '/docs/DECISIONS.md'), 'ADR-302') !== false, 'DECISIONS.md records ADR-302');
     $r->assert(strpos((string) file_get_contents($moduleDir . '/docs/SSP_BOUNDARIES.md'), 'ADR-302') !== false, 'and SSP_BOUNDARIES says the SSP-7 gate cleared');
 });

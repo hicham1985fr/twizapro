@@ -224,11 +224,20 @@ final class SettlementApprovalService
             $lines = $this->repository->linesFor($idStatement, true);
             $adjustments = $this->repository->adjustmentsFor($idStatement, true);
 
-            if ($lines === []) {
+            /* ADR-292 put commission on statements, and a référenceur, an
+               exposant or an exploitant is paid ONLY in commission: its
+               statement never has a purchase line. « No lines » was right
+               before 1.50.0 and wrong after it — the statement that pays a
+               bonus could never be approved. Nothing to approve now means
+               no goods AND no commission. */
+            $commissionRows = (new \Twiza\Solidarity\Infrastructure\Persistence\CommissionAccrualRepository($this->db))
+                ->forStatement($idStatement, true);
+
+            if ($lines === [] && $commissionRows === []) {
                 $this->db->execute('ROLLBACK');
 
                 return self::refuse('no_lines',
-                    'A statement with no lines has nothing to approve.', $idStatement);
+                    'A statement with no goods and no commission has nothing to approve.', $idStatement);
             }
 
             $this->repository->recomputeStatementTotals($idStatement);
@@ -289,6 +298,35 @@ final class SettlementApprovalService
                 ), $idStatement);
             }
 
+            /* The commission, verified the same way: summed here, in the
+               policy's arithmetic, against what SQL wrote. */
+            $commissionTotal = '0.000000';
+
+            foreach ($commissionRows as $row) {
+                $commissionTotal = SettlementPolicy::add($commissionTotal, (string) $row['amount']);
+            }
+
+            if (SettlementPolicy::compare($commissionTotal, (string) $fresh['commission_amount']) !== 0) {
+                $this->db->execute('ROLLBACK');
+
+                return self::refuse('commission_mismatch', sprintf(
+                    'The commission lines sum to %s but the statement holds %s.',
+                    $commissionTotal, (string) $fresh['commission_amount']
+                ), $idStatement);
+            }
+
+            /* And the net: goods + adjustments + commission, by the policy,
+               against the net SQL wrote. */
+            $net = SettlementPolicy::add(SettlementPolicy::net($gross, $adjustmentTotal), $commissionTotal);
+
+            if (SettlementPolicy::compare($net, (string) $fresh['net_amount']) !== 0) {
+                $this->db->execute('ROLLBACK');
+
+                return self::refuse('net_mismatch', sprintf(
+                    'The statement should net %s but holds %s.', $net, (string) $fresh['net_amount']
+                ), $idStatement);
+            }
+
             $hash = self::payloadHash($fresh, $lines, $adjustments);
 
             if (!$this->repository->transitionStatement($idStatement, $status, StatementStatus::APPROVED, [
@@ -309,7 +347,8 @@ final class SettlementApprovalService
                 [
                     'gross_amount' => $gross,
                     'adjustment_amount' => $adjustmentTotal,
-                    'net_amount' => SettlementPolicy::net($gross, $adjustmentTotal),
+                    'commission_amount' => $commissionTotal,
+                    'net_amount' => $net,
                     'payload_hash' => $hash,
                     'lines' => count($lines),
                 ]

@@ -152,6 +152,22 @@ final class CommissionAccrualRepository
     }
 
     /** Attach once. The WHERE refuses a row already carried by a statement. */
+    /**
+     * The commission lines one statement carries, locked while it is
+     * approved — what approval verifies the commission total against.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public function forStatement(int $idStatement, bool $lock = false): array
+    {
+        $rows = $this->db->executeS(
+            'SELECT `id_ts_commission_accrual`, `amount` FROM `' . _DB_PREFIX_ . self::TABLE . '`
+              WHERE `id_ts_settlement_statement` = ' . (int) $idStatement
+            . ($lock ? ' FOR UPDATE' : ''));
+
+        return is_array($rows) ? $rows : [];
+    }
+
     public function attach(int $idAccrual, int $idStatement): bool
     {
         $this->db->update(self::TABLE, ['id_ts_settlement_statement' => (int) $idStatement],

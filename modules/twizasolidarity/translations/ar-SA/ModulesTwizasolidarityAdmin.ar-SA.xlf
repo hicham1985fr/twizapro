@@ -13264,6 +13264,10 @@
         <source>Your role at TWIZA has not been recorded yet, so neither has how you are paid. Ask your TWIZA contact.</source>
         <target>لم يُسجَّل دوركم لدى تويزا بعد، ولا طريقة أداء مستحقاتكم تبعًا لذلك. راجعوا مسؤولكم في تويزا.</target>
       </trans-unit>
+      <trans-unit id="73e501b2f41febe238d86e021142251a89216702" resname="A statement with no goods and no commission has nothing to approve.">
+        <source>A statement with no goods and no commission has nothing to approve.</source>
+        <target>كشف بلا سلع ولا عمولة ليس فيه ما يُعتمد.</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>
