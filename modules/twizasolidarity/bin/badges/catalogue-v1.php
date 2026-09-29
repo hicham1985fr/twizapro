@@ -108,6 +108,13 @@ if ($rollback) {
    (CARD_MAX = 1). Le geste d'abord, la matière ensuite, puis le rayon, puis
    le style — du plus distinctif au plus répandu. */
 $catalogue = [
+    /* Type de tapis (rug-types-v1) : le plus distinctif de tous — c'est ce
+       que le visiteur cherche d'abord sur un tapis. « Tapis en cuir » n'a pas
+       de badge : « En cuir » le dit déjà. */
+    'PROD-TYPE-HANBEL'   => ['craft', '', 5, 'Hanbel', 'حنبل', 'feature', 'Type', 'Hanbel'],
+    'PROD-TYPE-ZERBIA'   => ['craft', '', 6, 'Zerbia', 'زربية معقودة', 'feature', 'Type', 'Zerbia'],
+    'PROD-TYPE-BOUCHEROUITE' => ['craft', '', 7, 'Boucherouite', 'بوشرويط', 'feature', 'Type', 'Boucherouite'],
+
     /* Technique : comment l'objet est fait, sans rien affirmer de la main. */
     'PROD-TECH-BRODE'    => ['craft', '', 10, 'Brodé', 'مطرّز', 'feature', 'Technique', 'Brodé'],
     'PROD-TECH-TISSE'    => ['craft', '', 11, 'Tissé', 'منسوج', 'feature', 'Technique', 'Tissé'],
@@ -220,6 +227,15 @@ $ensureBadge = static function (string $code, array $input) use ($apply, $badges
 
     return (int) $result['id'];
 };
+
+/* `--only=PROD-TYPE-HANBEL,…` — poser un ajout sans repasser tout le
+   catalogue sur des fiches qui ont changé depuis. */
+foreach ($argv as $arg) {
+    if (strpos($arg, '--only=') === 0) {
+        $catalogue = array_intersect_key($catalogue, array_flip(explode(',', substr($arg, 7))));
+        $claims = [];
+    }
+}
 
 $totals = [];
 $perProduct = [];

@@ -20,7 +20,10 @@
         "PROD-STYLE-TRAD": 93,
         "PROD-STYLE-CONTEMP": 94,
         "CERT-ONSSA": 95,
-        "CERT-BIO": 96
+        "CERT-BIO": 96,
+        "PROD-TYPE-HANBEL": 97,
+        "PROD-TYPE-ZERBIA": 98,
+        "PROD-TYPE-BOUCHEROUITE": 99
     },
     "assignments": [
         249,
@@ -762,7 +765,25 @@
         985,
         986,
         987,
-        988
+        988,
+        989,
+        990,
+        991,
+        992,
+        993,
+        994,
+        995,
+        996,
+        997,
+        998,
+        999,
+        1000,
+        1001,
+        1002,
+        1003,
+        1004,
+        1005,
+        1006
     ],
     "positions": {
         "DEMO-PROD-COOP": 0,
