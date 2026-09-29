@@ -312,6 +312,34 @@ if ($apply) {
     }
 }
 
+/* ── 2 quater · L'ORDRE DE LA MAQUETTE (ex_twiza.jpeg) ───────────────────
+   Chaque ajout se posait après le dernier, si bien que Matière et Style
+   arrivaient SOUS le prix. La maquette validée lit du plus distinctif au plus
+   général : Type, Style, Matière, Technique, Origine, puis tout ce qui n'est
+   pas une caractéristique, le prix en dernier. */
+if ($apply) {
+    $rang = ['Type' => 1, 'Style' => 2, 'Matière' => 3, 'Technique' => 4, 'Origine' => 5];
+    $nomDe = array_column($features, 'name', 'id_feature');
+
+    foreach (array_keys($categories) as $idCategory) {
+        $rows = (array) $db->executeS(
+            "SELECT id_layered_category, type, id_value, position FROM `{$P}layered_category`
+              WHERE id_category = " . (int) $idCategory . " AND id_shop = $idShop");
+
+        usort($rows, static function (array $a, array $b) use ($rang, $nomDe): int {
+            $ra = $a['type'] === 'id_feature' ? ($rang[$nomDe[(int) $a['id_value']] ?? ''] ?? 50) : ($a['type'] === 'price' ? 99 : 60);
+            $rb = $b['type'] === 'id_feature' ? ($rang[$nomDe[(int) $b['id_value']] ?? ''] ?? 50) : ($b['type'] === 'price' ? 99 : 60);
+
+            return [$ra, (int) $a['position']] <=> [$rb, (int) $b['position']];
+        });
+
+        foreach ($rows as $i => $row) {
+            $db->update('layered_category', ['position' => $i + 1],
+                'id_layered_category = ' . (int) $row['id_layered_category']);
+        }
+    }
+}
+
 /* ── 3 · relu depuis la base ───────────────────────────────────────────── */
 echo "\nRELECTURE\n";
 
