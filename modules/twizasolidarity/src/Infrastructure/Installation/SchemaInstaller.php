@@ -202,6 +202,12 @@ class SchemaInstaller
            uninstall: « why was this partner paid that » must keep an answer. */
         'ts_commission_agreement',
         'ts_commission_accrual',
+        /* v46 — what the seven roles share (ADR-300): a conversation with
+           TWIZA, a problem reported, and until when each person read the
+           news. A message said stays said, uninstall or not. */
+        'ts_partner_thread',
+        'ts_partner_thread_message',
+        'ts_partner_notice_seen',
     ];
 
     /**
@@ -377,6 +383,12 @@ class SchemaInstaller
            uninstall: « why was this partner paid that » must keep an answer. */
         'ts_commission_agreement',
         'ts_commission_accrual',
+        /* v46 — what the seven roles share (ADR-300): a conversation with
+           TWIZA, a problem reported, and until when each person read the
+           news. A message said stays said, uninstall or not. */
+        'ts_partner_thread',
+        'ts_partner_thread_message',
+        'ts_partner_notice_seen',
     ];
 
     /**
@@ -663,6 +675,13 @@ class SchemaInstaller
         '45' => [
             'ts_commission_agreement',
             'ts_commission_accrual',
+        ],
+
+        /* What the seven partner roles share (ADR-300). */
+        '46' => [
+            'ts_partner_thread',
+            'ts_partner_thread_message',
+            'ts_partner_notice_seen',
         ],
     ];
 

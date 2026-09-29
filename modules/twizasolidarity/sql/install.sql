@@ -3779,3 +3779,70 @@ CREATE TABLE IF NOT EXISTS `PREFIX_ts_commission_accrual` (
   KEY `idx_ts_commission_accrual_partner` (`id_ts_cooperative_snapshot`, `id_ts_settlement_statement`),
   KEY `idx_ts_commission_accrual_reverses` (`reverses_accrual_id`)
 ) ENGINE=ENGINE_TYPE DEFAULT CHARSET=utf8mb4;
+
+/* ─────────────────────────────────────────────────────────────────────────
+   v46 — WHAT THE SEVEN ROLES SHARE: a conversation with TWIZA, a way to
+   report a problem, and the news of what TWIZA did (ADR-300).
+
+   One thread table carries both a MESSAGE and a REPORT: a report is a
+   conversation that starts with a category (stockout, loss, delay…), and
+   TWIZA answers it the same way. It changes nothing operational — a report
+   of a stockout does not withdraw an offer; TWIZA reads it and decides.
+
+   NOTHING HERE IS SENT ANYWHERE. No mail, no SMS, no WhatsApp: the partner
+   reads in its space, TWIZA reads on its screen.
+   ───────────────────────────────────────────────────────────────────────── */
+CREATE TABLE IF NOT EXISTS `PREFIX_ts_partner_thread` (
+  `id_ts_partner_thread` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `code` VARCHAR(32) NOT NULL,
+  `id_ts_cooperative` INT UNSIGNED NOT NULL,
+  `thread_kind` VARCHAR(16) NOT NULL,
+  `report_type` VARCHAR(32) NULL DEFAULT NULL,
+  `subject` VARCHAR(160) NOT NULL,
+  `status` VARCHAR(24) NOT NULL,
+  /* What the thread is about, when it is about one thing the partner owns:
+     an offer, or the sales point it runs. Checked against the partner at
+     creation; never a tenant identifier. */
+  `related_type` VARCHAR(24) NULL DEFAULT NULL,
+  `related_id` INT UNSIGNED NULL DEFAULT NULL,
+  `opened_by_side` VARCHAR(8) NOT NULL,
+  `opened_by_customer` INT UNSIGNED NULL DEFAULT NULL,
+  `opened_by_employee` INT UNSIGNED NULL DEFAULT NULL,
+  `last_author_side` VARCHAR(8) NOT NULL,
+  `last_message_at` DATETIME NOT NULL,
+  `closed_at` DATETIME NULL DEFAULT NULL,
+  `closed_by_employee` INT UNSIGNED NULL DEFAULT NULL,
+  `created_at` DATETIME NOT NULL,
+  `updated_at` DATETIME NOT NULL,
+  PRIMARY KEY (`id_ts_partner_thread`),
+  UNIQUE KEY `uq_ts_partner_thread_code` (`code`),
+  KEY `idx_ts_partner_thread_partner` (`id_ts_cooperative`, `thread_kind`, `status`),
+  KEY `idx_ts_partner_thread_queue` (`status`, `last_message_at`)
+) ENGINE=ENGINE_TYPE DEFAULT CHARSET=utf8mb4;
+
+/* APPEND-ONLY: a message said is a message said. No updated_at, no delete. */
+CREATE TABLE IF NOT EXISTS `PREFIX_ts_partner_thread_message` (
+  `id_ts_partner_thread_message` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `id_ts_partner_thread` INT UNSIGNED NOT NULL,
+  `author_side` VARCHAR(8) NOT NULL,
+  `id_customer` INT UNSIGNED NULL DEFAULT NULL,
+  `id_employee` INT UNSIGNED NULL DEFAULT NULL,
+  `body` TEXT NOT NULL,
+  /* Minted once when the form rendered: a double click or a refresh posts
+     the same key, and the database refuses the second copy. */
+  `client_key` CHAR(40) NULL DEFAULT NULL,
+  `created_at` DATETIME NOT NULL,
+  PRIMARY KEY (`id_ts_partner_thread_message`),
+  UNIQUE KEY `uq_ts_partner_thread_message_client` (`client_key`),
+  KEY `idx_ts_partner_thread_message_thread` (`id_ts_partner_thread`, `created_at`)
+) ENGINE=ENGINE_TYPE DEFAULT CHARSET=utf8mb4;
+
+/* Until when each PERSON has read the news. Its own table rather than a
+   column on ts_cooperative_user: a membership is never writable from the
+   partner space, and a « seen » marker is not a reason to open it. */
+CREATE TABLE IF NOT EXISTS `PREFIX_ts_partner_notice_seen` (
+  `id_customer` INT UNSIGNED NOT NULL,
+  `id_ts_cooperative` INT UNSIGNED NOT NULL,
+  `seen_until` DATETIME NOT NULL,
+  PRIMARY KEY (`id_customer`, `id_ts_cooperative`)
+) ENGINE=ENGINE_TYPE DEFAULT CHARSET=utf8mb4;
