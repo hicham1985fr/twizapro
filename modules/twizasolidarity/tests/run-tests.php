@@ -327,8 +327,9 @@ $r->test('6. Tab definition is deterministic', function (TestRunner $r) {
        الإعداد beside the badges and the keywords. */
     /* TWENTY-THREE since 1.50.0: « العمولات » in الشركاء (ADR-292). */
     /* TWENTY-FOUR since 1.51.0: « مراسلات الشركاء » in الشركاء (ADR-300). */
-    $r->assertSame(24, count(TabInstaller::tabs()),
-        'twenty-four tabs: the root, three groups, and twenty screens');
+    /* TWENTY-SIX since 1.52.0: profiles to check and partner documents (ADR-301). */
+    $r->assertSame(26, count(TabInstaller::tabs()),
+        'twenty-six tabs: the root, three groups, and twenty-two screens');
     $r->assertSame(TabInstaller::tabs(), TabInstaller::tabs(), 'tabs() is deterministic');
     $r->assertSame(
         [
@@ -342,7 +343,7 @@ $r->test('6. Tab definition is deterministic', function (TestRunner $r) {
             'AdminTsOrderOutcomes',
             /* التعاونيات */
             'AdminTsCooperatives', 'AdminTsCooperativeOffers', 'AdminTsCooperativeUsers',
-            'AdminTsSettlements', 'AdminTsCommissions', 'AdminTsPartnerMessages', 'AdminTsReplenishment',
+            'AdminTsSettlements', 'AdminTsCommissions', 'AdminTsPartnerMessages', 'AdminTsPartnerProfiles', 'AdminTsPartnerDocuments', 'AdminTsReplenishment',
             /* الإعداد */
             'AdminTsSalesPoints', 'AdminTsGeography', 'AdminTsReceiving',
             'AdminTsBadges',
@@ -1020,10 +1021,20 @@ $r->test('20. Cooperative has no ownership mode, price or product relation', fun
     foreach ([
         'ownership_mode', 'ownership_model', 'purchase_price', 'acquisition_price',
         'production_capacity', 'id_product', 'settlement', 'commission',
-        'iban', 'bank_account', 'rib', 'swift', 'document_path', 'cin',
+        /* `rib` left this list on 2026-09-29: the owner decided TWIZA stores
+           where it pays a partner (ADR-301, amending ADR-161). What replaces
+           the prohibition is asserted below — the three bank columns are
+           REVIEWED, never self-service, and only an owner may propose them. */
+        'iban', 'bank_account', 'swift', 'document_path', 'cin',
         'password', 'passwd', 'secret',
     ] as $forbidden) {
         $r->assert(strpos($definition, $forbidden) === false, 'ts_cooperative has no "' . $forbidden . '" column');
+    }
+
+    foreach (['bank_holder', 'bank_name', 'bank_rib'] as $bankField) {
+        $r->assert(\Twiza\Solidarity\Domain\Capability\ProfileFieldPolicy::isReviewed($bankField)
+            && !\Twiza\Solidarity\Domain\Capability\ProfileFieldPolicy::isSelfService($bankField),
+            $bankField . ' is proposed and checked by TWIZA, never written by the partner directly');
     }
 
     /* And the validator actively rejects such payload keys. */
@@ -5601,8 +5612,8 @@ $r->test('123. The offers tab is labelled in French, Arabic and English', functi
         'the Arabic label is in Arabic script'
     );
 
-    $r->assertSame(24, count(TabInstaller::tabs()),
-        'twenty-four tabs: twenty screens, three groups and the root');
+    $r->assertSame(26, count(TabInstaller::tabs()),
+        'twenty-six tabs: twenty-two screens, three groups and the root');
     $r->assert(
         in_array('AdminTsCooperativeOffers', TabInstaller::tabClasses(), true),
         'and the offers tab is registered'
@@ -7191,8 +7202,8 @@ $r->test('161. The stock ledger tab is labelled in French, Arabic and English', 
         'the Arabic label is in Arabic script'
     );
 
-    $r->assertSame(24, count(TabInstaller::tabs()),
-        'twenty-four tabs: twenty screens, three groups and the root');
+    $r->assertSame(26, count(TabInstaller::tabs()),
+        'twenty-six tabs: twenty-two screens, three groups and the root');
     $r->assert(in_array('AdminTsStockLedger', TabInstaller::tabClasses(), true), 'and the ledger tab is registered');
     $r->assert(in_array('AdminTsReceiving', TabInstaller::tabClasses(), true), 'and so is the receiving tab');
     $r->assert(
@@ -18104,11 +18115,11 @@ $r->test('530. P14 changed no frozen rule, and P15 is unbuilt', function (TestRu
        and to 16 when POS-TERMINAL T1 added the terminal: different phases,
        different surfaces, and the point of this assertion is that NONE of them
        is P15's. */
-    $r->assertSame(24, count(TabInstaller::tabs()),
+    $r->assertSame(26, count(TabInstaller::tabs()),
         'P15 adds no tab; the last four screens belong to P17-B.1, P18, POS-CASH-4'
         . ' and POS-TERMINAL, the three groups to the 2026-09-24 regrouping, the'
         . ' twentieth to BADGE-1, the twenty-first to CPS §16-2 and the twenty-second'
-        . ' to the main tags, the twenty-third to commissions, the twenty-fourth to partner messages — and none of them to P15');
+        . ' to the main tags, the twenty-third to commissions, the twenty-fourth to partner messages, the last two to partner profiles and documents — and none of them to P15');
 
     /* Still exactly the three accepted hooks. P14 registers none: a hook on a
        stock update is how a coexistence phase becomes a synchronisation one by
@@ -37480,18 +37491,18 @@ function (TestRunner $r) use ($moduleDir) {
        conversations with TWIZA, and a problem reported. */
     $r->assertSame(
         ['overview', 'referrals', 'place', 'notices', 'messages', 'reports',
-            'offers', 'proposals', 'stock', 'dispatches', 'orders', 'team'],
+            'offers', 'proposals', 'stock', 'dispatches', 'orders', 'profile', 'documents', 'team', 'activity'],
         $S::routable(), 'the routable sections, in display order');
     /* 1.49.0 — which partner sees which: the roles of Profils Twiza.xlsx. */
-    $r->assertSame(['overview', 'notices', 'messages', 'reports', 'offers', 'proposals', 'stock', 'dispatches', 'orders', 'team'],
+    $r->assertSame(['overview', 'notices', 'messages', 'reports', 'offers', 'proposals', 'stock', 'dispatches', 'orders', 'profile', 'documents', 'team', 'activity'],
         $S::routableFor('production_unit'), 'a producer sees the supplier space, and the three shared sections');
     $r->assertSame($S::routableFor('production_unit'), $S::routableFor('unspecified'),
         'and so does a partner nobody classified — an unknown is not a declaration');
-    $r->assertSame(['overview', 'referrals', 'notices', 'messages', 'reports', 'team'], $S::routableFor('referrer'),
+    $r->assertSame(['overview', 'referrals', 'notices', 'messages', 'reports', 'profile', 'documents', 'team', 'activity'], $S::routableFor('referrer'),
         'a référenceur sees the partners it brought, and no supplier section');
-    $r->assertSame(['overview', 'place', 'notices', 'messages', 'reports', 'team'], $S::routableFor('exhibitor'),
+    $r->assertSame(['overview', 'place', 'notices', 'messages', 'reports', 'profile', 'documents', 'team', 'activity'], $S::routableFor('exhibitor'),
         'a vendeur exposant sees its point');
-    $r->assertSame(['overview', 'place', 'notices', 'messages', 'reports', 'team'], $S::routableFor('operator'),
+    $r->assertSame(['overview', 'place', 'notices', 'messages', 'reports', 'profile', 'documents', 'team', 'activity'], $S::routableFor('operator'),
         'and so does an exploitant');
     $r->assertSame('overview', $S::normaliseFor('offers', 'referrer'),
         'a section a role does not see is the overview, not an error');
@@ -40554,8 +40565,8 @@ function (TestRunner $r) {
        badge catalogue in الإعداد. The sum is checked rather than each door,
        because a screen that slipped out of every group is the defect — and
        part 1 above already proves none is loose. */
-    $r->assertSame(20, array_sum($byGroup),
-        'and all twenty screens are accounted for');
+    $r->assertSame(22, array_sum($byGroup),
+        'and all twenty-two screens are accounted for');
 
     /* ── 3. A GROUP IS CREATED BEFORE ANYTHING POINTS AT IT ──
        `installOne()` resolves the parent by class name, so a child listed
@@ -45267,6 +45278,75 @@ $r->test('988. Every partner role can talk to TWIZA, report a problem and read t
         'and an operator may write: telling TWIZA about a problem is the work of whoever saw it');
     $r->assert(strpos((string) file_get_contents($moduleDir . '/docs/DECISIONS.md'), 'ADR-300') !== false,
         'and DECISIONS.md records why');
+});
+
+$r->test('989. A partner keeps its own profile, reads TWIZA\'s documents and its own activity (ADR-301)', function (TestRunner $r) use ($moduleDir) {
+    $B = \Twiza\Solidarity\Domain\PartnerSpace\BankDetails::class;
+    $D = \Twiza\Solidarity\Domain\PartnerSpace\PartnerDocumentRules::class;
+    $F = \Twiza\Solidarity\Domain\Capability\ProfileFieldPolicy::class;
+
+    /* ── 1. the bank details: stored, reviewed, masked ── */
+    $r->assertSame('011780000012345678901234', $B::normaliseRib(' 011 780 0000123456789012-34 '), 'a RIB typed in groups is read as 24 digits');
+    $r->assert($B::isRib('011780000012345678901234') && !$B::isRib('01178000001234567890123'), 'a RIB is exactly 24 digits');
+    $r->assert(!$B::isRib('01178000001234567890123A'), 'and only digits');
+    $r->assertSame('•••• 1234', $B::mask('011780000012345678901234'), 'the space shows the last four digits');
+    $r->assertSame('', $B::mask(null), 'and nothing when there is nothing');
+    foreach ($B::FIELDS as $field) {
+        $r->assert($F::isReviewed($field) && !$F::isSelfService($field), $field . ' is reviewed, never self-service');
+    }
+
+    $service = strip_php_comments((string) file_get_contents($moduleDir . '/src/Application/Profile/VendorProfileService.php'));
+    $r->assert(strpos($service, "\$bankField . ':owner_only'") !== false, 'only an owner may propose bank details');
+    $r->assert(strpos($service, "'bank_rib_masked' =>") !== false && strpos($service, "'bank_rib' =>") === false,
+        'the space\'s profile view carries the masked number and never the whole one');
+
+    $repo = strip_php_comments((string) file_get_contents($moduleDir . '/src/Infrastructure/Persistence/VendorProfileRepository.php'));
+    $r->assert(preg_match('~function approveChange\(.*?ProfileFieldPolicy::isReviewed~s', $repo) === 1,
+        'approving writes a REVIEWED field only, whatever the request row says');
+
+    /* ── 2. who may read a document ── */
+    $doc = ['active' => 1, 'audience' => 'partner', 'audience_kind' => null, 'id_ts_cooperative' => 7];
+    $r->assert($D::mayRead($doc, 7, 'artisan', true), 'a partner\'s own contract, to its owner');
+    $r->assert(!$D::mayRead($doc, 7, 'artisan', false), 'not to an operator (COOPERATIVE_DOCUMENT is owner-only)');
+    $r->assert(!$D::mayRead($doc, 8, 'artisan', true), 'and never to another partner');
+    $r->assert($D::mayRead(['active' => 1, 'audience' => 'kind', 'audience_kind' => 'referrer'], 9, 'referrer', false), 'a role\'s document, to that role');
+    $r->assert(!$D::mayRead(['active' => 1, 'audience' => 'kind', 'audience_kind' => 'referrer'], 9, 'artisan', true), 'not to another role');
+    $r->assert(!$D::mayRead(['active' => 0, 'audience' => 'all'], 9, 'artisan', true), 'a withdrawn document, to nobody');
+    $r->assert($D::refuseFile('charte.pdf', 'application/pdf', 2048) === '', 'a PDF is accepted');
+    $r->assert($D::refuseFile('page.html', 'text/html', 2048) !== '', 'HTML is refused: it would render in TWIZA\'s origin');
+    $r->assert($D::refuseFile('charte.pdf', 'text/html', 2048) !== '', 'and a file whose real type contradicts its name');
+    $r->assert($D::refuseFile('big.pdf', 'application/pdf', $D::MAX_BYTES + 1) !== '', 'and a file over 10 MB');
+
+    $store = \Twiza\Solidarity\Infrastructure\Persistence\PartnerDocumentRepository::storageDirectory();
+    $r->assert(strpos($store, '/var/twiza-partner-documents') !== false, 'the files live under var/, which the web server refuses');
+    $controller = (string) file_get_contents($moduleDir . '/controllers/front/cooperativespace.php');
+    $r->assert(strpos($controller, "header('Content-Disposition: attachment;") !== false
+        && strpos($controller, "header('X-Content-Type-Options: nosniff');") !== false,
+        'a download is always an attachment, never rendered');
+    $documents = strip_php_comments((string) file_get_contents($moduleDir . '/src/Application/PartnerSpace/PartnerDocumentService.php'));
+    $r->assert(substr_count($documents, 'PartnerDocumentRules::mayRead(') === 2, 'the list and the download both ask who is asking');
+    $r->assert(strpos($documents, "new \\finfo(FILEINFO_MIME_TYPE)") !== false, 'the real type of an upload is read, not trusted from its name');
+
+    /* ── 3. declarations and the activity log ── */
+    $declRepo = strip_php_comments((string) file_get_contents($moduleDir . '/src/Infrastructure/Persistence/PartnerDeclarationRepository.php'));
+    $r->assert(stripos($declRepo, '->update(') === false && stripos($declRepo, '->delete(') === false, 'a declaration is never rewritten or erased');
+    $activity = strip_php_comments((string) file_get_contents($moduleDir . '/src/Infrastructure/Persistence/PartnerActivityRepository.php'));
+    $r->assert(strpos($activity, "e.`id_ts_cooperative` = ' . (int) \$idPartner") !== false, 'the log reads one partner\'s events only');
+    $r->assert(preg_match("~NOT IN \\(\\\\'context\\.resolved~", $activity) === 1, 'and leaves page views out');
+    $svc = strip_php_comments((string) file_get_contents($moduleDir . '/src/Application/PartnerSpace/PartnerActivityService.php'));
+    $r->assert(strpos($svc, "'name' => \$who === self::WHO_MEMBER") !== false, 'a colleague is named; TWIZA never by an employee\'s name');
+    foreach (\Twiza\Solidarity\Domain\Access\SspAuditAction::all() as $action) {
+        $r->assert(isset(\Twiza\Solidarity\Domain\Access\SspAuditAction::labels()[$action]) || $action === 'unknown',
+            $action . ' has a label, so the log never prints a code');
+    }
+
+    /* ── 4. every role, and the decision on record ── */
+    foreach (\Twiza\Solidarity\Domain\Cooperative\PartnerKind::all() as $kind) {
+        foreach (['profile', 'documents', 'activity'] as $section) {
+            $r->assert(in_array($section, \Twiza\Solidarity\Domain\Space\SpaceSection::routableFor($kind), true), $kind . ' sees « ' . $section . ' »');
+        }
+    }
+    $r->assert(strpos((string) file_get_contents($moduleDir . '/docs/DECISIONS.md'), 'ADR-301') !== false, 'DECISIONS.md records ADR-301');
 });
 
 exit($r->summary());

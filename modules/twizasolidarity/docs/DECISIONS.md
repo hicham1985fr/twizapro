@@ -7275,3 +7275,38 @@ leaving them external, which P17-E4 already flagged as a durability risk.
   reads the files for it. A reported stockout withdraws no offer and a reported
   loss moves no stock: TWIZA acts through the screens that own those facts. The
   partner sees « TWIZA », never the employee who answered.
+
+### ADR-301 — The partner's own profile (bank details stored, reviewed), TWIZA's documents, and the activity log; members see each other
+
+- **Date.** 2026-09-29. **Status.** **accepted** — the owner chose functions 6, 7
+  and 8 of the shared space (« ابدأ بالوظائف 6 و7 و8 ») and answered two
+  questions that touched recorded boundaries:
+  1. **Bank details are STORED** (« Store it, subject to review »). This AMENDS
+     ADR-161 for one thing only: `ts_cooperative.bank_holder / bank_name /
+     bank_rib`, where TWIZA pays a partner. They are REVIEWED fields
+     (`ProfileFieldPolicy`): an owner proposes, an employee checks the value
+     against the bank document on « ملفات الشركاء للمراجعة » and approves or
+     rejects with a reason. The partner's space shows the number masked (last
+     four digits); the review screen shows it whole. ADR-161 otherwise stands
+     word for word: nothing reads these columns to move money, no bank is
+     called, the settlement tables still carry no account number (tests 440,
+     441), and a payment is still recorded by hand.
+  2. **Members of one partner see each other's names** (« Show the names ») —
+     in the team section, the activity log and the conversations. TWIZA is
+     still « TWIZA », never an employee's name.
+- **Decision.** Schema 47. Sections `profile`, `documents`, `activity` for every
+  role; `team` lists names and links to PrestaShop's own password page.
+  - Profile: the contact form applies (self-service); the legal-and-bank form
+    proposes; SSP-2B's change requests finally have an employee side
+    (`ProfileChangeReviewService`). A conflict-of-interest declaration
+    (Profils Twiza.xlsx asks it of the référenceur; open to all) is
+    append-only in `ts_partner_declaration`.
+  - Documents: `ts_partner_document`, for all, one role, or one partner (its
+    OWNERS — `COOPERATIVE_DOCUMENT` has been owner-only since SSP-1). Files are
+    type-checked by content, ≤ 10 MB, stored under `var/` (refused by the web
+    server, twice) with random names, and handed out only by the space
+    controller after `PartnerDocumentRules::mayRead()`, always as an
+    attachment. Withdrawn, never deleted. Every download is audited.
+  - Activity: read from the SSP audit trail (page views left out); every audit
+    action now has a label.
+- **Nothing is sent.** No mail announces a document, a decision or a change.
