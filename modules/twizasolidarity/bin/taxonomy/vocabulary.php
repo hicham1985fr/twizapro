@@ -88,6 +88,10 @@ return [
         /* Type */
         'Boucherouite'     => ['fr' => 'Boucherouite',     'ar' => 'بوشرويط',             'en' => 'Boucherouite'],
         'Tapis'            => ['fr' => 'Tapis',            'ar' => 'زربية',               'en' => 'Rug'],
+        /* Le type de tapis (rug-types-v1) : la technique, lue sur la photo. */
+        'Hanbel'           => ['fr' => 'Hanbel',           'ar' => 'حنبل',                'en' => 'Hanbel (flatweave)'],
+        'Zerbia'           => ['fr' => 'Zerbia',           'ar' => 'زربية معقودة',        'en' => 'Knotted rug'],
+        'Tapis en cuir'    => ['fr' => 'Tapis en cuir',    'ar' => 'زربية من الجلد',      'en' => 'Leather rug'],
         'Coussin'          => ['fr' => 'Coussin',          'ar' => 'وسادة',               'en' => 'Cushion'],
         'Couverture'       => ['fr' => 'Couverture',       'ar' => 'غطاء',                'en' => 'Blanket'],
         'Tissu'            => ['fr' => 'Tissu',            'ar' => 'قماش',                'en' => 'Fabric'],
@@ -326,6 +330,10 @@ return [
         /* Type — maison et table */
         'Tapis'            => ['tapis', 'zerbia', 'zarbia', 'زربية', 'rug', 'carpet', 'Moroccan rug'],
         'Boucherouite'     => ['Boucherouite', 'Boucharouite', 'Bouchrouit', 'بوشرويط'],
+        /* Un hanbel, une zerbia restent des tapis : le mot général suit. */
+        'Hanbel'           => ['hanbel', 'hanbal', 'hambel', 'حنبل', 'flatweave', 'flat woven rug', 'tissage plat', 'tapis', 'rug', 'Moroccan rug', 'زربية'],
+        'Zerbia'           => ['zerbia', 'zarbia', 'زربية', 'tapis noué', 'knotted rug', 'hand-knotted', 'pile rug', 'tapis', 'rug', 'carpet', 'Moroccan rug'],
+        'Tapis en cuir'    => ['tapis en cuir', 'leather rug', 'patchwork cuir', 'زربية جلدية', 'tapis', 'rug'],
         'Coussin'          => ['coussin', 'وسادة', 'مخدة', 'cushion'],
         /* « hanbal » est l'exemple du T06 lui-même : le client tape une
            translittération que la fiche ne porte pas. Il était trouvé par le
@@ -554,7 +562,7 @@ return [
         ],
         213 => [ /* صناعة تقليدية — Artisanat & Objets */
             'features' => ['Type', 'Matière', 'Technique', 'Style', 'Origine'],
-            'types' => ['Tapis', 'Boucherouite', 'Coussin', 'Couverture', 'Nappe', 'Plateau',
+            'types' => ['Tapis', 'Hanbel', 'Zerbia', 'Boucherouite', 'Tapis en cuir', 'Coussin', 'Couverture', 'Nappe', 'Plateau',
                         'Miroir', 'Lampe', 'Applique', 'Mug', 'Gobelet', 'Gourde', 'Bol',
                         'Poterie', 'Sculpture', 'Panier', 'Théière', 'Coffret'],
         ],
@@ -566,7 +574,7 @@ return [
         ],
         134 => [ /* فن الزربية — Tapis */
             'features' => ['Type', 'Matière', 'Technique', 'Origine', 'Style'],
-            'types' => ['Tapis', 'Boucherouite', 'Couverture', 'Coussin'],
+            'types' => ['Tapis', 'Hanbel', 'Zerbia', 'Boucherouite', 'Tapis en cuir', 'Couverture', 'Coussin'],
         ],
     ],
     /* ── ÉCARTÉS, ET POURQUOI. À relire avant d'ajouter un motif. ────────

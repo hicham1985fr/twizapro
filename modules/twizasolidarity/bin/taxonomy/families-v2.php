@@ -77,8 +77,8 @@ if ($rollback) {
 
 /* Type → familles, d'après le tableau du §5 appliqué aux 64 Types réels. */
 $map = [
-    'tapis-textile' => ['Tapis', 'Boucherouite', 'Couverture', 'Coussin', 'Nappe', 'Tissu'],
-    'maison-deco' => ['Tapis', 'Boucherouite', 'Coussin', 'Couverture', 'Panier', 'Sculpture', 'Poterie', 'Lampe'],
+    'tapis-textile' => ['Tapis', 'Hanbel', 'Zerbia', 'Tapis en cuir', 'Boucherouite', 'Couverture', 'Coussin', 'Nappe', 'Tissu'],
+    'maison-deco' => ['Tapis', 'Hanbel', 'Zerbia', 'Tapis en cuir', 'Boucherouite', 'Coussin', 'Couverture', 'Panier', 'Sculpture', 'Poterie', 'Lampe'],
     'art-de-la-table' => ['Théière', 'Mug', 'Gobelet', 'Gourde', 'Plateau', 'Bol', 'Nappe'],
     'luminaires' => ['Lampe'],
     'mode-accessoires' => ['Djellaba', 'Caftan', 'Ensemble', 'Robe', 'Veste', 'Gandoura', 'Kimono', 'Takchita',
