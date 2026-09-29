@@ -77,7 +77,6 @@
 }
 
 .ts-space__code {
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   font-size: .85em;
   padding: .1rem .4rem;
   border: 1px solid var(--ts-line);
@@ -86,6 +85,11 @@
   direction: ltr;
   unicode-bidi: isolate;
   display: inline-block;
+  /* The page's font, even digits: a monospace stack drew empty boxes
+     where the device had no monospace face. */
+  font-family: inherit;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: .02em;
 }
 
 .ts-space__place::before {
