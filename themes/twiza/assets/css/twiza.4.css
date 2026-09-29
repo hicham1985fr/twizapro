@@ -5272,23 +5272,24 @@ body.lp-chrome-hidden .tw-product-more{ display:none !important; }
 .tw-badge--verified{ border-color:var(--green-soft); background:var(--green-soft); color:var(--green-deep); }
 .tw-badge--seasonal{ border-color:var(--line-2); background:var(--cream-2); color:var(--muted); }
 
-/* A CARD SHOWS ONE PILL. AT EVERY WIDTH.
+/* A CARD SHOWS UP TO TWO PILLS — AND NEVER A CLIPPED ONE.
 
-   It was two-on-desktop, one-on-phone — and adding icons pushed the pair
-   past the card's width on desktop too, so the second pill was clipped
-   mid-word. A truncated pill says less than one whole one, and a card that
-   clips is a card lying about how much it is showing.
+   It was two, then one: two long pills (« Produit du terroir » beside
+   « Style traditionnel ») are wider than a card on a phone, and the second
+   was clipped mid-word. A truncated pill says less than one whole one.
 
-   One is deterministic: the card never grows a second line, never clips,
-   and never pushes the price out of alignment. The product page shows the
-   whole list, which is where somebody has come to read.
+   The rug types brought pills short enough to pair (« Hanbel » « Tissé »),
+   so the card takes two again (BadgeDisplayService::CARD_MAX = 2), and
+   badgeFit() in custom.4.js hides the second one on any card, at any width,
+   where it would not fit whole. The row still never wraps and never pushes
+   the price out of alignment.
 
-   The module sends the card one pill too (BadgeDisplayService::CARD_MAX = 1).
-   This rule is the second guard, and the module's test 971 fails if the two
-   ever disagree again. */
+   The nth-child rule is the guard behind the module: test 971 fails if it
+   ever disagrees with CARD_MAX. */
 .product .tw-badges{ margin:6px 0 0; }
 .product .tw-badges__list{ flex-wrap:nowrap; overflow:hidden; }
-.product .tw-badges__list .tw-badge:nth-child(n+2){ display:none; }
+.product .tw-badges__list .tw-badge:nth-child(n+3){ display:none; }
+.product .tw-badges__list .tw-badge--nofit{ display:none; }
 
 /* ============================================================
    TWIZA main tags (أوسمة) — doors, not labels

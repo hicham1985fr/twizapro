@@ -43516,8 +43516,8 @@ $r->test('971. A card draws one pill, and the page draws them all', function (Te
     $display = new \Twiza\Solidarity\Application\Badge\BadgeDisplayService(
         new \Twiza\Solidarity\Infrastructure\Persistence\BadgeRepository(new InMemoryDb([])));
 
-    $r->assertSame(1, \Twiza\Solidarity\Application\Badge\BadgeDisplayService::CARD_MAX,
-        'a card takes one');
+    $r->assertSame(2, \Twiza\Solidarity\Application\Badge\BadgeDisplayService::CARD_MAX,
+        'a card takes two');
 
     $four = [
         ['name' => 'first'], ['name' => 'second'], ['name' => 'third'], ['name' => 'fourth'],
@@ -43525,7 +43525,8 @@ $r->test('971. A card draws one pill, and the page draws them all', function (Te
 
     $capped = $display->forCard($four);
 
-    $r->assertSame(1, count($capped), 'four badges become one on a card');
+    $r->assertSame(2, count($capped), 'four badges become two on a card');
+    $r->assertSame('second', $capped[1]['name'], 'the second is the second that arrived');
     $r->assertSame('first', $capped[0]['name'], 'and it is the FIRST one, in the order they arrived');
 
     /* Fewer than the limit passes through untouched, and none stays none —
@@ -43535,10 +43536,10 @@ $r->test('971. A card draws one pill, and the page draws them all', function (Te
 
     /* Keys are re-indexed: a list handed to Smarty with holes iterates oddly. */
     $sparse = [7 => ['name' => 'a'], 9 => ['name' => 'b'], 11 => ['name' => 'c']];
-    $r->assertSame([0], array_keys($display->forCard($sparse)),
+    $r->assertSame([0, 1], array_keys($display->forCard($sparse)),
         'and the result is a list, not a map with holes');
     $r->assertSame('a', $display->forCard($sparse)[0]['name'],
-        'whose one entry is the first that arrived');
+        'whose first entry is the first that arrived');
 
     /* The ORDER the slice depends on is the repository's, and it has a
        tiebreak. Every badge carries position 0 today, so without the id the
@@ -43588,6 +43589,21 @@ $r->test('971. A card draws one pill, and the page draws them all', function (Te
         $r->assert(preg_match('/\.product \.tw-badges__list \.tw-badge:nth-child\(n\+(\d+)\)/', $cssBody, $m) === 1
             && (int) $m[1] === $hideFrom,
             'and the theme hides card pills from exactly CARD_MAX + 1');
+    }
+
+    /* A SECOND PILL IS NEVER CLIPPED: the theme hides one that would not fit
+       whole. Without that script, two long pills on a phone are exactly the
+       mid-word cut that once sent the card down to one. */
+    $js = $moduleDir . '/../../themes/twiza/assets/js/custom.4.js';
+
+    if (is_file($js) && is_file($css)) {
+        $jsBody = (string) file_get_contents($js);
+        $r->assert(strpos($jsBody, 'function badgeFit()') !== false
+            && strpos($jsBody, 'badgeFit();') !== false
+            && strpos($jsBody, 'tw-badge--nofit') !== false,
+            'the theme measures each card and marks a pill that does not fit');
+        $r->assert(preg_match('/\.tw-badge--nofit\s*\{\s*display:\s*none/', $cssBody) === 1,
+            'and the stylesheet hides what it marked');
     }
 });
 

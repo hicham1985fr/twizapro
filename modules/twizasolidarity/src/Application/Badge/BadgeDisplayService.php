@@ -66,19 +66,20 @@ final class BadgeDisplayService
      * price down and turn a signal into wallpaper. The FULL PAGE draws them
      * all, because someone reading a product sheet has asked for detail.
      *
-     * ONE, not two — measured, not chosen. Two fit in Arabic, but in French
-     * « D’une coopérative partenaire » (204px) beside « Série limitée »
-     * (109px) is wider than a card at 1200, 768, 390 and 360px, and the
-     * second pill is clipped mid-word. The theme already hid it
-     * (`.product .tw-badges__list .tw-badge:nth-child(n+2)` in twiza.4.css),
-     * so a limit of two here sent a pill nobody ever saw. The number and the
-     * stylesheet now say the same thing, and test 971 holds them to it.
+     * TWO, and the theme drops the second where it would not fit whole.
+     * It was one: in French « D’une coopérative partenaire » (204px) beside
+     * « Série limitée » (109px) is wider than a card, and the second pill was
+     * clipped mid-word. The rug types (2026-09-29) brought pills short enough
+     * to pair — « Hanbel » « Tissé » — so the card takes two again, and
+     * badgeFit() in the theme’s custom.4.js hides a second pill per card and
+     * per width when it would overflow. The stylesheet’s nth-child guard says
+     * the same number, and test 971 holds them to it.
      *
      * The number lives HERE rather than in a template: four surfaces include
      * the same partial, and a limit written in one of them is a limit the
      * other three do not have.
      */
-    public const CARD_MAX = 1;
+    public const CARD_MAX = 2;
 
     /**
      * The first CARD_MAX badges, in the catalogue's own order.

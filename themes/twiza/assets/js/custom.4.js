@@ -674,6 +674,34 @@
     paint();
   }
 
+  // A CARD SHOWS UP TO TWO PILLS — BUT NEVER A CLIPPED ONE.
+  // The module sends two (BadgeDisplayService::CARD_MAX = 2) and the CSS lets
+  // two through. Two short ones (« Hanbel » « Tissé ») fit every width; two
+  // long ones (« Produit du terroir » « Style traditionnel ») do not fit on a
+  // phone, and a pill cut mid-word is why the card went down to one before.
+  // So a pill that would not fit WHOLE is hidden, measured per card, per width.
+  // The first pill is never hidden: one clipped word beats an empty row.
+  function badgeFit() {
+    function fit() {
+      document.querySelectorAll('.product .tw-badges__list').forEach(function (list) {
+        var pills = list.children;
+        for (var i = 0; i < pills.length; i++) pills[i].classList.remove('tw-badge--nofit');
+        var box = list.getBoundingClientRect();
+        for (var j = 1; j < pills.length; j++) {
+          var r = pills[j].getBoundingClientRect();
+          if (r.width && (r.right > box.right + 0.5 || r.left < box.left - 0.5)) {
+            pills[j].classList.add('tw-badge--nofit');
+          }
+        }
+      });
+    }
+    var tick;
+    fit();
+    window.addEventListener('resize', function () { clearTimeout(tick); tick = setTimeout(fit, 120); }, { passive: true });
+    if (window.prestashop && window.prestashop.on) window.prestashop.on('updateProductList', function () { setTimeout(fit, 0); });
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(fit);
+  }
+
   ready(function () {
     sbw();
     counters();
@@ -687,5 +715,6 @@
     coverFrames();
     selRails();
     filterToggle();
+    badgeFit();
   });
 })();

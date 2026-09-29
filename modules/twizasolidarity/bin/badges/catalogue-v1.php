@@ -104,8 +104,8 @@ if ($rollback) {
 }
 
 /* ── les badges ──────────────────────────────────────────────────────────── */
-/* position : l'ordre sur la fiche, et le SEUL badge d'une carte
-   (CARD_MAX = 1). Le geste d'abord, la matière ensuite, puis le rayon, puis
+/* position : l'ordre sur la fiche, et les DEUX badges d'une carte
+   (CARD_MAX = 2). Le type de tapis, le geste d'abord, la matière ensuite, puis le rayon, puis
    le style — du plus distinctif au plus répandu. */
 $catalogue = [
     /* Type de tapis (rug-types-v1) : le plus distinctif de tous — c'est ce
@@ -300,7 +300,7 @@ foreach ($claims as $code => [$tone, $icon, $position, $fr, $ar, $descFr, $descA
 
 /* ── les badges de démonstration passent APRÈS ───────────────────────────── */
 /* Ils étaient tous en position 0, donc devant tout ce qui précède : la carte
-   (CARD_MAX = 1) montrait « D’une coopérative partenaire » plutôt que
+   (alors CARD_MAX = 1) montrait « D’une coopérative partenaire » plutôt que
    « Martelé ». Décision du propriétaire, 2026-09-26 : le catalogue réel
    d'abord. Seuls les badges qui peuvent aller sur un PRODUIT sont concernés ;
    les anciennes positions sont notées, et --rollback les remet. */
