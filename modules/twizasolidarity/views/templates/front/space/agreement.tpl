@@ -37,7 +37,7 @@
               <td data-label="{l s='Rule' d='Modules.Twizasolidarity.Shop'}">{$a.rule_label|escape:'html':'UTF-8'} <span class="ts-space__code">{$a.code|escape:'html':'UTF-8'}</span></td>
               <td data-label="{l s='Terms' d='Modules.Twizasolidarity.Shop'}"><strong dir="ltr">{$a.terms|escape:'html':'UTF-8'}</strong></td>
               <td data-label="{l s='Where' d='Modules.Twizasolidarity.Shop'}">{if $a.point_name}<span dir="auto">{$a.point_name|escape:'html':'UTF-8'}</span>{else}{l s='Everywhere' d='Modules.Twizasolidarity.Shop'}{/if}</td>
-              <td data-label="{l s='Valid' d='Modules.Twizasolidarity.Shop'}">{$a.valid_from|date_format:'%Y-%m-%d'} → {if $a.valid_to}{$a.valid_to|date_format:'%Y-%m-%d'}{else}…{/if}</td>
+              <td data-label="{l s='Valid' d='Modules.Twizasolidarity.Shop'}">{$a.valid_from|date_format:'%Y-%m-%d'} – {if $a.valid_to}{$a.valid_to|date_format:'%Y-%m-%d'}{else}…{/if}</td>
               <td data-label="{l s='Status' d='Modules.Twizasolidarity.Shop'}">{if $a.is_current}{l s='In force' d='Modules.Twizasolidarity.Shop'}{else}{l s='Ended' d='Modules.Twizasolidarity.Shop'}{/if}</td>
             </tr>
           {/foreach}

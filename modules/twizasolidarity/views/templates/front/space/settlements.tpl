@@ -17,7 +17,7 @@
   <p class="ts-space__back-inline"><a class="ts-space__link" href="{$mo.list_url|escape:'html':'UTF-8'}">{l s='All your statements' d='Modules.Twizasolidarity.Shop'}</a></p>
 
   <h3 class="ts-space__subtitle-h">{l s='Statement' d='Modules.Twizasolidarity.Shop'} <span class="ts-space__code">{$st.code|escape:'html':'UTF-8'}</span></h3>
-  <p class="ts-space__footnote">{$st.period_start|date_format:'%Y-%m-%d'} → {$st.period_end|date_format:'%Y-%m-%d'} · {$st.status_label|escape:'html':'UTF-8'} · {$st.payment_label|escape:'html':'UTF-8'}</p>
+  <p class="ts-space__footnote">{$st.period_start|date_format:'%Y-%m-%d'} – {$st.period_end|date_format:'%Y-%m-%d'} · {$st.status_label|escape:'html':'UTF-8'} · {$st.payment_label|escape:'html':'UTF-8'}</p>
 
   <div class="ts-space__stats" role="list">
     <div class="ts-space__stat" role="listitem"><span class="ts-space__stat-value ts-money">{$st.gross_amount_text|escape:'html':'UTF-8'}</span><span class="ts-space__stat-label">{l s='Goods' d='Modules.Twizasolidarity.Shop'}</span></div>
@@ -110,7 +110,7 @@
           {foreach from=$mo.statements item=s}
             <tr>
               <td data-label="{l s='Statement' d='Modules.Twizasolidarity.Shop'}"><a class="ts-space__link" href="{$s.url|escape:'html':'UTF-8'}"><span class="ts-space__code">{$s.code|escape:'html':'UTF-8'}</span></a></td>
-              <td data-label="{l s='Period' d='Modules.Twizasolidarity.Shop'}">{$s.period_start|date_format:'%Y-%m-%d'} → {$s.period_end|date_format:'%Y-%m-%d'}</td>
+              <td data-label="{l s='Period' d='Modules.Twizasolidarity.Shop'}">{$s.period_start|date_format:'%Y-%m-%d'} – {$s.period_end|date_format:'%Y-%m-%d'}</td>
               <td data-label="{l s='Total owed' d='Modules.Twizasolidarity.Shop'}" class="ts-money">{$s.net_amount_text|escape:'html':'UTF-8'}</td>
               <td data-label="{l s='Recorded as paid' d='Modules.Twizasolidarity.Shop'}" class="ts-money">{$s.paid_amount_text|escape:'html':'UTF-8'}</td>
               <td data-label="{l s='Payment' d='Modules.Twizasolidarity.Shop'}">{$s.payment_label|escape:'html':'UTF-8'}</td>
