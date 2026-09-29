@@ -12944,6 +12944,290 @@
         <source>No partner has a person who can sign in yet.</source>
         <target>Aucun partenaire n’a encore de personne pouvant se connecter.</target>
       </trans-unit>
+      <trans-unit id="271178f30900215b8ee6c298f36865f9b7544469" resname="Dispatch declared">
+        <source>Dispatch declared</source>
+        <target>Envoi déclaré</target>
+      </trans-unit>
+      <trans-unit id="f2c7cd1fda970975f0f06851703fb54546f15871" resname="Dispatch refused">
+        <source>Dispatch refused</source>
+        <target>Envoi refusé</target>
+      </trans-unit>
+      <trans-unit id="f607a4df674a2f320faa426aad730e01aad71af7" resname="Permission granted by TWIZA">
+        <source>Permission granted by TWIZA</source>
+        <target>Autorisation accordée par TWIZA</target>
+      </trans-unit>
+      <trans-unit id="2eb6c60a756f1d761e5fcccb5a8806a6f0fcc91f" resname="Permission withdrawn by TWIZA">
+        <source>Permission withdrawn by TWIZA</source>
+        <target>Autorisation retirée par TWIZA</target>
+      </trans-unit>
+      <trans-unit id="0f93a8a54fc42244706f008f70aa3811a596f819" resname="Permission reset to the default">
+        <source>Permission reset to the default</source>
+        <target>Autorisation remise par défaut</target>
+      </trans-unit>
+      <trans-unit id="be064adebd27e787d4dac2c75d13f3582f119ef1" resname="Action refused by a permission">
+        <source>Action refused by a permission</source>
+        <target>Action refusée par une autorisation</target>
+      </trans-unit>
+      <trans-unit id="9713530fa3894418712d6c9a9b3840d8a4878408" resname="Profile updated">
+        <source>Profile updated</source>
+        <target>Profil mis à jour</target>
+      </trans-unit>
+      <trans-unit id="f0b96ebe9870652aad6753337951b880449f4be0" resname="Profile change sent for review">
+        <source>Profile change sent for review</source>
+        <target>Modification du profil envoyée pour vérification</target>
+      </trans-unit>
+      <trans-unit id="519ad047f0ebbff201fc13dd2c9313b342cd1044" resname="Profile change refused">
+        <source>Profile change refused</source>
+        <target>Modification du profil refusée</target>
+      </trans-unit>
+      <trans-unit id="cf808dd01293e6ba2b9a1f6a371943220f4c8035" resname="Specialisation added">
+        <source>Specialisation added</source>
+        <target>Spécialité ajoutée</target>
+      </trans-unit>
+      <trans-unit id="0240c75e32b56ca44b4b21ebd1aec8784f5ef779" resname="Specialisation removed">
+        <source>Specialisation removed</source>
+        <target>Spécialité retirée</target>
+      </trans-unit>
+      <trans-unit id="acaebbf1799dea726a81f010e91aeebb7ddc8283" resname="Profile change approved by TWIZA">
+        <source>Profile change approved by TWIZA</source>
+        <target>Modification du profil approuvée par TWIZA</target>
+      </trans-unit>
+      <trans-unit id="36ea59e86046d4514328e181c417ea34ca9a1e62" resname="Profile change rejected by TWIZA">
+        <source>Profile change rejected by TWIZA</source>
+        <target>Modification du profil refusée par TWIZA</target>
+      </trans-unit>
+      <trans-unit id="8b827590af385642948f4e819ebb04f21ba5c45d" resname="Declaration recorded">
+        <source>Declaration recorded</source>
+        <target>Déclaration enregistrée</target>
+      </trans-unit>
+      <trans-unit id="d3ed712ec0c4a3960e99f5abfefad41dd60343a6" resname="Document published by TWIZA">
+        <source>Document published by TWIZA</source>
+        <target>Document publié par TWIZA</target>
+      </trans-unit>
+      <trans-unit id="4a7c352e3c06957fe1509e70f855b08b2ca6964c" resname="Document withdrawn by TWIZA">
+        <source>Document withdrawn by TWIZA</source>
+        <target>Document retiré par TWIZA</target>
+      </trans-unit>
+      <trans-unit id="6b4198376353c6733e2bc9f4951ecf297978db61" resname="Document downloaded">
+        <source>Document downloaded</source>
+        <target>Document téléchargé</target>
+      </trans-unit>
+      <trans-unit id="c92f23aa00df2a3449a04bb242b2239600382373" resname="Name shown on TWIZA">
+        <source>Name shown on TWIZA</source>
+        <target>Nom affiché sur TWIZA</target>
+      </trans-unit>
+      <trans-unit id="d70f93df5e8f9b55be44fbeee9d203972e3383d4" resname="Address">
+        <source>Address</source>
+        <target>Adresse</target>
+      </trans-unit>
+      <trans-unit id="39d18caf0d5582fa298d81399d5eac5ce28f4038" resname="Address (continued)">
+        <source>Address (continued)</source>
+        <target>Adresse (suite)</target>
+      </trans-unit>
+      <trans-unit id="71f035a6729ea2429da0c6dd613c34d2a97bb763" resname="Trade register number">
+        <source>Trade register number</source>
+        <target>Numéro du registre de commerce</target>
+      </trans-unit>
+      <trans-unit id="714ac805d07e70226639dd6a51e5edd825dcec9d" resname="Account holder">
+        <source>Account holder</source>
+        <target>Titulaire du compte</target>
+      </trans-unit>
+      <trans-unit id="9e89988cc3fba2850fb19459e04e7b3325be4f84" resname="Bank">
+        <source>Bank</source>
+        <target>Banque</target>
+      </trans-unit>
+      <trans-unit id="61f3ea571e7fcc03cba7d8d15f7c13688a2c95cd" resname="RIB">
+        <source>RIB</source>
+        <target>RIB</target>
+      </trans-unit>
+      <trans-unit id="af989aca26c5b45509dfd3ae7b2f9fab4a962813" resname="Charter and commitments">
+        <source>Charter and commitments</source>
+        <target>Charte et engagements</target>
+      </trans-unit>
+      <trans-unit id="5a0ba3bb83f0992ba00ae94db6a7464210c40711" resname="Contract">
+        <source>Contract</source>
+        <target>Contrat</target>
+      </trans-unit>
+      <trans-unit id="08b9f5c12398709f9abd9881a268eee989cabee8" resname="Criteria">
+        <source>Criteria</source>
+        <target>Critères</target>
+      </trans-unit>
+      <trans-unit id="a4ea781ed99930cb2040f2b3d1f7277fa799d5c7" resname="Procedure">
+        <source>Procedure</source>
+        <target>Procédure</target>
+      </trans-unit>
+      <trans-unit id="b6fe7f5e79177b05f6d251ecb9c162d45455045d" resname="Training">
+        <source>Training</source>
+        <target>Formation</target>
+      </trans-unit>
+      <trans-unit id="89202c7fd83df25ae65d6e3565ae12ed6581c70f" resname="Other document">
+        <source>Other document</source>
+        <target>Autre document</target>
+      </trans-unit>
+      <trans-unit id="de104104bf202d8e985f48514d72c44013ff4e3f" resname="Conflict of interest">
+        <source>Conflict of interest</source>
+        <target>Conflit d’intérêts</target>
+      </trans-unit>
+      <trans-unit id="f1762a83cc83424abe4af3ca1b69397aaec21d73" resname="Conflict declared">
+        <source>Conflict declared</source>
+        <target>Conflit déclaré</target>
+      </trans-unit>
+      <trans-unit id="75032c27183c4da36aad3bd788a17f73b8567af0" resname="No conflict">
+        <source>No conflict</source>
+        <target>Aucun conflit</target>
+      </trans-unit>
+      <trans-unit id="1c4d995cc1d31f4a320086c47e519c6680a515cf" resname="Proposed value">
+        <source>Proposed value</source>
+        <target>Valeur proposée</target>
+      </trans-unit>
+      <trans-unit id="097f6f9e5de6528de1885df41fd7f15ce72b9e74" resname="Profile changes to check">
+        <source>Profile changes to check</source>
+        <target>Modifications de profil à vérifier</target>
+      </trans-unit>
+      <trans-unit id="3d6a606718dfba0a67d795628be367538387b140" resname="What partners asked to change in their legal and bank details. Check each value against the partner&apos;s documents: approving writes it on the partner, rejecting keeps the value already checked and shows the partner your reason.">
+        <source>What partners asked to change in their legal and bank details. Check each value against the partner&apos;s documents: approving writes it on the partner, rejecting keeps the value already checked and shows the partner your reason.</source>
+        <target>Ce que les partenaires ont demandé à changer dans leurs données légales et bancaires. Vérifiez chaque valeur sur les documents du partenaire : approuver l’inscrit sur le partenaire, refuser garde la valeur déjà vérifiée et montre votre motif au partenaire.</target>
+      </trans-unit>
+      <trans-unit id="ed2757f1ed21915706134a6d00c283c0961a392e" resname="Current value">
+        <source>Current value</source>
+        <target>Valeur actuelle</target>
+      </trans-unit>
+      <trans-unit id="e867115adea9f3603b6d6a3897f975fa2c1345d3" resname="Asked by">
+        <source>Asked by</source>
+        <target>Demandé par</target>
+      </trans-unit>
+      <trans-unit id="49637f912e10192568396f6825547195c22137b6" resname="Reason, if you reject">
+        <source>Reason, if you reject</source>
+        <target>Motif, en cas de refus</target>
+      </trans-unit>
+      <trans-unit id="92d77324fad06321e6f26ecaee0e34b7b1e8d6af" resname="Nothing to check.">
+        <source>Nothing to check.</source>
+        <target>Rien à vérifier.</target>
+      </trans-unit>
+      <trans-unit id="74e4d3fccd0f65ccfbb14e453ea7432f73f02839" resname="Conflict-of-interest declarations">
+        <source>Conflict-of-interest declarations</source>
+        <target>Déclarations de conflit d’intérêts</target>
+      </trans-unit>
+      <trans-unit id="8df7435bef18c96250f6fe445d35e7b53b2ddf91" resname="Declared">
+        <source>Declared</source>
+        <target>Déclaré</target>
+      </trans-unit>
+      <trans-unit id="72877315787b043f8bcc592f3bcc2d620e1848ad" resname="No partner has declared anything yet.">
+        <source>No partner has declared anything yet.</source>
+        <target>Aucun partenaire n’a encore rien déclaré.</target>
+      </trans-unit>
+      <trans-unit id="aad1ff65d5e8c8e0d8f4dd10270478de34874d10" resname="Approved: the partner&apos;s profile now carries the new value.">
+        <source>Approved: the partner&apos;s profile now carries the new value.</source>
+        <target>Approuvé : le profil du partenaire porte désormais la nouvelle valeur.</target>
+      </trans-unit>
+      <trans-unit id="03ca3042ed30f97e62efe8025dda2606da8c25a4" resname="That change could not be approved. It may have been answered already.">
+        <source>That change could not be approved. It may have been answered already.</source>
+        <target>Cette modification n’a pas pu être approuvée. Elle a peut-être déjà été traitée.</target>
+      </trans-unit>
+      <trans-unit id="4d98917573b9d9e3dc5f08cfa932df78edbcde08" resname="Rejected: the partner will read your reason in its profile.">
+        <source>Rejected: the partner will read your reason in its profile.</source>
+        <target>Refusé : le partenaire lira votre motif dans son profil.</target>
+      </trans-unit>
+      <trans-unit id="e75e5f6d374949d0bd3038cf483708f1a6ea84a1" resname="Give a reason the partner can read (3 characters at least).">
+        <source>Give a reason the partner can read (3 characters at least).</source>
+        <target>Donnez un motif lisible par le partenaire (3 caractères au moins).</target>
+      </trans-unit>
+      <trans-unit id="e5caa7ac08e5f0705421e5c531414a7dfb695027" resname="Publish a document">
+        <source>Publish a document</source>
+        <target>Publier un document</target>
+      </trans-unit>
+      <trans-unit id="71e3f8862f69af87313c3264a45291d96b39d3b0" resname="A charter, criteria, a procedure or a partner&apos;s contract. Partners download it from their space; the file is never at a public address. Accepted:">
+        <source>A charter, criteria, a procedure or a partner&apos;s contract. Partners download it from their space; the file is never at a public address. Accepted:</source>
+        <target>Une charte, des critères, une procédure ou le contrat d’un partenaire. Les partenaires le téléchargent depuis leur espace ; le fichier n’est jamais à une adresse publique. Acceptés :</target>
+      </trans-unit>
+      <trans-unit id="768e0c1c69573fb588f61f1308a015c11468e05f" resname="Title">
+        <source>Title</source>
+        <target>Titre</target>
+      </trans-unit>
+      <trans-unit id="0b80404ac1f938e0ad58d9a575e0e0aa00a66dd0" resname="Kind of document">
+        <source>Kind of document</source>
+        <target>Type de document</target>
+      </trans-unit>
+      <trans-unit id="388de6fa3aa34069ac700d5f8a17887713d19eef" resname="Description (optional)">
+        <source>Description (optional)</source>
+        <target>Description (facultative)</target>
+      </trans-unit>
+      <trans-unit id="c1ce9404848338635a82850820758eb9e68357aa" resname="For whom">
+        <source>For whom</source>
+        <target>Pour qui</target>
+      </trans-unit>
+      <trans-unit id="27563cba03bb73463f21ecea00043fb33490d032" resname="Every partner">
+        <source>Every partner</source>
+        <target>Tous les partenaires</target>
+      </trans-unit>
+      <trans-unit id="8a20a77fbab6d36ef33ee323defa946a04b14270" resname="One role">
+        <source>One role</source>
+        <target>Un rôle</target>
+      </trans-unit>
+      <trans-unit id="337a62a93f51356663da7ab99b672a7c529abbb3" resname="One partner (its owners only)">
+        <source>One partner (its owners only)</source>
+        <target>Un partenaire (ses responsables seulement)</target>
+      </trans-unit>
+      <trans-unit id="2c3cafa4db3f3e1e51b3dff4303502dbe42b7a89" resname="File">
+        <source>File</source>
+        <target>Fichier</target>
+      </trans-unit>
+      <trans-unit id="2b11c10fca679728d6d47cbead85307c8ae556d0" resname="Published documents">
+        <source>Published documents</source>
+        <target>Documents publiés</target>
+      </trans-unit>
+      <trans-unit id="483bf2075c12023a5e849d12a42027be89c5e94b" resname="Published">
+        <source>Published</source>
+        <target>Publié le</target>
+      </trans-unit>
+      <trans-unit id="6cd258b2f3bd78e2e45dc848eab3221711c8a471" resname="Make visible again">
+        <source>Make visible again</source>
+        <target>Rendre à nouveau visible</target>
+      </trans-unit>
+      <trans-unit id="252b54bc61cf8ee3ac3c7ed5ee4a6864e5b206d9" resname="Nothing published yet.">
+        <source>Nothing published yet.</source>
+        <target>Rien de publié pour l’instant.</target>
+      </trans-unit>
+      <trans-unit id="8c4b9d7307e575abea57d309e2a63962c3b5cb94" resname="Choose a file to publish.">
+        <source>Choose a file to publish.</source>
+        <target>Choisissez un fichier à publier.</target>
+      </trans-unit>
+      <trans-unit id="fa83b875158a6128fba2b8679ef099d7957025cb" resname="Published: the partners it is addressed to find it in their space.">
+        <source>Published: the partners it is addressed to find it in their space.</source>
+        <target>Publié : les partenaires concernés le trouvent dans leur espace.</target>
+      </trans-unit>
+      <trans-unit id="a573e3b4e062eeac26d5fd0f55cb55228089663c" resname="This kind of file is not accepted. Use PDF, JPG, PNG, DOCX or XLSX.">
+        <source>This kind of file is not accepted. Use PDF, JPG, PNG, DOCX or XLSX.</source>
+        <target>Ce type de fichier n’est pas accepté. Utilisez PDF, JPG, PNG, DOCX ou XLSX.</target>
+      </trans-unit>
+      <trans-unit id="cdcbe4d9c6947ae245166884261989d91840abf2" resname="The file is too large (10 MB at most).">
+        <source>The file is too large (10 MB at most).</source>
+        <target>Le fichier est trop volumineux (10 Mo au plus).</target>
+      </trans-unit>
+      <trans-unit id="2a8332cb14eb6d51d984968f4f025092ed92d09a" resname="Give the document a title of 3 to 160 characters.">
+        <source>Give the document a title of 3 to 160 characters.</source>
+        <target>Donnez au document un titre de 3 à 160 caractères.</target>
+      </trans-unit>
+      <trans-unit id="1f440f3e37fb790e80ac1ea8dda45f9fcd637f60" resname="Choose who the document is for.">
+        <source>Choose who the document is for.</source>
+        <target>Choisissez à qui s’adresse le document.</target>
+      </trans-unit>
+      <trans-unit id="9adf22d334cb70a49e31652b91f6e0fc97d88bb8" resname="The file could not be stored.">
+        <source>The file could not be stored.</source>
+        <target>Le fichier n’a pas pu être enregistré.</target>
+      </trans-unit>
+      <trans-unit id="655c917ab86fadeb703831b8472452be16303536" resname="The document is visible again.">
+        <source>The document is visible again.</source>
+        <target>Le document est de nouveau visible.</target>
+      </trans-unit>
+      <trans-unit id="be4c71409e24f10af8fe36903aa0cc72b9fb7891" resname="The document is withdrawn: partners no longer see it.">
+        <source>The document is withdrawn: partners no longer see it.</source>
+        <target>Le document est retiré : les partenaires ne le voient plus.</target>
+      </trans-unit>
+      <trans-unit id="5836a75359642463efdd2f7a7b69fcd0f7182073" resname="That document could not be changed.">
+        <source>That document could not be changed.</source>
+        <target>Ce document n’a pas pu être modifié.</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

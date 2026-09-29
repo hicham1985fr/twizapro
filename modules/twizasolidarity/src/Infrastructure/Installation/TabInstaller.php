@@ -88,6 +88,11 @@ class TabInstaller
        screen that waits on TWIZA. */
     public const MESSAGES_TAB_CLASS = 'AdminTsPartnerMessages';
 
+    /* ADR-301 — the partner's proposed legal and bank details and its
+       declarations, checked here; and the documents TWIZA gives partners. */
+    public const PROFILES_TAB_CLASS = 'AdminTsPartnerProfiles';
+    public const DOCUMENTS_TAB_CLASS = 'AdminTsPartnerDocuments';
+
     /* ── THREE GROUPS, AND NO CONTROLLER BEHIND ANY OF THEM ──
        `AdminParentOrders`, `AdminParentCustomer` and the rest of the
        core's groups have no file on disk either: a group tab is a row
@@ -163,6 +168,8 @@ class TabInstaller
 
             ['class' => self::COMMISSIONS_TAB_CLASS, 'parent' => self::PARTNERS_GROUP_CLASS, 'icon' => 'percent'],
             ['class' => self::MESSAGES_TAB_CLASS, 'parent' => self::PARTNERS_GROUP_CLASS, 'icon' => 'forum'],
+            ['class' => self::PROFILES_TAB_CLASS, 'parent' => self::PARTNERS_GROUP_CLASS, 'icon' => 'fact_check'],
+            ['class' => self::DOCUMENTS_TAB_CLASS, 'parent' => self::PARTNERS_GROUP_CLASS, 'icon' => 'folder'],
             ['class' => self::REPLENISHMENT_TAB_CLASS, 'parent' => self::PARTNERS_GROUP_CLASS, 'icon' => 'autorenew'],
 
             /* ── الإعداد · set once, read rarely ── */
@@ -269,6 +276,16 @@ class TabInstaller
                 'fr' => 'Mots-clés et héritage',
                 'ar' => 'الكلماتُ المفتاحيّة والتوارث',
                 'en' => 'Keywords and inheritance',
+            ],
+            self::PROFILES_TAB_CLASS => [
+                'fr' => 'Profils à vérifier',
+                'ar' => 'ملفات الشركاء للمراجعة',
+                'en' => 'Profiles to check',
+            ],
+            self::DOCUMENTS_TAB_CLASS => [
+                'fr' => 'Documents des partenaires',
+                'ar' => 'وثائق الشركاء',
+                'en' => 'Partner documents',
             ],
             self::MESSAGES_TAB_CLASS => [
                 'fr' => 'Messages des partenaires',
