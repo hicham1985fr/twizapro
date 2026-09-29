@@ -102,13 +102,19 @@ final class VendorProfileService
             'registration_number' => (string) ($row['registration_number'] ?? ''),
             'tax_identifier' => (string) ($row['tax_identifier'] ?? ''),
             'id_ts_geo_region' => (int) $row['id_ts_geo_region'],
+            /* ADR-301 — where TWIZA pays. The number is never shown whole in
+               the space: the last four digits say which account it is. */
+            'bank_holder' => (string) ($row['bank_holder'] ?? ''),
+            'bank_name' => (string) ($row['bank_name'] ?? ''),
+            'bank_rib_masked' => \Twiza\Solidarity\Domain\PartnerSpace\BankDetails::mask($row['bank_rib'] ?? ''),
             /* Governance state is SHOWN, never editable — a vendor should
                know it is verified without being able to say so. */
             'status' => (string) $row['status'],
             'verification_status' => (string) $row['verification_status'],
             'active' => (int) $row['active'],
             'categories' => $this->repository->categoriesFor($id),
-            'pending_changes' => $this->repository->pendingChanges($id),
+            'pending_changes' => self::masked($this->repository->pendingChanges($id)),
+            'recent_decisions' => self::masked($this->repository->recentDecisions($id)),
             'field_classes' => ProfileFieldPolicy::describe(),
         ];
 
@@ -155,6 +161,36 @@ final class VendorProfileService
 
             if ($class === ProfileFieldPolicy::GOVERNANCE || $class === ProfileFieldPolicy::DERIVED) {
                 $refused[] = (string) $field;
+            }
+        }
+
+        /* ADR-301 — the bank fields are an OWNER's to propose: where the
+           money goes speaks for the partner. And a RIB is 24 digits, typed
+           with or without spaces; anything else is refused by name rather
+           than sent to an employee to discover. */
+        foreach (\Twiza\Solidarity\Domain\PartnerSpace\BankDetails::FIELDS as $bankField) {
+            if (!array_key_exists($bankField, $input)) {
+                continue;
+            }
+
+            if (!$context->isOwner()) {
+                unset($input[$bankField]);
+                $refused[] = $bankField . ':owner_only';
+
+                continue;
+            }
+
+            if ($bankField === 'bank_rib') {
+                $rib = \Twiza\Solidarity\Domain\PartnerSpace\BankDetails::normaliseRib((string) $input['bank_rib']);
+
+                if ($rib !== '' && !\Twiza\Solidarity\Domain\PartnerSpace\BankDetails::isRib($rib)) {
+                    unset($input['bank_rib']);
+                    $refused[] = 'bank_rib:' . \Twiza\Solidarity\Domain\PartnerSpace\BankDetails::REFUSED_RIB;
+
+                    continue;
+                }
+
+                $input['bank_rib'] = $rib;
             }
         }
 
@@ -275,5 +311,28 @@ final class VendorProfileService
             $context, OwnedResource::COOPERATIVE, $action, $context->idCooperative());
 
         return ['allowed' => $verdict['allowed'], 'reason' => $verdict['reason']];
+    }
+
+    /**
+     * Change requests as a partner may read them: an account number whole
+     * only in the employee's review, never in the space.
+     *
+     * @param array<int, array<string, mixed>> $rows
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    private static function masked(array $rows): array
+    {
+        foreach ($rows as $i => $row) {
+            if (($row['field'] ?? '') === 'bank_rib') {
+                foreach (['current_value', 'proposed_value'] as $column) {
+                    if (array_key_exists($column, $row)) {
+                        $rows[$i][$column] = \Twiza\Solidarity\Domain\PartnerSpace\BankDetails::mask((string) $row[$column]);
+                    }
+                }
+            }
+        }
+
+        return $rows;
     }
 }
