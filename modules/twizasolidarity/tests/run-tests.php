@@ -20873,9 +20873,10 @@ function (TestRunner $r) {
     foreach ($capabilities as $capability) {
         if ($capability['available']) { $available[] = $capability['key']; }
     }
-    $r->assertSame(['view_profile', 'view_offers', 'propose_offer_terms', 'propose_products'],
+    /* view_earnings since ADR-302: both SSP-7 gates cleared (2026-09-29). */
+    $r->assertSame(['view_profile', 'view_offers', 'propose_offer_terms', 'propose_products', 'view_earnings'],
         $available,
-        'two readings, revision proposing from SSP-3B, product proposing from SSP-5');
+        'two readings, revision proposing from SSP-3B, product proposing from SSP-5, earnings from SSP-7');
 
     /* The unavailable ones each name the phase that brings them, so the page
        says "not yet, and here is when" rather than showing a dead control. */
@@ -37491,23 +37492,25 @@ function (TestRunner $r) use ($moduleDir) {
        conversations with TWIZA, and a problem reported. */
     $r->assertSame(
         ['overview', 'referrals', 'place', 'notices', 'messages', 'reports',
-            'offers', 'proposals', 'stock', 'dispatches', 'orders', 'profile', 'documents', 'team', 'activity'],
+            'offers', 'proposals', 'stock', 'dispatches', 'orders', 'agreement', 'settlements', 'profile', 'documents', 'team', 'activity'],
         $S::routable(), 'the routable sections, in display order');
     /* 1.49.0 — which partner sees which: the roles of Profils Twiza.xlsx. */
-    $r->assertSame(['overview', 'notices', 'messages', 'reports', 'offers', 'proposals', 'stock', 'dispatches', 'orders', 'profile', 'documents', 'team', 'activity'],
+    $r->assertSame(['overview', 'notices', 'messages', 'reports', 'offers', 'proposals', 'stock', 'dispatches', 'orders', 'agreement', 'settlements', 'profile', 'documents', 'team', 'activity'],
         $S::routableFor('production_unit'), 'a producer sees the supplier space, and the three shared sections');
     $r->assertSame($S::routableFor('production_unit'), $S::routableFor('unspecified'),
         'and so does a partner nobody classified — an unknown is not a declaration');
-    $r->assertSame(['overview', 'referrals', 'notices', 'messages', 'reports', 'profile', 'documents', 'team', 'activity'], $S::routableFor('referrer'),
+    $r->assertSame(['overview', 'referrals', 'notices', 'messages', 'reports', 'agreement', 'settlements', 'profile', 'documents', 'team', 'activity'], $S::routableFor('referrer'),
         'a référenceur sees the partners it brought, and no supplier section');
-    $r->assertSame(['overview', 'place', 'notices', 'messages', 'reports', 'profile', 'documents', 'team', 'activity'], $S::routableFor('exhibitor'),
+    $r->assertSame(['overview', 'place', 'notices', 'messages', 'reports', 'agreement', 'settlements', 'profile', 'documents', 'team', 'activity'], $S::routableFor('exhibitor'),
         'a vendeur exposant sees its point');
-    $r->assertSame(['overview', 'place', 'notices', 'messages', 'reports', 'profile', 'documents', 'team', 'activity'], $S::routableFor('operator'),
+    $r->assertSame(['overview', 'place', 'notices', 'messages', 'reports', 'agreement', 'settlements', 'profile', 'documents', 'team', 'activity'], $S::routableFor('operator'),
         'and so does an exploitant');
     $r->assertSame('overview', $S::normaliseFor('offers', 'referrer'),
         'a section a role does not see is the overview, not an error');
 
-    foreach (['settlements', 'returns'] as $gated) {
+    /* `settlements` left this list on 2026-09-29: both SSP-7 gates cleared
+       (ADR-302). `returns` stays declared and closed. */
+    foreach (['returns'] as $gated) {
         $r->assert($S::isDeclared($gated), $gated . ' is declared');
         $r->assert(!$S::isRoutable($gated), 'and is NOT routable');
         $r->assertSame('overview', $S::normalise($gated),
@@ -37517,7 +37520,7 @@ function (TestRunner $r) use ($moduleDir) {
     /* A query string is a stranger's text. Nothing it can hold may reach a
        section, and nothing may throw. */
     foreach (['', 'OFFERS', 'offers ', '../offers', 'offers;drop', null,
-              'settlements', 'nonsense'] as $hostile) {
+              'returns', 'nonsense'] as $hostile) {
         $section = $S::normalise($hostile);
         $r->assert(in_array($section, $S::routable(), true),
             'normalise() always yields a routable section');
@@ -45349,4 +45352,49 @@ $r->test('989. A partner keeps its own profile, reads TWIZA\'s documents and its
     $r->assert(strpos((string) file_get_contents($moduleDir . '/docs/DECISIONS.md'), 'ADR-301') !== false, 'DECISIONS.md records ADR-301');
 });
 
+$r->test('990. A partner reads its agreement, and an owner what it is owed — decided, read-only, never a draft (ADR-302)', function (TestRunner $r) use ($moduleDir) {
+    $M = \Twiza\Solidarity\Domain\PartnerSpace\RemunerationModel::class;
+    $S = \Twiza\Solidarity\Domain\Space\SpaceSection::class;
+
+    /* ── 1. the gate, opened on the record ── */
+    $r->assert($S::isRoutable('settlements') && $S::isRoutable('agreement'), 'both sections are routable');
+    foreach (\Twiza\Solidarity\Domain\Cooperative\PartnerKind::all() as $kind) {
+        $r->assert(in_array('settlements', $S::routableFor($kind), true), $kind . ' has its dues: every role is paid somehow');
+        $r->assert($M::for($kind) !== '', $kind . ' has a sentence for how it is paid');
+    }
+    $r->assert(!$S::isRoutable('returns'), 'and returns stays closed');
+    $r->assert(in_array(\Twiza\Solidarity\Domain\Access\OwnedResource::SETTLEMENT,
+        \Twiza\Solidarity\Domain\Access\CooperativeRole::ownerOnlyResources(), true), 'the dues are an owner\'s, as since SSP-1');
+    $r->assert(!\Twiza\Solidarity\Domain\Access\CooperativeRole::mayReach('operator', 'settlement_statement'), 'an operator does not reach them');
+
+    /* ── 2. never a draft ── */
+    $r->assert(!in_array('draft', $M::visibleStatementStates(), true) && !in_array('calculated', $M::visibleStatementStates(), true)
+        && !in_array('under_review', $M::visibleStatementStates(), true) && !in_array('cancelled', $M::visibleStatementStates(), true),
+        'a statement still being prepared, or cancelled, is not shown');
+    $r->assertSame(['signed', 'superseded', 'terminated'], $M::visibleAgreementStates(), 'nor an agreement still being drafted');
+
+    /* ── 3. read-only, scoped, private ── */
+    $repo = strip_php_comments((string) file_get_contents($moduleDir . '/src/Infrastructure/Persistence/PartnerMoneyRepository.php'));
+    foreach (['->insert(', '->update(', '->delete(', 'INSERT ', 'UPDATE ', 'DELETE '] as $write) {
+        $r->assert(stripos($repo, $write) === false, 'the money reader writes nothing (' . trim($write) . ')');
+    }
+    $r->assert(strpos($repo, "WHERE s.`id_ts_cooperative_snapshot` = ' . (int) \$idPartner") !== false, 'statements are read with the partner in the WHERE clause');
+    $r->assert(strpos($repo, "function statementOf(int \$idPartner, int \$idStatement)") !== false
+        && strpos($repo, 'foreach ($this->statementsOf($idPartner) as $row)') !== false, 'and one statement only from among its own');
+    foreach (['id_order', 'notes_internal', 'id_employee', 'approved_by_employee', 'customer'] as $private) {
+        $r->assert(stripos($repo, $private) === false, 'no ' . $private . ' reaches the partner');
+    }
+    foreach (['p.`price`', 'product_shop', 'wholesale_price'] as $price) {
+        $r->assert(stripos($repo, $price) === false, 'no selling price is read (' . $price . ')');
+    }
+    $r->assert(strpos($repo, 's.`net_amount` - COALESCE(pay.`paid`, 0) AS `remaining_amount`') !== false,
+        '« still to pay » is the database\'s arithmetic on DECIMAL, not PHP\'s');
+    $svc = strip_php_comments((string) file_get_contents($moduleDir . '/src/Application/PartnerSpace/PartnerMoneyService.php'));
+    $r->assert(strpos($svc, 'OwnedResource::SETTLEMENT') !== false, 'the dues ask the settlement policy');
+    foreach (['bcadd', 'bcsub', 'bcmul', 'bcdiv'] as $math) {
+        $r->assert(stripos($svc . $repo, $math) === false, 'no money arithmetic outside the named policies (' . $math . ')');
+    }
+    $r->assert(strpos((string) file_get_contents($moduleDir . '/docs/DECISIONS.md'), 'ADR-302') !== false, 'DECISIONS.md records ADR-302');
+    $r->assert(strpos((string) file_get_contents($moduleDir . '/docs/SSP_BOUNDARIES.md'), 'ADR-302') !== false, 'and SSP_BOUNDARIES says the SSP-7 gate cleared');
+});
 exit($r->summary());

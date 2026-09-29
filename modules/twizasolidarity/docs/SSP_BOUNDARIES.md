@@ -106,7 +106,7 @@ snapshot, and each settlement line carries its own cooperative and unit price.
 | SSP-4 | SSP-3 |
 | SSP-5 | SSP-4; manual materialization procedure written (ADR-207) |
 | **SSP-6** | **`quickorder` contract proof, and a real downstream order-chain proof** — the reservation, fulfilment, settlement and return tables hold **zero rows** today, and `TS_CONTRACT_ENTRY_POINT` does not exist |
-| **SSP-7** | **correct tax configuration** (D8, ADR-209) **and** explicit governance authorising cooperative participation in settlement |
+| **SSP-7** | ~~**correct tax configuration** (D8, ADR-209) **and** explicit governance authorising cooperative participation in settlement~~ — **CLEARED 2026-09-29** (ADR-302): Moroccan tax group on every active product, tax warning zero, and the owner's authorisation. Read-only: agreement for every member, decided statements for owners |
 
 ---
 

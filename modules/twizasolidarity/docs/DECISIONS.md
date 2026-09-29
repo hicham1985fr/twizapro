@@ -7310,3 +7310,30 @@ leaving them external, which P17-E4 already flagged as a durability risk.
   - Activity: read from the SSP audit trail (page views left out); every audit
     action now has a label.
 - **Nothing is sent.** No mail announces a document, a decision or a change.
+
+### ADR-302 — SSP-7 opens: a partner reads its agreement, and an owner its decided statements
+
+- **Date.** 2026-09-29. **Status.** **accepted** — the owner: « ابدأ بالوظيفتين 4 و5 »,
+  after being told these are the two functions that show a partner its money.
+- **The gate, both halves.** SSP_BOUNDARIES §6 held SSP-7 on (1) a correct
+  tax configuration and (2) explicit governance. (1) ADR-209's own clearing
+  test is met: every active product carries « MA Zero Rate (0%) », no US
+  group remains, `offer_product_tax_quality_warning` is zero. The 0 % rate is
+  deliberate and TEMPORARY (owner, 2026-09-08); statements are built on the
+  purchase price frozen on each batch, which that switch does not rewrite.
+  (2) The owner's instruction above is the governance.
+- **Decision.**
+  - `agreement` (every member): how the role is paid, in the words of Profils
+    Twiza.xlsx (`RemunerationModel`), the SIGNED commission terms — current
+    and ended, never a draft — and, for a supplier, the count of approved
+    offers whose prices are its purchase terms.
+  - `settlements` (OWNERS — `SETTLEMENT` has been owner-only since SSP-1): the
+    DECIDED statements only (approved, disputed, locked, archived), each with
+    its goods (product, quantity, frozen unit price — no order number, no
+    buyer), its commission lines, its adjustments, and the payments recorded
+    (never their internal notes); and the commission recorded but not yet on
+    a statement. Sums are SQL on DECIMAL; the page only formats.
+- **What it does not do.** No dispute button, no request for payment, no
+  balance, no withdrawal: a question about a statement is a message
+  (ADR-300). Nothing pays and nothing is sent; ADR-161 stands except as
+  ADR-301 amended it. `returns` stays closed.
