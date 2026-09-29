@@ -7240,3 +7240,38 @@ leaving them external, which P17-E4 already flagged as a durability risk.
   and the per-(point × category) regime table (§4.5): the scope on the
   agreement answers the same question for the points that exist today. Both can
   be added without touching a recorded row.
+
+### ADR-300 — What the seven partner roles share: the news, a conversation with TWIZA, a problem reported
+
+- **Date.** 2026-09-29. **Status.** **accepted** — the owner chose the first three
+  shared functions of the partner space (« موافق، ابدأ بالوظائف 1 و2 و3 »).
+- **Context.** Profils Twiza.xlsx binds every role to inform TWIZA
+  (« signaler toute rupture ou difficulté », « informer TWIZA de tout changement »,
+  « répondre des pertes ou dommages ») and binds TWIZA to answer
+  (« informer le Référenceur de leur validation ou rejet », « fournir les retours
+  utiles »). Until 1.51.0 none of that had a place: the space's own overview said
+  « everything else is arranged with your TWIZA contact ».
+- **Decision.** Schema 46, three tables, three sections every role sees:
+  - `ts_partner_thread` + `ts_partner_thread_message` — ONE conversation model
+    for a MESSAGE and a REPORT (a report is a conversation that starts with a
+    category, `ReportType::forKind()` per role). Messages are append-only; a
+    UNIQUE `client_key` minted per rendered form makes a double click one
+    message. The status says whose turn it is (`awaiting_twiza`,
+    `awaiting_partner`, `closed`), not who has read what.
+  - The NEWS is not stored: it is read from what already happened (a revision
+    decided, a proposal answered, a request to supply, a dispatch counted, a
+    reply from TWIZA, a referral registered or activated). Only
+    `ts_partner_notice_seen` — until when each PERSON read it — is written, in
+    its own table because a membership row is never writable from the space.
+  - The overview gains « waiting for you / waiting for TWIZA », counted from
+    states the module already records.
+  - `partner_thread` is the SIXTH writable resource: VIEW and CREATE for both
+    roles (no split — reporting a problem is the work of whoever saw it), behind
+    two marketplace capabilities on by default, so TWIZA can pause one partner
+    through the existing override.
+  - TWIZA answers on « مراسلات الشركاء » (AdminTsPartnerMessages): one queue,
+    what waits on TWIZA first; answer, close, reopen, or write first.
+- **What it does not do.** Nothing is SENT — no mail, SMS or WhatsApp; test 988
+  reads the files for it. A reported stockout withdraws no offer and a reported
+  loss moves no stock: TWIZA acts through the screens that own those facts. The
+  partner sees « TWIZA », never the employee who answered.

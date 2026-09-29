@@ -326,8 +326,9 @@ $r->test('6. Tab definition is deterministic', function (TestRunner $r) {
     /* TWENTY-TWO since the main tags (1.48.0) added « الأوسمة الرئيسية » in
        الإعداد beside the badges and the keywords. */
     /* TWENTY-THREE since 1.50.0: « العمولات » in الشركاء (ADR-292). */
-    $r->assertSame(23, count(TabInstaller::tabs()),
-        'twenty-three tabs: the root, three groups, and nineteen screens');
+    /* TWENTY-FOUR since 1.51.0: « مراسلات الشركاء » in الشركاء (ADR-300). */
+    $r->assertSame(24, count(TabInstaller::tabs()),
+        'twenty-four tabs: the root, three groups, and twenty screens');
     $r->assertSame(TabInstaller::tabs(), TabInstaller::tabs(), 'tabs() is deterministic');
     $r->assertSame(
         [
@@ -341,7 +342,7 @@ $r->test('6. Tab definition is deterministic', function (TestRunner $r) {
             'AdminTsOrderOutcomes',
             /* التعاونيات */
             'AdminTsCooperatives', 'AdminTsCooperativeOffers', 'AdminTsCooperativeUsers',
-            'AdminTsSettlements', 'AdminTsCommissions', 'AdminTsReplenishment',
+            'AdminTsSettlements', 'AdminTsCommissions', 'AdminTsPartnerMessages', 'AdminTsReplenishment',
             /* الإعداد */
             'AdminTsSalesPoints', 'AdminTsGeography', 'AdminTsReceiving',
             'AdminTsBadges',
@@ -5600,8 +5601,8 @@ $r->test('123. The offers tab is labelled in French, Arabic and English', functi
         'the Arabic label is in Arabic script'
     );
 
-    $r->assertSame(23, count(TabInstaller::tabs()),
-        'twenty-three tabs: nineteen screens, three groups and the root');
+    $r->assertSame(24, count(TabInstaller::tabs()),
+        'twenty-four tabs: twenty screens, three groups and the root');
     $r->assert(
         in_array('AdminTsCooperativeOffers', TabInstaller::tabClasses(), true),
         'and the offers tab is registered'
@@ -7190,8 +7191,8 @@ $r->test('161. The stock ledger tab is labelled in French, Arabic and English', 
         'the Arabic label is in Arabic script'
     );
 
-    $r->assertSame(23, count(TabInstaller::tabs()),
-        'twenty-three tabs: nineteen screens, three groups and the root');
+    $r->assertSame(24, count(TabInstaller::tabs()),
+        'twenty-four tabs: twenty screens, three groups and the root');
     $r->assert(in_array('AdminTsStockLedger', TabInstaller::tabClasses(), true), 'and the ledger tab is registered');
     $r->assert(in_array('AdminTsReceiving', TabInstaller::tabClasses(), true), 'and so is the receiving tab');
     $r->assert(
@@ -18103,11 +18104,11 @@ $r->test('530. P14 changed no frozen rule, and P15 is unbuilt', function (TestRu
        and to 16 when POS-TERMINAL T1 added the terminal: different phases,
        different surfaces, and the point of this assertion is that NONE of them
        is P15's. */
-    $r->assertSame(23, count(TabInstaller::tabs()),
+    $r->assertSame(24, count(TabInstaller::tabs()),
         'P15 adds no tab; the last four screens belong to P17-B.1, P18, POS-CASH-4'
         . ' and POS-TERMINAL, the three groups to the 2026-09-24 regrouping, the'
         . ' twentieth to BADGE-1, the twenty-first to CPS §16-2 and the twenty-second'
-        . ' to the main tags, the twenty-third to commissions — and none of them to P15');
+        . ' to the main tags, the twenty-third to commissions, the twenty-fourth to partner messages — and none of them to P15');
 
     /* Still exactly the three accepted hooks. P14 registers none: a hook on a
        stock update is how a coexistence phase becomes a synchronisation one by
@@ -20197,9 +20198,14 @@ function (TestRunner $r) {
        tenant may be handed it at all (ADR-265). */
     $r->assertSame(
         [$O::OFFER, $O::OFFER_REVISION, $O::PRODUCT_PROPOSAL,
-            $O::STOCK_SHIPMENT, $O::COOPERATIVE],
+            $O::STOCK_SHIPMENT, $O::COOPERATIVE,
+            /* ADR-300 adds the SIXTH: a conversation with TWIZA. Like the
+               dispatch it creates a DOCUMENT — words — and the matrix gives
+               it VIEW and CREATE only: a message is never edited, never
+               withdrawn, and a reported stockout changes no offer. */
+            $O::PARTNER_THREAD],
         $P::writableResources(),
-        'exactly five writable resources, all of them SSP\'s own'
+        'exactly six writable resources, all of them SSP\'s own'
     );
 
     $F = \Twiza\Solidarity\Domain\Capability\ProfileFieldPolicy::class;
@@ -37470,19 +37476,22 @@ function (TestRunner $r) use ($moduleDir) {
        and closed, gated on SSP-7: the seam written before the door, the way
        `OwnedResource` classified every resource one phase before the first
        screen. Declaring one must NOT make it reachable. */
+    /* 1.51.0 (ADR-300) adds three sections EVERY role sees: the news, the
+       conversations with TWIZA, and a problem reported. */
     $r->assertSame(
-        ['overview', 'referrals', 'place', 'offers', 'proposals', 'stock', 'dispatches', 'orders', 'team'],
+        ['overview', 'referrals', 'place', 'notices', 'messages', 'reports',
+            'offers', 'proposals', 'stock', 'dispatches', 'orders', 'team'],
         $S::routable(), 'the routable sections, in display order');
     /* 1.49.0 — which partner sees which: the roles of Profils Twiza.xlsx. */
-    $r->assertSame(['overview', 'offers', 'proposals', 'stock', 'dispatches', 'orders', 'team'],
-        $S::routableFor('production_unit'), 'a producer sees the supplier space, as before');
+    $r->assertSame(['overview', 'notices', 'messages', 'reports', 'offers', 'proposals', 'stock', 'dispatches', 'orders', 'team'],
+        $S::routableFor('production_unit'), 'a producer sees the supplier space, and the three shared sections');
     $r->assertSame($S::routableFor('production_unit'), $S::routableFor('unspecified'),
         'and so does a partner nobody classified — an unknown is not a declaration');
-    $r->assertSame(['overview', 'referrals', 'team'], $S::routableFor('referrer'),
+    $r->assertSame(['overview', 'referrals', 'notices', 'messages', 'reports', 'team'], $S::routableFor('referrer'),
         'a référenceur sees the partners it brought, and no supplier section');
-    $r->assertSame(['overview', 'place', 'team'], $S::routableFor('exhibitor'),
+    $r->assertSame(['overview', 'place', 'notices', 'messages', 'reports', 'team'], $S::routableFor('exhibitor'),
         'a vendeur exposant sees its point');
-    $r->assertSame(['overview', 'place', 'team'], $S::routableFor('operator'),
+    $r->assertSame(['overview', 'place', 'notices', 'messages', 'reports', 'team'], $S::routableFor('operator'),
         'and so does an exploitant');
     $r->assertSame('overview', $S::normaliseFor('offers', 'referrer'),
         'a section a role does not see is the overview, not an error');
@@ -40545,8 +40554,8 @@ function (TestRunner $r) {
        badge catalogue in الإعداد. The sum is checked rather than each door,
        because a screen that slipped out of every group is the defect — and
        part 1 above already proves none is loose. */
-    $r->assertSame(19, array_sum($byGroup),
-        'and all nineteen screens are accounted for');
+    $r->assertSame(20, array_sum($byGroup),
+        'and all twenty screens are accounted for');
 
     /* ── 3. A GROUP IS CREATED BEFORE ANYTHING POINTS AT IT ──
        `installOne()` resolves the parent by class name, so a child listed
@@ -45173,6 +45182,91 @@ $r->test('987. Commission is recorded, never paid by code — ADR-292', function
         'decision 6 raises what is owed, decision 4 lowers it');
     $r->assert(strpos((string) file_get_contents($moduleDir . '/docs/SSP_BOUNDARIES.md'), 'ADR-292') !== false,
         'and SSP_BOUNDARIES §3 says what was unfrozen, and by whom');
+});
+
+$r->test('988. Every partner role can talk to TWIZA, report a problem and read the news — and nothing is sent (ADR-300)', function (TestRunner $r) use ($moduleDir) {
+    $T = \Twiza\Solidarity\Domain\Messaging\ReportType::class;
+    $St = \Twiza\Solidarity\Domain\Messaging\ThreadStatus::class;
+    $M = \Twiza\Solidarity\Domain\Messaging\MessageRules::class;
+    $S = \Twiza\Solidarity\Domain\Space\SpaceSection::class;
+
+    /* ── 1. every role sees the three shared sections ── */
+    foreach (\Twiza\Solidarity\Domain\Cooperative\PartnerKind::all() as $kind) {
+        foreach (['notices', 'messages', 'reports'] as $section) {
+            $r->assert(in_array($section, $S::routableFor($kind), true), $kind . ' sees « ' . $section . ' »');
+        }
+    }
+
+    /* ── 2. what each role may report is what Profils Twiza.xlsx asks of it ── */
+    $r->assert(in_array($T::STOCKOUT, $T::forKind('production_unit'), true), 'a producer can report a stockout');
+    $r->assert(in_array($T::CAPACITY_CHANGE, $T::forKind('artisan'), true), 'an artisan a change of capacity');
+    $r->assert(!in_array($T::LOSS_OR_DAMAGE, $T::forKind('artisan'), true), 'but not a loss on a shelf it does not hold');
+    $r->assert(in_array($T::LOSS_OR_DAMAGE, $T::forKind('exhibitor'), true), 'a vendeur exposant reports a loss');
+    $r->assert(!in_array($T::STOCKOUT, $T::forKind('operator'), true), 'an exploitant produces nothing to run out of');
+    $r->assertSame([$T::OTHER], $T::forKind('referrer'), 'a référenceur holds no stock and runs no place: « other » only');
+    $r->assert(!$T::isAllowedFor('loss_or_damage', 'production_unit'), 'and a category outside the role is refused');
+    $r->assertSame('offer', $T::relatedTypeFor('production_unit'), 'a producer\'s report names one of its offers');
+    $r->assertSame('sales_point', $T::relatedTypeFor('exhibitor'), 'a place\'s report names its point');
+    $r->assertSame(null, $T::relatedTypeFor('referrer'), 'a référenceur\'s names nothing');
+
+    /* ── 3. whose turn it is ── */
+    $r->assertSame($St::AWAITING_TWIZA, $St::afterMessageFrom($St::SIDE_PARTNER), 'the partner spoke: TWIZA\'s turn');
+    $r->assertSame($St::AWAITING_PARTNER, $St::afterMessageFrom($St::SIDE_TWIZA), 'TWIZA spoke: the partner\'s turn');
+    $r->assert(!$St::acceptsReply($St::CLOSED), 'a closed conversation takes no reply');
+
+    /* ── 4. the words ── */
+    $r->assertSame("a\nb", $M::clean("  a\r\nb\x07 "), 'control characters go, line breaks stay');
+    $r->assertSame('one line', $M::clean("one\n  line", true), 'a subject is one line');
+    $r->assertSame('< 5 kg', $M::clean('< 5 kg'), 'and nothing a partner typed is eaten as markup');
+    $r->assert($M::refuseSubject('ab') !== '' && $M::refuseSubject(str_repeat('x', 161)) !== '', 'subject 3 to 160');
+    $r->assert($M::refuseBody('x') !== '' && $M::refuseBody(str_repeat('x', 4001)) !== '', 'body 2 to 4000');
+    $r->assert($M::isClientKey(sha1('k')) && !$M::isClientKey('abc'), 'a form key is forty hex characters');
+
+    /* ── 5. nothing is sent anywhere ── */
+    $files = array_merge(
+        (array) glob($moduleDir . '/src/Application/Messaging/*.php'),
+        (array) glob($moduleDir . '/src/Domain/Messaging/*.php'),
+        [$moduleDir . '/src/Infrastructure/Persistence/PartnerThreadRepository.php',
+         $moduleDir . '/src/Infrastructure/Persistence/PartnerNoticeRepository.php',
+         $moduleDir . '/controllers/admin/AdminTsPartnerMessagesController.php']);
+    $r->assert(count($files) >= 9, 'the messaging files are read (' . count($files) . ')');
+
+    foreach ($files as $file) {
+        $code = strip_php_comments((string) file_get_contents($file));
+
+        foreach (['Mail::', 'mail(', 'curl_', 'wasender', 'whatsapp', 'sms', 'file_get_contents(\'http'] as $send) {
+            $r->assert(stripos($code, $send) === false, basename($file) . ' sends nothing (' . $send . ')');
+        }
+    }
+
+    /* ── 6. a message said stays said, once ── */
+    $sql = (string) file_get_contents($moduleDir . '/sql/install.sql');
+    preg_match('~CREATE TABLE IF NOT EXISTS `PREFIX_ts_partner_thread_message`.*?;~s', $sql, $ddl);
+    $r->assert(isset($ddl[0]) && strpos($ddl[0], 'updated_at') === false, 'a message has no updated_at');
+    $r->assert(strpos($sql, 'UNIQUE KEY `uq_ts_partner_thread_message_client` (`client_key`)') !== false,
+        'and a double click is one message, by the database');
+
+    $repo = strip_php_comments((string) file_get_contents($moduleDir . '/src/Infrastructure/Persistence/PartnerThreadRepository.php'));
+    $r->assert(stripos($repo, '->delete(') === false && stripos($repo, 'DELETE ') === false, 'nothing is ever deleted');
+    $r->assert(preg_match('~->update\(self::MESSAGES~', $repo) === 0, 'and no message is ever updated');
+    $r->assert(preg_match("~function ownThread\(.*?`id_ts_cooperative` = ' \. \(int\) \\\$idPartner~s", $repo) === 1,
+        'a partner reads a thread only with its own id in the WHERE clause');
+
+    /* ── 7. the doors ── */
+    $service = strip_php_comments((string) file_get_contents($moduleDir . '/src/Application/Messaging/PartnerMessagingService.php'));
+    $r->assertSame(2, substr_count($service, '$this->capabilities->may('), 'both partner writes ask the capability AND the policy');
+    $r->assert(strpos($service, "'author' => \$fromTwiza ? ''") !== false, 'TWIZA answers as TWIZA, never as a named employee');
+
+    $controller = (string) file_get_contents($moduleDir . '/controllers/front/cooperativespace.php');
+    $r->assert(strpos($controller, "'thread_open'") !== false
+        && strpos($controller, "'thread_open'") < strpos($controller, 'PartnerKind::supplies('),
+        'a conversation is routed before the supplier-only refusal: every role may write');
+    $r->assert(in_array(\Twiza\Solidarity\Domain\Access\OwnedResource::PARTNER_THREAD,
+        \Twiza\Solidarity\Domain\Access\CooperativeAccessPolicy::writableResources(), true), 'the thread is a writable resource');
+    $r->assertSame(['view', 'create'], \Twiza\Solidarity\Domain\Access\CooperativeAction::matrix()['partner_thread']['operator'],
+        'and an operator may write: telling TWIZA about a problem is the work of whoever saw it');
+    $r->assert(strpos((string) file_get_contents($moduleDir . '/docs/DECISIONS.md'), 'ADR-300') !== false,
+        'and DECISIONS.md records why');
 });
 
 exit($r->summary());
