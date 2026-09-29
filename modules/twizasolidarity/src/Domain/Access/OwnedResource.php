@@ -184,7 +184,7 @@ final class OwnedResource
             self::SETTLEMENT => [
                 'class' => self::CLASS_OWNED,
                 'owner_column' => 'id_ts_cooperative_snapshot',
-                'note' => 'SSP-7, owner role, and gated on the tax configuration (ADR-209).',
+                'note' => 'SSP-7, owner role. The ADR-209 tax gate cleared and the owner authorised it (ADR-302): read-only in the space.',
             ],
             self::RETURN_CASE => [
                 'class' => self::CLASS_OWNED,
