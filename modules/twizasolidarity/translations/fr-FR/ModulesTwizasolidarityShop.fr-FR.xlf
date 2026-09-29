@@ -1179,6 +1179,274 @@
         <source>You run a sales point where TWIZA products are shown and sold. The section « Your sales point » shows what is on its shelves and the sales it recorded.</source>
         <target>Vous exploitez un point de vente où les produits TWIZA sont exposés et vendus. La section « Votre point de vente » montre ce qui est en rayon et les ventes enregistrées.</target>
       </trans-unit>
+      <trans-unit id="32c90f075c5264cddfb47439b183b9be804bc87f" resname="Out of stock or unable to produce">
+        <source>Out of stock or unable to produce</source>
+        <target>Rupture ou impossibilité de produire</target>
+      </trans-unit>
+      <trans-unit id="aa7b23cf42afe98e0aada55a0def0d5fdbe0abec" resname="Difficulty in production or supply">
+        <source>Difficulty in production or supply</source>
+        <target>Difficulté de production ou d’approvisionnement</target>
+      </trans-unit>
+      <trans-unit id="3d8e6cf299587d636097b8f0fc05e1fd26421f20" resname="Change of capacity, material or process">
+        <source>Change of capacity, material or process</source>
+        <target>Changement de capacité, de matière ou de procédé</target>
+      </trans-unit>
+      <trans-unit id="72c43ce79c50898876f6de4eb42fbc41c38dc363" resname="Quality problem or non-conforming product">
+        <source>Quality problem or non-conforming product</source>
+        <target>Problème de qualité ou produit non conforme</target>
+      </trans-unit>
+      <trans-unit id="f52694f1ab69643b3cc264c6c4a6f0b553499aab" resname="Delay on a deadline">
+        <source>Delay on a deadline</source>
+        <target>Retard sur un délai</target>
+      </trans-unit>
+      <trans-unit id="95ade5dca8224a836bc2c429ea3b8e7147545165" resname="Shelves need restocking">
+        <source>Shelves need restocking</source>
+        <target>Réassort nécessaire en rayon</target>
+      </trans-unit>
+      <trans-unit id="19cf27de4431f82fe8d1cdb7b87efe6b37fe95ed" resname="Loss or damage">
+        <source>Loss or damage</source>
+        <target>Perte ou dommage</target>
+      </trans-unit>
+      <trans-unit id="8b1ac2e05e7114bcb0893ad972da1ee8b07cae66" resname="Write a subject of 3 to 160 characters.">
+        <source>Write a subject of 3 to 160 characters.</source>
+        <target>Écrivez un objet de 3 à 160 caractères.</target>
+      </trans-unit>
+      <trans-unit id="7d0182d979e4b0a61f640c9dda611629c4e0bf73" resname="Write a message of 2 to 4000 characters.">
+        <source>Write a message of 2 to 4000 characters.</source>
+        <target>Écrivez un message de 2 à 4000 caractères.</target>
+      </trans-unit>
+      <trans-unit id="8d183dbdcea3b29906090bd83fa6fa37923cc8ec" resname="Subject">
+        <source>Subject</source>
+        <target>Objet</target>
+      </trans-unit>
+      <trans-unit id="68f4145fee7dde76afceb910165924ad14cf0d00" resname="Message">
+        <source>Message</source>
+        <target>Message</target>
+      </trans-unit>
+      <trans-unit id="83741110a4f8a83e639df0e20ded8536dfb42c6b" resname="Last message">
+        <source>Last message</source>
+        <target>Dernier message</target>
+      </trans-unit>
+      <trans-unit id="bae7d5be70820ed56467bd9a63744e23b47bd711" resname="Status">
+        <source>Status</source>
+        <target>Statut</target>
+      </trans-unit>
+      <trans-unit id="0c0c44f55eb70090141a98a61004840ac29ce6a7" resname="News from TWIZA">
+        <source>News from TWIZA</source>
+        <target>Nouvelles de TWIZA</target>
+      </trans-unit>
+      <trans-unit id="cf7d5f0e6e6c329b23aa84f4de7a451aa1e319c1" resname="What TWIZA did that concerns you, newest first.">
+        <source>What TWIZA did that concerns you, newest first.</source>
+        <target>Ce que TWIZA a fait qui vous concerne, du plus récent au plus ancien.</target>
+      </trans-unit>
+      <trans-unit id="54655c8deb124d5b2c47fd6f462e252a7895c149" resname="Messages with TWIZA">
+        <source>Messages with TWIZA</source>
+        <target>Messages avec TWIZA</target>
+      </trans-unit>
+      <trans-unit id="14de98ef6221073b9d5626e8f4da16648653db2a" resname="Write to TWIZA and read its answers. Nothing is sent by email or SMS: answers arrive here.">
+        <source>Write to TWIZA and read its answers. Nothing is sent by email or SMS: answers arrive here.</source>
+        <target>Écrivez à TWIZA et lisez ses réponses. Rien n’est envoyé par e-mail ni par SMS : les réponses arrivent ici.</target>
+      </trans-unit>
+      <trans-unit id="24f3f52de52ef0709de0c798934acad15b619528" resname="Report a problem">
+        <source>Report a problem</source>
+        <target>Signaler un problème</target>
+      </trans-unit>
+      <trans-unit id="66605cc768fa31c8ed3cfa98aeabc6d3e6430dfc" resname="Tell TWIZA about a stockout, a difficulty, a delay, a loss — and follow its answer.">
+        <source>Tell TWIZA about a stockout, a difficulty, a delay, a loss — and follow its answer.</source>
+        <target>Informez TWIZA d’une rupture, d’une difficulté, d’un retard, d’une perte — et suivez sa réponse.</target>
+      </trans-unit>
+      <trans-unit id="685bd66e5d643014bc8686bb70f50a6343601f22" resname="Waiting for TWIZA">
+        <source>Waiting for TWIZA</source>
+        <target>En attente de TWIZA</target>
+      </trans-unit>
+      <trans-unit id="8058b968786a41d3557320fc3f6073c882e4696d" resname="Waiting for your reply">
+        <source>Waiting for your reply</source>
+        <target>En attente de votre réponse</target>
+      </trans-unit>
+      <trans-unit id="781402fe7a3b06a3728f75c7c959db5c4b1e5b56" resname="Messages from TWIZA waiting for your reply">
+        <source>Messages from TWIZA waiting for your reply</source>
+        <target>Messages de TWIZA en attente de votre réponse</target>
+      </trans-unit>
+      <trans-unit id="82be38753c847eae79b9196c412886f9b7b74fd1" resname="Reported problems where TWIZA asked you something">
+        <source>Reported problems where TWIZA asked you something</source>
+        <target>Problèmes signalés où TWIZA vous a posé une question</target>
+      </trans-unit>
+      <trans-unit id="7fe3490eece012b6b2457bacd928f0a7b6581ae0" resname="Open requests to supply">
+        <source>Open requests to supply</source>
+        <target>Demandes d’approvisionnement ouvertes</target>
+      </trans-unit>
+      <trans-unit id="370e91de79718d9171486bb126871bf2c32cdf55" resname="Offer changes still in draft — not sent to TWIZA">
+        <source>Offer changes still in draft — not sent to TWIZA</source>
+        <target>Modifications d’offre encore en brouillon — non envoyées à TWIZA</target>
+      </trans-unit>
+      <trans-unit id="26fb77aaae7f11757351deaee2c7c2a9ddcaeede" resname="Product proposals to complete or send">
+        <source>Product proposals to complete or send</source>
+        <target>Propositions de produit à compléter ou à envoyer</target>
+      </trans-unit>
+      <trans-unit id="0fbdbe27ec5063642d14f1941511ed48212de1e6" resname="Your messages waiting for TWIZA">
+        <source>Your messages waiting for TWIZA</source>
+        <target>Vos messages en attente de TWIZA</target>
+      </trans-unit>
+      <trans-unit id="04380ad35d016fb93681ab0137ef8eefdf2da997" resname="Your reported problems waiting for TWIZA">
+        <source>Your reported problems waiting for TWIZA</source>
+        <target>Vos problèmes signalés en attente de TWIZA</target>
+      </trans-unit>
+      <trans-unit id="e924e6f6df6cff98fd5978e1a5e13f3f1f06782d" resname="Offer changes waiting for TWIZA&apos;s decision">
+        <source>Offer changes waiting for TWIZA&apos;s decision</source>
+        <target>Modifications d’offre en attente de la décision de TWIZA</target>
+      </trans-unit>
+      <trans-unit id="191076919987fd6f6a81ffe0e24292fdf29f1633" resname="Product proposals with TWIZA">
+        <source>Product proposals with TWIZA</source>
+        <target>Propositions de produit chez TWIZA</target>
+      </trans-unit>
+      <trans-unit id="9043346583515d8ed1a55ddd171e1d975721ad89" resname="Dispatches not yet counted by TWIZA">
+        <source>Dispatches not yet counted by TWIZA</source>
+        <target>Envois pas encore comptés par TWIZA</target>
+      </trans-unit>
+      <trans-unit id="db07acbbed1e84a218197dee44c74596f9782a50" resname="TWIZA decided on a change to your offer">
+        <source>TWIZA decided on a change to your offer</source>
+        <target>TWIZA a statué sur une modification de votre offre</target>
+      </trans-unit>
+      <trans-unit id="ef79e5324fb566fce91ab8f1a08de73d59f8fc5a" resname="TWIZA answered a product you proposed">
+        <source>TWIZA answered a product you proposed</source>
+        <target>TWIZA a répondu à un produit que vous avez proposé</target>
+      </trans-unit>
+      <trans-unit id="80d898bd129425dd0b00aeb49d4be0bc917bde5c" resname="New request to supply">
+        <source>New request to supply</source>
+        <target>Nouvelle demande d’approvisionnement</target>
+      </trans-unit>
+      <trans-unit id="a85d722fd3e3aa0915f88016dc48e2ad7cf78b50" resname="TWIZA counted a dispatch you sent">
+        <source>TWIZA counted a dispatch you sent</source>
+        <target>TWIZA a compté un envoi que vous avez expédié</target>
+      </trans-unit>
+      <trans-unit id="05c34b27334ad0624a5c881681f6dbddcf5dda88" resname="TWIZA wrote to you">
+        <source>TWIZA wrote to you</source>
+        <target>TWIZA vous a écrit</target>
+      </trans-unit>
+      <trans-unit id="4e802dafa8c4f1775e9ac9fb0a2d6e6191960d93" resname="A partner you referred was registered">
+        <source>A partner you referred was registered</source>
+        <target>Un partenaire que vous avez référencé a été enregistré</target>
+      </trans-unit>
+      <trans-unit id="e749c2220ac5f8e862fb6d04ec30eb47430b01e7" resname="A partner you referred became active">
+        <source>A partner you referred became active</source>
+        <target>Un partenaire que vous avez référencé est devenu actif</target>
+      </trans-unit>
+      <trans-unit id="9daff6b6ce9c29b30b90b92a6eecde404141a2b2" resname="This message was already sent.">
+        <source>This message was already sent.</source>
+        <target>Ce message a déjà été envoyé.</target>
+      </trans-unit>
+      <trans-unit id="dad48390bf13f18fd4a94a37abfb4a2e112373dc" resname="Your message has been sent to TWIZA. Its answer will appear here.">
+        <source>Your message has been sent to TWIZA. Its answer will appear here.</source>
+        <target>Votre message a été envoyé à TWIZA. Sa réponse apparaîtra ici.</target>
+      </trans-unit>
+      <trans-unit id="5e9302142db5c756b2f015334be0cf625147d2e6" resname="Choose what kind of problem this is.">
+        <source>Choose what kind of problem this is.</source>
+        <target>Choisissez de quel type de problème il s’agit.</target>
+      </trans-unit>
+      <trans-unit id="e1a886219bb8be23e343a2e809a0c01b28fcd00c" resname="This conversation is closed. Start a new one if you need to.">
+        <source>This conversation is closed. Start a new one if you need to.</source>
+        <target>Cette conversation est clôturée. Ouvrez-en une nouvelle si besoin.</target>
+      </trans-unit>
+      <trans-unit id="73d735ee32fc3356d7bc4bb78761061e1b544a44" resname="That message could not be sent from your account.">
+        <source>That message could not be sent from your account.</source>
+        <target>Ce message n’a pas pu être envoyé depuis votre compte.</target>
+      </trans-unit>
+      <trans-unit id="95d6747e722b0b4369640f9136311fd736b3394b" resname="← All your reported problems">
+        <source>← All your reported problems</source>
+        <target>← Tous vos problèmes signalés</target>
+      </trans-unit>
+      <trans-unit id="92d9c0c38163cfe46bede4713edaed4ed7847969" resname="← All your messages">
+        <source>← All your messages</source>
+        <target>← Tous vos messages</target>
+      </trans-unit>
+      <trans-unit id="80b3016c3b1a8017503634a0152f42a3b3604a9b" resname="Your team">
+        <source>Your team</source>
+        <target>Votre équipe</target>
+      </trans-unit>
+      <trans-unit id="bf9a79bf82a9b2c0ee324e18bfcc7f088e8cb34b" resname="Your reply">
+        <source>Your reply</source>
+        <target>Votre réponse</target>
+      </trans-unit>
+      <trans-unit id="6ee3f5e86a1fbed111e464724ed1ca83cda6a7ef" resname="Send the reply">
+        <source>Send the reply</source>
+        <target>Envoyer la réponse</target>
+      </trans-unit>
+      <trans-unit id="9b28c70358ca61172e56435b20ab0b0e090a4a7b" resname="Report a new problem">
+        <source>Report a new problem</source>
+        <target>Signaler un nouveau problème</target>
+      </trans-unit>
+      <trans-unit id="e29515953b818961d11705ae33ed983481753e59" resname="Write to TWIZA">
+        <source>Write to TWIZA</source>
+        <target>Écrire à TWIZA</target>
+      </trans-unit>
+      <trans-unit id="2a48afe788a7a4c0be2ebdb2eab5accc35991ff9" resname="What kind of problem?">
+        <source>What kind of problem?</source>
+        <target>Quel type de problème ?</target>
+      </trans-unit>
+      <trans-unit id="b24df53363ff26b69b5f660dfa14bf4427e3a19a" resname="Which product? (optional)">
+        <source>Which product? (optional)</source>
+        <target>Quel produit ? (facultatif)</target>
+      </trans-unit>
+      <trans-unit id="2c4781a794898e32b41854464638e6781275d066" resname="Which sales point? (optional)">
+        <source>Which sales point? (optional)</source>
+        <target>Quel point de vente ? (facultatif)</target>
+      </trans-unit>
+      <trans-unit id="dbe4e14745d2300c485379788f289942dd9072c5" resname="Send to TWIZA">
+        <source>Send to TWIZA</source>
+        <target>Envoyer à TWIZA</target>
+      </trans-unit>
+      <trans-unit id="41c2211c5f870acbcb65c7803e73c64c27033444" resname="A report informs TWIZA; it does not change anything by itself. An offer stays as it is until TWIZA acts on what you reported.">
+        <source>A report informs TWIZA; it does not change anything by itself. An offer stays as it is until TWIZA acts on what you reported.</source>
+        <target>Un signalement informe TWIZA ; il ne change rien à lui seul. Une offre reste telle quelle jusqu’à ce que TWIZA agisse sur ce que vous avez signalé.</target>
+      </trans-unit>
+      <trans-unit id="f4d0c0f7386d6b0ff25991aa6f2a5fd1899afae4" resname="Kind of problem">
+        <source>Kind of problem</source>
+        <target>Type de problème</target>
+      </trans-unit>
+      <trans-unit id="e335fca895fcfce57c5d8d129f0c45d9319e82b2" resname="You have not reported any problem yet.">
+        <source>You have not reported any problem yet.</source>
+        <target>Vous n’avez encore signalé aucun problème.</target>
+      </trans-unit>
+      <trans-unit id="06a224ea511d604def8638450efdbae4e4535f1a" resname="No conversation with TWIZA yet.">
+        <source>No conversation with TWIZA yet.</source>
+        <target>Aucune conversation avec TWIZA pour l’instant.</target>
+      </trans-unit>
+      <trans-unit id="897f037d461f37d2146de3870b171b80f6dbf907" resname="The last 90 days. Each line leads to the section that holds its detail.">
+        <source>The last 90 days. Each line leads to the section that holds its detail.</source>
+        <target>Les 90 derniers jours. Chaque ligne mène à la section qui en donne le détail.</target>
+      </trans-unit>
+      <trans-unit id="6403f2b7eb2aaafe6de34cbf2a029b01afebc512" resname="New">
+        <source>New</source>
+        <target>Nouveau</target>
+      </trans-unit>
+      <trans-unit id="0d704f686985cff7cdc4029343d0c0967af01e90" resname="Nothing new from TWIZA in the last 90 days.">
+        <source>Nothing new from TWIZA in the last 90 days.</source>
+        <target>Rien de nouveau de la part de TWIZA ces 90 derniers jours.</target>
+      </trans-unit>
+      <trans-unit id="e235e19c7ec71b01d43fe842983f3a80c6212095" resname="Waiting for you">
+        <source>Waiting for you</source>
+        <target>En attente de vous</target>
+      </trans-unit>
+      <trans-unit id="cc5796a4fca9e7f06d347bac137e210eab3614db" resname="Nothing is waiting for you.">
+        <source>Nothing is waiting for you.</source>
+        <target>Rien ne vous attend.</target>
+      </trans-unit>
+      <trans-unit id="25c00579c29100fda5c69fc717c2d3c48569ceb9" resname="Nothing of yours is waiting for TWIZA.">
+        <source>Nothing of yours is waiting for TWIZA.</source>
+        <target>Rien de votre part n’attend TWIZA.</target>
+      </trans-unit>
+      <trans-unit id="ab3d0833909be9689832b3c756b7d826e9f23927" resname="Latest news from TWIZA">
+        <source>Latest news from TWIZA</source>
+        <target>Dernières nouvelles de TWIZA</target>
+      </trans-unit>
+      <trans-unit id="9c26872f7c0bb80646150cffe85c5239863a7a72" resname="All the news">
+        <source>All the news</source>
+        <target>Toutes les nouvelles</target>
+      </trans-unit>
+      <trans-unit id="898b4879ee76f99bafb2bcad636afe9d6fe79c5d" resname="For anything else, write to TWIZA from « Messages with TWIZA ».">
+        <source>For anything else, write to TWIZA from « Messages with TWIZA ».</source>
+        <target>Pour tout le reste, écrivez à TWIZA depuis « Messages avec TWIZA ».</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

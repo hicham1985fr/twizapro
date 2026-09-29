@@ -61,12 +61,20 @@ final class CooperativeSpaceReadModel
     /** @var \Twiza\Solidarity\Application\Inventory\CooperativeInventoryView|null */
     private $inventory;
 
+    /** @var \Twiza\Solidarity\Application\Messaging\PartnerMessagingService|null */
+    private $messaging;
+
+    /** @var \Twiza\Solidarity\Application\Messaging\PartnerNewsService|null */
+    private $news;
+
     public function __construct(
         ?CooperativeSpaceRepository $repository = null,
         ?\Twiza\Solidarity\Application\Offer\CooperativeOfferRevisionService $revisions = null,
         ?\Twiza\Solidarity\Application\Proposal\CooperativeProductProposalService $proposals = null,
         ?\Twiza\Solidarity\Application\Shipment\CooperativeDispatchService $dispatches = null,
-        ?\Twiza\Solidarity\Application\Inventory\CooperativeInventoryView $inventory = null
+        ?\Twiza\Solidarity\Application\Inventory\CooperativeInventoryView $inventory = null,
+        ?\Twiza\Solidarity\Application\Messaging\PartnerMessagingService $messaging = null,
+        ?\Twiza\Solidarity\Application\Messaging\PartnerNewsService $news = null
     ) {
         $this->repository = $repository ?: new CooperativeSpaceRepository();
 
@@ -88,6 +96,11 @@ final class CooperativeSpaceReadModel
 
         /* P17-D8, null-safe like the three above. */
         $this->inventory = $inventory;
+
+        /* ADR-300, null-safe like the four above: a view with no messaging
+           or news service shows those sections empty rather than failing. */
+        $this->messaging = $messaging;
+        $this->news = $news;
     }
 
     /**
@@ -99,7 +112,8 @@ final class CooperativeSpaceReadModel
         CooperativeContext $context,
         int $idLang,
         string $section = SpaceSection::DEFAULT_SECTION,
-        int $page = 1
+        int $page = 1,
+        int $thread = 0
     ): array
     {
         /* The policy decides, not this class. Asking it keeps one answer to
@@ -177,6 +191,18 @@ final class CooperativeSpaceReadModel
             'supplies' => PartnerKind::supplies($kind),
             'referrals' => ['rows' => [], 'loaded' => false],
             'place' => ['points' => [], 'loaded' => false],
+
+            /* ADR-300. The news is read on every page because the navigation
+               shows how much of it is new — bounded: a few capped queries on
+               indexed columns. Whose turn it is in a conversation is one
+               grouped query. Both are what this feature is for; a badge that
+               said nothing would defeat it. */
+            'news' => $this->news !== null
+                ? $this->news->news($context, $kind, $idLang) + ['loaded' => false]
+                : ['items' => [], 'unseen' => 0, 'seen_until' => '', 'loaded' => false],
+            'agenda' => ['yours' => [], 'twiza' => [], 'loaded' => false],
+            'turns' => (new \Twiza\Solidarity\Infrastructure\Persistence\PartnerThreadRepository())->turnsOf($id),
+            'threads' => $this->emptyThreads(),
         ];
 
         /* ── THE ONE OPEN SECTION ─────────────────────────────────────────
@@ -231,6 +257,11 @@ final class CooperativeSpaceReadModel
                    lived in an employee's screen. One query, paid for by the
                    visitor who opened the overview. */
                 $view['badges'] = $this->badgeView($id, $idLang) + ['loaded' => true];
+
+                /* ADR-300 — what waits on the partner and what waits on TWIZA. */
+                if ($this->news !== null) {
+                    $view['agenda'] = $this->news->agenda($context, $kind, $openRequests) + ['loaded' => true];
+                }
                 break;
 
             case SpaceSection::REFERRALS:
@@ -239,6 +270,16 @@ final class CooperativeSpaceReadModel
 
             case SpaceSection::PLACE:
                 $view['place'] = $this->placeView($id, $idLang) + ['loaded' => true];
+                break;
+
+            case SpaceSection::NOTICES:
+                $view['news']['loaded'] = true;
+                break;
+
+            case SpaceSection::MESSAGES:
+            case SpaceSection::REPORTS:
+                $view['threads'] = $this->threadView($context, $section, $kind, $id, $idLang, $thread)
+                    + ['loaded' => true];
                 break;
 
             case SpaceSection::TEAM:
@@ -257,7 +298,14 @@ final class CooperativeSpaceReadModel
             'paginated' => SpaceSection::isPaginated($section),
         ];
 
-        $view['nav'] = $this->nav($section, $counts['total'], $openRequests, $team, $stock, $kind);
+        $view['nav'] = $this->nav($section, $counts['total'], $openRequests, $team, $stock, $kind, [
+            /* Shown only when there is something to act on: a « 0 » beside
+               « Messages » would read as « nothing to see » on a section
+               that always has something to offer — a way to write. */
+            SpaceSection::NOTICES => (int) $view['news']['unseen'] ?: null,
+            SpaceSection::MESSAGES => $view['turns']['message']['awaiting_partner'] ?: null,
+            SpaceSection::REPORTS => $view['turns']['report']['awaiting_partner'] ?: null,
+        ]);
 
         return $view;
     }
@@ -332,7 +380,7 @@ final class CooperativeSpaceReadModel
      *
      * @return array<int, array{key: string, label: string, description: string, active: bool, count: ?int}>
      */
-    private function nav(string $active, int $offers, int $openRequests, array $team, array $stock, string $kind = ''): array
+    private function nav(string $active, int $offers, int $openRequests, array $team, array $stock, string $kind = '', array $attention = []): array
     {
         $counts = [
             SpaceSection::OFFERS => $offers,
@@ -349,7 +397,7 @@ final class CooperativeSpaceReadModel
                 'label' => SpaceSection::labelFor($key),
                 'description' => SpaceSection::descriptionFor($key),
                 'active' => $key === $active,
-                'count' => array_key_exists($key, $counts) ? $counts[$key] : null,
+                'count' => array_key_exists($key, $counts) ? $counts[$key] : ($attention[$key] ?? null),
             ];
         }
 
@@ -918,6 +966,81 @@ final class CooperativeSpaceReadModel
             'lines' => $lines,
         ];
     }
+    /**
+     * The shape of the two conversation sections, with nothing in it.
+     *
+     * @return array<string, mixed>
+     */
+    private function emptyThreads(): array
+    {
+        return ['kind' => '', 'list' => [], 'current' => null, 'report_types' => [],
+            'related_type' => null, 'related_options' => [], 'loaded' => false];
+    }
+
+    /**
+     * One of the two conversation sections: the partner's threads of that
+     * kind, the open one if asked for, and what a new one may be about.
+     *
+     * The thread id comes from the query string and names a CANDIDATE: the
+     * service re-scopes it by the context's partner, and a thread of another
+     * partner is not found — the same answer as one that does not exist.
+     *
+     * @return array<string, mixed>
+     */
+    private function threadView(CooperativeContext $context, string $section, string $kind, int $id, int $idLang, int $thread): array
+    {
+        $view = $this->emptyThreads();
+        $threadKind = $section === SpaceSection::REPORTS
+            ? \Twiza\Solidarity\Domain\Messaging\ThreadKind::REPORT
+            : \Twiza\Solidarity\Domain\Messaging\ThreadKind::MESSAGE;
+        $view['kind'] = $threadKind;
+
+        if ($this->messaging === null) {
+            return $view;
+        }
+
+        $view['list'] = $this->messaging->listOwn($context, $threadKind);
+
+        if ($thread > 0) {
+            $current = $this->messaging->ownThread($context, $thread);
+
+            /* A thread of the other kind opened under this section's URL is
+               shown where it belongs, not here. */
+            $view['current'] = $current !== null && $current['thread_kind'] === $threadKind ? $current : null;
+        }
+
+        if ($threadKind === \Twiza\Solidarity\Domain\Messaging\ThreadKind::REPORT) {
+            $view['report_types'] = \Twiza\Solidarity\Domain\Messaging\ReportType::forKind($kind);
+            $view['related_type'] = \Twiza\Solidarity\Domain\Messaging\ReportType::relatedTypeFor($kind);
+
+            /* What a report may name: the partner's own offers, or the point
+               it runs. Read scoped, exactly like the sections that list them. */
+            if ($view['related_type'] === \Twiza\Solidarity\Domain\Messaging\ReportType::RELATED_OFFER) {
+                foreach ($this->repository->offers($id, $idLang, 200, 0) as $row) {
+                    $view['related_options'][] = [
+                        'id' => (int) $row['id_ts_cooperative_product_offer'],
+                        'label' => trim((string) ($row['product_name'] ?? '') . ' — ' . (string) $row['code'], ' —'),
+                    ];
+                }
+            } elseif ($view['related_type'] === \Twiza\Solidarity\Domain\Messaging\ReportType::RELATED_SALES_POINT) {
+                foreach ((new PartnerRoleRepository())->pointsRunBy($id, $idLang) as $point) {
+                    $view['related_options'][] = ['id' => (int) $point['id'], 'label' => (string) $point['name']];
+                }
+            }
+
+            /* The open report names its offer or point by the same label. */
+            if (is_array($view['current']) && (int) ($view['current']['related_id'] ?? 0) > 0) {
+                foreach ($view['related_options'] as $option) {
+                    if ($option['id'] === (int) $view['current']['related_id']) {
+                        $view['current']['related_label'] = $option['label'];
+                    }
+                }
+            }
+        }
+
+        return $view;
+    }
+
     /** @return array<string, mixed> */
     private static function empty(): array
     {
@@ -936,6 +1059,12 @@ final class CooperativeSpaceReadModel
             'inventory' => \Twiza\Solidarity\Application\Inventory\CooperativeInventoryView::empty()
                 + ['loaded' => false],
             'capabilities' => self::capabilities(),
+            'news' => ['items' => [], 'unseen' => 0, 'seen_until' => '', 'loaded' => false],
+            'agenda' => ['yours' => [], 'twiza' => [], 'loaded' => false],
+            'turns' => ['message' => ['awaiting_twiza' => 0, 'awaiting_partner' => 0],
+                'report' => ['awaiting_twiza' => 0, 'awaiting_partner' => 0]],
+            'threads' => ['kind' => '', 'list' => [], 'current' => null, 'report_types' => [],
+                'related_type' => null, 'related_options' => [], 'loaded' => false],
 
             /* A refused view still has the SHAPE of a space, so a template
                that reads `$ts_view.nav` on the denial path finds an empty

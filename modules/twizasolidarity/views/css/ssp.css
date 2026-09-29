@@ -896,3 +896,99 @@
   -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3.5 20 8v8l-8 4.5L4 16V8Z'/%3E%3Cpath d='M4 8l8 4.5L20 8'/%3E%3Cpath d='M12 12.5V21'/%3E%3C/svg%3E");
           mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3.5 20 8v8l-8 4.5L4 16V8Z'/%3E%3Cpath d='M4 8l8 4.5L20 8'/%3E%3Cpath d='M12 12.5V21'/%3E%3C/svg%3E");
 }
+
+/* ─────────────────────────────────────────────────────────────────────────
+   ADR-300 — what every role shares: the agenda, the news, the conversations.
+   ───────────────────────────────────────────────────────────────────────── */
+
+/* The agenda: two columns on a wide screen, one on a phone. */
+.ts-agenda {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+  gap: 1rem;
+  margin-block-end: 1.25rem;
+}
+.ts-agenda__col {
+  border: 1px solid var(--ts-line);
+  border-radius: var(--ts-radius);
+  background: var(--ts-surface);
+  padding: .9rem 1rem;
+}
+.ts-agenda__title { font-size: 1rem; margin: 0 0 .6rem; }
+.ts-agenda__list { list-style: none; margin: 0; padding: 0; }
+.ts-agenda__list li + li { margin-block-start: .4rem; }
+.ts-agenda__link { display: flex; align-items: baseline; gap: .5rem; color: var(--ts-ink); text-decoration: none; }
+.ts-agenda__link:hover { text-decoration: underline; }
+.ts-agenda__count {
+  min-inline-size: 1.8rem;
+  padding: .05rem .45rem;
+  border-radius: 999px;
+  background: var(--ts-cream);
+  text-align: center;
+  font-weight: 600;
+}
+.ts-agenda__link.is-yours .ts-agenda__count { background: var(--ts-accent); color: #fff; }
+.ts-agenda__none { margin: 0; color: var(--ts-muted); }
+.ts-agenda__actions { margin: .75rem 0 0; }
+
+/* The news. */
+.ts-news { list-style: none; margin: 0; padding: 0; }
+.ts-news__item { border-block-end: 1px solid var(--ts-line); }
+.ts-news__link {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: .15rem 1rem;
+  padding: .6rem .25rem;
+  color: var(--ts-ink);
+  text-decoration: none;
+}
+.ts-news__link:hover { background: var(--ts-cream); }
+.ts-news__what { font-weight: 600; }
+.ts-news__item:not(.is-new) .ts-news__what { font-weight: 400; }
+.ts-news__ref { grid-column: 1; color: var(--ts-muted); overflow-wrap: anywhere; }
+.ts-news__time { grid-column: 2; grid-row: 1; color: var(--ts-muted); font-size: .85em; white-space: nowrap; }
+.ts-news__dot {
+  display: inline-block;
+  inline-size: .55rem;
+  block-size: .55rem;
+  margin-inline-end: .35rem;
+  border-radius: 50%;
+  background: var(--ts-accent);
+  vertical-align: middle;
+}
+
+/* A conversation. TWIZA on one side, the partner on the other — logical
+   properties, so the sides follow the language. */
+.ts-thread { margin-block-end: 1rem; }
+.ts-thread__head { margin-block-end: 1rem; }
+.ts-thread__type { font-weight: 600; color: var(--ts-ink); }
+.ts-thread__related { font-style: italic; }
+.ts-thread__subject { margin: 0 0 .35rem; font-size: 1.15rem; overflow-wrap: anywhere; }
+.ts-thread__meta { display: flex; flex-wrap: wrap; gap: .4rem .75rem; margin: 0; color: var(--ts-muted); }
+.ts-thread__status {
+  padding: .05rem .5rem;
+  border-radius: 999px;
+  background: var(--ts-cream);
+  color: var(--ts-ink);
+}
+.ts-thread__status.is-yours { background: var(--ts-accent); color: #fff; }
+.ts-thread__status.is-closed { background: var(--ts-line); color: var(--ts-muted); }
+.ts-thread__messages { list-style: none; margin: 0 0 1rem; padding: 0; display: grid; gap: .75rem; }
+.ts-thread__message {
+  max-inline-size: 42rem;
+  padding: .7rem .9rem;
+  border: 1px solid var(--ts-line);
+  border-radius: var(--ts-radius);
+  background: var(--ts-surface);
+}
+.ts-thread__message.is-partner { justify-self: end; background: var(--ts-tint); }
+.ts-thread__message.is-twiza { justify-self: start; border-inline-start: 3px solid var(--ts-accent); }
+.ts-thread__author { display: flex; justify-content: space-between; gap: 1rem; margin: 0 0 .35rem; font-weight: 600; }
+.ts-thread__time { font-weight: 400; color: var(--ts-muted); font-size: .85em; }
+.ts-thread__body { overflow-wrap: anywhere; line-height: 1.55; }
+.ts-thread-new { margin-block-end: 1.25rem; }
+.ts-thread-new__toggle { display: inline-block; cursor: pointer; list-style: none; }
+.ts-thread-new__toggle::-webkit-details-marker { display: none; }
+.ts-thread-new[open] .ts-thread-new__toggle { margin-block-end: .75rem; }
+.ts-space__table tr.is-attention td { background: var(--ts-tint); }
+.ts-space__back-inline { margin: 0 0 .75rem; }

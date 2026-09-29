@@ -64,6 +64,13 @@ final class SpaceSection
     /** The sales point a vendeur exposant or an exploitant runs. */
     public const PLACE = 'place';
 
+    /* ADR-300 — what every role shares: the news, a conversation with TWIZA,
+       and a problem reported. Seen by all seven roles and by an unspecified
+       partner alike: talking to TWIZA is not a supplier's privilege. */
+    public const NOTICES = 'notices';
+    public const MESSAGES = 'messages';
+    public const REPORTS = 'reports';
+
     /* ── Declared, gated, not reachable ─────────────────────────────── */
 
     /** SSP-7 — gated on tax configuration and on governance (ADR-209). */
@@ -166,6 +173,33 @@ final class SpaceSection
                 'label' => 'What TWIZA has asked you to supply',
                 'description' => 'A request to supply, on the terms frozen when it was made.',
             ],
+            self::NOTICES => [
+                'available' => true,
+                'phase' => 'PARTNER-SHARED',
+                'capability' => null,
+                'paginated' => false,
+                'order' => 17,
+                'label' => 'News from TWIZA',
+                'description' => 'What TWIZA did that concerns you, newest first.',
+            ],
+            self::MESSAGES => [
+                'available' => true,
+                'phase' => 'PARTNER-SHARED',
+                'capability' => null,
+                'paginated' => false,
+                'order' => 18,
+                'label' => 'Messages with TWIZA',
+                'description' => 'Write to TWIZA and read its answers. Nothing is sent by email or SMS: answers arrive here.',
+            ],
+            self::REPORTS => [
+                'available' => true,
+                'phase' => 'PARTNER-SHARED',
+                'capability' => null,
+                'paginated' => false,
+                'order' => 19,
+                'label' => 'Report a problem',
+                'description' => 'Tell TWIZA about a stockout, a difficulty, a delay, a loss — and follow its answer.',
+            ],
             self::REFERRALS => [
                 'available' => true,
                 'phase' => 'PARTNER-ROLES',
@@ -263,6 +297,9 @@ final class SpaceSection
         switch ($section) {
             case self::OVERVIEW:
             case self::TEAM:
+            case self::NOTICES:
+            case self::MESSAGES:
+            case self::REPORTS:
                 return true;
 
             case self::REFERRALS:

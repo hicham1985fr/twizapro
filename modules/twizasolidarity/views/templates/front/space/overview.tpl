@@ -9,6 +9,50 @@
  * as unavailable things the space had since gained. A page that tells a
  * cooperative it cannot do what it can do is worse than a silent one.
  *}
+{* ─────────────── What is waiting (ADR-300) ───────────────
+ *
+ * Two columns: what waits on the partner, what waits on TWIZA. Counts only,
+ * each leading to the section that holds it; a line with nothing in it is not
+ * shown. Every role has this — the lines differ, the question does not. *}
+{if $ts_view.agenda.loaded}
+<div class="ts-agenda">
+  <div class="ts-agenda__col">
+    <h3 class="ts-agenda__title">{l s='Waiting for you' d='Modules.Twizasolidarity.Shop'}</h3>
+    {if $ts_view.agenda.yours}
+      <ul class="ts-agenda__list">
+        {foreach from=$ts_view.agenda.yours item=line}
+          <li><a class="ts-agenda__link is-yours" href="{$line.url|escape:'html':'UTF-8'}"><span class="ts-agenda__count">{$line.count|intval}</span> {$ts_messaging.agenda[$line.key]|escape:'html':'UTF-8'}</a></li>
+        {/foreach}
+      </ul>
+    {else}
+      <p class="ts-agenda__none">{l s='Nothing is waiting for you.' d='Modules.Twizasolidarity.Shop'}</p>
+    {/if}
+  </div>
+  <div class="ts-agenda__col">
+    <h3 class="ts-agenda__title">{l s='Waiting for TWIZA' d='Modules.Twizasolidarity.Shop'}</h3>
+    {if $ts_view.agenda.twiza}
+      <ul class="ts-agenda__list">
+        {foreach from=$ts_view.agenda.twiza item=line}
+          <li><a class="ts-agenda__link" href="{$line.url|escape:'html':'UTF-8'}"><span class="ts-agenda__count">{$line.count|intval}</span> {$ts_messaging.agenda[$line.key]|escape:'html':'UTF-8'}</a></li>
+        {/foreach}
+      </ul>
+    {else}
+      <p class="ts-agenda__none">{l s='Nothing of yours is waiting for TWIZA.' d='Modules.Twizasolidarity.Shop'}</p>
+    {/if}
+  </div>
+</div>
+
+<div class="ts-space__note">
+  <h3 class="ts-space__note-title">{l s='Latest news from TWIZA' d='Modules.Twizasolidarity.Shop'}</h3>
+  {include file='module:twizasolidarity/views/templates/front/space/_news.tpl' tsNewsItems=$ts_view.news.latest}
+  <p class="ts-agenda__actions">
+    <a class="ts-space__link" href="{$ts_view.news.url|escape:'html':'UTF-8'}">{l s='All the news' d='Modules.Twizasolidarity.Shop'}</a>
+    · <a class="ts-space__link" href="{$ts_view.news.messages_url|escape:'html':'UTF-8'}">{l s='Write to TWIZA' d='Modules.Twizasolidarity.Shop'}</a>
+    · <a class="ts-space__link" href="{$ts_view.news.reports_url|escape:'html':'UTF-8'}">{l s='Report a problem' d='Modules.Twizasolidarity.Shop'}</a>
+  </p>
+</div>
+{/if}
+
 {* A partner that supplies nothing (référenceur, vendeur exposant,
    exploitant) is not shown supply figures that are always zero: it is told
    what its space is for, and the navigation holds its own section. *}
@@ -76,7 +120,7 @@
 
 <div class="ts-space__note ts-space__note--muted">
   <h3 class="ts-space__note-title">{l s='What you can do here' d='Modules.Twizasolidarity.Shop'}</h3>
-  <p>{l s='Everything else is arranged with your TWIZA contact.' d='Modules.Twizasolidarity.Shop'}</p>
+  <p>{l s='For anything else, write to TWIZA from « Messages with TWIZA ».' d='Modules.Twizasolidarity.Shop'}</p>
   <ul class="ts-space__todo">
     <li>{l s='Seeing what you are owed — not available yet.' d='Modules.Twizasolidarity.Shop'}</li>
     <li>{l s='Accepting or declining a request yourself — not available yet.' d='Modules.Twizasolidarity.Shop'}</li>

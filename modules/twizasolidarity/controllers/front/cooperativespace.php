@@ -69,6 +69,9 @@ class TwizasolidarityCooperativespaceModuleFrontController extends ModuleFrontCo
     /** @var string */
     public $php_self = 'cooperativespace';
 
+    /** The conversation just opened by this request, shown straight away. */
+    private $openedThread = 0;
+
     /**
      * PrestaShop's canonical redirect must not run here.
      *
@@ -161,7 +164,16 @@ class TwizasolidarityCooperativespaceModuleFrontController extends ModuleFrontCo
            service re-scopes every lookup by it. */
         $action = (string) Tools::getValue('ts_revision_action');
 
-        /* Every action on this surface is a SUPPLIER's: revise an offer,
+        /* ADR-300 — a conversation with TWIZA is EVERY role's, so it is routed
+           before the supplier-only refusal below. Same token, same rule: the
+           controller parses, the service decides. */
+        if ($action === 'thread_open' || $action === 'thread_reply') {
+            $this->handleThreadAction($action, $context, $audit);
+
+            return;
+        }
+
+        /* Every OTHER action on this surface is a SUPPLIER's: revise an offer,
            propose a product, declare a dispatch. A référenceur, a vendeur
            exposant or an exploitant supplies nothing (Profils Twiza.xlsx), and
            the sections that carry these forms are not shown to them — but a
@@ -327,6 +339,66 @@ class TwizasolidarityCooperativespaceModuleFrontController extends ModuleFrontCo
      * │  so a future surface reaching the same service cannot skip one.     │
      * └────────────────────────────────────────────────────────────────────┘
      */
+    private function handleThreadAction(string $action, CooperativeContext $context, SspAuditService $audit): void
+    {
+        $service = new \Twiza\Solidarity\Application\Messaging\PartnerMessagingService(null, $audit);
+        $S = \Twiza\Solidarity\Application\Messaging\PartnerMessagingService::class;
+
+        if ($action === 'thread_open') {
+            $result = $service->open(
+                $context,
+                (string) Tools::getValue('ts_thread_kind'),
+                (string) Tools::getValue('ts_report_type'),
+                (string) Tools::getValue('ts_subject'),
+                (string) Tools::getValue('ts_body'),
+                (int) Tools::getValue('ts_related'),
+                (string) Tools::getValue('ts_thread_key')
+            );
+        } else {
+            $result = $service->reply(
+                $context,
+                (int) Tools::getValue('ts_thread_id'),
+                (string) Tools::getValue('ts_body'),
+                (string) Tools::getValue('ts_thread_key')
+            );
+        }
+
+        if ($result['status'] === $S::OK || $result['status'] === $S::ALREADY_SENT) {
+            $this->openedThread = (int) $result['id'];
+            $this->success[] = $result['status'] === $S::ALREADY_SENT
+                ? $this->trans('This message was already sent.', [], 'Modules.Twizasolidarity.Shop')
+                : $this->trans('Your message has been sent to TWIZA. Its answer will appear here.', [], 'Modules.Twizasolidarity.Shop');
+
+            return;
+        }
+
+        $this->errors[] = $this->threadRefusalMessage((string) $result['reason']);
+    }
+
+    /** A refusal in a sentence the partner can act on — and nothing about anybody else. */
+    private function threadRefusalMessage(string $reason): string
+    {
+        $S = \Twiza\Solidarity\Application\Messaging\PartnerMessagingService::class;
+        $M = \Twiza\Solidarity\Domain\Messaging\MessageRules::class;
+
+        switch ($reason) {
+            case $M::REFUSED_SUBJECT:
+                return $this->trans('Write a subject of 3 to 160 characters.', [], 'Modules.Twizasolidarity.Shop');
+            case $M::REFUSED_BODY:
+                return $this->trans('Write a message of 2 to 4000 characters.', [], 'Modules.Twizasolidarity.Shop');
+            case $S::REFUSED_REPORT_TYPE:
+                return $this->trans('Choose what kind of problem this is.', [], 'Modules.Twizasolidarity.Shop');
+            case $S::REFUSED_CLOSED:
+                return $this->trans('This conversation is closed. Start a new one if you need to.', [], 'Modules.Twizasolidarity.Shop');
+            case $S::REFUSED_KEY:
+                return $this->trans('This form has expired. Please open the page again and retry.', [], 'Modules.Twizasolidarity.Shop');
+            default:
+                /* not found, not yours, not permitted, a related item that is
+                   not yours: one sentence, so the form cannot be used to probe. */
+                return $this->trans('That message could not be sent from your account.', [], 'Modules.Twizasolidarity.Shop');
+        }
+    }
+
     private function handleDispatchAction(string $action, SspAuditService $audit): void
     {
         if ($action !== 'dispatch_create') {
@@ -533,13 +605,20 @@ class TwizasolidarityCooperativespaceModuleFrontController extends ModuleFrontCo
         $section = SpaceSection::normalise((string) Tools::getValue('section'));
         $page = max(1, (int) Tools::getValue('page'));
 
+        /* A candidate thread id; the service re-scopes it by the partner. A
+           conversation just opened by this request is shown straight away. */
+        $thread = $this->openedThread > 0 ? $this->openedThread : max(0, (int) Tools::getValue('thread'));
+        $news = new \Twiza\Solidarity\Application\Messaging\PartnerNewsService();
+
         $view = (new CooperativeSpaceReadModel(
             null,
             new CooperativeOfferRevisionService(null, $audit),
             new CooperativeProductProposalService(null, $audit),
             $dispatches,
-            new \Twiza\Solidarity\Application\Inventory\CooperativeInventoryView()
-        ))->build($context, (int) $this->context->language->id, $section, $page);
+            new \Twiza\Solidarity\Application\Inventory\CooperativeInventoryView(),
+            new \Twiza\Solidarity\Application\Messaging\PartnerMessagingService(null, $audit),
+            $news
+        ))->build($context, (int) $this->context->language->id, $section, $page, $thread);
 
         /* The read model has the last word on WHERE the visitor is: it knows
            the partner's role, and a section that role does not see became the
@@ -555,6 +634,15 @@ class TwizasolidarityCooperativespaceModuleFrontController extends ModuleFrontCo
             $view['referrals']['rows'][$i]['kind_label'] =
                 $this->module->l((string) $ref['kind_label'], 'cooperativedirectoryservice');
         }
+
+        /* The news has been READ once it has been shown: the marker moves
+           after the view is built, so the items still say « new » on the
+           page that shows them, and not on the next. */
+        if ($view['granted'] && $section === SpaceSection::NOTICES) {
+            $news->markSeen($context);
+        }
+
+        $view = $this->withLinks($view);
 
         if (!$view['granted']) {
             /* The context resolved and the read model still refused — the
@@ -599,6 +687,11 @@ class TwizasolidarityCooperativespaceModuleFrontController extends ModuleFrontCo
 
             'ts_dispatch_key' => $dispatchKey,
 
+            /* ADR-300. Minted once per rendered page, like the dispatch key:
+               a double click posts the same key and becomes one message. */
+            'ts_thread_key' => sha1(random_bytes(20)),
+            'ts_messaging' => $this->messagingLabels(),
+
             /* Two lists that only the dispatch form uses. Built on every load
                before the space had sections, including for a visitor reading
                their offers. */
@@ -623,6 +716,88 @@ class TwizasolidarityCooperativespaceModuleFrontController extends ModuleFrontCo
         ]);
 
         $this->setTemplate('module:twizasolidarity/views/templates/front/cooperativespace.tpl');
+    }
+
+    /**
+     * Links for everything the shared sections point at (ADR-300): a thread,
+     * a line of the agenda, an item of news. Built here, through the one
+     * link builder, so nothing a visitor typed is carried into a link.
+     *
+     * @param array<string, mixed> $view
+     *
+     * @return array<string, mixed>
+     */
+    private function withLinks(array $view): array
+    {
+        $section = ($view['threads']['kind'] ?? '') === 'report' ? SpaceSection::REPORTS : SpaceSection::MESSAGES;
+
+        /* A status is a code; a partner reads the sentence for it (the
+           front templates never print a raw status). */
+        $states = \Twiza\Solidarity\Domain\Messaging\ThreadStatus::partnerLabels();
+
+        foreach ($view['threads']['list'] ?? [] as $i => $row) {
+            $view['threads']['list'][$i]['url'] = $this->sectionUrl($section, 1, (int) $row['id_ts_partner_thread']);
+            $view['threads']['list'][$i]['status_label'] = $this->module->tShop($states[$row['status']] ?? '');
+        }
+
+        if (is_array($view['threads']['current'] ?? null)) {
+            $view['threads']['current']['status_label'] = $this->module->tShop(
+                $states[$view['threads']['current']['status']] ?? '');
+        }
+
+        $view['threads']['list_url'] = $this->sectionUrl($section);
+
+        foreach (['yours', 'twiza'] as $side) {
+            foreach ($view['agenda'][$side] ?? [] as $i => $line) {
+                $view['agenda'][$side][$i]['url'] = $this->sectionUrl((string) $line['section']);
+            }
+        }
+
+        foreach ($view['news']['items'] ?? [] as $i => $item) {
+            $view['news']['items'][$i]['url'] = $this->sectionUrl((string) $item['section'], 1, (int) $item['thread']);
+        }
+
+        /* The overview shows the five newest; the news section, all. */
+        $view['news']['latest'] = array_slice($view['news']['items'] ?? [], 0, 5);
+        $view['news']['url'] = $this->sectionUrl(SpaceSection::NOTICES);
+        $view['news']['messages_url'] = $this->sectionUrl(SpaceSection::MESSAGES);
+        $view['news']['reports_url'] = $this->sectionUrl(SpaceSection::REPORTS);
+
+        return $view;
+    }
+
+    /**
+     * Every word the shared sections print from a code, in the visitor's
+     * language — the Shop catalogue, since a partner reads them.
+     *
+     * @return array<string, array<string, string>>
+     */
+    private function messagingLabels(): array
+    {
+        $out = [];
+        $sets = [
+            'report_types' => \Twiza\Solidarity\Domain\Messaging\ReportType::labels(),
+            'agenda' => \Twiza\Solidarity\Application\Messaging\PartnerNewsService::agendaLabels(),
+            'news' => \Twiza\Solidarity\Application\Messaging\PartnerNewsService::newsLabels(),
+        ];
+
+        foreach ($sets as $set => $labels) {
+            foreach ($labels as $key => $label) {
+                $out[$set][$key] = $this->module->tShop($label);
+            }
+        }
+
+        /* The state words the news repeats, from the catalogues their own
+           sections already use. */
+        foreach (\Twiza\Solidarity\Domain\Offer\OfferRevisionStatus::labels() as $key => $label) {
+            $out['revision_states'][$key] = $this->module->tShop($label);
+        }
+
+        foreach (\Twiza\Solidarity\Domain\Proposal\ProductProposalStatus::labels() as $key => $label) {
+            $out['proposal_states'][$key] = $this->module->tShop($label);
+        }
+
+        return $out;
     }
 
     /**
@@ -653,12 +828,16 @@ class TwizasolidarityCooperativespaceModuleFrontController extends ModuleFrontCo
      * offered next — the same reason `init()` builds `authRedirection` that
      * way rather than from the request.
      */
-    private function sectionUrl(string $section, int $page = 1): string
+    private function sectionUrl(string $section, int $page = 1, int $thread = 0): string
     {
         $parameters = ['section' => $section];
 
         if ($page > 1) {
             $parameters['page'] = $page;
+        }
+
+        if ($thread > 0) {
+            $parameters['thread'] = $thread;
         }
 
         return $this->context->link->getModuleLink(
@@ -743,10 +922,15 @@ class TwizasolidarityCooperativespaceModuleFrontController extends ModuleFrontCo
     {
         parent::setMedia();
 
+        /* Stamped with the file's mtime: the host answers module CSS with a
+           week of max-age, so an unstamped URL would keep serving the old
+           stylesheet to every partner for seven days after a change. */
+        $stamp = @filemtime(_PS_MODULE_DIR_ . 'twizasolidarity/views/css/ssp.css');
+
         $this->registerStylesheet(
             'twizasolidarity-ssp',
             'modules/twizasolidarity/views/css/ssp.css',
-            ['media' => 'all', 'priority' => 200]
+            ['media' => 'all', 'priority' => 200, 'version' => $stamp === false ? null : (string) $stamp]
         );
     }
 

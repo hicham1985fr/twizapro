@@ -135,6 +135,12 @@
         {include file='module:twizasolidarity/views/templates/front/space/referrals.tpl'}
       {elseif $ts_section.key == 'place'}
         {include file='module:twizasolidarity/views/templates/front/space/place.tpl'}
+      {elseif $ts_section.key == 'notices'}
+        {include file='module:twizasolidarity/views/templates/front/space/notices.tpl'}
+      {elseif $ts_section.key == 'messages'}
+        {include file='module:twizasolidarity/views/templates/front/space/messages.tpl'}
+      {elseif $ts_section.key == 'reports'}
+        {include file='module:twizasolidarity/views/templates/front/space/reports.tpl'}
       {elseif $ts_section.key == 'team'}
         {include file='module:twizasolidarity/views/templates/front/space/team.tpl'}
       {else}
