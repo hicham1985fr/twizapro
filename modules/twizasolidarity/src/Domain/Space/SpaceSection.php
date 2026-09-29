@@ -71,6 +71,12 @@ final class SpaceSection
     public const MESSAGES = 'messages';
     public const REPORTS = 'reports';
 
+    /* ADR-301 — the rest of what every role shares: its own profile, the
+       documents TWIZA gives it, and the record of what was done here. */
+    public const PROFILE = 'profile';
+    public const DOCUMENTS = 'documents';
+    public const ACTIVITY = 'activity';
+
     /* ── Declared, gated, not reachable ─────────────────────────────── */
 
     /** SSP-7 — gated on tax configuration and on governance (ADR-209). */
@@ -200,6 +206,33 @@ final class SpaceSection
                 'label' => 'Report a problem',
                 'description' => 'Tell TWIZA about a stockout, a difficulty, a delay, a loss — and follow its answer.',
             ],
+            self::PROFILE => [
+                'available' => true,
+                'phase' => 'PARTNER-SHARED',
+                'capability' => null,
+                'paginated' => false,
+                'order' => 65,
+                'label' => 'Your profile',
+                'description' => 'Who you are for TWIZA: contact details you change yourselves, and legal and bank details TWIZA checks before they apply.',
+            ],
+            self::DOCUMENTS => [
+                'available' => true,
+                'phase' => 'PARTNER-SHARED',
+                'capability' => null,
+                'paginated' => false,
+                'order' => 66,
+                'label' => 'Documents from TWIZA',
+                'description' => 'The charter, criteria, procedures and your own contract — as TWIZA published them.',
+            ],
+            self::ACTIVITY => [
+                'available' => true,
+                'phase' => 'PARTNER-SHARED',
+                'capability' => null,
+                'paginated' => false,
+                'order' => 75,
+                'label' => 'Activity log',
+                'description' => 'What was done in this space, by whom and when.',
+            ],
             self::REFERRALS => [
                 'available' => true,
                 'phase' => 'PARTNER-ROLES',
@@ -300,6 +333,9 @@ final class SpaceSection
             case self::NOTICES:
             case self::MESSAGES:
             case self::REPORTS:
+            case self::PROFILE:
+            case self::DOCUMENTS:
+            case self::ACTIVITY:
                 return true;
 
             case self::REFERRALS:

@@ -173,6 +173,14 @@ class TwizasolidarityCooperativespaceModuleFrontController extends ModuleFrontCo
             return;
         }
 
+        /* ADR-301 — a partner's own profile and declarations are every role's
+           too, and routed before the same refusal. */
+        if ($action === 'profile_contact' || $action === 'profile_reviewed' || $action === 'declaration_create') {
+            $this->handleProfileAction($action, $context, $audit);
+
+            return;
+        }
+
         /* Every OTHER action on this surface is a SUPPLIER's: revise an offer,
            propose a product, declare a dispatch. A référenceur, a vendeur
            exposant or an exploitant supplies nothing (Profils Twiza.xlsx), and
@@ -339,6 +347,81 @@ class TwizasolidarityCooperativespaceModuleFrontController extends ModuleFrontCo
      * │  so a future surface reaching the same service cannot skip one.     │
      * └────────────────────────────────────────────────────────────────────┘
      */
+    /**
+     * The profile (ADR-301): the contact form applies, the legal-and-bank
+     * form PROPOSES, the declaration is recorded. The service decides.
+     */
+    private function handleProfileAction(string $action, CooperativeContext $context, SspAuditService $audit): void
+    {
+        if ($action === 'declaration_create') {
+            $result = (new \Twiza\Solidarity\Application\PartnerSpace\PartnerDeclarationService(null, null, $audit))
+                ->declare($context, Tools::getValue('ts_has_conflict') === '1', (string) Tools::getValue('ts_statement'));
+
+            if ($result['ok']) {
+                $this->success[] = $this->trans('Your declaration has been recorded.', [], 'Modules.Twizasolidarity.Shop');
+            } elseif ($result['reason'] === \Twiza\Solidarity\Application\PartnerSpace\PartnerDeclarationService::REFUSED_STATEMENT) {
+                $this->errors[] = $this->trans('Describe the conflict of interest in at least 10 characters.', [], 'Modules.Twizasolidarity.Shop');
+            } else {
+                $this->errors[] = $this->trans('Your account cannot do this here.', [], 'Modules.Twizasolidarity.Shop');
+            }
+
+            return;
+        }
+
+        $fields = $action === 'profile_contact'
+            ? array_merge(\Twiza\Solidarity\Domain\Capability\ProfileFieldPolicy::selfServiceFields(),
+                \Twiza\Solidarity\Domain\Capability\ProfileFieldPolicy::selfServiceLangFields())
+            : ['legal_name', 'ice', 'registration_number', 'tax_identifier', 'bank_holder', 'bank_name', 'bank_rib'];
+        $input = [];
+
+        foreach ($fields as $field) {
+            $raw = Tools::getValue('ts_' . $field, null);
+
+            if ($raw === null || $raw === false) {
+                continue;
+            }
+
+            /* The RIB is never pre-filled (it is shown masked), so an empty
+               box means « unchanged », not « remove my account ». */
+            if ($field === 'bank_rib' && trim((string) $raw) === '') {
+                continue;
+            }
+
+            $input[$field] = (string) $raw;
+        }
+
+        $result = (new \Twiza\Solidarity\Application\Profile\VendorProfileService(null, null, $audit))
+            ->update($context, (int) $this->context->language->id, $input);
+
+        if (!$result['ok']) {
+            $this->errors[] = $this->trans('Your account cannot do this here.', [], 'Modules.Twizasolidarity.Shop');
+
+            return;
+        }
+
+        if ($result['applied'] !== []) {
+            $this->success[] = $this->trans('Your contact details have been saved.', [], 'Modules.Twizasolidarity.Shop');
+        }
+
+        if ($result['proposed'] !== []) {
+            $this->success[] = $this->trans('Your changes have been sent to TWIZA. They apply once TWIZA has checked them.', [], 'Modules.Twizasolidarity.Shop');
+        }
+
+        foreach ($result['refused'] as $refused) {
+            if (strpos($refused, ':owner_only') !== false) {
+                $this->errors[] = $this->trans('Only an owner can change the bank details.', [], 'Modules.Twizasolidarity.Shop');
+            } elseif (strpos($refused, 'rib_not_24_digits') !== false) {
+                $this->errors[] = $this->trans('A RIB has 24 digits. Check the number and try again.', [], 'Modules.Twizasolidarity.Shop');
+            } elseif (strpos($refused, 'pending_change_exists') !== false) {
+                $this->errors[] = $this->trans('A change to one of these details is already waiting for TWIZA.', [], 'Modules.Twizasolidarity.Shop');
+            }
+        }
+
+        if ($result['applied'] === [] && $result['proposed'] === [] && $result['refused'] === []) {
+            $this->success[] = $this->trans('Nothing has changed.', [], 'Modules.Twizasolidarity.Shop');
+        }
+    }
+
     private function handleThreadAction(string $action, CooperativeContext $context, SspAuditService $audit): void
     {
         $service = new \Twiza\Solidarity\Application\Messaging\PartnerMessagingService(null, $audit);
@@ -397,6 +480,33 @@ class TwizasolidarityCooperativespaceModuleFrontController extends ModuleFrontCo
                    not yours: one sentence, so the form cannot be used to probe. */
                 return $this->trans('That message could not be sent from your account.', [], 'Modules.Twizasolidarity.Shop');
         }
+    }
+
+    /** Streams a document this person may read, or answers 404 — alike for « not yours » and « none ». */
+    private function sendDocument(CooperativeContext $context, int $idDocument, SspAuditService $audit): void
+    {
+        $file = (new \Twiza\Solidarity\Application\PartnerSpace\PartnerDocumentService(null, null, $audit))
+            ->download($context, $idDocument);
+
+        if (!$file['ok']) {
+            header('HTTP/1.1 404 Not Found');
+            exit;
+        }
+
+        while (ob_get_level() > 0) {
+            ob_end_clean();
+        }
+
+        $name = str_replace(['"', "\r", "\n"], '', $file['name']);
+        header('Content-Type: ' . $file['mime']);
+        header('Content-Length: ' . (string) filesize($file['path']));
+        /* Always an attachment: a browser must never render a partner file
+           in TWIZA's origin. */
+        header('Content-Disposition: attachment; filename="' . $name . '"; filename*=UTF-8\'\'' . rawurlencode($name));
+        header('X-Content-Type-Options: nosniff');
+        header('Cache-Control: private, no-store');
+        readfile($file['path']);
+        exit;
     }
 
     private function handleDispatchAction(string $action, SspAuditService $audit): void
@@ -591,6 +701,12 @@ class TwizasolidarityCooperativespaceModuleFrontController extends ModuleFrontCo
             return;
         }
 
+        /* ADR-301 — a document is a response, not a page. The service asks
+           who is asking before a byte leaves; nothing here trusts the id. */
+        if (Tools::getValue('section') === SpaceSection::DOCUMENTS && (int) Tools::getValue('download') > 0) {
+            $this->sendDocument($context, (int) Tools::getValue('download'), $audit);
+        }
+
         $dispatches = new CooperativeDispatchService(null, null, null, null, $audit);
 
         /* ── WHERE THE VISITOR IS ─────────────────────────────────────────
@@ -617,7 +733,13 @@ class TwizasolidarityCooperativespaceModuleFrontController extends ModuleFrontCo
             $dispatches,
             new \Twiza\Solidarity\Application\Inventory\CooperativeInventoryView(),
             new \Twiza\Solidarity\Application\Messaging\PartnerMessagingService(null, $audit),
-            $news
+            $news,
+            [
+                'profile' => new \Twiza\Solidarity\Application\Profile\VendorProfileService(null, null, $audit),
+                'declarations' => new \Twiza\Solidarity\Application\PartnerSpace\PartnerDeclarationService(null, null, $audit),
+                'documents' => new \Twiza\Solidarity\Application\PartnerSpace\PartnerDocumentService(null, null, $audit),
+                'activity' => new \Twiza\Solidarity\Application\PartnerSpace\PartnerActivityService(),
+            ]
         ))->build($context, (int) $this->context->language->id, $section, $page, $thread);
 
         /* The read model has the last word on WHERE the visitor is: it knows
@@ -713,6 +835,9 @@ class TwizasolidarityCooperativespaceModuleFrontController extends ModuleFrontCo
             'ts_nav' => $this->navLinks($view['nav']),
             'ts_account_url' => $this->context->link->getPageLink('my-account', true),
             'ts_is_rtl' => (bool) $this->context->language->is_rtl,
+            /* ADR-301 — where a member changes their own password: PrestaShop's
+               page, not a second password system. */
+            'ts_identity_url' => $this->context->link->getPageLink('identity', true),
         ]);
 
         $this->setTemplate('module:twizasolidarity/views/templates/front/cooperativespace.tpl');
@@ -759,11 +884,45 @@ class TwizasolidarityCooperativespaceModuleFrontController extends ModuleFrontCo
 
         /* The overview shows the five newest; the news section, all. */
         $view['news']['latest'] = array_slice($view['news']['items'] ?? [], 0, 5);
+        foreach ($view['activity']['rows'] ?? [] as $i => $row) {
+            $view['activity']['rows'][$i]['label'] = $this->module->tShop((string) $row['label']);
+        }
+
+        foreach ($view['documents']['rows'] ?? [] as $i => $row) {
+            $view['documents']['rows'][$i]['url'] = $this->context->link->getModuleLink('twizasolidarity', 'cooperativespace',
+                ['section' => SpaceSection::DOCUMENTS, 'download' => (int) $row['id']], true);
+        }
+
         $view['news']['url'] = $this->sectionUrl(SpaceSection::NOTICES);
         $view['news']['messages_url'] = $this->sectionUrl(SpaceSection::MESSAGES);
         $view['news']['reports_url'] = $this->sectionUrl(SpaceSection::REPORTS);
 
         return $view;
+    }
+
+    /** @return array<string, string> the profile fields, as a partner reads them */
+    private static function fieldLabels(): array
+    {
+        return [
+            'display_name' => 'Name shown on TWIZA',
+            'short_description' => 'Short description',
+            'phone' => 'Phone',
+            'email' => 'Email',
+            'website' => 'Website',
+            'address_line1' => 'Address',
+            'address_line2' => 'Address (continued)',
+            'postal_code' => 'Postal code',
+            'legal_name' => 'Legal name',
+            'ice' => 'ICE',
+            'registration_number' => 'Trade register number',
+            'tax_identifier' => 'Tax identifier',
+            'id_ts_geo_region' => 'Region',
+            'id_ts_geo_province' => 'Province',
+            'id_ts_geo_city' => 'City',
+            'bank_holder' => 'Account holder',
+            'bank_name' => 'Bank',
+            'bank_rib' => 'RIB',
+        ];
     }
 
     /**
@@ -779,6 +938,8 @@ class TwizasolidarityCooperativespaceModuleFrontController extends ModuleFrontCo
             'report_types' => \Twiza\Solidarity\Domain\Messaging\ReportType::labels(),
             'agenda' => \Twiza\Solidarity\Application\Messaging\PartnerNewsService::agendaLabels(),
             'news' => \Twiza\Solidarity\Application\Messaging\PartnerNewsService::newsLabels(),
+            'doc_categories' => \Twiza\Solidarity\Domain\PartnerSpace\PartnerDocumentRules::categoryLabels(),
+            'fields' => self::fieldLabels(),
         ];
 
         foreach ($sets as $set => $labels) {

@@ -992,3 +992,43 @@
 .ts-thread-new[open] .ts-thread-new__toggle { margin-block-end: .75rem; }
 .ts-space__table tr.is-attention td { background: var(--ts-tint); }
 .ts-space__back-inline { margin: 0 0 .75rem; }
+
+/* ─────────────────────────────────────────────────────────────────────────
+   ADR-301 — the profile, the documents, the people, the activity.
+   ───────────────────────────────────────────────────────────────────────── */
+.ts-profile { margin-block-end: 1.5rem; padding-block-end: 1rem; border-block-end: 1px solid var(--ts-line); }
+.ts-profile__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+  gap: 0 1rem;
+}
+.ts-profile__grid .ts-space__field { max-width: none; }
+.ts-profile__sub { margin: .5rem 0 .6rem; font-size: 1rem; }
+.ts-profile__declarations { list-style: none; margin: 1rem 0 0; padding: 0; color: var(--ts-muted); }
+.ts-profile__declarations li { padding: .35rem 0; border-block-start: 1px solid var(--ts-line); overflow-wrap: anywhere; }
+.ts-profile__declarations li.is-current { color: var(--ts-ink); font-weight: 600; }
+
+.ts-docs { list-style: none; margin: 0; padding: 0; display: grid; gap: .6rem; }
+.ts-docs__item { border: 1px solid var(--ts-line); border-radius: var(--ts-radius); background: var(--ts-surface); }
+.ts-docs__link { display: grid; gap: .2rem; padding: .75rem .9rem; color: var(--ts-ink); text-decoration: none; }
+.ts-docs__link:hover { background: var(--ts-cream); }
+.ts-docs__title { font-weight: 600; overflow-wrap: anywhere; }
+.ts-docs__meta { color: var(--ts-muted); font-size: .9em; }
+.ts-docs__desc { overflow-wrap: anywhere; }
+
+.ts-members { list-style: none; margin: 0 0 1.25rem; padding: 0; }
+.ts-members__item {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .25rem 1rem;
+  align-items: baseline;
+  padding: .5rem 0;
+  border-block-end: 1px solid var(--ts-line);
+}
+.ts-members__name { font-weight: 600; }
+.ts-members__role { color: var(--ts-ink); }
+.ts-members__since { color: var(--ts-muted); font-size: .9em; }
+.ts-space__table tr.is-refused td { color: var(--ts-no); }
+/* A choice is a radio beside its sentence, not a full-width field. */
+.ts-space__field .ts-profile__choice { display: flex; align-items: center; gap: .5rem; font-weight: 400; margin-block-end: .4rem; }
+.ts-space__field .ts-profile__choice input { width: auto; margin: 0; }

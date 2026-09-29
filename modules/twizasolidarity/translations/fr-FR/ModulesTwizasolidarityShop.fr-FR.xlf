@@ -1447,6 +1447,490 @@
         <source>For anything else, write to TWIZA from « Messages with TWIZA ».</source>
         <target>Pour tout le reste, écrivez à TWIZA depuis « Messages avec TWIZA ».</target>
       </trans-unit>
+      <trans-unit id="dd64af9facd062772c00059e1ebd36c726570726" resname="Membership granted">
+        <source>Membership granted</source>
+        <target>Accès accordé</target>
+      </trans-unit>
+      <trans-unit id="9e0b0c867d8c26a442322ab786ecf4184a8b20ed" resname="Role changed">
+        <source>Role changed</source>
+        <target>Rôle modifié</target>
+      </trans-unit>
+      <trans-unit id="ead72184b1ccf6d4e857a06f5eed86364f8b8713" resname="Membership revoked">
+        <source>Membership revoked</source>
+        <target>Accès retiré</target>
+      </trans-unit>
+      <trans-unit id="544f7c841b1bf8cdd98edf831784e507f2c308da" resname="Membership restored">
+        <source>Membership restored</source>
+        <target>Accès rétabli</target>
+      </trans-unit>
+      <trans-unit id="d034b037b9f6621fae0ec84bf6b5aff55e2d841e" resname="Sign-in invitation sent">
+        <source>Sign-in invitation sent</source>
+        <target>Invitation de connexion envoyée</target>
+      </trans-unit>
+      <trans-unit id="0a93c45f8e23870d121e8e849b03fd75bc035a32" resname="Context resolved">
+        <source>Context resolved</source>
+        <target>Contexte résolu</target>
+      </trans-unit>
+      <trans-unit id="1dbd689461f97357ad4b20453d6a6bcf1c7be549" resname="Context denied">
+        <source>Context denied</source>
+        <target>Contexte refusé</target>
+      </trans-unit>
+      <trans-unit id="64343a83ad8c0b8e2789c32ca5ab1eb6abb614e0" resname="Access denied">
+        <source>Access denied</source>
+        <target>Accès refusé</target>
+      </trans-unit>
+      <trans-unit id="3e419f94dbed11ea0f196163b36edbd23d9175b1" resname="Revision drafted">
+        <source>Revision drafted</source>
+        <target>Modification d’offre en brouillon</target>
+      </trans-unit>
+      <trans-unit id="140b859e1a526577fbb3298b50f7bf7ab4967b6d" resname="Revision edited">
+        <source>Revision edited</source>
+        <target>Modification d’offre éditée</target>
+      </trans-unit>
+      <trans-unit id="add861fe020365d7cc519261bceea2ed59da547e" resname="Revision submitted for review">
+        <source>Revision submitted for review</source>
+        <target>Modification d’offre envoyée pour examen</target>
+      </trans-unit>
+      <trans-unit id="eb39da80408dee0c1eb7f07ec065d25cb464d7ad" resname="Revision withdrawn">
+        <source>Revision withdrawn</source>
+        <target>Modification d’offre retirée</target>
+      </trans-unit>
+      <trans-unit id="9120ba685b34e3b181fe2909aa354dc99deedd4d" resname="Revision write refused">
+        <source>Revision write refused</source>
+        <target>Modification d’offre refusée</target>
+      </trans-unit>
+      <trans-unit id="ac1630c76e7c54e319a92a84c902af5230049d74" resname="Product proposal drafted">
+        <source>Product proposal drafted</source>
+        <target>Proposition de produit en brouillon</target>
+      </trans-unit>
+      <trans-unit id="5d618f1cd1f04e29b2086fa8594d00b9155571a4" resname="Product proposal edited">
+        <source>Product proposal edited</source>
+        <target>Proposition de produit éditée</target>
+      </trans-unit>
+      <trans-unit id="962af58eadc936fb2a7a638db9ca89476d31c259" resname="Product proposal submitted">
+        <source>Product proposal submitted</source>
+        <target>Proposition de produit envoyée</target>
+      </trans-unit>
+      <trans-unit id="7269677725e7dba875877ed063adcec8587dc1ec" resname="Product proposal withdrawn">
+        <source>Product proposal withdrawn</source>
+        <target>Proposition de produit retirée</target>
+      </trans-unit>
+      <trans-unit id="539e2aeb99ea5259da8ecc000f7ef4f4df5ca4e4" resname="Product proposal reviewed">
+        <source>Product proposal reviewed</source>
+        <target>Proposition de produit examinée</target>
+      </trans-unit>
+      <trans-unit id="291990082504d6c878a253f1da922dadeefe2ad5" resname="Product proposal materialised">
+        <source>Product proposal materialised</source>
+        <target>Proposition de produit mise au catalogue</target>
+      </trans-unit>
+      <trans-unit id="25030d8adfdfae5f3b46f2d792a11684bb39612a" resname="Product proposal write refused">
+        <source>Product proposal write refused</source>
+        <target>Proposition de produit refusée</target>
+      </trans-unit>
+      <trans-unit id="bc7819b34ff87570745fbe461e36a16f80e562ce" resname="Unknown">
+        <source>Unknown</source>
+        <target>Inconnu</target>
+      </trans-unit>
+      <trans-unit id="ffb95ef465ec8e7e18d3610c89c46fbf103f066b" resname="Conversation opened">
+        <source>Conversation opened</source>
+        <target>Conversation ouverte</target>
+      </trans-unit>
+      <trans-unit id="c070a9febdebf0bb3ee8be52ecb8eaa930826b18" resname="Message added">
+        <source>Message added</source>
+        <target>Message ajouté</target>
+      </trans-unit>
+      <trans-unit id="5f74d5e04b4200a392a1e144580417c0471330ee" resname="Message refused">
+        <source>Message refused</source>
+        <target>Message refusé</target>
+      </trans-unit>
+      <trans-unit id="b2d66e22bc04f950cec47d040094983dd216fdd0" resname="Conversation closed">
+        <source>Conversation closed</source>
+        <target>Conversation clôturée</target>
+      </trans-unit>
+      <trans-unit id="bb6bcb5b8197f5fbdef1e784e108b6c5222947ef" resname="Conversation reopened">
+        <source>Conversation reopened</source>
+        <target>Conversation rouverte</target>
+      </trans-unit>
+      <trans-unit id="271178f30900215b8ee6c298f36865f9b7544469" resname="Dispatch declared">
+        <source>Dispatch declared</source>
+        <target>Envoi déclaré</target>
+      </trans-unit>
+      <trans-unit id="f2c7cd1fda970975f0f06851703fb54546f15871" resname="Dispatch refused">
+        <source>Dispatch refused</source>
+        <target>Envoi refusé</target>
+      </trans-unit>
+      <trans-unit id="f607a4df674a2f320faa426aad730e01aad71af7" resname="Permission granted by TWIZA">
+        <source>Permission granted by TWIZA</source>
+        <target>Autorisation accordée par TWIZA</target>
+      </trans-unit>
+      <trans-unit id="2eb6c60a756f1d761e5fcccb5a8806a6f0fcc91f" resname="Permission withdrawn by TWIZA">
+        <source>Permission withdrawn by TWIZA</source>
+        <target>Autorisation retirée par TWIZA</target>
+      </trans-unit>
+      <trans-unit id="0f93a8a54fc42244706f008f70aa3811a596f819" resname="Permission reset to the default">
+        <source>Permission reset to the default</source>
+        <target>Autorisation remise par défaut</target>
+      </trans-unit>
+      <trans-unit id="be064adebd27e787d4dac2c75d13f3582f119ef1" resname="Action refused by a permission">
+        <source>Action refused by a permission</source>
+        <target>Action refusée par une autorisation</target>
+      </trans-unit>
+      <trans-unit id="9713530fa3894418712d6c9a9b3840d8a4878408" resname="Profile updated">
+        <source>Profile updated</source>
+        <target>Profil mis à jour</target>
+      </trans-unit>
+      <trans-unit id="f0b96ebe9870652aad6753337951b880449f4be0" resname="Profile change sent for review">
+        <source>Profile change sent for review</source>
+        <target>Modification du profil envoyée pour vérification</target>
+      </trans-unit>
+      <trans-unit id="519ad047f0ebbff201fc13dd2c9313b342cd1044" resname="Profile change refused">
+        <source>Profile change refused</source>
+        <target>Modification du profil refusée</target>
+      </trans-unit>
+      <trans-unit id="cf808dd01293e6ba2b9a1f6a371943220f4c8035" resname="Specialisation added">
+        <source>Specialisation added</source>
+        <target>Spécialité ajoutée</target>
+      </trans-unit>
+      <trans-unit id="0240c75e32b56ca44b4b21ebd1aec8784f5ef779" resname="Specialisation removed">
+        <source>Specialisation removed</source>
+        <target>Spécialité retirée</target>
+      </trans-unit>
+      <trans-unit id="acaebbf1799dea726a81f010e91aeebb7ddc8283" resname="Profile change approved by TWIZA">
+        <source>Profile change approved by TWIZA</source>
+        <target>Modification du profil approuvée par TWIZA</target>
+      </trans-unit>
+      <trans-unit id="36ea59e86046d4514328e181c417ea34ca9a1e62" resname="Profile change rejected by TWIZA">
+        <source>Profile change rejected by TWIZA</source>
+        <target>Modification du profil refusée par TWIZA</target>
+      </trans-unit>
+      <trans-unit id="8b827590af385642948f4e819ebb04f21ba5c45d" resname="Declaration recorded">
+        <source>Declaration recorded</source>
+        <target>Déclaration enregistrée</target>
+      </trans-unit>
+      <trans-unit id="d3ed712ec0c4a3960e99f5abfefad41dd60343a6" resname="Document published by TWIZA">
+        <source>Document published by TWIZA</source>
+        <target>Document publié par TWIZA</target>
+      </trans-unit>
+      <trans-unit id="4a7c352e3c06957fe1509e70f855b08b2ca6964c" resname="Document withdrawn by TWIZA">
+        <source>Document withdrawn by TWIZA</source>
+        <target>Document retiré par TWIZA</target>
+      </trans-unit>
+      <trans-unit id="6b4198376353c6733e2bc9f4951ecf297978db61" resname="Document downloaded">
+        <source>Document downloaded</source>
+        <target>Document téléchargé</target>
+      </trans-unit>
+      <trans-unit id="c92f23aa00df2a3449a04bb242b2239600382373" resname="Name shown on TWIZA">
+        <source>Name shown on TWIZA</source>
+        <target>Nom affiché sur TWIZA</target>
+      </trans-unit>
+      <trans-unit id="396c2137a0b503759e5d4930af8a16aa28ce3ee7" resname="Short description">
+        <source>Short description</source>
+        <target>Description courte</target>
+      </trans-unit>
+      <trans-unit id="77064d5265236e0ac252f3fc4a5ba7b274b6a583" resname="Phone">
+        <source>Phone</source>
+        <target>Téléphone</target>
+      </trans-unit>
+      <trans-unit id="84add5b2952787581cb9a8851eef63d1ec75d22b" resname="Email">
+        <source>Email</source>
+        <target>E-mail</target>
+      </trans-unit>
+      <trans-unit id="2e8a57cc5c472f4ac3b071979a38e80db7e59e87" resname="Website">
+        <source>Website</source>
+        <target>Site web</target>
+      </trans-unit>
+      <trans-unit id="d70f93df5e8f9b55be44fbeee9d203972e3383d4" resname="Address">
+        <source>Address</source>
+        <target>Adresse</target>
+      </trans-unit>
+      <trans-unit id="39d18caf0d5582fa298d81399d5eac5ce28f4038" resname="Address (continued)">
+        <source>Address (continued)</source>
+        <target>Adresse (suite)</target>
+      </trans-unit>
+      <trans-unit id="d7432cda8e62d47c236a130a6e70ad23f4b41867" resname="Postal code">
+        <source>Postal code</source>
+        <target>Code postal</target>
+      </trans-unit>
+      <trans-unit id="15cd2be01497aa4a0af1df7c0d61364d990d2040" resname="Legal name">
+        <source>Legal name</source>
+        <target>Raison sociale</target>
+      </trans-unit>
+      <trans-unit id="97e6907b70a51197746c7a59244053494e95092c" resname="ICE">
+        <source>ICE</source>
+        <target>ICE</target>
+      </trans-unit>
+      <trans-unit id="71f035a6729ea2429da0c6dd613c34d2a97bb763" resname="Trade register number">
+        <source>Trade register number</source>
+        <target>Numéro du registre de commerce</target>
+      </trans-unit>
+      <trans-unit id="15da2bc0bf7db3ca999ffd3b2f057975567480dc" resname="Tax identifier">
+        <source>Tax identifier</source>
+        <target>Identifiant fiscal</target>
+      </trans-unit>
+      <trans-unit id="0f217179940c6d89f5cb2c7002a58d91ab7286c1" resname="Region">
+        <source>Region</source>
+        <target>Région</target>
+      </trans-unit>
+      <trans-unit id="f5e192238ab260a1133b26537bfff9817c2e0ef3" resname="Province">
+        <source>Province</source>
+        <target>Province</target>
+      </trans-unit>
+      <trans-unit id="4271627f4f0bef6104a95cca7bb21cda4d74503e" resname="City">
+        <source>City</source>
+        <target>Ville</target>
+      </trans-unit>
+      <trans-unit id="714ac805d07e70226639dd6a51e5edd825dcec9d" resname="Account holder">
+        <source>Account holder</source>
+        <target>Titulaire du compte</target>
+      </trans-unit>
+      <trans-unit id="9e89988cc3fba2850fb19459e04e7b3325be4f84" resname="Bank">
+        <source>Bank</source>
+        <target>Banque</target>
+      </trans-unit>
+      <trans-unit id="61f3ea571e7fcc03cba7d8d15f7c13688a2c95cd" resname="RIB">
+        <source>RIB</source>
+        <target>RIB</target>
+      </trans-unit>
+      <trans-unit id="af989aca26c5b45509dfd3ae7b2f9fab4a962813" resname="Charter and commitments">
+        <source>Charter and commitments</source>
+        <target>Charte et engagements</target>
+      </trans-unit>
+      <trans-unit id="5a0ba3bb83f0992ba00ae94db6a7464210c40711" resname="Contract">
+        <source>Contract</source>
+        <target>Contrat</target>
+      </trans-unit>
+      <trans-unit id="08b9f5c12398709f9abd9881a268eee989cabee8" resname="Criteria">
+        <source>Criteria</source>
+        <target>Critères</target>
+      </trans-unit>
+      <trans-unit id="a4ea781ed99930cb2040f2b3d1f7277fa799d5c7" resname="Procedure">
+        <source>Procedure</source>
+        <target>Procédure</target>
+      </trans-unit>
+      <trans-unit id="b6fe7f5e79177b05f6d251ecb9c162d45455045d" resname="Training">
+        <source>Training</source>
+        <target>Formation</target>
+      </trans-unit>
+      <trans-unit id="89202c7fd83df25ae65d6e3565ae12ed6581c70f" resname="Other document">
+        <source>Other document</source>
+        <target>Autre document</target>
+      </trans-unit>
+      <trans-unit id="de104104bf202d8e985f48514d72c44013ff4e3f" resname="Conflict of interest">
+        <source>Conflict of interest</source>
+        <target>Conflit d’intérêts</target>
+      </trans-unit>
+      <trans-unit id="f1762a83cc83424abe4af3ca1b69397aaec21d73" resname="Conflict declared">
+        <source>Conflict declared</source>
+        <target>Conflit déclaré</target>
+      </trans-unit>
+      <trans-unit id="75032c27183c4da36aad3bd788a17f73b8567af0" resname="No conflict">
+        <source>No conflict</source>
+        <target>Aucun conflit</target>
+      </trans-unit>
+      <trans-unit id="1c4d995cc1d31f4a320086c47e519c6680a515cf" resname="Proposed value">
+        <source>Proposed value</source>
+        <target>Valeur proposée</target>
+      </trans-unit>
+      <trans-unit id="7c9a7c0610c1bc20abb9c9d07094daa33576a8f8" resname="Detail">
+        <source>Detail</source>
+        <target>Élément</target>
+      </trans-unit>
+      <trans-unit id="89ff31225c5f042fff61e92ec8cf80e417a7140c" resname="Owner">
+        <source>Owner</source>
+        <target>Responsable</target>
+      </trans-unit>
+      <trans-unit id="d0e687b079fb70f2208d1f8d2c75d64d74925496" resname="Operator">
+        <source>Operator</source>
+        <target>Opérateur</target>
+      </trans-unit>
+      <trans-unit id="c1c9cbe6993c406237b2c5ad48ec2dc4455aaab9" resname="Your profile">
+        <source>Your profile</source>
+        <target>Votre profil</target>
+      </trans-unit>
+      <trans-unit id="b98eb6afa68a48e909a9ac1665d331fbc1a019cd" resname="Who you are for TWIZA: contact details you change yourselves, and legal and bank details TWIZA checks before they apply.">
+        <source>Who you are for TWIZA: contact details you change yourselves, and legal and bank details TWIZA checks before they apply.</source>
+        <target>Qui vous êtes pour TWIZA : des coordonnées que vous modifiez vous-mêmes, et des données légales et bancaires que TWIZA vérifie avant qu’elles s’appliquent.</target>
+      </trans-unit>
+      <trans-unit id="b8a6a3928a9dea32fb32e472df4b448e2fc2f064" resname="Documents from TWIZA">
+        <source>Documents from TWIZA</source>
+        <target>Documents de TWIZA</target>
+      </trans-unit>
+      <trans-unit id="b220f6f580813b6abbd1ab9f319032c766a18e3d" resname="The charter, criteria, procedures and your own contract — as TWIZA published them.">
+        <source>The charter, criteria, procedures and your own contract — as TWIZA published them.</source>
+        <target>La charte, les critères, les procédures et votre propre contrat — tels que TWIZA les a publiés.</target>
+      </trans-unit>
+      <trans-unit id="cce84423cbfee1634ba1bedce44ad4d3053f0ea4" resname="Activity log">
+        <source>Activity log</source>
+        <target>Journal d’activité</target>
+      </trans-unit>
+      <trans-unit id="ee46a565554a20530a7cc84f7767a92b8806584e" resname="What was done in this space, by whom and when.">
+        <source>What was done in this space, by whom and when.</source>
+        <target>Ce qui a été fait dans cet espace, par qui et quand.</target>
+      </trans-unit>
+      <trans-unit id="7a73a0ff66dc28f86a229ab07e98e1b47badc32c" resname="Your profile cannot be shown right now.">
+        <source>Your profile cannot be shown right now.</source>
+        <target>Votre profil ne peut pas être affiché pour le moment.</target>
+      </trans-unit>
+      <trans-unit id="d4ec65ae3ccdb885ee8f80aa75396cdcd142d449" resname="Contact details">
+        <source>Contact details</source>
+        <target>Coordonnées</target>
+      </trans-unit>
+      <trans-unit id="60c3dd6e53e4beb0035179d22312c5b8ad6abc15" resname="You keep these up to date yourselves. They apply as soon as you save.">
+        <source>You keep these up to date yourselves. They apply as soon as you save.</source>
+        <target>Vous les tenez à jour vous-mêmes. Elles s’appliquent dès l’enregistrement.</target>
+      </trans-unit>
+      <trans-unit id="4e1b915e1e42f072a9eb4a78fae463fb27ed4982" resname="Save the contact details">
+        <source>Save the contact details</source>
+        <target>Enregistrer les coordonnées</target>
+      </trans-unit>
+      <trans-unit id="5af751bdc638cd1303c41dcd683b0f2e3d5b003f" resname="Legal and bank details">
+        <source>Legal and bank details</source>
+        <target>Données légales et bancaires</target>
+      </trans-unit>
+      <trans-unit id="09bfb62af5a386d3560dbdfc191be68b97c3355a" resname="A change here is sent to TWIZA, which checks it against your documents before it applies. Until then the details already checked stay in force.">
+        <source>A change here is sent to TWIZA, which checks it against your documents before it applies. Until then the details already checked stay in force.</source>
+        <target>Une modification ici est envoyée à TWIZA, qui la vérifie sur vos documents avant qu’elle s’applique. D’ici là, les données déjà vérifiées restent en vigueur.</target>
+      </trans-unit>
+      <trans-unit id="9d93e241ee74677c3fd3ea0d6abc90a2996375cd" resname="Where TWIZA pays you">
+        <source>Where TWIZA pays you</source>
+        <target>Où TWIZA vous paie</target>
+      </trans-unit>
+      <trans-unit id="4730bc3fb56b1d4e2ce3f783e72791479e06f738" resname="24 digits — leave empty to keep the current one">
+        <source>24 digits — leave empty to keep the current one</source>
+        <target>24 chiffres — laissez vide pour garder l’actuel</target>
+      </trans-unit>
+      <trans-unit id="49cbc651c894acccd8ea47f347d15675e53462e5" resname="Bank details">
+        <source>Bank details</source>
+        <target>Coordonnées bancaires</target>
+      </trans-unit>
+      <trans-unit id="dd23818ec42dedd819a20ea63cc76e2c1c78b480" resname="Only an owner can change the bank details.">
+        <source>Only an owner can change the bank details.</source>
+        <target>Seul un responsable peut modifier les coordonnées bancaires.</target>
+      </trans-unit>
+      <trans-unit id="3a00a51528dc543ab76aede3ca3825dc55f548b0" resname="Send to TWIZA for checking">
+        <source>Send to TWIZA for checking</source>
+        <target>Envoyer à TWIZA pour vérification</target>
+      </trans-unit>
+      <trans-unit id="41b81eb8db1b97e812a8fc182e3a5b3ce0f3aacb" resname="Approved">
+        <source>Approved</source>
+        <target>Approuvé</target>
+      </trans-unit>
+      <trans-unit id="27eeb7a291bfc566447d9cd928e98caf90f70ee6" resname="Rejected">
+        <source>Rejected</source>
+        <target>Refusé</target>
+      </trans-unit>
+      <trans-unit id="2d393d7fba10eb00e762d60ca667455f75c67f1b" resname="Say whether you have a link with TWIZA, one of its employees or another partner that could influence your work with TWIZA. Each declaration is kept; a new one replaces the previous one without erasing it.">
+        <source>Say whether you have a link with TWIZA, one of its employees or another partner that could influence your work with TWIZA. Each declaration is kept; a new one replaces the previous one without erasing it.</source>
+        <target>Indiquez si vous avez un lien avec TWIZA, l’un de ses employés ou un autre partenaire qui pourrait influencer votre travail avec TWIZA. Chaque déclaration est conservée ; une nouvelle remplace la précédente sans l’effacer.</target>
+      </trans-unit>
+      <trans-unit id="4cc209dcca4ed40f719584cc408b2a6278a811a1" resname="We declare no conflict of interest.">
+        <source>We declare no conflict of interest.</source>
+        <target>Nous ne déclarons aucun conflit d’intérêts.</target>
+      </trans-unit>
+      <trans-unit id="d05ba354404ca3e29d4130f6a3debf58cc7a81ba" resname="We declare the following conflict of interest:">
+        <source>We declare the following conflict of interest:</source>
+        <target>Nous déclarons le conflit d’intérêts suivant :</target>
+      </trans-unit>
+      <trans-unit id="7c26d68da5e6102674562afbdba64f7e84a2510c" resname="Record the declaration">
+        <source>Record the declaration</source>
+        <target>Enregistrer la déclaration</target>
+      </trans-unit>
+      <trans-unit id="1ddf67191d838082a5bdc38765b98eff7e5c2808" resname="For you only">
+        <source>For you only</source>
+        <target>Pour vous seulement</target>
+      </trans-unit>
+      <trans-unit id="5fe60f6a7b4a599ebf3069e6ada872cc99e3eb27" resname="TWIZA has not published a document for you yet.">
+        <source>TWIZA has not published a document for you yet.</source>
+        <target>TWIZA n’a pas encore publié de document pour vous.</target>
+      </trans-unit>
+      <trans-unit id="84aef74d26aa597abea3b337be89ff9f9bfa10f4" resname="Your own contract, when TWIZA publishes it, appears here marked « For you only ».">
+        <source>Your own contract, when TWIZA publishes it, appears here marked « For you only ».</source>
+        <target>Votre propre contrat, quand TWIZA le publie, apparaît ici marqué « Pour vous seulement ».</target>
+      </trans-unit>
+      <trans-unit id="0abc9a9fec709a2a921ebcef8587e7dcf4badf11" resname="Documents addressed to your partner alone, such as its contract, are shown to its owners.">
+        <source>Documents addressed to your partner alone, such as its contract, are shown to its owners.</source>
+        <target>Les documents adressés à votre partenaire seul, comme son contrat, sont montrés à ses responsables.</target>
+      </trans-unit>
+      <trans-unit id="769bb19e615b7f8e2809e5882e2d05a18f57a531" resname="When">
+        <source>When</source>
+        <target>Quand</target>
+      </trans-unit>
+      <trans-unit id="7d531617dd394cef59d3cf58fc32b3bc458f6744" resname="Who">
+        <source>Who</source>
+        <target>Qui</target>
+      </trans-unit>
+      <trans-unit id="97211a8888128314d9ca34d1005f08cb83ed5d9c" resname="What">
+        <source>What</source>
+        <target>Quoi</target>
+      </trans-unit>
+      <trans-unit id="905cb326c779f0123e079bf8ccb223176a3cf32d" resname="You">
+        <source>You</source>
+        <target>Vous</target>
+      </trans-unit>
+      <trans-unit id="8af56de68279cb6f5ed022f31af18b9fcdcc2e92" resname="you">
+        <source>you</source>
+        <target>vous</target>
+      </trans-unit>
+      <trans-unit id="a503bc1da23a6a8fafc646f69e65cc7d22fd4b53" resname="refused">
+        <source>refused</source>
+        <target>refusé</target>
+      </trans-unit>
+      <trans-unit id="36ac3ac38438858f649b5fd1e8dd3df8e70ec27e" resname="The last 100 actions. Page views are not recorded here.">
+        <source>The last 100 actions. Page views are not recorded here.</source>
+        <target>Les 100 dernières actions. Les consultations de pages ne sont pas enregistrées ici.</target>
+      </trans-unit>
+      <trans-unit id="a5901edce60b45dfc037cf4392c93518111bd066" resname="Nothing has been done in this space yet.">
+        <source>Nothing has been done in this space yet.</source>
+        <target>Rien n’a encore été fait dans cet espace.</target>
+      </trans-unit>
+      <trans-unit id="22a4ed66c623d273a571652cc9ae1a89577a837f" resname="Since">
+        <source>Since</source>
+        <target>Depuis</target>
+      </trans-unit>
+      <trans-unit id="8ed050b2bba5b6697c3a364e4d2f518b6a44e9de" resname="Your security">
+        <source>Your security</source>
+        <target>Votre sécurité</target>
+      </trans-unit>
+      <trans-unit id="1a0b76ae42d8ccde651548ae61a46863ddf0d6b9" resname="You sign in with your TWIZA customer account. Keep its password to yourself: each person has their own access, and the activity log records what each one did.">
+        <source>You sign in with your TWIZA customer account. Keep its password to yourself: each person has their own access, and the activity log records what each one did.</source>
+        <target>Vous vous connectez avec votre compte client TWIZA. Gardez son mot de passe pour vous : chaque personne a son propre accès, et le journal d’activité enregistre ce que chacune a fait.</target>
+      </trans-unit>
+      <trans-unit id="88dee350141b934bd32db882794a951a7a40d898" resname="Change your password">
+        <source>Change your password</source>
+        <target>Changer votre mot de passe</target>
+      </trans-unit>
+      <trans-unit id="3016c4f76128fa328c63aa3e9c0d85dc6041106e" resname="Your declaration has been recorded.">
+        <source>Your declaration has been recorded.</source>
+        <target>Votre déclaration a été enregistrée.</target>
+      </trans-unit>
+      <trans-unit id="2b0143279d773fe29c21c854e0db421a8610f83e" resname="Describe the conflict of interest in at least 10 characters.">
+        <source>Describe the conflict of interest in at least 10 characters.</source>
+        <target>Décrivez le conflit d’intérêts en 10 caractères au moins.</target>
+      </trans-unit>
+      <trans-unit id="063b9a98fe382b5b10bff2cfb8cab02c7117174c" resname="Your account cannot do this here.">
+        <source>Your account cannot do this here.</source>
+        <target>Votre compte ne peut pas faire cela ici.</target>
+      </trans-unit>
+      <trans-unit id="9444433e8a25042d3cd62d20295df262692c38a4" resname="Your contact details have been saved.">
+        <source>Your contact details have been saved.</source>
+        <target>Vos coordonnées ont été enregistrées.</target>
+      </trans-unit>
+      <trans-unit id="1f4b17abf7d49a5b81907c0eea679db14e0722ab" resname="Your changes have been sent to TWIZA. They apply once TWIZA has checked them.">
+        <source>Your changes have been sent to TWIZA. They apply once TWIZA has checked them.</source>
+        <target>Vos modifications ont été envoyées à TWIZA. Elles s’appliqueront une fois vérifiées.</target>
+      </trans-unit>
+      <trans-unit id="e868f85878d05815ee7ff112fd340dddbcc21af9" resname="A RIB has 24 digits. Check the number and try again.">
+        <source>A RIB has 24 digits. Check the number and try again.</source>
+        <target>Un RIB compte 24 chiffres. Vérifiez le numéro et réessayez.</target>
+      </trans-unit>
+      <trans-unit id="85de995c8a7c3c9ad288bb7a3d851a15fe144107" resname="A change to one of these details is already waiting for TWIZA.">
+        <source>A change to one of these details is already waiting for TWIZA.</source>
+        <target>Une modification de l’un de ces éléments attend déjà TWIZA.</target>
+      </trans-unit>
+      <trans-unit id="9f5f5b8a342c5608b012840a44815a57e2003b61" resname="Nothing has changed.">
+        <source>Nothing has changed.</source>
+        <target>Rien n’a changé.</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

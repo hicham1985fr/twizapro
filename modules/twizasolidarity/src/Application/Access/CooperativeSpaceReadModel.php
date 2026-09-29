@@ -67,6 +67,14 @@ final class CooperativeSpaceReadModel
     /** @var \Twiza\Solidarity\Application\Messaging\PartnerNewsService|null */
     private $news;
 
+    /**
+     * ADR-301 — profile, declarations, documents, activity. Keyed by name,
+     * each null-safe like the services above.
+     *
+     * @var array<string, object>
+     */
+    private $shared;
+
     public function __construct(
         ?CooperativeSpaceRepository $repository = null,
         ?\Twiza\Solidarity\Application\Offer\CooperativeOfferRevisionService $revisions = null,
@@ -74,7 +82,8 @@ final class CooperativeSpaceReadModel
         ?\Twiza\Solidarity\Application\Shipment\CooperativeDispatchService $dispatches = null,
         ?\Twiza\Solidarity\Application\Inventory\CooperativeInventoryView $inventory = null,
         ?\Twiza\Solidarity\Application\Messaging\PartnerMessagingService $messaging = null,
-        ?\Twiza\Solidarity\Application\Messaging\PartnerNewsService $news = null
+        ?\Twiza\Solidarity\Application\Messaging\PartnerNewsService $news = null,
+        array $shared = []
     ) {
         $this->repository = $repository ?: new CooperativeSpaceRepository();
 
@@ -101,6 +110,7 @@ final class CooperativeSpaceReadModel
            or news service shows those sections empty rather than failing. */
         $this->messaging = $messaging;
         $this->news = $news;
+        $this->shared = $shared;
     }
 
     /**
@@ -203,6 +213,10 @@ final class CooperativeSpaceReadModel
             'agenda' => ['yours' => [], 'twiza' => [], 'loaded' => false],
             'turns' => (new \Twiza\Solidarity\Infrastructure\Persistence\PartnerThreadRepository())->turnsOf($id),
             'threads' => $this->emptyThreads(),
+            'profile' => ['data' => null, 'declarations' => [], 'loaded' => false],
+            'documents' => ['rows' => [], 'loaded' => false],
+            'activity' => ['rows' => [], 'loaded' => false],
+            'members' => [],
         ];
 
         /* ── THE ONE OPEN SECTION ─────────────────────────────────────────
@@ -272,6 +286,26 @@ final class CooperativeSpaceReadModel
                 $view['place'] = $this->placeView($id, $idLang) + ['loaded' => true];
                 break;
 
+            case SpaceSection::PROFILE:
+                $view['profile'] = [
+                    'data' => isset($this->shared['profile'])
+                        ? ($this->shared['profile']->view($context, $idLang)['profile'] ?? null) : null,
+                    'declarations' => isset($this->shared['declarations'])
+                        ? $this->shared['declarations']->history($context) : [],
+                    'loaded' => true,
+                ];
+                break;
+
+            case SpaceSection::DOCUMENTS:
+                $view['documents'] = ['rows' => isset($this->shared['documents'])
+                    ? $this->shared['documents']->forPartner($context) : [], 'loaded' => true];
+                break;
+
+            case SpaceSection::ACTIVITY:
+                $view['activity'] = ['rows' => isset($this->shared['activity'])
+                    ? $this->shared['activity']->of($context) : [], 'loaded' => true];
+                break;
+
             case SpaceSection::NOTICES:
                 $view['news']['loaded'] = true;
                 break;
@@ -283,10 +317,14 @@ final class CooperativeSpaceReadModel
                 break;
 
             case SpaceSection::TEAM:
+                /* ADR-301 — members see each other by name (owner, 2026-09-29). */
+                $view['members'] = isset($this->shared['activity']) ? $this->shared['activity']->members($context) : [];
+                break;
+
             default:
-                /* Both are entirely shell. Kept as named cases rather than
-                   falling through silently, so that adding a section and
-                   forgetting to load it is visible here. */
+                /* The overview is loaded above; nothing else is shell-only
+                   now. A new section that forgets its case lands here, and
+                   renders empty rather than wrong. */
                 break;
         }
 
