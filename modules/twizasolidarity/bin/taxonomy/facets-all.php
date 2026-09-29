@@ -42,6 +42,15 @@ $categories = [
     207 => 'الأزياء والإكسسوارات', 209 => 'الهدايا والأطقم',
 ];
 
+/* `--only=203,204` — une page à la fois, pour la montrer avant de généraliser.
+   La règle ne change pas : on restreint la liste, pas le seuil. */
+foreach ($argv as $arg) {
+    if (strpos($arg, '--only=') === 0) {
+        $only = array_map('intval', explode(',', substr($arg, 7)));
+        $categories = array_intersect_key($categories, array_flip($only));
+    }
+}
+
 $features = (array) $db->executeS(
     "SELECT f.id_feature, fl.name
        FROM `{$P}feature` f
@@ -335,6 +344,7 @@ if ($apply) {
            JOIN `{$P}product` p ON p.id_product = cp.id_product AND p.active = 1
            JOIN `{$P}feature_product` fp ON fp.id_product = cp.id_product AND fp.id_feature = lc.id_value
           WHERE lc.type = 'id_feature' AND lc.filter_show_limit = 0
+            AND lc.id_category IN (" . implode(',', array_map('intval', array_keys($categories))) . ")
           GROUP BY lc.id_category, lc.id_value
          HAVING valeurs > 10") as $row) {
         $db->update('layered_category', ['filter_show_limit' => 8],
