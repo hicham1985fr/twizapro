@@ -141,6 +141,10 @@
         {include file='module:twizasolidarity/views/templates/front/space/messages.tpl'}
       {elseif $ts_section.key == 'reports'}
         {include file='module:twizasolidarity/views/templates/front/space/reports.tpl'}
+      {elseif $ts_section.key == 'agreement'}
+        {include file='module:twizasolidarity/views/templates/front/space/agreement.tpl'}
+      {elseif $ts_section.key == 'settlements'}
+        {include file='module:twizasolidarity/views/templates/front/space/settlements.tpl'}
       {elseif $ts_section.key == 'profile'}
         {include file='module:twizasolidarity/views/templates/front/space/profile.tpl'}
       {elseif $ts_section.key == 'documents'}

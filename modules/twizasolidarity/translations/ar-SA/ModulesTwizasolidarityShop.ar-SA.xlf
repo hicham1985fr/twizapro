@@ -1931,6 +1931,318 @@
         <source>Nothing has changed.</source>
         <target>لم يتغيّر شيء.</target>
       </trans-unit>
+      <trans-unit id="c6b1816bbd744003d3388b3d562d4ab2c1572880" resname="TWIZA buys your products at the purchase price agreed product by product — the price on each of your approved offers. An advance is possible for a custom order or one that needs raw materials.">
+        <source>TWIZA buys your products at the purchase price agreed product by product — the price on each of your approved offers. An advance is possible for a custom order or one that needs raw materials.</source>
+        <target>تشتري تويزا منتجاتكم بسعر الشراء المتّفق عليه منتجًا منتجًا — وهو السعر المسجّل في كل عرض معتمد لكم. ويمكن صرف تسبيق لطلب مخصّص أو لطلب يحتاج إلى شراء مواد أولية.</target>
+      </trans-unit>
+      <trans-unit id="80a215409162616c9e9821d2775a861488a88b50" resname="TWIZA pays the production price agreed per product, batch or order — the price on each of your approved offers. A volume price may be agreed, never below the minimum price you accepted.">
+        <source>TWIZA pays the production price agreed per product, batch or order — the price on each of your approved offers. A volume price may be agreed, never below the minimum price you accepted.</source>
+        <target>تدفع تويزا سعر الإنتاج المتّفق عليه لكل منتج أو دفعة أو طلب — وهو السعر المسجّل في كل عرض معتمد لكم. ويمكن الاتفاق على سعر حسب الكمية، دون النزول أبدًا تحت أدنى سعر قبلتموه.</target>
+      </trans-unit>
+      <trans-unit id="29b4688aabfd5f0b975012cbe5beaeb740da457e" resname="TWIZA buys your products at the purchase price agreed product by product — the price on each of your approved offers.">
+        <source>TWIZA buys your products at the purchase price agreed product by product — the price on each of your approved offers.</source>
+        <target>تشتري تويزا منتجاتكم بسعر الشراء المتّفق عليه منتجًا منتجًا — وهو السعر المسجّل في كل عرض معتمد لكم.</target>
+      </trans-unit>
+      <trans-unit id="5249103fbcf1fcd213d96daf5b2b344bfb44e546" resname="TWIZA buys at the wholesale price agreed on each of your approved offers; your margin is between what you paid and that price. No aggregation commission unless you also act as an aggregator.">
+        <source>TWIZA buys at the wholesale price agreed on each of your approved offers; your margin is between what you paid and that price. No aggregation commission unless you also act as an aggregator.</source>
+        <target>تشتري تويزا بسعر الجملة المتّفق عليه في كل عرض معتمد لكم، وهامشكم هو الفرق بين ما دفعتموه وهذا السعر. لا عمولة تجميع إلا إذا مارستم هذه الوظيفة أيضًا.</target>
+      </trans-unit>
+      <trans-unit id="9a62fcb881e954a6c3b2311200160cdf66a04d8e" resname="A commission on the purchase value of the goods TWIZA accepts at reception, set when your agreement is signed; transport, taxes, returns, cancellations and non-conforming goods excluded.">
+        <source>A commission on the purchase value of the goods TWIZA accepts at reception, set when your agreement is signed; transport, taxes, returns, cancellations and non-conforming goods excluded.</source>
+        <target>عمولة على قيمة شراء السلع التي تقبلها تويزا عند الاستلام، تُحدَّد عند توقيع اتفاقيتكم؛ دون احتساب النقل والضرائب والمرتجعات والإلغاءات والمنتجات غير المطابقة.</target>
+      </trans-unit>
+      <trans-unit id="ba185973ed8e0c301ecf39646bb582860da48c2f" resname="A fixed bonus, paid once, for each partner you referred that TWIZA validates and activates.">
+        <source>A fixed bonus, paid once, for each partner you referred that TWIZA validates and activates.</source>
+        <target>مكافأة ثابتة تُصرف مرة واحدة عن كل شريك أحلتموه، تعتمده تويزا وتفعّله.</target>
+      </trans-unit>
+      <trans-unit id="1b7cc3fe6f67398349059b1a6645e60bfdfa19dd" resname="When the stock is TWIZA&apos;s: a commission on the net sales collected at your point. When you buy the stock: your resale margin, without commission.">
+        <source>When the stock is TWIZA&apos;s: a commission on the net sales collected at your point. When you buy the stock: your resale margin, without commission.</source>
+        <target>حين يكون المخزون لتويزا: عمولة على صافي المبيعات المحصَّلة في مرفقكم. وحين تشترون المخزون: هامش إعادة البيع، دون عمولة.</target>
+      </trans-unit>
+      <trans-unit id="1cb8378b554b54cdf61946d537622881186d169c" resname="A commission on the net sales collected at the point you run; a bonus may be agreed on objectives, service quality and reliable inventories.">
+        <source>A commission on the net sales collected at the point you run; a bonus may be agreed on objectives, service quality and reliable inventories.</source>
+        <target>عمولة على صافي المبيعات المحصَّلة في المرفق الذي تديرونه، ويمكن الاتفاق على مكافأة حسب الأهداف وجودة الخدمة ودقّة الجرد.</target>
+      </trans-unit>
+      <trans-unit id="ababf9cebe4af409574aa9f9d22ea04279f89f68" resname="Your role at TWIZA has not been recorded yet, so neither has how you are paid. Ask your TWIZA contact.">
+        <source>Your role at TWIZA has not been recorded yet, so neither has how you are paid. Ask your TWIZA contact.</source>
+        <target>لم يُسجَّل دوركم لدى تويزا بعد، ولا طريقة أداء مستحقاتكم تبعًا لذلك. راجعوا مسؤولكم في تويزا.</target>
+      </trans-unit>
+      <trans-unit id="23d33e22acfcb9ecddb4a85f10607dc4ff49e23c" resname="Draft">
+        <source>Draft</source>
+        <target>مسوّدة</target>
+      </trans-unit>
+      <trans-unit id="757d86654eda4bfb9dd951106ae1f3040ec42976" resname="Calculated">
+        <source>Calculated</source>
+        <target>محسوب</target>
+      </trans-unit>
+      <trans-unit id="7e3e171a15d4c42296765868f4131af6df1b2400" resname="Under review">
+        <source>Under review</source>
+        <target>قيد المراجعة</target>
+      </trans-unit>
+      <trans-unit id="465681c6870b8a7a74715019a093d1968ff02910" resname="Disputed">
+        <source>Disputed</source>
+        <target>متنازع عليه</target>
+      </trans-unit>
+      <trans-unit id="a798882f1c31099bb9500e2da62c0874d8dbed78" resname="Locked">
+        <source>Locked</source>
+        <target>مُقفَل</target>
+      </trans-unit>
+      <trans-unit id="50cc12f69e8ff3ceee134780342567ff10a2014a" resname="Unpaid">
+        <source>Unpaid</source>
+        <target>غير مدفوع</target>
+      </trans-unit>
+      <trans-unit id="bc9fe7ce0c10e7a23f8f9fa3c15294ad5a3549ed" resname="Partially paid">
+        <source>Partially paid</source>
+        <target>مدفوع جزئيًا</target>
+      </trans-unit>
+      <trans-unit id="dc9d4584a55464cd571719ee0066acb16d411f86" resname="Paid">
+        <source>Paid</source>
+        <target>مدفوع</target>
+      </trans-unit>
+      <trans-unit id="5076b8cb709a2d5eb871db7b3c2e2c1d662ca67a" resname="Recorded externally">
+        <source>Recorded externally</source>
+        <target>مسجَّل خارج المنصة</target>
+      </trans-unit>
+      <trans-unit id="84b0d32be3f05ab8c0519fc02c825ca4c348f0b9" resname="Nothing payable">
+        <source>Nothing payable</source>
+        <target>لا شيء مستحق</target>
+      </trans-unit>
+      <trans-unit id="b4d65b893211337cbe9f8b2dff152cc24f20037f" resname="Credit — TWIZA owes more">
+        <source>Credit — TWIZA owes more</source>
+        <target>دائن — تويزا مدينة بأكثر</target>
+      </trans-unit>
+      <trans-unit id="135ea77e2fb3a43f7df1c6499861f4583d599121" resname="Debit — TWIZA owes less">
+        <source>Debit — TWIZA owes less</source>
+        <target>مدين — تويزا مدينة بأقل</target>
+      </trans-unit>
+      <trans-unit id="2591782a0bb6d3320cfe7e8cb6143300d77f3391" resname="Manual correction">
+        <source>Manual correction</source>
+        <target>تصحيح يدوي</target>
+      </trans-unit>
+      <trans-unit id="309835b4dda8f879aefeff0575c5e205d267918b" resname="Commercial dispute">
+        <source>Commercial dispute</source>
+        <target>نزاع تجاري</target>
+      </trans-unit>
+      <trans-unit id="39a0684fc5a8b8cbacd942382e4350e51d7b14f1" resname="Rounding adjustment">
+        <source>Rounding adjustment</source>
+        <target>تسوية تقريب</target>
+      </trans-unit>
+      <trans-unit id="b9ddcb513860d988bb893d89c7ad4a28100c43a7" resname="Advance already paid — deducted">
+        <source>Advance already paid — deducted</source>
+        <target>تسبيق مدفوع سابقًا — يُخصم</target>
+      </trans-unit>
+      <trans-unit id="da13c1de1bdf483e7179fcd5ceb96b2ce21723d2" resname="Operator bonus — TWIZA owes more">
+        <source>Operator bonus — TWIZA owes more</source>
+        <target>مكافأة المستغِل — تويزا مدينة بأكثر</target>
+      </trans-unit>
+      <trans-unit id="e79b516f1824a7a84442b7b28c09fa22a1694f23" resname="Referred partner activated">
+        <source>Referred partner activated</source>
+        <target>تفعيل شريك محال</target>
+      </trans-unit>
+      <trans-unit id="0e8981129b02a3a25975247db6779b77eb09b02e" resname="Goods accepted at reception">
+        <source>Goods accepted at reception</source>
+        <target>سلع مقبولة عند الاستلام</target>
+      </trans-unit>
+      <trans-unit id="3b607cad8e826df51e5c7c51ac8a402b01160088" resname="Counter sale collected">
+        <source>Counter sale collected</source>
+        <target>بيع محصَّل في الشبّاك</target>
+      </trans-unit>
+      <trans-unit id="5bece9b86f2810dcfeba552a7af97e75fee80672" resname="Counter sale refunded">
+        <source>Counter sale refunded</source>
+        <target>بيع مسترجَع في الشبّاك</target>
+      </trans-unit>
+      <trans-unit id="13d697deb9c9993cca1a739521982fb2f46469c3" resname="Fixed bonus, once per activated partner">
+        <source>Fixed bonus, once per activated partner</source>
+        <target>مكافأة ثابتة، مرة واحدة عن كل شريك مفعَّل</target>
+      </trans-unit>
+      <trans-unit id="f9a373c16e68c85a514158ea46a040c6f88d7e47" resname="Percentage of the purchase value accepted at reception">
+        <source>Percentage of the purchase value accepted at reception</source>
+        <target>نسبة من قيمة الشراء المقبولة عند الاستلام</target>
+      </trans-unit>
+      <trans-unit id="e9dd0fe0eba9e86c84304433a0d0628a82948b26" resname="Percentage of net sales collected at the counter">
+        <source>Percentage of net sales collected at the counter</source>
+        <target>نسبة من صافي المبيعات المحصَّلة في الشبّاك</target>
+      </trans-unit>
+      <trans-unit id="0cf15f01ceba77beea297694b23fe30b8cfe4887" resname="Bank transfer made outside TWIZA">
+        <source>Bank transfer made outside TWIZA</source>
+        <target>تحويل بنكي أُجري خارج تويزا</target>
+      </trans-unit>
+      <trans-unit id="96ad35cbb96cf7ba7e9bd8b8370c1f3bf9509823" resname="Cash handed over">
+        <source>Cash handed over</source>
+        <target>نقدًا</target>
+      </trans-unit>
+      <trans-unit id="b0ba66a06f45a7b8942ff48bb4091e62d1cd0f2e" resname="Cheque given">
+        <source>Cheque given</source>
+        <target>شيك</target>
+      </trans-unit>
+      <trans-unit id="e1e00197dc86cbd90b856e874bd1e9fb4e89346d" resname="Offset against an existing balance">
+        <source>Offset against an existing balance</source>
+        <target>مقاصّة مع رصيد قائم</target>
+      </trans-unit>
+      <trans-unit id="fabd21a8df69c35f984d11bef6bd7d406edf3fe7" resname="Your agreement">
+        <source>Your agreement</source>
+        <target>اتفاقيتكم</target>
+      </trans-unit>
+      <trans-unit id="df1551534d6287f2b7d76b5531ebe8f206709551" resname="How your role is paid, and the terms TWIZA signed with you.">
+        <source>How your role is paid, and the terms TWIZA signed with you.</source>
+        <target>كيف يُؤدّى لدوركم، والشروط التي وقّعتها تويزا معكم.</target>
+      </trans-unit>
+      <trans-unit id="4a015350734cc80419fe7d79108d728bda287ddf" resname="Your statements: what TWIZA owes you, what it has recorded as paid, and the commission waiting for your next statement.">
+        <source>Your statements: what TWIZA owes you, what it has recorded as paid, and the commission waiting for your next statement.</source>
+        <target>كشوف حسابكم: ما تدين به تويزا لكم، وما سجّلته مدفوعًا، والعمولة التي تنتظر كشفكم القادم.</target>
+      </trans-unit>
+      <trans-unit id="4cb824453a63a384ca3d3bbcf5c5dad8e5429310" resname="Your agreement cannot be shown right now.">
+        <source>Your agreement cannot be shown right now.</source>
+        <target>تعذّر عرض اتفاقيتكم الآن.</target>
+      </trans-unit>
+      <trans-unit id="48da1e659301e9ff09ec583e03d4ad5d2c469271" resname="How your role is paid">
+        <source>How your role is paid</source>
+        <target>كيف يُؤدّى لدوركم</target>
+      </trans-unit>
+      <trans-unit id="195473a8e1bed760e214bea4e79cfff0d9964481" resname="Your purchase prices are the ones on your approved offers:">
+        <source>Your purchase prices are the ones on your approved offers:</source>
+        <target>أسعار الشراء الخاصة بكم هي أسعار عروضكم المعتمدة:</target>
+      </trans-unit>
+      <trans-unit id="adc26a264366d54d784218c92a16649122fdbb54" resname="See your offers">
+        <source>See your offers</source>
+        <target>عرض عروضكم</target>
+      </trans-unit>
+      <trans-unit id="062a4f3825743c2670a09964f4d2cfceb1ae6a68" resname="Commission terms signed with TWIZA">
+        <source>Commission terms signed with TWIZA</source>
+        <target>شروط العمولة الموقّعة مع تويزا</target>
+      </trans-unit>
+      <trans-unit id="78e1790e29a5541b6d02348fc3f45f18445709f4" resname="Rule">
+        <source>Rule</source>
+        <target>القاعدة</target>
+      </trans-unit>
+      <trans-unit id="a55a275aa676930d9258569485d5b38eb1196630" resname="Terms">
+        <source>Terms</source>
+        <target>الشروط</target>
+      </trans-unit>
+      <trans-unit id="525f61b6729229b1a8854a9e50bcaa52ea96b131" resname="Where">
+        <source>Where</source>
+        <target>أين</target>
+      </trans-unit>
+      <trans-unit id="a4aefa35c3b5ad26cd56f18c500001b89f66a9ce" resname="Valid">
+        <source>Valid</source>
+        <target>الصلاحية</target>
+      </trans-unit>
+      <trans-unit id="2f2b74b5729e2ae9f4608129afc778e1ea852144" resname="Everywhere">
+        <source>Everywhere</source>
+        <target>في كل مكان</target>
+      </trans-unit>
+      <trans-unit id="377013e33aa692ea0c0257dc9b5906cab3b0837e" resname="In force">
+        <source>In force</source>
+        <target>سارية</target>
+      </trans-unit>
+      <trans-unit id="90303d8df23e3832c1582952684b4dbaa58e069c" resname="Ended">
+        <source>Ended</source>
+        <target>منتهية</target>
+      </trans-unit>
+      <trans-unit id="ff574ba8cc59c19487e0eb3308c62ac2d2edca47" resname="No commission agreement is signed with you.">
+        <source>No commission agreement is signed with you.</source>
+        <target>لا توجد اتفاقية عمولة موقّعة معكم.</target>
+      </trans-unit>
+      <trans-unit id="a8a9ba96ef4158929638497f97ec7f7c2c146c40" resname="A signed term cannot change: a new agreement replaces it from a date, and the old one stays here, ended. Your contract, when TWIZA publishes it, is in « Documents from TWIZA ».">
+        <source>A signed term cannot change: a new agreement replaces it from a date, and the old one stays here, ended. Your contract, when TWIZA publishes it, is in « Documents from TWIZA ».</source>
+        <target>الشرط الموقَّع لا يتغيّر: تحلّ محلّه اتفاقية جديدة ابتداءً من تاريخ معيّن، وتبقى القديمة هنا منتهية. عقدكم، حين تنشره تويزا، تجدونه في «وثائق تويزا».</target>
+      </trans-unit>
+      <trans-unit id="23caef3e9a48eab4204b0c7f25db4b3c404bad04" resname="Only an owner of your partner account can see what TWIZA owes you. Ask an owner, or TWIZA, if you need a figure.">
+        <source>Only an owner of your partner account can see what TWIZA owes you. Ask an owner, or TWIZA, if you need a figure.</source>
+        <target>وحده مسؤول حساب شريككم يمكنه رؤية ما تدين به تويزا لكم. اسألوا المسؤول، أو تويزا، إن احتجتم إلى رقم.</target>
+      </trans-unit>
+      <trans-unit id="2305100cee3f06b9fd5e7e723ca000effd3b8f5d" resname="All your statements">
+        <source>All your statements</source>
+        <target>كل كشوف حسابكم</target>
+      </trans-unit>
+      <trans-unit id="a72ca256dc49e55a1a57b9a727fbde9834c9a3f7" resname="Statement">
+        <source>Statement</source>
+        <target>الكشف</target>
+      </trans-unit>
+      <trans-unit id="297d709ebeb7f12fc95dc39c99e1c4f0123c06f3" resname="Goods">
+        <source>Goods</source>
+        <target>السلع</target>
+      </trans-unit>
+      <trans-unit id="4bfc46bc9213437b061237a3e58f369be2acd304" resname="Commission">
+        <source>Commission</source>
+        <target>العمولة</target>
+      </trans-unit>
+      <trans-unit id="ce5b2f728b4e40300d039c61ff98e87fbb86393f" resname="Adjustments">
+        <source>Adjustments</source>
+        <target>التسويات</target>
+      </trans-unit>
+      <trans-unit id="e8a92f018d891dce60967298dae40e36757dd8b0" resname="Total owed">
+        <source>Total owed</source>
+        <target>إجمالي المستحق</target>
+      </trans-unit>
+      <trans-unit id="3a5b0def771b14e87738871675c6154d1acc9d9e" resname="Recorded as paid">
+        <source>Recorded as paid</source>
+        <target>المسجَّل مدفوعًا</target>
+      </trans-unit>
+      <trans-unit id="239cb7c9daf36ba9b96ca01fa4f396b75d2540f7" resname="Still to pay">
+        <source>Still to pay</source>
+        <target>المتبقّي للأداء</target>
+      </trans-unit>
+      <trans-unit id="72f694dfaecdbec78cff94725ec18fad4cee68b7" resname="Goods this statement pays for">
+        <source>Goods this statement pays for</source>
+        <target>السلع التي يؤدّي عنها هذا الكشف</target>
+      </trans-unit>
+      <trans-unit id="3c6c777f4d1ff38ba5b86b0edefedef411261f2d" resname="Unit price">
+        <source>Unit price</source>
+        <target>سعر الوحدة</target>
+      </trans-unit>
+      <trans-unit id="43dc8532f7e57be250d7397de3d14085d51516f0" resname="Amount">
+        <source>Amount</source>
+        <target>المبلغ</target>
+      </trans-unit>
+      <trans-unit id="eb9a4bc1c0c153e4e4b042a79113b815b7e3021d" resname="Date">
+        <source>Date</source>
+        <target>التاريخ</target>
+      </trans-unit>
+      <trans-unit id="b76d1f919450d27b168256cf9cc795392d504254" resname="Commission on this statement">
+        <source>Commission on this statement</source>
+        <target>العمولة في هذا الكشف</target>
+      </trans-unit>
+      <trans-unit id="f7880600348a091a43e2a84906d6002820643108" resname="For">
+        <source>For</source>
+        <target>عن</target>
+      </trans-unit>
+      <trans-unit id="077fe9c54ed5ed26fa547f4ded3ef9a9bb066d65" resname="Base">
+        <source>Base</source>
+        <target>الأساس</target>
+      </trans-unit>
+      <trans-unit id="3a9c736b3175d6576311a0ce0ad8c80fa6631f94" resname="Rate">
+        <source>Rate</source>
+        <target>النسبة</target>
+      </trans-unit>
+      <trans-unit id="a628d315aa88ceaff6f7d751933c51f38cfd9f88" resname="Payments recorded">
+        <source>Payments recorded</source>
+        <target>الدفعات المسجَّلة</target>
+      </trans-unit>
+      <trans-unit id="c6d5b9462b40bb5d1d45ae0b9a322d008b70519a" resname="No payment recorded on this statement yet.">
+        <source>No payment recorded on this statement yet.</source>
+        <target>لم تُسجَّل بعدُ أي دفعة على هذا الكشف.</target>
+      </trans-unit>
+      <trans-unit id="fcddeef8d0eedde08afb182bcf3ec87bad55f48c" resname="TWIZA pays outside the platform and records each payment here. A question about this statement? Write to TWIZA from « Messages with TWIZA ».">
+        <source>TWIZA pays outside the platform and records each payment here. A question about this statement? Write to TWIZA from « Messages with TWIZA ».</source>
+        <target>تدفع تويزا خارج المنصة وتسجّل هنا كل دفعة. لديكم سؤال عن هذا الكشف؟ راسلوا تويزا من قسم «المراسلات مع تويزا».</target>
+      </trans-unit>
+      <trans-unit id="c30d4e62ff99d64b3234a9570a57fcbb178b73ce" resname="Commission waiting for your next statement">
+        <source>Commission waiting for your next statement</source>
+        <target>عمولة تنتظر كشفكم القادم</target>
+      </trans-unit>
+      <trans-unit id="170a28a9db6d27d7212fc6dc249434a57517e7bc" resname="Period">
+        <source>Period</source>
+        <target>الفترة</target>
+      </trans-unit>
+      <trans-unit id="b41a92bed03261664717a6afdad4edf3d5d6ef6e" resname="Payment">
+        <source>Payment</source>
+        <target>الأداء</target>
+      </trans-unit>
+      <trans-unit id="b03a2e9e0b7488e44479b4674615c921cad41aeb" resname="No statement has been decided for you yet. A statement appears here once TWIZA has approved it.">
+        <source>No statement has been decided for you yet. A statement appears here once TWIZA has approved it.</source>
+        <target>لم يُعتمَد بعدُ أي كشف لكم. يظهر الكشف هنا بعد أن تعتمده تويزا.</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

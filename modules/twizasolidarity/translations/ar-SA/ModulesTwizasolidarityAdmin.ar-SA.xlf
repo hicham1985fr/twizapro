@@ -13228,6 +13228,42 @@
         <source>That document could not be changed.</source>
         <target>تعذّر تعديل هذه الوثيقة.</target>
       </trans-unit>
+      <trans-unit id="c6b1816bbd744003d3388b3d562d4ab2c1572880" resname="TWIZA buys your products at the purchase price agreed product by product — the price on each of your approved offers. An advance is possible for a custom order or one that needs raw materials.">
+        <source>TWIZA buys your products at the purchase price agreed product by product — the price on each of your approved offers. An advance is possible for a custom order or one that needs raw materials.</source>
+        <target>تشتري تويزا منتجاتكم بسعر الشراء المتّفق عليه منتجًا منتجًا — وهو السعر المسجّل في كل عرض معتمد لكم. ويمكن صرف تسبيق لطلب مخصّص أو لطلب يحتاج إلى شراء مواد أولية.</target>
+      </trans-unit>
+      <trans-unit id="80a215409162616c9e9821d2775a861488a88b50" resname="TWIZA pays the production price agreed per product, batch or order — the price on each of your approved offers. A volume price may be agreed, never below the minimum price you accepted.">
+        <source>TWIZA pays the production price agreed per product, batch or order — the price on each of your approved offers. A volume price may be agreed, never below the minimum price you accepted.</source>
+        <target>تدفع تويزا سعر الإنتاج المتّفق عليه لكل منتج أو دفعة أو طلب — وهو السعر المسجّل في كل عرض معتمد لكم. ويمكن الاتفاق على سعر حسب الكمية، دون النزول أبدًا تحت أدنى سعر قبلتموه.</target>
+      </trans-unit>
+      <trans-unit id="29b4688aabfd5f0b975012cbe5beaeb740da457e" resname="TWIZA buys your products at the purchase price agreed product by product — the price on each of your approved offers.">
+        <source>TWIZA buys your products at the purchase price agreed product by product — the price on each of your approved offers.</source>
+        <target>تشتري تويزا منتجاتكم بسعر الشراء المتّفق عليه منتجًا منتجًا — وهو السعر المسجّل في كل عرض معتمد لكم.</target>
+      </trans-unit>
+      <trans-unit id="5249103fbcf1fcd213d96daf5b2b344bfb44e546" resname="TWIZA buys at the wholesale price agreed on each of your approved offers; your margin is between what you paid and that price. No aggregation commission unless you also act as an aggregator.">
+        <source>TWIZA buys at the wholesale price agreed on each of your approved offers; your margin is between what you paid and that price. No aggregation commission unless you also act as an aggregator.</source>
+        <target>تشتري تويزا بسعر الجملة المتّفق عليه في كل عرض معتمد لكم، وهامشكم هو الفرق بين ما دفعتموه وهذا السعر. لا عمولة تجميع إلا إذا مارستم هذه الوظيفة أيضًا.</target>
+      </trans-unit>
+      <trans-unit id="9a62fcb881e954a6c3b2311200160cdf66a04d8e" resname="A commission on the purchase value of the goods TWIZA accepts at reception, set when your agreement is signed; transport, taxes, returns, cancellations and non-conforming goods excluded.">
+        <source>A commission on the purchase value of the goods TWIZA accepts at reception, set when your agreement is signed; transport, taxes, returns, cancellations and non-conforming goods excluded.</source>
+        <target>عمولة على قيمة شراء السلع التي تقبلها تويزا عند الاستلام، تُحدَّد عند توقيع اتفاقيتكم؛ دون احتساب النقل والضرائب والمرتجعات والإلغاءات والمنتجات غير المطابقة.</target>
+      </trans-unit>
+      <trans-unit id="ba185973ed8e0c301ecf39646bb582860da48c2f" resname="A fixed bonus, paid once, for each partner you referred that TWIZA validates and activates.">
+        <source>A fixed bonus, paid once, for each partner you referred that TWIZA validates and activates.</source>
+        <target>مكافأة ثابتة تُصرف مرة واحدة عن كل شريك أحلتموه، تعتمده تويزا وتفعّله.</target>
+      </trans-unit>
+      <trans-unit id="1b7cc3fe6f67398349059b1a6645e60bfdfa19dd" resname="When the stock is TWIZA&apos;s: a commission on the net sales collected at your point. When you buy the stock: your resale margin, without commission.">
+        <source>When the stock is TWIZA&apos;s: a commission on the net sales collected at your point. When you buy the stock: your resale margin, without commission.</source>
+        <target>حين يكون المخزون لتويزا: عمولة على صافي المبيعات المحصَّلة في مرفقكم. وحين تشترون المخزون: هامش إعادة البيع، دون عمولة.</target>
+      </trans-unit>
+      <trans-unit id="1cb8378b554b54cdf61946d537622881186d169c" resname="A commission on the net sales collected at the point you run; a bonus may be agreed on objectives, service quality and reliable inventories.">
+        <source>A commission on the net sales collected at the point you run; a bonus may be agreed on objectives, service quality and reliable inventories.</source>
+        <target>عمولة على صافي المبيعات المحصَّلة في المرفق الذي تديرونه، ويمكن الاتفاق على مكافأة حسب الأهداف وجودة الخدمة ودقّة الجرد.</target>
+      </trans-unit>
+      <trans-unit id="ababf9cebe4af409574aa9f9d22ea04279f89f68" resname="Your role at TWIZA has not been recorded yet, so neither has how you are paid. Ask your TWIZA contact.">
+        <source>Your role at TWIZA has not been recorded yet, so neither has how you are paid. Ask your TWIZA contact.</source>
+        <target>لم يُسجَّل دوركم لدى تويزا بعد، ولا طريقة أداء مستحقاتكم تبعًا لذلك. راجعوا مسؤولكم في تويزا.</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

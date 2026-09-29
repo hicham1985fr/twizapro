@@ -1032,3 +1032,10 @@
 /* A choice is a radio beside its sentence, not a full-width field. */
 .ts-space__field .ts-profile__choice { display: flex; align-items: center; gap: .5rem; font-weight: 400; margin-block-end: .4rem; }
 .ts-space__field .ts-profile__choice input { width: auto; margin: 0; }
+
+/* ADR-302 — the agreement and the dues. Amounts read left to right. */
+.ts-money { direction: ltr; unicode-bidi: isolate; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.ts-money__h { margin: 1.25rem 0 .5rem; font-size: 1rem; }
+.ts-money__list { margin: 0 0 1rem; padding-inline-start: 1.1rem; }
+.ts-money__list li { padding: .2rem 0; }
+.ts-space__table tr.is-past td { color: var(--ts-muted); }

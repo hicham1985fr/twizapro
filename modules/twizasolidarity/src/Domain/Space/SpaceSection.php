@@ -77,6 +77,10 @@ final class SpaceSection
     public const DOCUMENTS = 'documents';
     public const ACTIVITY = 'activity';
 
+    /* ADR-302 — the terms a partner works under. Its dues are SETTLEMENTS,
+       declared since SSP-2 and opened by the same decision. */
+    public const AGREEMENT = 'agreement';
+
     /* ── Declared, gated, not reachable ─────────────────────────────── */
 
     /** SSP-7 — gated on tax configuration and on governance (ADR-209). */
@@ -263,14 +267,27 @@ final class SpaceSection
 
             /* ── Declared and closed. See the header. ──────────────────── */
 
+            self::AGREEMENT => [
+                'available' => true,
+                'phase' => 'SSP-7',
+                'capability' => null,
+                'paginated' => false,
+                'order' => 63,
+                'label' => 'Your agreement',
+                'description' => 'How your role is paid, and the terms TWIZA signed with you.',
+            ],
+            /* OPEN since ADR-302 (2026-09-29): both SSP-7 gates cleared — the
+               catalogue carries a Moroccan tax group and the tax warning is
+               zero (ADR-209), and the owner authorised partners to see their
+               dues. Owners read it; an operator is told why not. */
             self::SETTLEMENTS => [
-                'available' => false,
+                'available' => true,
                 'phase' => 'SSP-7',
                 'capability' => 'view_earnings',
-                'paginated' => true,
-                'order' => 80,
+                'paginated' => false,
+                'order' => 64,
                 'label' => 'What you are owed',
-                'description' => 'Gated on correct tax configuration and on governance authorising cooperative participation in settlement.',
+                'description' => 'Your statements: what TWIZA owes you, what it has recorded as paid, and the commission waiting for your next statement.',
             ],
             self::RETURNS => [
                 'available' => false,
@@ -336,6 +353,8 @@ final class SpaceSection
             case self::PROFILE:
             case self::DOCUMENTS:
             case self::ACTIVITY:
+            case self::AGREEMENT:
+            case self::SETTLEMENTS:
                 return true;
 
             case self::REFERRALS:

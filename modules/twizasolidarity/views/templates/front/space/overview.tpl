@@ -122,7 +122,6 @@
   <h3 class="ts-space__note-title">{l s='What you can do here' d='Modules.Twizasolidarity.Shop'}</h3>
   <p>{l s='For anything else, write to TWIZA from « Messages with TWIZA ».' d='Modules.Twizasolidarity.Shop'}</p>
   <ul class="ts-space__todo">
-    <li>{l s='Seeing what you are owed — not available yet.' d='Modules.Twizasolidarity.Shop'}</li>
     <li>{l s='Accepting or declining a request yourself — not available yet.' d='Modules.Twizasolidarity.Shop'}</li>
   </ul>
 </div>

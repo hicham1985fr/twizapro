@@ -123,7 +123,8 @@ final class CooperativeSpaceReadModel
         int $idLang,
         string $section = SpaceSection::DEFAULT_SECTION,
         int $page = 1,
-        int $thread = 0
+        int $thread = 0,
+        int $statement = 0
     ): array
     {
         /* The policy decides, not this class. Asking it keeps one answer to
@@ -217,6 +218,9 @@ final class CooperativeSpaceReadModel
             'documents' => ['rows' => [], 'loaded' => false],
             'activity' => ['rows' => [], 'loaded' => false],
             'members' => [],
+            'agreement' => ['allowed' => false, 'loaded' => false],
+            'money' => ['allowed' => false, 'statements' => [], 'pending' => [], 'pending_total' => '0',
+                'current' => null, 'loaded' => false],
         ];
 
         /* ── THE ONE OPEN SECTION ─────────────────────────────────────────
@@ -284,6 +288,23 @@ final class CooperativeSpaceReadModel
 
             case SpaceSection::PLACE:
                 $view['place'] = $this->placeView($id, $idLang) + ['loaded' => true];
+                break;
+
+            case SpaceSection::AGREEMENT:
+                $view['agreement'] = (isset($this->shared['money'])
+                    ? $this->shared['money']->agreement($context, $idLang) : ['allowed' => false]) + ['loaded' => true];
+                break;
+
+            case SpaceSection::SETTLEMENTS:
+                /* ADR-302 — owners only; an operator gets the refusal shape and
+                   the page says why. A statement id from the query string names
+                   a candidate; the service re-scopes it by the partner. */
+                if (isset($this->shared['money'])) {
+                    $view['money'] = $this->shared['money']->statements($context) + [
+                        'current' => $statement > 0 ? $this->shared['money']->statement($context, $statement, $idLang) : null,
+                        'loaded' => true,
+                    ];
+                }
                 break;
 
             case SpaceSection::PROFILE:
@@ -932,7 +953,7 @@ final class CooperativeSpaceReadModel
             ['key' => 'twiza_reviews_proposals', 'available' => false, 'phase' => 'SSP-4'],
             ['key' => 'propose_products', 'available' => true, 'phase' => 'SSP-5'],
             ['key' => 'view_orders', 'available' => false, 'phase' => 'SSP-6'],
-            ['key' => 'view_earnings', 'available' => false, 'phase' => 'SSP-7'],
+            ['key' => 'view_earnings', 'available' => true, 'phase' => 'SSP-7'],
         ];
     }
 

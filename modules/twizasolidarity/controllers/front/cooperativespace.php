@@ -739,8 +739,10 @@ class TwizasolidarityCooperativespaceModuleFrontController extends ModuleFrontCo
                 'declarations' => new \Twiza\Solidarity\Application\PartnerSpace\PartnerDeclarationService(null, null, $audit),
                 'documents' => new \Twiza\Solidarity\Application\PartnerSpace\PartnerDocumentService(null, null, $audit),
                 'activity' => new \Twiza\Solidarity\Application\PartnerSpace\PartnerActivityService(),
+                'money' => new \Twiza\Solidarity\Application\PartnerSpace\PartnerMoneyService(),
             ]
-        ))->build($context, (int) $this->context->language->id, $section, $page, $thread);
+        ))->build($context, (int) $this->context->language->id, $section, $page, $thread,
+            max(0, (int) Tools::getValue('statement')));
 
         /* The read model has the last word on WHERE the visitor is: it knows
            the partner's role, and a section that role does not see became the
@@ -838,9 +840,121 @@ class TwizasolidarityCooperativespaceModuleFrontController extends ModuleFrontCo
             /* ADR-301 — where a member changes their own password: PrestaShop's
                page, not a second password system. */
             'ts_identity_url' => $this->context->link->getPageLink('identity', true),
+            'ts_agreement_links' => [
+                'offers' => $this->sectionUrl(SpaceSection::OFFERS),
+                'documents' => $this->sectionUrl(SpaceSection::DOCUMENTS),
+            ],
         ]);
 
         $this->setTemplate('module:twizasolidarity/views/templates/front/cooperativespace.tpl');
+    }
+
+    /**
+     * ADR-302 — amounts in the visitor's locale, codes in words, and a link to
+     * each statement. Formatting only: every figure was computed by the
+     * database; nothing here adds or subtracts.
+     *
+     * @param array<string, mixed> $view
+     *
+     * @return array<string, mixed>
+     */
+    private function withMoney(array $view): array
+    {
+        $locale = $this->context->getCurrentLocale();
+        $format = static function ($amount, string $currency) use ($locale): string {
+            $currency = $currency !== '' ? $currency : 'MAD';
+
+            /* No locale (a render outside a web request): the figure plainly,
+               rather than a page that dies on a formatter. */
+            return $locale !== null ? $locale->formatPrice((float) $amount, $currency)
+                : number_format((float) $amount, 2, '.', ' ') . ' ' . $currency;
+        };
+        $words = function (array $labels): array {
+            foreach ($labels as $key => $label) {
+                $labels[$key] = $this->module->tShop($label);
+            }
+
+            return $labels;
+        };
+        $statementStates = $words(\Twiza\Solidarity\Domain\Settlement\StatementStatus::labels());
+        $paymentStates = $words(\Twiza\Solidarity\Domain\Settlement\PaymentStatus::labels());
+        $adjustments = $words(\Twiza\Solidarity\Domain\Settlement\AdjustmentType::labels());
+        $events = $words(\Twiza\Solidarity\Domain\Commission\AccrualEvent::labels());
+        $rules = $words(\Twiza\Solidarity\Domain\Commission\CommissionRule::labels());
+        $methods = $words(\Twiza\Solidarity\Application\Settlement\SettlementPaymentRecordingService::labels());
+
+        if (!empty($view['agreement']['allowed'])) {
+            $view['agreement']['model'] = $this->module->tShop((string) $view['agreement']['model']);
+
+            foreach ($view['agreement']['agreements'] as $i => $a) {
+                $view['agreement']['agreements'][$i]['rule_label'] = $rules[$a['rule']] ?? '';
+                $view['agreement']['agreements'][$i]['terms'] = $a['rate_percent'] !== null
+                    ? rtrim(rtrim((string) $a['rate_percent'], '0'), '.') . ' %'
+                    : $format($a['fixed_amount'], (string) $a['currency_iso']);
+                $view['agreement']['agreements'][$i]['is_current'] = $a['agreement_status'] === 'signed';
+            }
+        }
+
+        $row = function (array $s) use ($format, $statementStates, $paymentStates): array {
+            foreach (['gross_amount', 'commission_amount', 'adjustment_amount', 'net_amount', 'paid_amount', 'remaining_amount'] as $k) {
+                $s[$k . '_text'] = $format($s[$k], (string) $s['currency_iso']);
+            }
+
+            $s['status_label'] = $statementStates[$s['statement_status']] ?? '';
+            $s['payment_label'] = $paymentStates[$s['payment_status']] ?? '';
+            $s['url'] = $this->context->link->getModuleLink('twizasolidarity', 'cooperativespace',
+                ['section' => SpaceSection::SETTLEMENTS, 'statement' => (int) $s['id']], true);
+
+            return $s;
+        };
+
+        foreach ($view['money']['statements'] ?? [] as $i => $s) {
+            $view['money']['statements'][$i] = $row($s);
+        }
+
+        $view['money']['pending_total_text'] = $format($view['money']['pending_total'] ?? '0', 'MAD');
+        $view['money']['list_url'] = $this->sectionUrl(SpaceSection::SETTLEMENTS);
+
+        $accrual = function (array $a) use ($format, $events): array {
+            $a['event_label'] = $events[$a['trigger_event']] ?? '';
+            $a['amount_text'] = $format($a['amount'], (string) $a['currency_iso']);
+            $a['basis_text'] = $format($a['basis_amount'], (string) $a['currency_iso']);
+            $a['rate_text'] = $a['rate_percent_snapshot'] !== null
+                ? rtrim(rtrim((string) $a['rate_percent_snapshot'], '0'), '.') . ' %' : '';
+
+            return $a;
+        };
+
+        foreach ($view['money']['pending'] ?? [] as $i => $a) {
+            $view['money']['pending'][$i] = $accrual($a);
+        }
+
+        if (is_array($view['money']['current'] ?? null)) {
+            $cur = $row($view['money']['current']);
+
+            foreach ($cur['lines'] as $i => $l) {
+                $cur['lines'][$i]['unit_text'] = $format($l['unit_purchase_price'], (string) $l['currency_iso']);
+                $cur['lines'][$i]['amount_text'] = $format($l['line_amount'], (string) $l['currency_iso']);
+            }
+
+            foreach ($cur['adjustments'] as $i => $a) {
+                $cur['adjustments'][$i]['type_label'] = $adjustments[$a['adjustment_type']] ?? '';
+                $cur['adjustments'][$i]['amount_text'] = $format($a['amount'], (string) $a['currency_iso']);
+            }
+
+            foreach ($cur['accruals'] as $i => $a) {
+                $cur['accruals'][$i] = $accrual($a);
+            }
+
+            foreach ($cur['payments'] as $i => $p) {
+                $cur['payments'][$i]['method_label'] = $methods[$p['payment_method']] ?? '';
+                $cur['payments'][$i]['amount_text'] = $format($p['amount'], (string) $p['currency_iso']);
+            }
+
+            $view['money']['current'] = $cur;
+        }
+
+        return $view;
     }
 
     /**
@@ -892,6 +1006,8 @@ class TwizasolidarityCooperativespaceModuleFrontController extends ModuleFrontCo
             $view['documents']['rows'][$i]['url'] = $this->context->link->getModuleLink('twizasolidarity', 'cooperativespace',
                 ['section' => SpaceSection::DOCUMENTS, 'download' => (int) $row['id']], true);
         }
+
+        $view = $this->withMoney($view);
 
         $view['news']['url'] = $this->sectionUrl(SpaceSection::NOTICES);
         $view['news']['messages_url'] = $this->sectionUrl(SpaceSection::MESSAGES);
