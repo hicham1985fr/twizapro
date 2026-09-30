@@ -224,6 +224,13 @@ class TwizasolidarityCooperativespaceModuleFrontController extends ModuleFrontCo
             return;
         }
 
+        /* ADR-312 — an artisan or a production unit asks for an advance. */
+        if ($action === 'advance_request' || $action === 'advance_withdraw') {
+            $this->handleAdvance($action, $context, $audit);
+
+            return;
+        }
+
         /* ADR-310 — a producer answers a product TWIZA put out to it. */
         if ($action === 'call_answer' || $action === 'call_withdraw') {
             $this->handleCallAnswer($action, $context, $audit);
@@ -545,6 +552,46 @@ class TwizasolidarityCooperativespaceModuleFrontController extends ModuleFrontCo
             : ($result['status'] === $S::REFUSED_NOT_OPEN
                 ? $this->trans('This call is closed to answers.', [], 'Modules.Twizasolidarity.Shop')
                 : $this->trans('This could not be sent from your account.', [], 'Modules.Twizasolidarity.Shop'));
+    }
+
+    private function handleAdvance(string $action, CooperativeContext $context, SspAuditService $audit): void
+    {
+        $service = new \Twiza\Solidarity\Application\Advance\AdvanceRequestService(null, null, null, $audit);
+        $S = \Twiza\Solidarity\Application\Advance\AdvanceRequestService::class;
+
+        if ($action === 'advance_withdraw') {
+            $result = $service->withdraw($context, (int) Tools::getValue('ts_advance'));
+            $result['status'] === $S::OK
+                ? $this->success[] = $this->trans('Your request is withdrawn.', [], 'Modules.Twizasolidarity.Shop')
+                : $this->errors[] = $this->trans('TWIZA has already decided this request; it can no longer be withdrawn.', [], 'Modules.Twizasolidarity.Shop');
+
+            return;
+        }
+
+        $result = $service->request($context, (int) $this->context->language->id, [
+            'basis' => (string) Tools::getValue('ts_advance_basis'), 'purpose' => (string) Tools::getValue('ts_advance_purpose'),
+            'amount' => (string) Tools::getValue('ts_advance_amount'), 'note' => (string) Tools::getValue('ts_advance_note'),
+        ], (string) Tools::getValue('ts_thread_key'));
+
+        if ($result['status'] === $S::OK || $result['status'] === $S::ALREADY_SENT) {
+            $this->success[] = $this->trans('Your request has been sent to TWIZA. Its decision appears here.', [], 'Modules.Twizasolidarity.Shop');
+
+            return;
+        }
+
+        if ($result['errors'] !== []) {
+            $labels = \Twiza\Solidarity\Domain\Advance\AdvanceRules::refusalLabels();
+
+            foreach ($result['errors'] as $code) {
+                $this->errors[] = $this->module->tShop($labels[$code] ?? 'Say what the advance is for.');
+            }
+
+            return;
+        }
+
+        $this->errors[] = $result['status'] === $S::REFUSED_LIVE
+            ? $this->trans('An advance is already asked against this. Wait for TWIZA\'s decision, or withdraw it.', [], 'Modules.Twizasolidarity.Shop')
+            : $this->trans('This could not be sent from your account.', [], 'Modules.Twizasolidarity.Shop');
     }
 
     private function handleMakerDeclaration(CooperativeContext $context, SspAuditService $audit): void
@@ -1001,6 +1048,31 @@ class TwizasolidarityCooperativespaceModuleFrontController extends ModuleFrontCo
         foreach ($view['referrals']['rows'] ?? [] as $i => $ref) {
             $view['referrals']['rows'][$i]['kind_label'] =
                 $this->module->l((string) $ref['kind_label'], 'cooperativedirectoryservice');
+        }
+
+        /* ADR-312 — advances in words and in dirhams; what may be asked against. */
+        $advanceWords = \Twiza\Solidarity\Domain\Advance\AdvanceRules::statusLabels();
+        $purposeWords = \Twiza\Solidarity\Domain\Advance\AdvanceRules::purposeLabels();
+
+        foreach ($view['advances']['rows'] ?? [] as $i => $a) {
+            $view['advances']['rows'][$i]['status_label'] = $this->module->tShop($advanceWords[(string) $a['status']] ?? 'Sent to TWIZA');
+            $view['advances']['rows'][$i]['purpose_label'] = $this->module->tShop($purposeWords[(string) $a['purpose']] ?? 'A custom order');
+            $view['advances']['rows'][$i]['asked_text'] = $this->money((float) $a['amount_requested']);
+            $view['advances']['rows'][$i]['granted_text'] = $a['amount_approved'] === null ? '' : $this->money((float) $a['amount_approved']);
+            $view['advances']['rows'][$i]['against'] = ((string) $a['basis_type'] === 'call_answer' ? (string) $a['call_code'] : 'ASG-' . (int) $a['basis_id'])
+                . ' · ' . (string) $a['product_name'];
+        }
+
+        foreach ($view['advances']['bases'] ?? [] as $key => $b) {
+            $view['advances']['bases'][$key]['text'] = $b['code'] . ' · ' . $b['label'] . ' · ' . (int) $b['quantity']
+                . ($b['value'] === null ? '' : ' · ' . $this->money((float) $b['value']));
+        }
+
+        $view['advances']['to_deduct_text'] = (float) ($view['advances']['to_deduct'] ?? 0) > 0 ? $this->money((float) $view['advances']['to_deduct']) : '';
+        $view['advances']['purposes'] = [];
+
+        foreach ($purposeWords as $value => $label) {
+            $view['advances']['purposes'][$value] = $this->module->tShop($label);
         }
 
         /* ADR-310 — calls and answers in words, and the facilities to send to. */

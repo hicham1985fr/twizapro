@@ -67,6 +67,9 @@ final class SpaceSection
     /** Products TWIZA put out to this producer, and its answers (ADR-310). */
     public const CALLS = 'calls';
 
+    /** An artisan's or a production unit's advances (ADR-312). */
+    public const ADVANCES = 'advances';
+
     /** The sales point a vendeur exposant or an exploitant runs. */
     public const PLACE = 'place';
 
@@ -252,6 +255,15 @@ final class SpaceSection
                 'label' => 'Products put out to you',
                 'description' => 'Products TWIZA asks you to make: answer with your price, time, capacity and quantity.',
             ],
+            self::ADVANCES => [
+                'available' => true,
+                'phase' => 'PARTNER-ROLES',
+                'capability' => null,
+                'paginated' => false,
+                'order' => 62,
+                'label' => 'Advances',
+                'description' => 'Ask TWIZA for an advance to buy raw materials or start a custom order, and follow it until it is deducted.',
+            ],
             self::NETWORK => [
                 'available' => true,
                 'phase' => 'PARTNER-ROLES',
@@ -383,6 +395,10 @@ final class SpaceSection
 
             case self::NETWORK:
                 return $kind === \Twiza\Solidarity\Domain\Cooperative\PartnerKind::AGGREGATOR;
+
+            /* ADR-312 — the owner: an artisan or a production unit asks. */
+            case self::ADVANCES:
+                return \Twiza\Solidarity\Domain\Advance\AdvanceRules::mayAsk($kind);
 
             case self::REFERRALS:
                 return $kind === \Twiza\Solidarity\Domain\Cooperative\PartnerKind::REFERRER;

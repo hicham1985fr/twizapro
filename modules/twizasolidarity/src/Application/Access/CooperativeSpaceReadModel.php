@@ -207,6 +207,7 @@ final class CooperativeSpaceReadModel
             'referrals' => ['rows' => [], 'files' => [], 'may_send' => false, 'kinds' => [], 'loaded' => false],
             'network' => ['rows' => [], 'files' => [], 'may_send' => false, 'kinds' => [], 'loaded' => false],
             'calls' => ['rows' => [], 'may_answer' => false, 'loaded' => false],
+            'advances' => ['rows' => [], 'bases' => [], 'to_deduct' => '0', 'may_ask' => false, 'may_view' => false, 'loaded' => false],
             'place' => ['points' => [], 'show_money' => false, 'may_report' => false, 'counts' => [], 'restocks' => [], 'loaded' => false],
 
             /* ADR-300. The news is read on every page because the navigation
@@ -291,6 +292,11 @@ final class CooperativeSpaceReadModel
                 if ($this->news !== null) {
                     $view['agenda'] = $this->news->agenda($context, $kind, $openRequests) + ['loaded' => true];
                 }
+                break;
+
+            case SpaceSection::ADVANCES:
+                /* ADR-312 — its advances, what it may ask against, and what is still to deduct (read). */
+                $view['advances'] = (new \Twiza\Solidarity\Application\Advance\AdvanceRequestService())->view($context, $idLang) + ['loaded' => true];
                 break;
 
             case SpaceSection::CALLS:
