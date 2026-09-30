@@ -226,6 +226,9 @@ class SchemaInstaller
         'ts_point_count_line',
         'ts_point_restock',
         'ts_point_restock_line',
+        /* v52 — an agrégateur's network (ADR-308): who it works with, as
+           TWIZA verified it, and every link ended with its reason. */
+        'ts_partner_network',
     ];
 
     /**
@@ -425,6 +428,9 @@ class SchemaInstaller
         'ts_point_count_line',
         'ts_point_restock',
         'ts_point_restock_line',
+        /* v52 — an agrégateur's network (ADR-308): who it works with, as
+           TWIZA verified it, and every link ended with its reason. */
+        'ts_partner_network',
     ];
 
     /**
@@ -747,6 +753,11 @@ class SchemaInstaller
             'ts_point_count_line',
             'ts_point_restock',
             'ts_point_restock_line',
+        ],
+
+        /* An agrégateur's producers (ADR-308); `purpose` on the producer file. */
+        '52' => [
+            'ts_partner_network',
         ],
     ];
 

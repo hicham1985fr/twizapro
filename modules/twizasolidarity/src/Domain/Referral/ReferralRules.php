@@ -53,6 +53,21 @@ final class ReferralRules
     public const REFUSED_CONSENT = 'referral_consent';
     public const REFUSED_NO_PROMISE = 'referral_no_promise';
 
+    /* ADR-308 — the same file serves two roles: a référenceur REFERS a
+       producer (its bonus), an agrégateur adds one to its NETWORK. */
+    public const PURPOSE_REFERRAL = 'referral';
+    public const PURPOSE_NETWORK = 'network';
+
+    /** Which purpose a partner of this kind sends a file for, or '' when it sends none. */
+    public static function purposeFor(string $kind): string
+    {
+        if ($kind === PartnerKind::REFERRER) {
+            return self::PURPOSE_REFERRAL;
+        }
+
+        return $kind === PartnerKind::AGGREGATOR ? self::PURPOSE_NETWORK : '';
+    }
+
     /** @return string[] the kinds a référenceur brings: people and places that MAKE */
     public static function kinds(): array
     {

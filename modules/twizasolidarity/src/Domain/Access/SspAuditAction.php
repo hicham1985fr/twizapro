@@ -159,6 +159,9 @@ final class SspAuditAction
     public const POINT_COUNT_REVIEWED = 'point.count_reviewed';
     public const POINT_RESTOCK_DECIDED = 'point.restock_decided';
 
+    /* ADR-308 — an employee ends a producer's membership of a network. */
+    public const NETWORK_LINK_ENDED = 'network.link_ended';
+
     public const UNKNOWN = 'unknown';
 
     /** @return string[] */
@@ -222,6 +225,7 @@ final class SspAuditAction
             self::POINT_REPORT_REFUSED,
             self::POINT_COUNT_REVIEWED,
             self::POINT_RESTOCK_DECIDED,
+            self::NETWORK_LINK_ENDED,
             self::UNKNOWN,
         ];
     }
@@ -317,6 +321,7 @@ final class SspAuditAction
             self::POINT_REPORT_REFUSED => 'Count or restock request refused',
             self::POINT_COUNT_REVIEWED => 'Shelf count checked by TWIZA',
             self::POINT_RESTOCK_DECIDED => 'Restock request answered by TWIZA',
+            self::NETWORK_LINK_ENDED => 'Producer removed from the network by TWIZA',
             self::UNKNOWN => 'Unknown',
         ];
     }

@@ -3922,6 +3922,8 @@ CREATE TABLE IF NOT EXISTS `PREFIX_ts_referral_submission` (
   `code` VARCHAR(32) NOT NULL,
   `id_ts_cooperative` INT UNSIGNED NOT NULL,
   `status` VARCHAR(16) NOT NULL DEFAULT 'submitted',
+  /* Schema 52 (ADR-308): a référenceur's referral, or an agrégateur's network. */
+  `purpose` VARCHAR(16) NOT NULL DEFAULT 'referral',
   `producer_name` VARCHAR(160) NOT NULL,
   `producer_kind` VARCHAR(32) NOT NULL,
   `craft` VARCHAR(160) NOT NULL,
@@ -4049,4 +4051,29 @@ CREATE TABLE IF NOT EXISTS `PREFIX_ts_point_restock_line` (
   `quantity` INT UNSIGNED NOT NULL,
   PRIMARY KEY (`id_ts_point_restock_line`),
   UNIQUE KEY `uq_ts_point_restock_line` (`id_ts_point_restock`, `id_product`, `id_product_attribute`)
+) ENGINE=ENGINE_TYPE DEFAULT CHARSET=utf8mb4;
+
+/* Schema 52 — ADR-308. An agrégateur's network: which producers it works
+   with, each one VERIFIED by TWIZA before it is linked (Profils Twiza.xlsx:
+   « maintenir un réseau réel, actif et vérifié », « référencer
+   individuellement chaque producteur », « ne pas substituer un producteur
+   sans validation »). A link is written and ended by an employee only; an
+   ended link stays, with who ended it and why. Allocation among the network's
+   producers is NOT here — the allocator is off by design. */
+CREATE TABLE IF NOT EXISTS `PREFIX_ts_partner_network` (
+  `id_ts_partner_network` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `id_aggregator` INT UNSIGNED NOT NULL,
+  `id_producer` INT UNSIGNED NOT NULL,
+  `status` VARCHAR(16) NOT NULL DEFAULT 'active',
+  `id_ts_referral_submission` INT UNSIGNED NULL DEFAULT NULL,
+  `linked_by_employee` INT UNSIGNED NOT NULL,
+  `linked_at` DATETIME NOT NULL,
+  `ended_by_employee` INT UNSIGNED NULL DEFAULT NULL,
+  `ended_at` DATETIME NULL DEFAULT NULL,
+  `end_reason` VARCHAR(255) NULL DEFAULT NULL,
+  `active_key` VARCHAR(24) GENERATED ALWAYS AS (IF(`status` = 'active', CONCAT(`id_aggregator`, ':', `id_producer`), NULL)) STORED,
+  PRIMARY KEY (`id_ts_partner_network`),
+  UNIQUE KEY `uq_ts_partner_network_active` (`active_key`),
+  KEY `idx_ts_partner_network_aggregator` (`id_aggregator`, `status`),
+  KEY `idx_ts_partner_network_producer` (`id_producer`, `status`)
 ) ENGINE=ENGINE_TYPE DEFAULT CHARSET=utf8mb4;

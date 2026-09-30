@@ -52,6 +52,7 @@ final class ReferralSubmissionRepository
                 'code' => pSQL($this->nextCode()),
                 'id_ts_cooperative' => (int) $row['id_ts_cooperative'],
                 'status' => ReferralStatus::SUBMITTED,
+                'purpose' => pSQL((string) ($row['purpose'] ?? ReferralRules::PURPOSE_REFERRAL)),
                 'producer_name' => pSQL((string) $row['producer_name']),
                 'producer_kind' => pSQL((string) $row['producer_kind']),
                 'craft' => pSQL((string) $row['craft']),
