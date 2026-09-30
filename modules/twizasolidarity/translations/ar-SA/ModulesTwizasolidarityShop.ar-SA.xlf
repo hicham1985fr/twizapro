@@ -2743,6 +2743,142 @@
         <source>Recorded by TWIZA: you do not supply it</source>
         <target>سجّلته تويزا: لن تورّدوه</target>
       </trans-unit>
+      <trans-unit id="e5950cd707802cd1a9a214c7372e0b92f18ab0f5" resname="That sales point is not one you run.">
+        <source>That sales point is not one you run.</source>
+        <target>هذا المرفق ليس ممّا تديرونه.</target>
+      </trans-unit>
+      <trans-unit id="b1e378386d1f80f9f2690256a1e7a9db546c3949" resname="Enter at least one quantity.">
+        <source>Enter at least one quantity.</source>
+        <target>أدخلوا كمية واحدة على الأقل.</target>
+      </trans-unit>
+      <trans-unit id="d6e3821cb55edc1d80873cb3522e24e6e22cd47d" resname="Quantities are whole numbers from 0 to 10000.">
+        <source>Quantities are whole numbers from 0 to 10000.</source>
+        <target>الكميات أعداد صحيحة من 0 إلى 10000.</target>
+      </trans-unit>
+      <trans-unit id="48835e8c62ae29729da74d2862b3a21adc32f47f" resname="The note is too long (1000 characters at most).">
+        <source>The note is too long (1000 characters at most).</source>
+        <target>الملاحظة طويلة جدًا (1000 حرف على الأكثر).</target>
+      </trans-unit>
+      <trans-unit id="406ea7bdadc9ab14b0c53e1c30b7d031a8733c8d" resname="Taken into a replenishment by TWIZA">
+        <source>Taken into a replenishment by TWIZA</source>
+        <target>أدرجته تويزا في طلب تزويد</target>
+      </trans-unit>
+      <trans-unit id="31920b26d44ed6a674e7ca43a880824499dda674" resname="Checked by TWIZA">
+        <source>Checked by TWIZA</source>
+        <target>راجعته تويزا</target>
+      </trans-unit>
+      <trans-unit id="78d3223128ffec21a0c886a7f396d1b16bd45f38" resname="Shelf count sent">
+        <source>Shelf count sent</source>
+        <target>أُرسل جرد الرفوف</target>
+      </trans-unit>
+      <trans-unit id="37c15ca24fe589df09a3823c29c1129b2f1d2bc1" resname="Restock requested">
+        <source>Restock requested</source>
+        <target>طُلب تزويد</target>
+      </trans-unit>
+      <trans-unit id="65d0155d8c84d03ff4d06e34d20347b11883deed" resname="Count or restock request refused">
+        <source>Count or restock request refused</source>
+        <target>رُفض جرد أو طلب تزويد</target>
+      </trans-unit>
+      <trans-unit id="15f65d21be389d72402be1bef90f32e59ddc7c5f" resname="Shelf count checked by TWIZA">
+        <source>Shelf count checked by TWIZA</source>
+        <target>راجعت تويزا جرد الرفوف</target>
+      </trans-unit>
+      <trans-unit id="1323682d300df92f932b0c357e4ef2abbb6b6623" resname="Restock request answered by TWIZA">
+        <source>Restock request answered by TWIZA</source>
+        <target>أجابت تويزا عن طلب التزويد</target>
+      </trans-unit>
+      <trans-unit id="9b054264bac80d58eaeedab19b55d199fa5a05c8" resname="Sales in the last 30 days">
+        <source>Sales in the last 30 days</source>
+        <target>المبيعات في آخر 30 يومًا</target>
+      </trans-unit>
+      <trans-unit id="fe0a091fdbfb3e9c31b7a1bd7975974938e702fa" resname="Products">
+        <source>Products</source>
+        <target>المنتجات</target>
+      </trans-unit>
+      <trans-unit id="5b0f7590d06f967ff6332554f9efcb513a7b7030" resname="Collected">
+        <source>Collected</source>
+        <target>المحصَّل</target>
+      </trans-unit>
+      <trans-unit id="e1df156ec65bc7880375396307d7585b71cd2173" resname="Your commission">
+        <source>Your commission</source>
+        <target>عمولتكم</target>
+      </trans-unit>
+      <trans-unit id="b51118f58785274e117efe1bf99d4d50ccb96949" resname="refund">
+        <source>refund</source>
+        <target>استرجاع</target>
+      </trans-unit>
+      <trans-unit id="b1a3b1aee0348a3c164e08dfdc9ca95ddc2889a3" resname="Units sold">
+        <source>Units sold</source>
+        <target>الوحدات المبيعة</target>
+      </trans-unit>
+      <trans-unit id="739fcefabf3059aa0882368b3030af1435b986cf" resname="No sale recorded at this point in the last 30 days.">
+        <source>No sale recorded at this point in the last 30 days.</source>
+        <target>لم يُسجَّل أي بيع في هذا المرفق في آخر 30 يومًا.</target>
+      </trans-unit>
+      <trans-unit id="934404df78938258cff52853ac9f25469a376249" resname="Count your shelves">
+        <source>Count your shelves</source>
+        <target>جرد رفوفكم</target>
+      </trans-unit>
+      <trans-unit id="fc53291adbc5fcdf449ec2d36f85465d9d9dc727" resname="Count what is physically on the shelves and in the back room, product by product. Leave a line empty if you did not count it; 0 means none is there.">
+        <source>Count what is physically on the shelves and in the back room, product by product. Leave a line empty if you did not count it; 0 means none is there.</source>
+        <target>عُدّوا ما هو موجود فعلًا على الرفوف وفي المخزن الخلفي، منتجًا منتجًا. اتركوا السطر فارغًا إن لم تعدّوه؛ والصفر يعني أنه لا شيء منه.</target>
+      </trans-unit>
+      <trans-unit id="dd4367c24ea438de4e5ae317a7b4d68645f8526a" resname="Send my count">
+        <source>Send my count</source>
+        <target>أرسلوا جردي</target>
+      </trans-unit>
+      <trans-unit id="614cbec76abc5a5216953ed89b9b122999527ae9" resname="Ask for a restock">
+        <source>Ask for a restock</source>
+        <target>اطلبوا تزويدًا</target>
+      </trans-unit>
+      <trans-unit id="1e22d923c508d4d24e331b0bb5a0f24a40b6dee2" resname="Why, or by when (optional)">
+        <source>Why, or by when (optional)</source>
+        <target>لماذا، أو متى (اختياري)</target>
+      </trans-unit>
+      <trans-unit id="0ae57b80b861fec0ebf691aa5f53650d2dbb0c25" resname="Send the request">
+        <source>Send the request</source>
+        <target>أرسلوا الطلب</target>
+      </trans-unit>
+      <trans-unit id="b9a69c2705d7b7f804b2debc7db4d16311aab67b" resname="Your counts">
+        <source>Your counts</source>
+        <target>جردكم</target>
+      </trans-unit>
+      <trans-unit id="d25af6a2a05de768f7e1b8c5ba0e7b6849f4dc97" resname="counted">
+        <source>counted</source>
+        <target>المعدود</target>
+      </trans-unit>
+      <trans-unit id="850bf1071c5e3d8c24235676f8816ae0cbe2f14f" resname="ledger">
+        <source>ledger</source>
+        <target>السجلّ</target>
+      </trans-unit>
+      <trans-unit id="48d53c6e22192bbaaff43be3456d5f6f5d82da6f" resname="difference">
+        <source>difference</source>
+        <target>الفرق</target>
+      </trans-unit>
+      <trans-unit id="292089970845f8a68049c1a9804fd5702d7a3963" resname="Your restock requests">
+        <source>Your restock requests</source>
+        <target>طلبات التزويد</target>
+      </trans-unit>
+      <trans-unit id="929be0682220f7d877b0c5d8535e2baadd75d37d" resname="TWIZA replenishment">
+        <source>TWIZA replenishment</source>
+        <target>طلب تزويد تويزا</target>
+      </trans-unit>
+      <trans-unit id="8d2dd1f6426b2c14ae2403f6e9673ead053e916c" resname="Your count has been sent to TWIZA. The difference with the ledger appears below.">
+        <source>Your count has been sent to TWIZA. The difference with the ledger appears below.</source>
+        <target>أُرسل جردكم إلى تويزا، ويظهر الفرق مع السجلّ أدناه.</target>
+      </trans-unit>
+      <trans-unit id="83e9f367b43ed13f7360148dd111d1137c5f83bf" resname="Your restock request has been sent to TWIZA. Its answer will appear here.">
+        <source>Your restock request has been sent to TWIZA. Its answer will appear here.</source>
+        <target>أُرسل طلب التزويد إلى تويزا، وسيظهر جوابها هنا.</target>
+      </trans-unit>
+      <trans-unit id="de51ef71359be4d1a026ea426ae2d18777b292d1" resname="This could not be sent from your account.">
+        <source>This could not be sent from your account.</source>
+        <target>تعذّر إرسال هذا من حسابكم.</target>
+      </trans-unit>
+      <trans-unit id="d3e42dbdf9b79c18094726042ebbdc70aef88b09" resname="Products not recorded on this sale">
+        <source>Products not recorded on this sale</source>
+        <target>لم تُسجَّل منتجات هذا البيع</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

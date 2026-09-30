@@ -205,7 +205,7 @@ final class CooperativeSpaceReadModel
                « you make it » (2026-09-30). */
             'intermediary' => PartnerKind::suppliesWhatOthersMake($kind),
             'referrals' => ['rows' => [], 'files' => [], 'may_send' => false, 'kinds' => [], 'loaded' => false],
-            'place' => ['points' => [], 'loaded' => false],
+            'place' => ['points' => [], 'show_money' => false, 'may_report' => false, 'counts' => [], 'restocks' => [], 'loaded' => false],
 
             /* ADR-300. The news is read on every page because the navigation
                shows how much of it is new — bounded: a few capped queries on
@@ -291,7 +291,7 @@ final class CooperativeSpaceReadModel
                 break;
 
             case SpaceSection::PLACE:
-                $view['place'] = $this->placeView($id, $idLang) + ['loaded' => true];
+                $view['place'] = $this->placeView($id, $idLang, $context) + ['loaded' => true];
                 break;
 
             case SpaceSection::AGREEMENT:
@@ -1202,8 +1202,15 @@ final class CooperativeSpaceReadModel
      *
      * @return array{points: array<int, array<string, mixed>>}
      */
-    private function placeView(int $idPartner, int $idLang): array
+    private function placeView(int $idPartner, int $idLang, ?CooperativeContext $context = null): array
     {
+        /* ADR-307 — the sales statement, the products that can be counted or
+           asked for, and this partner's counts and restock requests. Money
+           (amounts, commission) for owners, like the statements (SSP-7). */
+        $sales = new \Twiza\Solidarity\Infrastructure\Persistence\PointSalesRepository();
+        $reports = new \Twiza\Solidarity\Application\SalesPoint\PointReportService();
+        $showMoney = $context !== null && $context->isOwner();
+
         $roles = new PartnerRoleRepository();
         $points = $roles->pointsRunBy($idPartner, $idLang);
         $availability = new \Twiza\Solidarity\Application\Availability\AvailabilityService();
@@ -1222,9 +1229,37 @@ final class CooperativeSpaceReadModel
             $point['sellable_units'] = $units;
             $point['sellable_products'] = count($products);
             $point['sales'] = $roles->counterSalesAt((int) $point['id']);
+
+            $movements = $sales->movementsAt((int) $point['id'], $idPartner, $idLang, 30);
+            $total = 0.0;
+            $commission = 0.0;
+            $units = 0;
+
+            foreach ($movements as $m) {
+                /* Display totals only — the money of record is the till's
+                   and the accruals', which are not recomputed here. */
+                $sign = $m['movement_type'] === 'refund' ? -1 : 1;
+                $total += $sign * (float) $m['amount'];
+                $commission += (float) $m['commission'];
+
+                foreach ($m['lines'] as $l) {
+                    $units += $sign * (int) $l['quantity'];
+                }
+            }
+
+            $point['statement'] = ['movements' => $movements, 'units' => $units,
+                'total' => $showMoney ? $total : null, 'commission' => $showMoney ? $commission : null];
+            $point['products'] = array_map(static function (array $p): array {
+                /* A BLIND count: the form never shows what the ledger holds. */
+                return ['key' => $p['key'], 'name' => $p['name']];
+            }, $sales->productsAt((int) $point['id'], $idLang, $availability->sellableTotals((int) $point['id'])));
         }
         unset($point);
 
-        return ['points' => $points];
+        $own = $context === null ? ['counts' => [], 'restocks' => []] : $reports->own($context, $idLang);
+
+        return ['points' => $points, 'show_money' => $showMoney,
+            'may_report' => $context !== null && $reports->mayReport($context),
+            'counts' => $own['counts'], 'restocks' => $own['restocks']];
     }
 }

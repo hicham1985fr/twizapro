@@ -184,6 +184,14 @@ class TwizasolidarityCooperativespaceModuleFrontController extends ModuleFrontCo
             return;
         }
 
+        /* ADR-307 — a showroom partner's shelf count or restock request. Not a
+           supplier's act; the service refuses every kind but those that run a place. */
+        if ($action === 'point_count' || $action === 'point_restock') {
+            $this->handlePointReport($action, $context, $audit);
+
+            return;
+        }
+
         /* ADR-305 — a référenceur's producer file. Not a supplier's act, so
            routed before the refusal below; the service refuses every kind
            but the référenceur. */
@@ -478,6 +486,36 @@ class TwizasolidarityCooperativespaceModuleFrontController extends ModuleFrontCo
         }
 
         $this->errors[] = $this->threadRefusalMessage((string) $result['reason']);
+    }
+
+    private function handlePointReport(string $action, CooperativeContext $context, SspAuditService $audit): void
+    {
+        $service = new \Twiza\Solidarity\Application\SalesPoint\PointReportService(null, null, null, $audit);
+        $S = \Twiza\Solidarity\Application\SalesPoint\PointReportService::class;
+        $quantities = Tools::getValue('ts_qty');
+        $quantities = is_array($quantities) ? $quantities : [];
+        $args = [$context, (int) Tools::getValue('ts_point'), $quantities, (string) Tools::getValue('ts_point_note'), (string) Tools::getValue('ts_thread_key')];
+        $result = $action === 'point_count' ? $service->recordCount(...$args) : $service->requestRestock(...$args);
+
+        if ($result['status'] === $S::OK || $result['status'] === $S::ALREADY_SENT) {
+            $this->success[] = $action === 'point_count'
+                ? $this->trans('Your count has been sent to TWIZA. The difference with the ledger appears below.', [], 'Modules.Twizasolidarity.Shop')
+                : $this->trans('Your restock request has been sent to TWIZA. Its answer will appear here.', [], 'Modules.Twizasolidarity.Shop');
+
+            return;
+        }
+
+        if ($result['errors'] !== []) {
+            $labels = \Twiza\Solidarity\Domain\SalesPoint\PointReportRules::refusalLabels();
+
+            foreach ($result['errors'] as $code) {
+                $this->errors[] = $this->module->tShop($labels[$code] ?? 'Enter at least one quantity.');
+            }
+
+            return;
+        }
+
+        $this->errors[] = $this->trans('This could not be sent from your account.', [], 'Modules.Twizasolidarity.Shop');
     }
 
     private function handleSupplyResponse(CooperativeContext $context, SspAuditService $audit): void
@@ -871,6 +909,30 @@ class TwizasolidarityCooperativespaceModuleFrontController extends ModuleFrontCo
                 $this->module->l((string) $ref['kind_label'], 'cooperativedirectoryservice');
         }
 
+        /* ADR-307 — counts and restock requests: status in words. */
+        $countWords = \Twiza\Solidarity\Domain\SalesPoint\PointReportRules::countLabels();
+        $restockWords = \Twiza\Solidarity\Domain\SalesPoint\PointReportRules::restockLabels();
+
+        foreach ($view['place']['counts'] ?? [] as $i => $c) {
+            $view['place']['counts'][$i]['status_label'] = $this->module->tShop($countWords[(string) $c['status']] ?? 'Sent to TWIZA');
+        }
+
+        foreach ($view['place']['restocks'] ?? [] as $i => $c) {
+            $view['place']['restocks'][$i]['status_label'] = $this->module->tShop($restockWords[(string) $c['status']] ?? 'Sent to TWIZA');
+        }
+
+        foreach ($view['place']['points'] ?? [] as $i => $pt) {
+            foreach ($pt['statement']['movements'] ?? [] as $j => $m) {
+                $view['place']['points'][$i]['statement']['movements'][$j]['amount_text'] = $this->money((float) $m['amount']);
+                $view['place']['points'][$i]['statement']['movements'][$j]['commission_text'] = $this->money((float) $m['commission']);
+            }
+
+            if (($pt['statement']['total'] ?? null) !== null) {
+                $view['place']['points'][$i]['statement']['total_text'] = $this->money((float) $pt['statement']['total']);
+                $view['place']['points'][$i]['statement']['commission_text'] = $this->money((float) $pt['statement']['commission']);
+            }
+        }
+
         /* ADR-306 — a supply answer in words, never codes. */
         $answerWords = \Twiza\Solidarity\Domain\Assignment\SupplyResponse::responseLabels();
         $reasonWords = \Twiza\Solidarity\Domain\Assignment\SupplyResponse::reasonLabels();
@@ -1026,6 +1088,15 @@ class TwizasolidarityCooperativespaceModuleFrontController extends ModuleFrontCo
      *
      * @return array<string, mixed>
      */
+    /** One amount in the visitor's locale (ADR-307), the same rule as withMoney(). */
+    private function money(float $amount, string $currency = 'MAD'): string
+    {
+        $locale = $this->context->getCurrentLocale();
+
+        return $locale !== null ? $locale->formatPrice($amount, $currency)
+            : number_format($amount, 2, '.', ' ') . ' ' . $currency;
+    }
+
     private function withMoney(array $view): array
     {
         $locale = $this->context->getCurrentLocale();
