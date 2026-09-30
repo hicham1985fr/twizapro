@@ -192,6 +192,14 @@ final class CooperativeAction
                 CooperativeRole::OPERATOR => [self::VIEW, self::CREATE, self::WITHDRAW],
                 CooperativeRole::OWNER => [self::VIEW, self::CREATE, self::WITHDRAW],
             ],
+
+            /* ADR-306 — NO SPLIT, like the dispatch: whoever runs the workshop
+               knows whether the wool is there. A later answer replaces an
+               earlier one until TWIZA applies it, so there is no EDIT. */
+            OwnedResource::SUPPLY_RESPONSE => [
+                CooperativeRole::OPERATOR => [self::VIEW, self::CREATE],
+                CooperativeRole::OWNER => [self::VIEW, self::CREATE],
+            ],
         ];
     }
 

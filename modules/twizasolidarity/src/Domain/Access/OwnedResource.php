@@ -94,6 +94,9 @@ final class OwnedResource
     /* ADR-305. A producer's file sent by a référenceur. */
     public const PARTNER_REFERRAL = 'partner_referral';
 
+    /* ADR-306. A supplier's answer to a supply request. */
+    public const SUPPLY_RESPONSE = 'supply_response';
+
     /**
      * The matrix.
      *
@@ -170,6 +173,11 @@ final class OwnedResource
                    which is not a partner yet. */
                 'owner_column' => 'id_ts_cooperative',
                 'note' => 'ADR-305. A producer\'s file from a référenceur. Writable from SSP; creates no partner.',
+            ],
+            self::SUPPLY_RESPONSE => [
+                'class' => self::CLASS_OWNED,
+                'owner_column' => 'id_ts_cooperative',
+                'note' => 'ADR-306. A supplier\'s answer to a supply request. Writable from SSP; an employee applies it to the assignment.',
             ],
             self::STOCK_BATCH => [
                 'class' => self::CLASS_OWNED,

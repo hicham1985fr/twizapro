@@ -147,6 +147,11 @@ final class SspAuditAction
     public const REFERRAL_REJECTED = 'referral.rejected';
     public const REFERRAL_DUPLICATE = 'referral.duplicate';
 
+    /* ADR-306 — a supplier answers a supply request; an employee applies it. */
+    public const SUPPLY_RESPONDED = 'supply.responded';
+    public const SUPPLY_RESPONSE_REFUSED = 'supply.response_refused';
+    public const SUPPLY_RESPONSE_APPLIED = 'supply.response_applied';
+
     public const UNKNOWN = 'unknown';
 
     /** @return string[] */
@@ -202,6 +207,9 @@ final class SspAuditAction
             self::REFERRAL_ACCEPTED,
             self::REFERRAL_REJECTED,
             self::REFERRAL_DUPLICATE,
+            self::SUPPLY_RESPONDED,
+            self::SUPPLY_RESPONSE_REFUSED,
+            self::SUPPLY_RESPONSE_APPLIED,
             self::UNKNOWN,
         ];
     }
@@ -289,6 +297,9 @@ final class SspAuditAction
             self::REFERRAL_ACCEPTED => 'Producer file accepted by TWIZA',
             self::REFERRAL_REJECTED => 'Producer file not accepted by TWIZA',
             self::REFERRAL_DUPLICATE => 'Producer file found already known',
+            self::SUPPLY_RESPONDED => 'Supply request answered',
+            self::SUPPLY_RESPONSE_REFUSED => 'Answer to a supply request refused',
+            self::SUPPLY_RESPONSE_APPLIED => 'Answer recorded by TWIZA',
             self::UNKNOWN => 'Unknown',
         ];
     }

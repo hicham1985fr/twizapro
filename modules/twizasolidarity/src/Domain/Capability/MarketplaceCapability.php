@@ -69,6 +69,10 @@ final class MarketplaceCapability
     public const PARTNER_REFERRAL_CREATE = 'partner_referral:create';
     public const PARTNER_REFERRAL_WITHDRAW = 'partner_referral:withdraw';
 
+    /* ADR-306 — a supplier answers a supply request. On by default. */
+    public const SUPPLY_RESPONSE_VIEW = 'supply_response:view';
+    public const SUPPLY_RESPONSE_CREATE = 'supply_response:create';
+
     /**
      * ADMINISTRATIVE AUTHORITY. Named so it can be REFUSED, never granted.
      *
@@ -134,6 +138,8 @@ final class MarketplaceCapability
             self::PARTNER_REFERRAL_VIEW => true,
             self::PARTNER_REFERRAL_CREATE => true,
             self::PARTNER_REFERRAL_WITHDRAW => true,
+            self::SUPPLY_RESPONSE_VIEW => true,
+            self::SUPPLY_RESPONSE_CREATE => true,
 
             /* Administrative. FALSE, and also non-delegable — the default is
                belt, the delegability rule is braces, and both are needed

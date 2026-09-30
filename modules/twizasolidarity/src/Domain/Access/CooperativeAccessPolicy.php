@@ -116,6 +116,12 @@ final class CooperativeAccessPolicy
                no partner and records no referral — an employee does both,
                after reading it. */
             OwnedResource::PARTNER_REFERRAL,
+
+            /* ADR-306. A supplier's answer to a supply request. The EIGHTH
+               entry, and still a document: the assignment row is written by
+               an employee applying it, never by the partner (SSP-6 stays
+               closed on the order chain). */
+            OwnedResource::SUPPLY_RESPONSE,
         ];
     }
 
