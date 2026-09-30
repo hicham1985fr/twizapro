@@ -2339,6 +2339,190 @@
         <source>Made to order</source>
         <target>Sur commande</target>
       </trans-unit>
+      <trans-unit id="b58d4ae596f16d61bc63adeb0853296caf3b7a13" resname="Being studied by TWIZA">
+        <source>Being studied by TWIZA</source>
+        <target>À l’étude chez TWIZA</target>
+      </trans-unit>
+      <trans-unit id="61a0572c4893ef34311320d84c82df88bea83e11" resname="Accepted">
+        <source>Accepted</source>
+        <target>Accepté</target>
+      </trans-unit>
+      <trans-unit id="7c81398796a19ffd6d772d38452951bf597d5978" resname="Already known to TWIZA">
+        <source>Already known to TWIZA</source>
+        <target>Déjà connu de TWIZA</target>
+      </trans-unit>
+      <trans-unit id="ab014c3271737b4543fd454e943e9e1066532f7a" resname="Withdrawn">
+        <source>Withdrawn</source>
+        <target>Retiré</target>
+      </trans-unit>
+      <trans-unit id="a088a8caa77b17d5ac2b81fd916a96bad8673bfe" resname="Producer file sent">
+        <source>Producer file sent</source>
+        <target>Dossier de producteur envoyé</target>
+      </trans-unit>
+      <trans-unit id="8fe49c6722d14ed6b273519a6250ddf1c368156f" resname="Producer file withdrawn">
+        <source>Producer file withdrawn</source>
+        <target>Dossier de producteur retiré</target>
+      </trans-unit>
+      <trans-unit id="584e89c120ee47198e76de078e80cac48f3a5f96" resname="Producer file refused">
+        <source>Producer file refused</source>
+        <target>Dossier de producteur refusé</target>
+      </trans-unit>
+      <trans-unit id="4bb5d0c76a1437f48c2d29fc492837ae180837d8" resname="Producer file opened by TWIZA">
+        <source>Producer file opened by TWIZA</source>
+        <target>Dossier de producteur ouvert par TWIZA</target>
+      </trans-unit>
+      <trans-unit id="dd9108e9a0f08c125b42f587dd110244ff27f6ce" resname="Producer file accepted by TWIZA">
+        <source>Producer file accepted by TWIZA</source>
+        <target>Dossier de producteur accepté par TWIZA</target>
+      </trans-unit>
+      <trans-unit id="15973338c8f4bf84b3f94a10553804fae00ae34d" resname="Producer file not accepted by TWIZA">
+        <source>Producer file not accepted by TWIZA</source>
+        <target>Dossier de producteur non retenu par TWIZA</target>
+      </trans-unit>
+      <trans-unit id="fcea8af159b2f023a90fa80715146a391de8abba" resname="Producer file found already known">
+        <source>Producer file found already known</source>
+        <target>Dossier de producteur déjà connu</target>
+      </trans-unit>
+      <trans-unit id="bdbaf6069636e8e1b3393ff9bc91bf6575fcba0c" resname="Send TWIZA a file about a producer">
+        <source>Send TWIZA a file about a producer</source>
+        <target>Envoyer à TWIZA le dossier d’un producteur</target>
+      </trans-unit>
+      <trans-unit id="8362487f8b021bef2d5464b2e97591ae5bc1aac2" resname="A real artisan or workshop you met. TWIZA calls them back, checks that they are not already known, and answers you here.">
+        <source>A real artisan or workshop you met. TWIZA calls them back, checks that they are not already known, and answers you here.</source>
+        <target>Un artisan ou un atelier réel que vous avez rencontré. TWIZA le rappelle, vérifie qu’il n’est pas déjà connu, et vous répond ici.</target>
+      </trans-unit>
+      <trans-unit id="5b3b4b71cc5431045258d6fccbd1a55724c8296e" resname="Name of the producer">
+        <source>Name of the producer</source>
+        <target>Nom du producteur</target>
+      </trans-unit>
+      <trans-unit id="adec8da9f4e8665fa2625ec8c6f8e9b079234d98" resname="Kind of producer">
+        <source>Kind of producer</source>
+        <target>Type de producteur</target>
+      </trans-unit>
+      <trans-unit id="1cc1dc5f08caf3c6eaf9d10a7197fa25a4c98119" resname="What they make">
+        <source>What they make</source>
+        <target>Ce qu’il fabrique</target>
+      </trans-unit>
+      <trans-unit id="951081d802eb207dcd79a91f3434621b7bdeb4e9" resname="Where they work (town, village or souk)">
+        <source>Where they work (town, village or souk)</source>
+        <target>Où il travaille (ville, village ou souk)</target>
+      </trans-unit>
+      <trans-unit id="cb67d0c2918ba9a86d4c1ba549c0762aae9ae0e4" resname="Their phone">
+        <source>Their phone</source>
+        <target>Son téléphone</target>
+      </trans-unit>
+      <trans-unit id="ed1539b82eb8d4492a20d52adbc329114084863e" resname="A Moroccan number: 06…, 07… or 05…. It is also how TWIZA recognises a producer already known.">
+        <source>A Moroccan number: 06…, 07… or 05…. It is also how TWIZA recognises a producer already known.</source>
+        <target>Un numéro marocain : 06…, 07… ou 05…. C’est aussi ainsi que TWIZA reconnaît un producteur déjà connu.</target>
+      </trans-unit>
+      <trans-unit id="844851a4d1fc38ddd8c73cfc1267842de622c1f0" resname="Person to ask for (optional)">
+        <source>Person to ask for (optional)</source>
+        <target>Personne à demander (facultatif)</target>
+      </trans-unit>
+      <trans-unit id="25c1926010623a7209564a854b4f0c197eacc33f" resname="What TWIZA should know (optional)">
+        <source>What TWIZA should know (optional)</source>
+        <target>Ce que TWIZA doit savoir (facultatif)</target>
+      </trans-unit>
+      <trans-unit id="1d5016d0c3f81dbbe03821b5e2bee6cf23025bb8" resname="The producer agreed to be introduced to TWIZA.">
+        <source>The producer agreed to be introduced to TWIZA.</source>
+        <target>Le producteur a accepté d’être présenté à TWIZA.</target>
+      </trans-unit>
+      <trans-unit id="fb8636e2efdaf9a1ad8bffea5b7e1a65d46b3a80" resname="I promised them neither a listing nor an order.">
+        <source>I promised them neither a listing nor an order.</source>
+        <target>Je ne lui ai promis ni référencement ni commande.</target>
+      </trans-unit>
+      <trans-unit id="68213fc9648ad58b508750d9a45253889a57bf8f" resname="Send the file to TWIZA">
+        <source>Send the file to TWIZA</source>
+        <target>Envoyer le dossier à TWIZA</target>
+      </trans-unit>
+      <trans-unit id="2e453abff4c431f852f6869f1bc0c114670cf68f" resname="Files you sent">
+        <source>Files you sent</source>
+        <target>Dossiers que vous avez envoyés</target>
+      </trans-unit>
+      <trans-unit id="a5c622a9b80bdde2277f8f70e7b0dd2bb62983a1" resname="Sent on">
+        <source>Sent on</source>
+        <target>Envoyé le</target>
+      </trans-unit>
+      <trans-unit id="d1c794921b39ddf16f93fdf2ffb36eccc0f17273" resname="Answer from TWIZA">
+        <source>Answer from TWIZA</source>
+        <target>Réponse de TWIZA</target>
+      </trans-unit>
+      <trans-unit id="d56b5b96fc3343705d39950ac5c0181cbc9de9f6" resname="This producer may already be known to TWIZA; it checks before answering.">
+        <source>This producer may already be known to TWIZA; it checks before answering.</source>
+        <target>Ce producteur est peut-être déjà connu de TWIZA ; elle vérifie avant de répondre.</target>
+      </trans-unit>
+      <trans-unit id="d63db5311923cde4201176f266db9feb9464de85" resname="Withdraw this file">
+        <source>Withdraw this file</source>
+        <target>Retirer ce dossier</target>
+      </trans-unit>
+      <trans-unit id="0f4042ecc235ed6f6a6e7fd7c63677dc272a3f51" resname="You have not sent any file yet.">
+        <source>You have not sent any file yet.</source>
+        <target>Vous n’avez encore envoyé aucun dossier.</target>
+      </trans-unit>
+      <trans-unit id="316a5e595813c21c716f50922a3f681b202b98c1" resname="Partners recorded from your files">
+        <source>Partners recorded from your files</source>
+        <target>Partenaires enregistrés à partir de vos dossiers</target>
+      </trans-unit>
+      <trans-unit id="6e822d77f39d58305ce20c202d332e08cee4e433" resname="The file has been withdrawn.">
+        <source>The file has been withdrawn.</source>
+        <target>Le dossier a été retiré.</target>
+      </trans-unit>
+      <trans-unit id="7ab256363db5f2b151634c3ee449e1364c11e8d2" resname="This file can no longer be withdrawn: TWIZA has already opened it.">
+        <source>This file can no longer be withdrawn: TWIZA has already opened it.</source>
+        <target>Ce dossier ne peut plus être retiré : TWIZA l’a déjà ouvert.</target>
+      </trans-unit>
+      <trans-unit id="9e4214fe133e37e72a59df16c6a92948d07129fc" resname="The file has been sent to TWIZA. Its answer will appear here.">
+        <source>The file has been sent to TWIZA. Its answer will appear here.</source>
+        <target>Le dossier a été envoyé à TWIZA. Sa réponse apparaîtra ici.</target>
+      </trans-unit>
+      <trans-unit id="d4995172990fcf63da28b38a30a8b846b00f2b19" resname="You have already sent a file with this phone number, and TWIZA has not answered it yet.">
+        <source>You have already sent a file with this phone number, and TWIZA has not answered it yet.</source>
+        <target>Vous avez déjà envoyé un dossier avec ce numéro, et TWIZA n’y a pas encore répondu.</target>
+      </trans-unit>
+      <trans-unit id="9c5627df257b1402dcf67b2a3d93a92564f9d355" resname="This file could not be sent from your account.">
+        <source>This file could not be sent from your account.</source>
+        <target>Ce dossier n’a pas pu être envoyé depuis votre compte.</target>
+      </trans-unit>
+      <trans-unit id="d78faec4c63c9a40f943ed6a567818eeea110529" resname="Give the producer&apos;s name (3 to 160 characters).">
+        <source>Give the producer&apos;s name (3 to 160 characters).</source>
+        <target>Indiquez le nom du producteur (3 à 160 caractères).</target>
+      </trans-unit>
+      <trans-unit id="23e2dd2899ae46f7bbcf001c99a1a5038982099a" resname="Say what kind of producer it is.">
+        <source>Say what kind of producer it is.</source>
+        <target>Indiquez le type de producteur.</target>
+      </trans-unit>
+      <trans-unit id="9e7547c86b019a654a12f3e2f30a29986f12c014" resname="Say what the producer makes.">
+        <source>Say what the producer makes.</source>
+        <target>Indiquez ce que fabrique le producteur.</target>
+      </trans-unit>
+      <trans-unit id="a0ad0d7f2bb8e3d7d57cfae5a3b16ca38b74ead0" resname="Say where the producer works.">
+        <source>Say where the producer works.</source>
+        <target>Indiquez où travaille le producteur.</target>
+      </trans-unit>
+      <trans-unit id="1f0bea3d433d2d3048fc11063e9fdb15340fa30f" resname="Give a Moroccan phone number where TWIZA can reach the producer (06…, 07… or 05…).">
+        <source>Give a Moroccan phone number where TWIZA can reach the producer (06…, 07… or 05…).</source>
+        <target>Indiquez un numéro marocain où TWIZA peut joindre le producteur (06…, 07… ou 05…).</target>
+      </trans-unit>
+      <trans-unit id="06592892152ae9ac3d6db3e48b263249d3825173" resname="The contact name is too long.">
+        <source>The contact name is too long.</source>
+        <target>Le nom du contact est trop long.</target>
+      </trans-unit>
+      <trans-unit id="eb0c73ae5d82b55e3fc8f15ccf3bee800d9f0261" resname="The note is too long (2000 characters at most).">
+        <source>The note is too long (2000 characters at most).</source>
+        <target>La note est trop longue (2000 caractères au plus).</target>
+      </trans-unit>
+      <trans-unit id="4f79cfa6ce5dd381970689257bed791082e7875f" resname="Confirm that the producer agreed to be introduced to TWIZA.">
+        <source>Confirm that the producer agreed to be introduced to TWIZA.</source>
+        <target>Confirmez que le producteur a accepté d’être présenté à TWIZA.</target>
+      </trans-unit>
+      <trans-unit id="4a00b28aee39d7fdd28092d8a69d58721a4e33eb" resname="Confirm that you promised the producer neither a listing nor an order.">
+        <source>Confirm that you promised the producer neither a listing nor an order.</source>
+        <target>Confirmez que vous n’avez promis au producteur ni référencement ni commande.</target>
+      </trans-unit>
+      <trans-unit id="a10da21be83a20b86ce8a4bf1b5daf3fec6c69c3" resname="Declined by TWIZA">
+        <source>Declined by TWIZA</source>
+        <target>Refusé par TWIZA</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

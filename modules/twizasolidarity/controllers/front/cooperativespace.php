@@ -72,6 +72,9 @@ class TwizasolidarityCooperativespaceModuleFrontController extends ModuleFrontCo
     /** The conversation just opened by this request, shown straight away. */
     private $openedThread = 0;
 
+    /** ADR-305 — what a référenceur typed, handed back when its file is refused. */
+    private $referralDraft = [];
+
     /**
      * PrestaShop's canonical redirect must not run here.
      *
@@ -177,6 +180,15 @@ class TwizasolidarityCooperativespaceModuleFrontController extends ModuleFrontCo
            too, and routed before the same refusal. */
         if ($action === 'profile_contact' || $action === 'profile_reviewed' || $action === 'declaration_create') {
             $this->handleProfileAction($action, $context, $audit);
+
+            return;
+        }
+
+        /* ADR-305 — a référenceur's producer file. Not a supplier's act, so
+           routed before the refusal below; the service refuses every kind
+           but the référenceur. */
+        if ($action === 'referral_submit' || $action === 'referral_withdraw') {
+            $this->handleReferralAction($action, $context, $audit);
 
             return;
         }
@@ -458,6 +470,62 @@ class TwizasolidarityCooperativespaceModuleFrontController extends ModuleFrontCo
         }
 
         $this->errors[] = $this->threadRefusalMessage((string) $result['reason']);
+    }
+
+    private function handleReferralAction(string $action, CooperativeContext $context, SspAuditService $audit): void
+    {
+        $service = new \Twiza\Solidarity\Application\Referral\PartnerReferralService(null, null, null, $audit);
+        $S = \Twiza\Solidarity\Application\Referral\PartnerReferralService::class;
+
+        if ($action === 'referral_withdraw') {
+            $result = $service->withdraw($context, (int) Tools::getValue('ts_referral_id'));
+
+            $result['status'] === $S::OK
+                ? $this->success[] = $this->trans('The file has been withdrawn.', [], 'Modules.Twizasolidarity.Shop')
+                : $this->errors[] = $this->trans('This file can no longer be withdrawn: TWIZA has already opened it.', [], 'Modules.Twizasolidarity.Shop');
+
+            return;
+        }
+
+        $result = $service->submit($context, [
+            'producer_name' => (string) Tools::getValue('ts_ref_name'),
+            'producer_kind' => (string) Tools::getValue('ts_ref_kind'),
+            'craft' => (string) Tools::getValue('ts_ref_craft'),
+            'locality' => (string) Tools::getValue('ts_ref_locality'),
+            'phone' => (string) Tools::getValue('ts_ref_phone'),
+            'contact_name' => (string) Tools::getValue('ts_ref_contact'),
+            'note' => (string) Tools::getValue('ts_ref_note'),
+            'consent' => Tools::getValue('ts_ref_consent') === '1',
+            'no_promise' => Tools::getValue('ts_ref_no_promise') === '1',
+        ], (string) Tools::getValue('ts_thread_key'));
+
+        if ($result['status'] === $S::OK || $result['status'] === $S::ALREADY_SENT) {
+            $this->success[] = $this->trans('The file has been sent to TWIZA. Its answer will appear here.', [], 'Modules.Twizasolidarity.Shop');
+
+            return;
+        }
+
+        if ($result['errors'] !== []) {
+            $labels = \Twiza\Solidarity\Domain\Referral\ReferralRules::refusalLabels();
+
+            foreach ($result['errors'] as $code) {
+                $this->errors[] = $this->module->tShop($labels[$code] ?? 'This file is incomplete.');
+            }
+
+            /* What was typed comes back: a refused file is not a lost file. */
+            $this->referralDraft = [
+                'name' => (string) Tools::getValue('ts_ref_name'), 'kind' => (string) Tools::getValue('ts_ref_kind'),
+                'craft' => (string) Tools::getValue('ts_ref_craft'), 'locality' => (string) Tools::getValue('ts_ref_locality'),
+                'phone' => (string) Tools::getValue('ts_ref_phone'), 'contact' => (string) Tools::getValue('ts_ref_contact'),
+                'note' => (string) Tools::getValue('ts_ref_note'),
+            ];
+
+            return;
+        }
+
+        $this->errors[] = $result['status'] === $S::REFUSED_OPEN_ALREADY
+            ? $this->trans('You have already sent a file with this phone number, and TWIZA has not answered it yet.', [], 'Modules.Twizasolidarity.Shop')
+            : $this->trans('This file could not be sent from your account.', [], 'Modules.Twizasolidarity.Shop');
     }
 
     /** A refusal in a sentence the partner can act on — and nothing about anybody else. */
@@ -760,6 +828,25 @@ class TwizasolidarityCooperativespaceModuleFrontController extends ModuleFrontCo
             $view['referrals']['rows'][$i]['kind_label'] =
                 $this->module->l((string) $ref['kind_label'], 'cooperativedirectoryservice');
         }
+
+        /* ADR-305 — the files sent: status and kind in words, never codes. */
+        $refStatus = \Twiza\Solidarity\Domain\Referral\ReferralStatus::labels();
+
+        foreach ($view['referrals']['files'] ?? [] as $i => $file) {
+            $view['referrals']['files'][$i]['status_label'] = $this->module->tShop($refStatus[(string) $file['status']] ?? 'Sent to TWIZA');
+            $view['referrals']['files'][$i]['kind_label'] = $this->module->l(\Twiza\Solidarity\Domain\Cooperative\PartnerKind::label((string) $file['producer_kind']), 'cooperativedirectoryservice');
+            $view['referrals']['files'][$i]['may_withdraw'] = \Twiza\Solidarity\Domain\Referral\ReferralStatus::mayWithdraw((string) $file['status']);
+            $view['referrals']['files'][$i]['is_open'] = \Twiza\Solidarity\Domain\Referral\ReferralStatus::isOpen((string) $file['status']);
+        }
+
+        $kindOptions = [];
+
+        foreach ($view['referrals']['kinds'] ?? [] as $k) {
+            $kindOptions[$k] = $this->module->l(\Twiza\Solidarity\Domain\Cooperative\PartnerKind::label($k), 'cooperativedirectoryservice');
+        }
+
+        $view['referrals']['kind_options'] = $kindOptions;
+        $view['referrals']['draft'] = $this->referralDraft;
 
         /* The news has been READ once it has been shown: the marker moves
            after the view is built, so the items still say « new » on the

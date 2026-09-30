@@ -204,7 +204,7 @@ final class CooperativeSpaceReadModel
                space must not call its capacity « production » nor tell it
                « you make it » (2026-09-30). */
             'intermediary' => PartnerKind::suppliesWhatOthersMake($kind),
-            'referrals' => ['rows' => [], 'loaded' => false],
+            'referrals' => ['rows' => [], 'files' => [], 'may_send' => false, 'kinds' => [], 'loaded' => false],
             'place' => ['points' => [], 'loaded' => false],
 
             /* ADR-300. The news is read on every page because the navigation
@@ -287,7 +287,7 @@ final class CooperativeSpaceReadModel
                 break;
 
             case SpaceSection::REFERRALS:
-                $view['referrals'] = $this->referralView($id, $idLang) + ['loaded' => true];
+                $view['referrals'] = $this->referralView($id, $idLang, $context) + ['loaded' => true];
                 break;
 
             case SpaceSection::PLACE:
@@ -1152,8 +1152,14 @@ final class CooperativeSpaceReadModel
      *
      * @return array{rows: array<int, array<string, mixed>>}
      */
-    private function referralView(int $idPartner, int $idLang): array
+    private function referralView(int $idPartner, int $idLang, ?CooperativeContext $context = null): array
     {
+        /* ADR-305 — the files this référenceur SENT, beside the partners TWIZA
+           recorded from them. */
+        $service = new \Twiza\Solidarity\Application\Referral\PartnerReferralService();
+        $files = $context === null ? [] : $service->listOwn($context);
+        $mayCreate = $context !== null && $service->mayCreate($context);
+
         $rows = (new PartnerRoleRepository())->referralsOf($idPartner, $idLang);
 
         foreach ($rows as &$row) {
@@ -1162,7 +1168,8 @@ final class CooperativeSpaceReadModel
         }
         unset($row);
 
-        return ['rows' => $rows];
+        return ['rows' => $rows, 'files' => $files, 'may_send' => $mayCreate,
+            'kinds' => \Twiza\Solidarity\Domain\Referral\ReferralRules::kinds()];
     }
 
     /**
