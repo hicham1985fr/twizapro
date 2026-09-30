@@ -231,6 +231,11 @@
 }
 
 .ts-space__stat {
+  /* The label comes FIRST in the markup, so « المشغّلون 0 » is what a screen
+     reader and a copy read — a number in front of a noun reads « 0 المشغّلون ».
+     The number is still drawn on top (order: -1). */
+  display: flex;
+  flex-direction: column;
   padding: .9rem 1rem;
   background: var(--ts-cream);
   border: 1px solid var(--ts-line);
@@ -239,6 +244,7 @@
 
 .ts-space__stat-value {
   display: block;
+  order: -1;
   font-size: 1.9rem;
   font-weight: 700;
   line-height: 1.1;

@@ -13,8 +13,12 @@
     <p>{$ag.model|escape:'html':'UTF-8'}</p>
     {if $ag.supplies}
       <p>
-        {l s='Your purchase prices are the ones on your approved offers:' d='Modules.Twizasolidarity.Shop'}
-        <strong>{$ag.approved_offers|intval}</strong>.
+        {if $ag.approved_offers|intval > 0}
+          {l s='Your purchase prices are the ones on your approved offers:' d='Modules.Twizasolidarity.Shop'}
+          <strong>{$ag.approved_offers|intval}</strong>.
+        {else}
+          {l s='No offer of yours is approved yet, so no purchase price is agreed. Your TWIZA contact creates the first offer with you.' d='Modules.Twizasolidarity.Shop'}
+        {/if}
         <a class="ts-space__link" href="{$ts_agreement_links.offers|escape:'html':'UTF-8'}">{l s='See your offers' d='Modules.Twizasolidarity.Shop'}</a>
       </p>
     {/if}

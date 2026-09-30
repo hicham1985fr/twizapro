@@ -45457,4 +45457,17 @@ $r->test('992. The agenda says « a message », not « 1 messages »', function 
         }
     }
 });
+$r->test('993. A stat card reads « label, number », and « 0 approved offers » is said in words', function (TestRunner $r) use ($moduleDir) {
+    /* 2026-09-30 — « 0 المشغّلون » in a copy or a screen reader, and « …عروضكم
+       المعتمدة: 0. » on a reseller with no offer. */
+    foreach (['overview', 'team', 'place', 'settlements'] as $t) {
+        $tpl = (string) file_get_contents($moduleDir . '/views/templates/front/space/' . $t . '.tpl');
+        $r->assert(preg_match('~<span class="ts-space__stat-value[^"]*">(?:(?!</span>).)*</span>\s*<span class="ts-space__stat-label">~s', $tpl) === 0,
+            $t . ': no number stands before its label in the markup');
+    }
+    $css = (string) file_get_contents($moduleDir . '/views/css/ssp.css');
+    $r->assert(preg_match('~\.ts-space__stat-value \{\s*display: block;\s*order: -1;~', $css) === 1, 'and the number is still drawn on top');
+    $agreement = (string) file_get_contents($moduleDir . '/views/templates/front/space/agreement.tpl');
+    $r->assert(strpos($agreement, '{if $ag.approved_offers|intval > 0}') !== false, 'the purchase-price count is shown only when there is one');
+});
 exit($r->summary());

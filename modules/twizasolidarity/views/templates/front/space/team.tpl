@@ -12,16 +12,16 @@
  *}
 <div class="ts-space__stats" role="list">
   <div class="ts-space__stat" role="listitem">
-    <span class="ts-space__stat-value">{$ts_view.team.total|intval}</span>
     <span class="ts-space__stat-label">{l s='People with access' d='Modules.Twizasolidarity.Shop'}</span>
+    <span class="ts-space__stat-value">{$ts_view.team.total|intval}</span>
   </div>
   <div class="ts-space__stat" role="listitem">
-    <span class="ts-space__stat-value">{$ts_view.team.owners|intval}</span>
     <span class="ts-space__stat-label">{l s='Owners' d='Modules.Twizasolidarity.Shop'}</span>
+    <span class="ts-space__stat-value">{$ts_view.team.owners|intval}</span>
   </div>
   <div class="ts-space__stat" role="listitem">
-    <span class="ts-space__stat-value">{$ts_view.team.operators|intval}</span>
     <span class="ts-space__stat-label">{l s='Operators' d='Modules.Twizasolidarity.Shop'}</span>
+    <span class="ts-space__stat-value">{$ts_view.team.operators|intval}</span>
   </div>
 </div>
 

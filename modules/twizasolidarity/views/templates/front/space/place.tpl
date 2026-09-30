@@ -14,16 +14,16 @@
       <p class="ts-space__footnote">{$pt.code|escape:'html':'UTF-8'}{if $pt.city_name} · {$pt.city_name|escape:'html':'UTF-8'}{/if}</p>
       <div class="ts-space__stats" role="list">
         <div class="ts-space__stat" role="listitem">
-          <span class="ts-space__stat-value">{$pt.sellable_products|intval}</span>
           <span class="ts-space__stat-label">{l s='Products on the shelves' d='Modules.Twizasolidarity.Shop'}</span>
+          <span class="ts-space__stat-value">{$pt.sellable_products|intval}</span>
         </div>
         <div class="ts-space__stat" role="listitem">
-          <span class="ts-space__stat-value">{$pt.sellable_units|intval}</span>
           <span class="ts-space__stat-label">{l s='Units available to sell' d='Modules.Twizasolidarity.Shop'}</span>
+          <span class="ts-space__stat-value">{$pt.sellable_units|intval}</span>
         </div>
         <div class="ts-space__stat" role="listitem">
-          <span class="ts-space__stat-value">{$pt.sales.count|intval}</span>
           <span class="ts-space__stat-label">{l s='Counter sales in the last 30 days' d='Modules.Twizasolidarity.Shop'}</span>
+          <span class="ts-space__stat-value">{$pt.sales.count|intval}</span>
         </div>
       </div>
       {if $pt.sales.last}

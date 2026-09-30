@@ -70,20 +70,20 @@
 {else}
 <div class="ts-space__stats" role="list">
   <div class="ts-space__stat" role="listitem">
-    <span class="ts-space__stat-value">{$ts_view.offers.total|intval}</span>
     <span class="ts-space__stat-label">{l s='Your product offers' d='Modules.Twizasolidarity.Shop'}</span>
+    <span class="ts-space__stat-value">{$ts_view.offers.total|intval}</span>
   </div>
   <div class="ts-space__stat" role="listitem">
-    <span class="ts-space__stat-value">{$ts_view.offers.supply_ready|intval}</span>
     <span class="ts-space__stat-label">{l s='Ready to supply today' d='Modules.Twizasolidarity.Shop'}</span>
+    <span class="ts-space__stat-value">{$ts_view.offers.supply_ready|intval}</span>
   </div>
   <div class="ts-space__stat" role="listitem">
-    <span class="ts-space__stat-value">{$ts_view.stock.units|intval}</span>
     <span class="ts-space__stat-label">{l s='Units recorded in the TWIZA ledger' d='Modules.Twizasolidarity.Shop'}</span>
+    <span class="ts-space__stat-value">{$ts_view.stock.units|intval}</span>
   </div>
   <div class="ts-space__stat" role="listitem">
-    <span class="ts-space__stat-value">{$ts_view.orders.open|intval}</span>
     <span class="ts-space__stat-label">{l s='Open supply requests' d='Modules.Twizasolidarity.Shop'}</span>
+    <span class="ts-space__stat-value">{$ts_view.orders.open|intval}</span>
   </div>
 </div>
 

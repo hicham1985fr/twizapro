@@ -20,12 +20,12 @@
   <p class="ts-space__footnote">{$st.period_start|date_format:'%Y-%m-%d'} – {$st.period_end|date_format:'%Y-%m-%d'} · {$st.status_label|escape:'html':'UTF-8'} · {$st.payment_label|escape:'html':'UTF-8'}</p>
 
   <div class="ts-space__stats" role="list">
-    <div class="ts-space__stat" role="listitem"><span class="ts-space__stat-value ts-money">{$st.gross_amount_text|escape:'html':'UTF-8'}</span><span class="ts-space__stat-label">{l s='Goods' d='Modules.Twizasolidarity.Shop'}</span></div>
-    <div class="ts-space__stat" role="listitem"><span class="ts-space__stat-value ts-money">{$st.commission_amount_text|escape:'html':'UTF-8'}</span><span class="ts-space__stat-label">{l s='Commission' d='Modules.Twizasolidarity.Shop'}</span></div>
-    <div class="ts-space__stat" role="listitem"><span class="ts-space__stat-value ts-money">{$st.adjustment_amount_text|escape:'html':'UTF-8'}</span><span class="ts-space__stat-label">{l s='Adjustments' d='Modules.Twizasolidarity.Shop'}</span></div>
-    <div class="ts-space__stat" role="listitem"><span class="ts-space__stat-value ts-money">{$st.net_amount_text|escape:'html':'UTF-8'}</span><span class="ts-space__stat-label">{l s='Total owed' d='Modules.Twizasolidarity.Shop'}</span></div>
-    <div class="ts-space__stat" role="listitem"><span class="ts-space__stat-value ts-money">{$st.paid_amount_text|escape:'html':'UTF-8'}</span><span class="ts-space__stat-label">{l s='Recorded as paid' d='Modules.Twizasolidarity.Shop'}</span></div>
-    <div class="ts-space__stat" role="listitem"><span class="ts-space__stat-value ts-money">{$st.remaining_amount_text|escape:'html':'UTF-8'}</span><span class="ts-space__stat-label">{l s='Still to pay' d='Modules.Twizasolidarity.Shop'}</span></div>
+    <div class="ts-space__stat" role="listitem"><span class="ts-space__stat-label">{l s='Goods' d='Modules.Twizasolidarity.Shop'}</span><span class="ts-space__stat-value ts-money">{$st.gross_amount_text|escape:'html':'UTF-8'}</span></div>
+    <div class="ts-space__stat" role="listitem"><span class="ts-space__stat-label">{l s='Commission' d='Modules.Twizasolidarity.Shop'}</span><span class="ts-space__stat-value ts-money">{$st.commission_amount_text|escape:'html':'UTF-8'}</span></div>
+    <div class="ts-space__stat" role="listitem"><span class="ts-space__stat-label">{l s='Adjustments' d='Modules.Twizasolidarity.Shop'}</span><span class="ts-space__stat-value ts-money">{$st.adjustment_amount_text|escape:'html':'UTF-8'}</span></div>
+    <div class="ts-space__stat" role="listitem"><span class="ts-space__stat-label">{l s='Total owed' d='Modules.Twizasolidarity.Shop'}</span><span class="ts-space__stat-value ts-money">{$st.net_amount_text|escape:'html':'UTF-8'}</span></div>
+    <div class="ts-space__stat" role="listitem"><span class="ts-space__stat-label">{l s='Recorded as paid' d='Modules.Twizasolidarity.Shop'}</span><span class="ts-space__stat-value ts-money">{$st.paid_amount_text|escape:'html':'UTF-8'}</span></div>
+    <div class="ts-space__stat" role="listitem"><span class="ts-space__stat-label">{l s='Still to pay' d='Modules.Twizasolidarity.Shop'}</span><span class="ts-space__stat-value ts-money">{$st.remaining_amount_text|escape:'html':'UTF-8'}</span></div>
   </div>
 
   {if $st.lines}

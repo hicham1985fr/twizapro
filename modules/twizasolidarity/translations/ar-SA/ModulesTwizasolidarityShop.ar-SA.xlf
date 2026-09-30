@@ -2283,6 +2283,10 @@
         <source>A dispatch not yet counted by TWIZA</source>
         <target>إرسالية لم تعدّها تويزا بعد</target>
       </trans-unit>
+      <trans-unit id="484e5b1f7d75b6ebe75975ff873b44a518bf3183" resname="No offer of yours is approved yet, so no purchase price is agreed. Your TWIZA contact creates the first offer with you.">
+        <source>No offer of yours is approved yet, so no purchase price is agreed. Your TWIZA contact creates the first offer with you.</source>
+        <target>لا يوجد لكم عرض معتمد بعد، فلا سعر شراء متّفق عليه. مسؤولكم في تويزا هو من ينشئ العرض الأول معكم.</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>
