@@ -4245,11 +4245,12 @@ CREATE TABLE IF NOT EXISTS `PREFIX_ts_advance_request` (
  * « sans descendre sous le prix minimum accepté par l'unité » (Profils
  * Twiza.xlsx, Unité de production artisanale).
  *
- * THE WORKSHOP is a declaration TWIZA checks. Every declaration is a row; the
+ * THE WORKSHOP is a declaration TWIZA checks. The table says « workplace »:
+ * « workshop » contains « shop », which no table name may (test 530). Every declaration is a row; the
  * latest VERIFIED one is the workshop TWIZA relies on. One waiting at a time.
  */
-CREATE TABLE IF NOT EXISTS `PREFIX_ts_partner_workshop_declaration` (
-  `id_ts_partner_workshop_declaration` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+CREATE TABLE IF NOT EXISTS `PREFIX_ts_partner_workplace_declaration` (
+  `id_ts_partner_workplace_declaration` INT UNSIGNED NOT NULL AUTO_INCREMENT,
   `code` VARCHAR(24) NOT NULL,
   `id_ts_cooperative` INT UNSIGNED NOT NULL,
   `status` VARCHAR(16) NOT NULL DEFAULT 'submitted',
@@ -4267,7 +4268,7 @@ CREATE TABLE IF NOT EXISTS `PREFIX_ts_partner_workshop_declaration` (
   `reviewed_at` DATETIME NULL DEFAULT NULL,
   `review_reason` VARCHAR(255) NULL DEFAULT NULL,
   `live_key` INT UNSIGNED GENERATED ALWAYS AS (IF(`status` = 'submitted', `id_ts_cooperative`, NULL)) STORED,
-  PRIMARY KEY (`id_ts_partner_workshop_declaration`),
+  PRIMARY KEY (`id_ts_partner_workplace_declaration`),
   UNIQUE KEY `uq_ts_workshop_code` (`code`),
   UNIQUE KEY `uq_ts_workshop_client` (`client_key`),
   UNIQUE KEY `uq_ts_workshop_live` (`live_key`),
@@ -4275,7 +4276,7 @@ CREATE TABLE IF NOT EXISTS `PREFIX_ts_partner_workshop_declaration` (
 ) ENGINE=ENGINE_TYPE DEFAULT CHARSET=utf8mb4;
 
 /*
- * THE FLOOR already lives on the offer (`minimum_accepted_price`, 1.44.0) and
+ * THE FLOOR already lives on the offer (its minimum accepted price, 1.44.0) and
  * refuses any price below it. This is the unit's PROPOSAL of it: an employee
  * applies it to the offer, and `floor_before` keeps what it replaced. An empty
  * `floor_price` asks for the floor to be removed. One waiting per offer.

@@ -225,7 +225,7 @@ class TwizasolidarityCooperativespaceModuleFrontController extends ModuleFrontCo
         }
 
         /* ADR-314 — a production unit declares its workshop or a floor price. */
-        if (in_array($action, ['workshop_declare', 'workshop_withdraw', 'floor_propose', 'floor_withdraw'], true)) {
+        if ($action === 'workshop_declare' || $action === 'workshop_withdraw' || $action === 'floor_propose' || $action === 'floor_withdraw') {
             $this->handleProductionUnit($action, $context, $audit);
 
             return;

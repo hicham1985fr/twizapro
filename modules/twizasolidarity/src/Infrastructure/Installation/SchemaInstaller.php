@@ -242,7 +242,7 @@ class SchemaInstaller
         'ts_advance_request',
         /* v56 — what a production unit declares (ADR-314): its workshop,
            and its floor price per offer. Evidence of what was declared. */
-        'ts_partner_workshop_declaration',
+        'ts_partner_workplace_declaration',
         'ts_offer_floor_declaration',
     ];
 
@@ -459,7 +459,7 @@ class SchemaInstaller
         'ts_advance_request',
         /* v56 — what a production unit declares (ADR-314): its workshop,
            and its floor price per offer. Evidence of what was declared. */
-        'ts_partner_workshop_declaration',
+        'ts_partner_workplace_declaration',
         'ts_offer_floor_declaration',
     ];
 
@@ -809,7 +809,7 @@ class SchemaInstaller
 
         /* A production unit's workshop and floor prices (ADR-314). */
         '56' => [
-            'ts_partner_workshop_declaration',
+            'ts_partner_workplace_declaration',
             'ts_offer_floor_declaration',
         ],
     ];

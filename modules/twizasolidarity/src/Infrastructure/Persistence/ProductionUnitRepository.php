@@ -24,7 +24,7 @@ if (!defined('_PS_VERSION_')) {
 
 final class ProductionUnitRepository
 {
-    public const WORKSHOPS = 'ts_partner_workshop_declaration';
+    public const WORKSHOPS = 'ts_partner_workplace_declaration';
     public const FLOORS = 'ts_offer_floor_declaration';
 
     /** create*() answer these instead of an id */
@@ -72,7 +72,7 @@ final class ProductionUnitRepository
     {
         return $this->rows('SELECT * FROM `' . _DB_PREFIX_ . self::WORKSHOPS . '`
              WHERE `id_ts_cooperative` = ' . (int) $idPartner . '
-             ORDER BY `declared_at` DESC, `id_ts_partner_workshop_declaration` DESC LIMIT ' . max(1, min(100, $limit)));
+             ORDER BY `declared_at` DESC, `id_ts_partner_workplace_declaration` DESC LIMIT ' . max(1, min(100, $limit)));
     }
 
     /** @return array<string, mixed>|null the workshop TWIZA relies on: the latest one it checked */
@@ -80,7 +80,7 @@ final class ProductionUnitRepository
     {
         $row = $this->db->getRow('SELECT * FROM `' . _DB_PREFIX_ . self::WORKSHOPS . '`
              WHERE `id_ts_cooperative` = ' . (int) $idPartner . ' AND `status` = \'' . R::VERIFIED . '\'
-             ORDER BY `reviewed_at` DESC, `id_ts_partner_workshop_declaration` DESC');
+             ORDER BY `reviewed_at` DESC, `id_ts_partner_workplace_declaration` DESC');
 
         return is_array($row) && $row !== [] ? $row : null;
     }
@@ -168,7 +168,7 @@ final class ProductionUnitRepository
     /** @return array<string, mixed>|null */
     public function find(string $table, int $id): ?array
     {
-        $key = $table === self::WORKSHOPS ? 'id_ts_partner_workshop_declaration' : 'id_ts_offer_floor_declaration';
+        $key = $table === self::WORKSHOPS ? 'id_ts_partner_workplace_declaration' : 'id_ts_offer_floor_declaration';
         $row = $this->db->getRow('SELECT * FROM `' . _DB_PREFIX_ . ($table === self::WORKSHOPS ? self::WORKSHOPS : self::FLOORS) . '`
              WHERE `' . $key . '` = ' . (int) $id);
 
@@ -181,7 +181,7 @@ final class ProductionUnitRepository
      */
     public function close(string $table, int $id, string $to, int $idEmployee, string $reason, int $idPartner = 0): bool
     {
-        $key = $table === self::WORKSHOPS ? 'id_ts_partner_workshop_declaration' : 'id_ts_offer_floor_declaration';
+        $key = $table === self::WORKSHOPS ? 'id_ts_partner_workplace_declaration' : 'id_ts_offer_floor_declaration';
         $set = ['status' => pSQL($to)];
 
         if ($idEmployee > 0) {

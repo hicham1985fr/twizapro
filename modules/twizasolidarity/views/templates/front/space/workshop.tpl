@@ -30,7 +30,7 @@
   {if $ts_view.workshop.workshops}
     <ul class="ts-space__cards">
       {foreach from=$ts_view.workshop.workshops item=w}
-        {if $w.status != 'verified' || !$ts_view.workshop.verified || $w.id_ts_partner_workshop_declaration != $ts_view.workshop.verified.id_ts_partner_workshop_declaration}
+        {if $w.status != 'verified' || !$ts_view.workshop.verified || $w.id_ts_partner_workplace_declaration != $ts_view.workshop.verified.id_ts_partner_workplace_declaration}
           <li class="ts-space__card">
             <div class="ts-space__card-head">
               <h3 class="ts-space__card-title" dir="auto">{$w.locality|escape:'html':'UTF-8'}</h3>
@@ -43,7 +43,7 @@
               <form class="ts-space__form" method="post" action="{$ts_action_url|escape:'html':'UTF-8'}">
                 <input type="hidden" name="token" value="{$ts_token|escape:'html':'UTF-8'}">
                 <input type="hidden" name="section" value="workshop">
-                <input type="hidden" name="ts_declaration" value="{$w.id_ts_partner_workshop_declaration|intval}">
+                <input type="hidden" name="ts_declaration" value="{$w.id_ts_partner_workplace_declaration|intval}">
                 <button type="submit" name="ts_revision_action" value="workshop_withdraw" class="ts-space__button ts-space__button--quiet">{l s='Withdraw this declaration' d='Modules.Twizasolidarity.Shop'}</button>
               </form>
             {/if}

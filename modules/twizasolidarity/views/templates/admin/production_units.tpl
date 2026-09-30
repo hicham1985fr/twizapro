@@ -30,7 +30,7 @@
               <td>
                 {if $ts_can_edit && $w.status == 'submitted'}
                   <form method="post" action="{$ts_form_action|escape:'html':'UTF-8'}" class="form-inline">
-                    <input type="hidden" name="ts_declaration" value="{$w.id_ts_partner_workshop_declaration|intval}">
+                    <input type="hidden" name="ts_declaration" value="{$w.id_ts_partner_workplace_declaration|intval}">
                     <input type="text" name="ts_text" class="form-control input-sm" maxlength="255" required dir="auto" placeholder="{l s='How it was checked, or why not' d='Modules.Twizasolidarity.Admin'}">
                     <button type="submit" name="ts_action" value="verify" class="btn btn-primary btn-sm">{l s='Checked' d='Modules.Twizasolidarity.Admin'}</button>
                     <button type="submit" name="ts_action" value="reject_workshop" class="btn btn-default btn-sm">{l s='Not accepted' d='Modules.Twizasolidarity.Admin'}</button>

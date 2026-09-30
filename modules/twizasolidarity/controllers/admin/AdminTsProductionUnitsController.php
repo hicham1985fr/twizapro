@@ -28,7 +28,7 @@ class AdminTsProductionUnitsController extends ModuleAdminController
         $this->bootstrap = true;
         /* The LITERAL: the module autoloader is not registered until the
            parent has run (ADR-204). */
-        $this->table = 'ts_partner_workshop_declaration';
+        $this->table = 'ts_partner_workplace_declaration';
         $this->lang = false;
         parent::__construct();
     }

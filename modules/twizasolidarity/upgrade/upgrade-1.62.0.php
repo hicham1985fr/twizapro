@@ -33,7 +33,7 @@ function upgrade_module_1_62_0($module): bool
     $logger = new Logger();
     $sql = (string) file_get_contents(_PS_MODULE_DIR_ . 'twizasolidarity/sql/install.sql');
 
-    foreach (['ts_partner_workshop_declaration', 'ts_offer_floor_declaration'] as $table) {
+    foreach (['ts_partner_workplace_declaration', 'ts_offer_floor_declaration'] as $table) {
         if (!preg_match('~CREATE TABLE IF NOT EXISTS `PREFIX_' . $table . '` \(.*?\) ENGINE=ENGINE_TYPE DEFAULT CHARSET=utf8mb4;~s', $sql, $m)) {
             $module->addUpgradeError('twizasolidarity 1.62.0: the definition of ' . $table . ' is missing from install.sql.');
 

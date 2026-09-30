@@ -1047,3 +1047,18 @@
 .ts-money__list li { padding: .2rem 0; }
 .ts-space__table tr.is-past td { color: var(--ts-muted); }
 .ts-space__stat-value.ts-money { direction: inherit; unicode-bidi: isolate; }
+
+/* ADR-314 — a form folded behind its button once there is something on record. */
+.ts-space__details {
+  margin-block: 1rem;
+}
+
+.ts-space__details > summary {
+  display: inline-block;
+  cursor: pointer;
+  list-style: none;
+}
+
+.ts-space__details > summary::-webkit-details-marker {
+  display: none;
+}
