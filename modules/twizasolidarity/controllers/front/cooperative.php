@@ -201,7 +201,7 @@ class TwizasolidarityCooperativeModuleFrontController extends ModuleFrontControl
                      AND cl.`id_lang` = ' . $idLang . '
                INNER JOIN `' . _DB_PREFIX_ . 'ts_cooperative_product_offer` o
                        ON o.`id_ts_cooperative` = c.`id_ts_cooperative`
-              WHERE c.`active` = 1
+              WHERE c.`active` = 1' . \Twiza\Solidarity\Domain\Cooperative\PublicVisibility::notDemoSql('c') . '
                 AND c.`partner_kind` NOT IN (\'' . implode('\', \'', \Twiza\Solidarity\Domain\Cooperative\PartnerKind::nonSupplying()) . '\')
                 AND c.`id_ts_cooperative` != ' . (int) $idCooperative . '
               GROUP BY c.`id_ts_cooperative`

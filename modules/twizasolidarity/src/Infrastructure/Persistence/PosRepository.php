@@ -376,7 +376,7 @@ final class PosRepository
                INNER JOIN `' . _DB_PREFIX_ . 'product` pr ON pr.`id_product` = o.`id_product`
                LEFT JOIN `' . _DB_PREFIX_ . 'product_lang` pl
                  ON pl.`id_product` = o.`id_product` AND pl.`id_lang` = ' . (int) $idLang . '
-              WHERE c.`active` = 1 AND c.`status` = \'approved\'
+              WHERE c.`active` = 1' . \Twiza\Solidarity\Domain\Cooperative\PublicVisibility::notDemoSql('c') . ' AND c.`status` = \'approved\'
                 AND o.`status` = \'approved\' AND o.`active` = 1
                 AND pr.`active` = 1' . $inRegion . $notOnShelf . '
               GROUP BY o.`id_product`, c.`id_ts_cooperative`

@@ -65,7 +65,7 @@ class PublicFiguresService
                INNER JOIN `' . $prefix . 'ts_cooperative_product_offer` o
                        ON o.`id_ts_cooperative` = c.`id_ts_cooperative`
                       AND o.`active` = 1
-              WHERE c.`active` = 1');
+              WHERE c.`active` = 1' . \Twiza\Solidarity\Domain\Cooperative\PublicVisibility::notDemoSql('c'));
 
         $products = (int) $db->getValue(
             'SELECT COUNT(*) FROM `' . $prefix . 'product` WHERE `active` = 1');

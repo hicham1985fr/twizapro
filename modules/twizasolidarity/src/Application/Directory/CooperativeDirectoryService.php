@@ -86,7 +86,7 @@ class CooperativeDirectoryService
                LEFT JOIN `' . _DB_PREFIX_ . 'ts_cooperative_lang` pl
                       ON pl.`id_ts_cooperative` = p.`id_ts_cooperative`
                      AND pl.`id_lang` = ' . (int) $idLang . '
-              WHERE c.`active` = 1
+              WHERE c.`active` = 1' . \Twiza\Solidarity\Domain\Cooperative\PublicVisibility::notDemoSql('c') . '
                 /* A référenceur, a vendeur exposant or an exploitant supplies
                    nothing: no page in a directory of the people who make and
                    supply (design §5, decision 8). one() reads this list, so
@@ -142,7 +142,7 @@ class CooperativeDirectoryService
                LEFT JOIN `' . _DB_PREFIX_ . 'ts_cooperative_lang` cl
                       ON cl.`id_ts_cooperative` = c.`id_ts_cooperative`
                      AND cl.`id_lang` = ' . (int) $idLang . '
-              WHERE o.`id_product` = ' . (int) $idProduct . ' AND c.`active` = 1
+              WHERE o.`id_product` = ' . (int) $idProduct . ' AND c.`active` = 1' . \Twiza\Solidarity\Domain\Cooperative\PublicVisibility::notDemoSql('c') . '
               ORDER BY name ASC') ?: [];
 
         foreach ($rows as &$row) {

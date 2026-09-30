@@ -68,7 +68,7 @@ final class PublishableOfferRepository
                     ON p.`id_product` = o.`id_product`
                  WHERE o.`active` = 1
                    AND o.`status` = \'approved\'
-                   AND c.`active` = 1
+                   AND c.`active` = 1' . \Twiza\Solidarity\Domain\Cooperative\PublicVisibility::notDemoSql('c') . '
                    AND c.`status` = \'approved\'
                    AND p.`active` = 1
               ORDER BY o.`id_ts_cooperative_product_offer` ASC

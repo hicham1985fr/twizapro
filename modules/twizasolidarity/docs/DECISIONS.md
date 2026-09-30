@@ -7337,3 +7337,21 @@ leaving them external, which P17-E4 already flagged as a durability risk.
   balance, no withdrawal: a question about a statement is a message
   (ADR-300). Nothing pays and nothing is sent; ADR-161 stands except as
   ADR-301 amended it. `returns` stays closed.
+
+### ADR-303 — Demonstration partners: `active` means « may work », the marker means « never public »
+
+- **Date.** 2026-09-30. **Status.** **accepted** — the owner: « لا بأس أن تكون
+  هناك معطيات ديمو كي نختبر كل الوظائف مع كل الأدوار », then, asked how to
+  open the supplier roles, « فلتر ديمو ثم التفعيل ».
+- **Context.** Wave A7 hid the demo suppliers with `active = 0` (test 972).
+  The partner space opens only for an active partner, so the production-unit,
+  artisan, aggregator and reseller spaces could not be tried at all.
+- **Decision.** Every storefront read of a partner also refuses the demo
+  marker (`PublicVisibility::notDemoSql`, `external_source = TWIZA-DEMO-2026`):
+  the directory and the partner page, its related partners, the supplier named
+  on a product, the public figures, the nearby offers and the kiosk
+  catalogue. With that in place the demo partners are switched on, by the
+  seeder only, and each role gets demo rows for every shared function.
+- **What it does not change.** Test 972's two `active = 1` filters stay;
+  hiding is now two independent locks, not one. No real partner is touched,
+  nothing is sent, no storefront order is placed.

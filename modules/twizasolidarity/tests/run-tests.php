@@ -45405,4 +45405,30 @@ $r->test('990. A partner reads its agreement, and an owner what it is owed — d
     $r->assert(strpos((string) file_get_contents($moduleDir . '/docs/DECISIONS.md'), 'ADR-302') !== false, 'DECISIONS.md records ADR-302');
     $r->assert(strpos((string) file_get_contents($moduleDir . '/docs/SSP_BOUNDARIES.md'), 'ADR-302') !== false, 'and SSP_BOUNDARIES says the SSP-7 gate cleared');
 });
+$r->test('991. A demonstration partner is never public, even when it is active', function (TestRunner $r) use ($moduleDir) {
+    /* ADR-303 — the demo partners are active so that every role's space can
+       be tried; the marker alone keeps them off the storefront. Each public
+       read of a partner is pinned here: drop one filter and a demo page,
+       name or count comes back without anybody touching a demo row. */
+    $vis = (string) file_get_contents($moduleDir . '/src/Domain/Cooperative/PublicVisibility.php');
+    $r->assert(strpos($vis, "public const DEMO_MARKER = 'TWIZA-DEMO-2026';") !== false, 'the marker is the seeder\'s own');
+    $r->assert(strpos((string) file_get_contents($moduleDir . '/src/Demo/DemoSeedGuard.php'), "public const TOKEN = 'TWIZA-DEMO-2026';") !== false,
+        'and the seeder still writes that same marker');
+    $r->assert(strpos($vis, "' AND IFNULL(' . \$alias . '.`external_source`, ") !== false,
+        'a partner with no source at all (NULL) stays visible');
+
+    $call = "PublicVisibility::notDemoSql('c')";
+    $sites = [
+        'src/Application/Directory/CooperativeDirectoryService.php' => 2, /* the list (and so the page), the supplier named on a product */
+        'controllers/front/cooperative.php' => 1,                          /* related partners */
+        'src/Application/Directory/PublicFiguresService.php' => 1,         /* the public figures */
+        'src/Infrastructure/Persistence/PublishableOfferRepository.php' => 1, /* nearby offers */
+        'src/Infrastructure/Persistence/PosRepository.php' => 1,           /* the kiosk catalogue */
+    ];
+    foreach ($sites as $file => $count) {
+        $code = strip_php_comments((string) file_get_contents($moduleDir . '/' . $file));
+        $r->assertSame($count, substr_count($code, $call), basename($file) . ' filters the demo marker ' . $count . ' time(s)');
+    }
+    $r->assert(strpos((string) file_get_contents($moduleDir . '/docs/DECISIONS.md'), 'ADR-303') !== false, 'DECISIONS.md records ADR-303');
+});
 exit($r->summary());
