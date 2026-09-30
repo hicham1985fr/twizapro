@@ -81,12 +81,12 @@
             {if $line.capacity_quantity === null}
               {l s='not stated' d='Modules.Twizasolidarity.Shop'}
             {else}
-              {$line.capacity_quantity|intval} / {$line.capacity_period|escape:'html':'UTF-8'}
+              {$line.capacity_quantity|intval} / {$ts_messaging.periods[$line.capacity_period]|default:$line.capacity_period|escape:'html':'UTF-8'}
             {/if}
           </li>
           <li>
             {l s='Supply mode' d='Modules.Twizasolidarity.Shop'}:
-            {$line.supply_mode|escape:'html':'UTF-8'}
+            {$ts_messaging.supply_modes[$line.supply_mode]|default:$line.supply_mode|escape:'html':'UTF-8'}
           </li>
           {if $line.category_hint}
             <li>{l s='Where it belongs' d='Modules.Twizasolidarity.Shop'}: {$line.category_hint|escape:'html':'UTF-8'}</li>

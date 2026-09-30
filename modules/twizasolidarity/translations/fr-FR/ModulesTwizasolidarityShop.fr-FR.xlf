@@ -2327,6 +2327,18 @@
         <source>The maker&apos;s name is too long.</source>
         <target>Le nom du fabricant est trop long.</target>
       </trans-unit>
+      <trans-unit id="f63550cedb2fc2b9002bee5d95cfbd11b69fe14c" resname="Consignment">
+        <source>Consignment</source>
+        <target>Dépôt-vente</target>
+      </trans-unit>
+      <trans-unit id="8b70c504aa09cadfdc4baac6909b492d9d63db71" resname="Purchased">
+        <source>Purchased</source>
+        <target>Achat ferme</target>
+      </trans-unit>
+      <trans-unit id="1c80e107b822e406e379b4dc153b1a2ccde1511c" resname="Made to order">
+        <source>Made to order</source>
+        <target>Sur commande</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

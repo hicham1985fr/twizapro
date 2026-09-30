@@ -159,12 +159,12 @@
                           {l s='not stated' d='Modules.Twizasolidarity.Shop'}
                         {else}
                           {$line.revision.proposed.production_capacity_quantity|intval}
-                          / {$line.revision.proposed.production_capacity_period|escape:'html':'UTF-8'}
+                          / {$ts_messaging.periods[$line.revision.proposed.production_capacity_period]|default:$line.revision.proposed.production_capacity_period|escape:'html':'UTF-8'}
                         {/if}
                       </li>
                       <li>
                         {l s='Supply mode' d='Modules.Twizasolidarity.Shop'}:
-                        {$line.revision.proposed.default_supply_mode|escape:'html':'UTF-8'}
+                        {$ts_messaging.supply_modes[$line.revision.proposed.default_supply_mode]|default:$line.revision.proposed.default_supply_mode|escape:'html':'UTF-8'}
                       </li>
                     </ul>
 

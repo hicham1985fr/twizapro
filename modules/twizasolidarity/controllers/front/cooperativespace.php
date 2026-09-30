@@ -1059,6 +1059,10 @@ class TwizasolidarityCooperativespaceModuleFrontController extends ModuleFrontCo
             'news' => \Twiza\Solidarity\Application\Messaging\PartnerNewsService::newsLabels(),
             'doc_categories' => \Twiza\Solidarity\Domain\PartnerSpace\PartnerDocumentRules::categoryLabels(),
             'fields' => self::fieldLabels(),
+            /* A code is never printed: « purchased » reached a partner's
+               page as the word itself (2026-09-30). */
+            'supply_modes' => \Twiza\Solidarity\Domain\Offer\SupplyMode::labels(),
+            'periods' => ['day' => 'day', 'week' => 'week', 'month' => 'month'],
         ];
 
         foreach ($sets as $set => $labels) {

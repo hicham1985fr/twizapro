@@ -45535,4 +45535,23 @@ $r->test('996. A proposal from a revendeur or an agrégateur names who makes the
         $r->assert(strpos($xlf, sha1('Who makes it?')) !== false, $loc . ' asks « who makes it? »');
     }
 });
+$r->test('997. A supply mode and a capacity period are read in words, never as their code', function (TestRunner $r) use ($moduleDir) {
+    /* 2026-09-30 — « نمط التزويد: purchased » on a revendeur's proposal. */
+    $ctl = (string) file_get_contents($moduleDir . '/controllers/front/cooperativespace.php');
+    $r->assert(strpos($ctl, "'supply_modes' => \\Twiza\\Solidarity\\Domain\\Offer\\SupplyMode::labels(),") !== false, 'the supply modes are translated at the seam');
+    $r->assert(strpos($ctl, "'periods' => ['day' => 'day', 'week' => 'week', 'month' => 'month'],") !== false, 'and so are the periods');
+    foreach (['proposals' => ['{$line.supply_mode|escape', '{$line.capacity_period|escape'],
+              'offers' => ['{$line.revision.proposed.default_supply_mode|escape', '{$line.revision.proposed.production_capacity_period|escape']] as $t => $raw) {
+        $tpl = (string) file_get_contents($moduleDir . '/views/templates/front/space/' . $t . '.tpl');
+        foreach ($raw as $code) {
+            $r->assert(strpos($tpl, $code) === false, $t . ': no raw ' . $code);
+        }
+    }
+    foreach (['fr-FR', 'ar-SA'] as $loc) {
+        $xlf = (string) file_get_contents($moduleDir . '/translations/' . $loc . '/ModulesTwizasolidarityShop.' . $loc . '.xlf');
+        foreach (\Twiza\Solidarity\Domain\Offer\SupplyMode::labels() as $label) {
+            $r->assert(strpos($xlf, 'id="' . sha1($label) . '"') !== false, $loc . ' translates « ' . $label . ' »');
+        }
+    }
+});
 exit($r->summary());
