@@ -110,6 +110,20 @@ final class AccountsStep implements DemoStep
             ['cooperative' => 'DEMO-C07', 'email' => 'demo-c07@twiza.invalid',
              'firstname' => 'Nadia', 'lastname' => 'Agrégatrice Démo',
              'role' => CooperativeRole::OWNER],
+            ['cooperative' => 'DEMO-C08', 'email' => 'demo-c08@twiza.invalid',
+             'firstname' => 'Omar', 'lastname' => 'Revendeur Démo',
+             'role' => CooperativeRole::OWNER],
+            /* 2026-09-30 (ADR-303) — a second person, NOT an owner, on two
+               partners: the team section lists two names, and what an
+               owner alone may do (the bank details, the statements) can be
+               tried from the other side. `key` names the sign-in for
+               --credentials, since the partner code is shared. */
+            ['key' => 'DEMO-C01-B', 'cooperative' => 'DEMO-C01', 'email' => 'demo-c01-equipe@twiza.invalid',
+             'firstname' => 'Aicha', 'lastname' => 'Equipe Azilal Démo',
+             'role' => CooperativeRole::OPERATOR],
+            ['key' => 'DEMO-C05-B', 'cooperative' => 'DEMO-C05', 'email' => 'demo-c05-equipe@twiza.invalid',
+             'firstname' => 'Karim', 'lastname' => 'Equipe Galerie Démo',
+             'role' => CooperativeRole::OPERATOR],
         ];
     }
 
@@ -123,7 +137,7 @@ final class AccountsStep implements DemoStep
             $idCustomer = $this->customerIdFor((string) $definition['email']);
 
             if ($idCustomer > 0) {
-                $customers[$definition['cooperative']] = $idCustomer;
+                $customers[$definition['key'] ?? $definition['cooperative']] = $idCustomer;
             }
 
             $idCooperative = $this->cooperativeIdFor((string) $definition['cooperative']);
@@ -138,7 +152,7 @@ final class AccountsStep implements DemoStep
             }
 
             if ($idCustomer > 0 && $this->hasLiveMembership($idCustomer, $idCooperative)) {
-                $memberships[$definition['cooperative']] = $idCustomer;
+                $memberships[$definition['key'] ?? $definition['cooperative']] = $idCustomer;
             }
         }
 
@@ -155,14 +169,14 @@ final class AccountsStep implements DemoStep
         $plan = [];
 
         foreach (self::definitions() as $definition) {
-            $code = (string) $definition['cooperative'];
+            $code = (string) ($definition['key'] ?? $definition['cooperative']);
 
             if (!isset($state['customers'][$code])) {
                 $plan[] = $code . ' — create the sign-in ' . $definition['email'];
             }
 
             if (!isset($state['memberships'][$code])
-                && !in_array($code . ' has no cooperative yet', $state['blocked'], true)
+                && !in_array($definition['cooperative'] . ' has no cooperative yet', $state['blocked'], true)
             ) {
                 $plan[] = $code . ' — grant the membership as ' . $definition['role'];
             }
@@ -177,8 +191,8 @@ final class AccountsStep implements DemoStep
         $refused = [];
 
         foreach (self::definitions() as $definition) {
-            $code = (string) $definition['cooperative'];
-            $idCooperative = $this->cooperativeIdFor($code);
+            $code = (string) ($definition['key'] ?? $definition['cooperative']);
+            $idCooperative = $this->cooperativeIdFor((string) $definition['cooperative']);
 
             if ($idCooperative < 1) {
                 $refused[] = $code . ' — no cooperative; run the cooperatives step first';
@@ -239,8 +253,10 @@ final class AccountsStep implements DemoStep
         $definition = null;
 
         foreach (self::definitions() as $candidate) {
-            if ($candidate['cooperative'] === $cooperativeCode) {
+            if (($candidate['key'] ?? $candidate['cooperative']) === $cooperativeCode) {
                 $definition = $candidate;
+
+                break;
             }
         }
 

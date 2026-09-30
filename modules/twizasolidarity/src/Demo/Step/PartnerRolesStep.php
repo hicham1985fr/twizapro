@@ -5,11 +5,12 @@
  * ┌────────────────────────────────────────────────────────────────────────┐
  * │  EVERY NEW FEATURE OF 1.49.0 AND 1.50.0, EXERCISED ON DEMO ROWS ONLY.  │
  * │                                                                        │
- * │  Four demo partners, marked `TWIZA-DEMO-2026` like the other three:    │
+ * │  Five demo partners, marked `TWIZA-DEMO-2026` like the other three:    │
  * │    DEMO-C04  Référenceur       — referred DEMO-C01, C02 and C03        │
  * │    DEMO-C05  Vendeur exposant  — runs the Marrakech showroom           │
  * │    DEMO-C06  Exploitant        — runs the Casablanca showroom          │
- * │    DEMO-C07  Agrégateur        — inactive, like the demo suppliers     │
+ * │    DEMO-C07  Agrégateur        — commission on what is accepted        │
+ * │    DEMO-C08  Revendeur         — buys and sells on, names the maker    │
  * │  and one signed agreement per rule, plus a digital-channel agreement   │
  * │  that must accrue NOTHING (owner decision 3). Then the pass runs.      │
  * │                                                                        │
@@ -92,6 +93,11 @@ final class PartnerRolesStep implements DemoStep
              'legal_name' => 'Réseau Atlas Agrégation (démo)', 'ar' => 'شبكة الأطلس للتجميع (ديمو)',
              'fr_desc' => 'Agrégateur de démonstration : commission sur la valeur acceptée à la réception.',
              'ar_desc' => 'مُجمِّع تجريبي: عمولة على القيمة المقبولة عند الاستلام.', 'email' => 'demo-c07@twiza.invalid'],
+            /* 2026-09-30 (ADR-303) — the seventh role, so every role has a space to try. */
+            ['external_id' => 8, 'code' => 'DEMO-C08', 'kind' => PartnerKind::RESELLER, 'active' => 0, 'geo' => [3, 120, 2431], /* Fès */
+             'legal_name' => 'Dar Tijara Fès — revendeur (démo)', 'ar' => 'دار التجارة فاس — معيد بيع (ديمو)',
+             'fr_desc' => 'Revendeur de démonstration : achète et revend, en nommant chaque fois le producteur.',
+             'ar_desc' => 'معيد بيع تجريبي: يشتري ويبيع، ويسمّي المنتِج في كل مرة.', 'email' => 'demo-c08@twiza.invalid'],
         ];
     }
 
