@@ -93,6 +93,9 @@ class TabInstaller
     public const PROFILES_TAB_CLASS = 'AdminTsPartnerProfiles';
     public const DOCUMENTS_TAB_CLASS = 'AdminTsPartnerDocuments';
 
+    /* ADR-305 — the producer files référenceurs send, read and decided here. */
+    public const REFERRALS_TAB_CLASS = 'AdminTsReferrals';
+
     /* ── THREE GROUPS, AND NO CONTROLLER BEHIND ANY OF THEM ──
        `AdminParentOrders`, `AdminParentCustomer` and the rest of the
        core's groups have no file on disk either: a group tab is a row
@@ -170,6 +173,7 @@ class TabInstaller
             ['class' => self::MESSAGES_TAB_CLASS, 'parent' => self::PARTNERS_GROUP_CLASS, 'icon' => 'forum'],
             ['class' => self::PROFILES_TAB_CLASS, 'parent' => self::PARTNERS_GROUP_CLASS, 'icon' => 'fact_check'],
             ['class' => self::DOCUMENTS_TAB_CLASS, 'parent' => self::PARTNERS_GROUP_CLASS, 'icon' => 'folder'],
+            ['class' => self::REFERRALS_TAB_CLASS, 'parent' => self::PARTNERS_GROUP_CLASS, 'icon' => 'person_add'],
             ['class' => self::REPLENISHMENT_TAB_CLASS, 'parent' => self::PARTNERS_GROUP_CLASS, 'icon' => 'autorenew'],
 
             /* ── الإعداد · set once, read rarely ── */
@@ -286,6 +290,11 @@ class TabInstaller
                 'fr' => 'Documents des partenaires',
                 'ar' => 'وثائق الشركاء',
                 'en' => 'Partner documents',
+            ],
+            self::REFERRALS_TAB_CLASS => [
+                'fr' => 'Dossiers des référenceurs',
+                'ar' => 'ملفات المُحيلين',
+                'en' => 'Referrers\' files',
             ],
             self::MESSAGES_TAB_CLASS => [
                 'fr' => 'Messages des partenaires',

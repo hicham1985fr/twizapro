@@ -213,6 +213,10 @@ class SchemaInstaller
            published. Both outlive an uninstall. */
         'ts_partner_declaration',
         'ts_partner_document',
+        /* v49 — a référenceur's producer files (ADR-305): what was sent,
+           and what TWIZA decided about it. Outlives an uninstall, because a
+           referral bonus is paid on it. */
+        'ts_referral_submission',
     ];
 
     /**
@@ -399,6 +403,10 @@ class SchemaInstaller
            published. Both outlive an uninstall. */
         'ts_partner_declaration',
         'ts_partner_document',
+        /* v49 — a référenceur's producer files (ADR-305): what was sent,
+           and what TWIZA decided about it. Outlives an uninstall, because a
+           referral bonus is paid on it. */
+        'ts_referral_submission',
     ];
 
     /**
@@ -704,6 +712,11 @@ class SchemaInstaller
         /* Schema 48 — no table: `ts_product_proposal.proposed_maker_name`,
            who makes what a revendeur or an agrégateur proposes. */
         '48' => [],
+
+        /* A référenceur's producer files (ADR-305). */
+        '49' => [
+            'ts_referral_submission',
+        ],
     ];
 
     /** @var \Db */

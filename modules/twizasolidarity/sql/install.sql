@@ -3907,3 +3907,50 @@ CREATE TABLE IF NOT EXISTS `PREFIX_ts_partner_document` (
   UNIQUE KEY `uq_ts_partner_document_stored` (`stored_name`),
   KEY `idx_ts_partner_document_audience` (`active`, `audience`, `audience_kind`, `id_ts_cooperative`)
 ) ENGINE=ENGINE_TYPE DEFAULT CHARSET=utf8mb4;
+
+/* Schema 49 — ADR-305. A producer's file sent by a référenceur (Profils
+   Twiza.xlsx: « transmettre un dossier exploitable », « éviter les doublons »).
+   It creates NO partner and records NO referral: an employee reads it,
+   creates or finds the partner, and only then links the two — which is when
+   `ts_cooperative.referred_by_partner_id` is written and the fixed bonus can
+   accrue. `phone_normalised` and `place_key` are what a second file for the
+   same producer is recognised by; a match is FLAGGED, not refused.
+   `open_phone_key` refuses the same référenceur sending the same phone twice
+   while the first is still open — a double click, not a doublon. */
+CREATE TABLE IF NOT EXISTS `PREFIX_ts_referral_submission` (
+  `id_ts_referral_submission` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `code` VARCHAR(32) NOT NULL,
+  `id_ts_cooperative` INT UNSIGNED NOT NULL,
+  `status` VARCHAR(16) NOT NULL DEFAULT 'submitted',
+  `producer_name` VARCHAR(160) NOT NULL,
+  `producer_kind` VARCHAR(32) NOT NULL,
+  `craft` VARCHAR(160) NOT NULL,
+  `locality` VARCHAR(120) NOT NULL,
+  `phone` VARCHAR(32) NOT NULL,
+  `phone_normalised` VARCHAR(16) NOT NULL,
+  `place_key` CHAR(64) NOT NULL,
+  `contact_name` VARCHAR(120) NULL DEFAULT NULL,
+  `note` TEXT NULL,
+  `consent_confirmed_at` DATETIME NOT NULL,
+  `no_promise_confirmed_at` DATETIME NOT NULL,
+  `duplicate_suspected` TINYINT(1) UNSIGNED NOT NULL DEFAULT 0,
+  `duplicate_hint` VARCHAR(64) NULL DEFAULT NULL,
+  `submitted_by_customer` INT UNSIGNED NOT NULL,
+  `submitted_at` DATETIME NOT NULL,
+  `withdrawn_at` DATETIME NULL DEFAULT NULL,
+  `reviewed_by_employee` INT UNSIGNED NULL DEFAULT NULL,
+  `reviewed_at` DATETIME NULL DEFAULT NULL,
+  `review_reason` VARCHAR(255) NULL DEFAULT NULL,
+  `resulting_id_ts_cooperative` INT UNSIGNED NULL DEFAULT NULL,
+  `client_key` CHAR(40) NOT NULL,
+  `updated_at` DATETIME NOT NULL,
+  `open_phone_key` CHAR(64) GENERATED ALWAYS AS (IF(`status` IN ('submitted','under_review'), SHA2(CONCAT(`id_ts_cooperative`,'|',`phone_normalised`),256), NULL)) STORED,
+  PRIMARY KEY (`id_ts_referral_submission`),
+  UNIQUE KEY `uq_ts_referral_code` (`code`),
+  UNIQUE KEY `uq_ts_referral_client` (`client_key`),
+  UNIQUE KEY `uq_ts_referral_open_phone` (`open_phone_key`),
+  KEY `idx_ts_referral_referrer` (`id_ts_cooperative`, `status`),
+  KEY `idx_ts_referral_status` (`status`, `submitted_at`),
+  KEY `idx_ts_referral_phone` (`phone_normalised`),
+  KEY `idx_ts_referral_place` (`place_key`)
+) ENGINE=ENGINE_TYPE DEFAULT CHARSET=utf8mb4;
