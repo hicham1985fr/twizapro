@@ -27,10 +27,15 @@ final class AccrualEvent
     public const SALE_COLLECTED = 'sale_collected';
     public const SALE_REFUNDED = 'sale_refunded';
 
+    /* ADR-315 — an online order that came through a seller's link. */
+    public const ATTRIBUTED_DELIVERED = 'attributed_delivered';
+    public const ATTRIBUTED_REVERSED = 'attributed_reversed';
+
     /** @return string[] */
     public static function triggers(): array
     {
-        return [self::PARTNER_ACTIVATED, self::RECEIPT_ACCEPTED, self::SALE_COLLECTED, self::SALE_REFUNDED];
+        return [self::PARTNER_ACTIVATED, self::RECEIPT_ACCEPTED, self::SALE_COLLECTED, self::SALE_REFUNDED,
+            self::ATTRIBUTED_DELIVERED, self::ATTRIBUTED_REVERSED];
     }
 
     /** The unique key of one event under one agreement — never a date, never a counter. */
@@ -47,6 +52,8 @@ final class AccrualEvent
             self::RECEIPT_ACCEPTED => 'Goods accepted at reception',
             self::SALE_COLLECTED => 'Counter sale collected',
             self::SALE_REFUNDED => 'Counter sale refunded',
+            self::ATTRIBUTED_DELIVERED => 'Order through your link delivered',
+            self::ATTRIBUTED_REVERSED => 'Order through your link cancelled or refunded',
         ];
     }
 }

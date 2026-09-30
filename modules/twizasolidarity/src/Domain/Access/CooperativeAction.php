@@ -241,6 +241,12 @@ final class CooperativeAction
                 CooperativeRole::OPERATOR => [self::VIEW],
                 CooperativeRole::OWNER => [self::VIEW, self::CREATE, self::WITHDRAW],
             ],
+
+            /* ADR-315 — OWNER-ONLY, READ AND WRITE: what the link brought is
+               money, like the statements. No WITHDRAW: TWIZA disables a link. */
+            OwnedResource::SELLER_LINK => [
+                CooperativeRole::OWNER => [self::VIEW, self::CREATE],
+            ],
         ];
     }
 

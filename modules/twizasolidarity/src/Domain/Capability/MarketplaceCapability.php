@@ -99,6 +99,10 @@ final class MarketplaceCapability
     public const OFFER_FLOOR_CREATE = 'offer_floor:create';
     public const OFFER_FLOOR_WITHDRAW = 'offer_floor:withdraw';
 
+    /* ADR-315 — a revendeur's selling link. */
+    public const SELLER_LINK_VIEW = 'seller_link:view';
+    public const SELLER_LINK_CREATE = 'seller_link:create';
+
     /**
      * ADMINISTRATIVE AUTHORITY. Named so it can be REFUSED, never granted.
      *
@@ -182,6 +186,8 @@ final class MarketplaceCapability
             self::OFFER_FLOOR_VIEW => true,
             self::OFFER_FLOOR_CREATE => true,
             self::OFFER_FLOOR_WITHDRAW => true,
+            self::SELLER_LINK_VIEW => true,
+            self::SELLER_LINK_CREATE => true,
 
             /* Administrative. FALSE, and also non-delegable — the default is
                belt, the delegability rule is braces, and both are needed

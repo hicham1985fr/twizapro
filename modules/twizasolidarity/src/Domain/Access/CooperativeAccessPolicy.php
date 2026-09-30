@@ -153,6 +153,11 @@ final class CooperativeAccessPolicy
             /* ADR-314. The lowest price a production unit accepts on one of its
                offers, which an employee applies to the offer. The FOURTEENTH. */
             OwnedResource::OFFER_FLOOR,
+
+            /* ADR-315. A revendeur's selling link: asking for its code. The
+               FIFTEENTH entry, and the only one no employee applies — a code
+               commits nothing; the commission needs a signed agreement. */
+            OwnedResource::SELLER_LINK,
         ];
     }
 

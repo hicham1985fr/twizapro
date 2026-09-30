@@ -113,6 +113,9 @@ final class OwnedResource
     public const PARTNER_WORKSHOP = 'partner_workshop';
     public const OFFER_FLOOR = 'offer_floor';
 
+    /* ADR-315. A revendeur's selling link. */
+    public const SELLER_LINK = 'seller_link';
+
     /**
      * The matrix.
      *
@@ -224,6 +227,11 @@ final class OwnedResource
                 'class' => self::CLASS_OWNED,
                 'owner_column' => 'id_ts_cooperative',
                 'note' => 'ADR-314. The lowest price a production unit accepts on an offer. Writable from SSP; an employee writes the offer.',
+            ],
+            self::SELLER_LINK => [
+                'class' => self::CLASS_OWNED,
+                'owner_column' => 'id_ts_cooperative',
+                'note' => 'ADR-315. A revendeur\'s selling code. Writable from SSP (asked once); the orders it brings are read, never written, by the partner.',
             ],
             self::STOCK_BATCH => [
                 'class' => self::CLASS_OWNED,

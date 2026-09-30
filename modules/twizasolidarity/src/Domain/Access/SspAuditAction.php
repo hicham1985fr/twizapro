@@ -199,6 +199,11 @@ final class SspAuditAction
     public const FLOOR_APPLIED = 'offer_floor.applied';
     public const FLOOR_REJECTED = 'offer_floor.rejected';
 
+    /* ADR-315 — a revendeur's selling link. */
+    public const SELLER_LINK_CREATED = 'seller_link.created';
+    public const SELLER_LINK_REFUSED = 'seller_link.refused';
+    public const SELLER_LINK_DISABLED = 'seller_link.disabled';
+
     public const UNKNOWN = 'unknown';
 
     /** @return string[] */
@@ -292,6 +297,9 @@ final class SspAuditAction
             self::FLOOR_REFUSED,
             self::FLOOR_APPLIED,
             self::FLOOR_REJECTED,
+            self::SELLER_LINK_CREATED,
+            self::SELLER_LINK_REFUSED,
+            self::SELLER_LINK_DISABLED,
             self::UNKNOWN,
         ];
     }
@@ -417,6 +425,9 @@ final class SspAuditAction
             self::FLOOR_REFUSED => 'Lowest accepted price refused',
             self::FLOOR_APPLIED => 'Lowest accepted price applied by TWIZA',
             self::FLOOR_REJECTED => 'Lowest accepted price not applied by TWIZA',
+            self::SELLER_LINK_CREATED => 'Selling link created',
+            self::SELLER_LINK_REFUSED => 'Selling link refused',
+            self::SELLER_LINK_DISABLED => 'Selling link disabled by TWIZA',
             self::UNKNOWN => 'Unknown',
         ];
     }
