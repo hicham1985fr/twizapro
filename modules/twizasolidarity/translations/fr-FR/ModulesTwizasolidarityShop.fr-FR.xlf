@@ -3015,6 +3015,158 @@
         <source>Your declaration has been sent. TWIZA checks the proof and records the maker on the offer.</source>
         <target>Votre déclaration est envoyée. TWIZA vérifie la preuve et enregistre le fabricant sur l’offre.</target>
       </trans-unit>
+      <trans-unit id="d1ca28e6fd965d0b492f2a3938d03916daad9688" resname="Accepted — an offer was created for you">
+        <source>Accepted — an offer was created for you</source>
+        <target>Acceptée — une offre a été créée pour vous</target>
+      </trans-unit>
+      <trans-unit id="bc893e97e42b3eaf41222b7c7c742259595317bd" resname="Not retained">
+        <source>Not retained</source>
+        <target>Non retenue</target>
+      </trans-unit>
+      <trans-unit id="6153cf2a933e6d3e363df51ab4fd2c952536323f" resname="Open for answers">
+        <source>Open for answers</source>
+        <target>Ouvert aux réponses</target>
+      </trans-unit>
+      <trans-unit id="9b0c193778950b30c8185e603014fe6c3e510d9f" resname="Its declared speciality">
+        <source>Its declared speciality</source>
+        <target>Sa spécialité déclarée</target>
+      </trans-unit>
+      <trans-unit id="e772b68520f63dadc654d248ef1febf1b0100867" resname="It already supplies this category">
+        <source>It already supplies this category</source>
+        <target>Il fournit déjà cette catégorie</target>
+      </trans-unit>
+      <trans-unit id="958d6229a3f986d0673019057bf18c23cfa432dd" resname="Invited by TWIZA">
+        <source>Invited by TWIZA</source>
+        <target>Invité par TWIZA</target>
+      </trans-unit>
+      <trans-unit id="ee627025f6819572f2040711f8515ad65e3f4fb4" resname="Give your price to TWIZA, above zero (for example 120 or 120.50).">
+        <source>Give your price to TWIZA, above zero (for example 120 or 120.50).</source>
+        <target>Indiquez votre prix à TWIZA, supérieur à zéro (par exemple 120 ou 120.50).</target>
+      </trans-unit>
+      <trans-unit id="4ae8508230ebae025ab46c3f1b06ff2c20a4b609" resname="Give the production time in days, from … to … (365 days at most).">
+        <source>Give the production time in days, from … to … (365 days at most).</source>
+        <target>Indiquez le délai de production en jours, de … à … (365 jours au plus).</target>
+      </trans-unit>
+      <trans-unit id="35a29ef2710fffc11309f1c2c20b04967a91848e" resname="Give your capacity as a whole number per day, week or month, or leave it empty.">
+        <source>Give your capacity as a whole number per day, week or month, or leave it empty.</source>
+        <target>Indiquez votre capacité en nombre entier par jour, semaine ou mois, ou laissez vide.</target>
+      </trans-unit>
+      <trans-unit id="69ad19afcabc1a99f14b1523d070cf1418467260" resname="Give the quantity you can produce and send (a whole number).">
+        <source>Give the quantity you can produce and send (a whole number).</source>
+        <target>Indiquez la quantité que vous pouvez produire et envoyer (un nombre entier).</target>
+      </trans-unit>
+      <trans-unit id="ce06ca445d7ed95739f9a30d92bddf7c117f2410" resname="Choose the TWIZA facility you would send to.">
+        <source>Choose the TWIZA facility you would send to.</source>
+        <target>Choisissez le site TWIZA où vous enverriez.</target>
+      </trans-unit>
+      <trans-unit id="200a000ba14a62890e66117fa8cc03c8179b4922" resname="Product put out to producers by TWIZA">
+        <source>Product put out to producers by TWIZA</source>
+        <target>Produit proposé aux producteurs par TWIZA</target>
+      </trans-unit>
+      <trans-unit id="526423b677fe84adf6ed67e1908b064023100a09" resname="Product call closed by TWIZA">
+        <source>Product call closed by TWIZA</source>
+        <target>Appel produit clôturé par TWIZA</target>
+      </trans-unit>
+      <trans-unit id="55c27187ad054b199e41d2bde8b0c5ef96f28575" resname="Answer sent to a product call">
+        <source>Answer sent to a product call</source>
+        <target>Réponse envoyée à un appel produit</target>
+      </trans-unit>
+      <trans-unit id="2af41c04ed2aec442149ae47ee97c0fdcad891e3" resname="Answer to a product call withdrawn">
+        <source>Answer to a product call withdrawn</source>
+        <target>Réponse à un appel produit retirée</target>
+      </trans-unit>
+      <trans-unit id="bb4d6885f9da1d828117814abc5e5fded764c305" resname="Answer to a product call refused">
+        <source>Answer to a product call refused</source>
+        <target>Réponse à un appel produit refusée</target>
+      </trans-unit>
+      <trans-unit id="4698036dc0b08b6e312b6f6bc1b80cd84167654c" resname="Answer accepted by TWIZA — offer created">
+        <source>Answer accepted by TWIZA — offer created</source>
+        <target>Réponse acceptée par TWIZA — offre créée</target>
+      </trans-unit>
+      <trans-unit id="630ac80c2219c365f07ebc5e714f7ccc14d4b058" resname="Answer not retained by TWIZA">
+        <source>Answer not retained by TWIZA</source>
+        <target>Réponse non retenue par TWIZA</target>
+      </trans-unit>
+      <trans-unit id="9dfd2e9884b0e0d789ac7686ecb5854cb1dc4432" resname="Answers until">
+        <source>Answers until</source>
+        <target>Réponses jusqu’au</target>
+      </trans-unit>
+      <trans-unit id="d0f508ea7e6ebff106db71c9db62506c84e0feb1" resname="Quantity TWIZA is looking for">
+        <source>Quantity TWIZA is looking for</source>
+        <target>Quantité recherchée par TWIZA</target>
+      </trans-unit>
+      <trans-unit id="fc71dfaa47ab63cb71fb23919620fe4ea773b257" resname="Withdraw my answer">
+        <source>Withdraw my answer</source>
+        <target>Retirer ma réponse</target>
+      </trans-unit>
+      <trans-unit id="c6b317d7a93e5a08fac9b8f35ddec25977b5d56c" resname="Your terms for this product">
+        <source>Your terms for this product</source>
+        <target>Vos conditions pour ce produit</target>
+      </trans-unit>
+      <trans-unit id="2f58c3a9aa0d9d64256b4de9a3068d6787389381" resname="Your price to TWIZA, per unit (MAD)">
+        <source>Your price to TWIZA, per unit (MAD)</source>
+        <target>Votre prix à TWIZA, par unité (MAD)</target>
+      </trans-unit>
+      <trans-unit id="5380428ef82d89b95682597e4c0916d3da8e59d2" resname="Production time, in days">
+        <source>Production time, in days</source>
+        <target>Délai de production, en jours</target>
+      </trans-unit>
+      <trans-unit id="0b1e95cfd9775191a7224d0a218ae79187e80c1d" resname="from">
+        <source>from</source>
+        <target>de</target>
+      </trans-unit>
+      <trans-unit id="4374aaee247fb237ce6c97d5c8d64bbe474d16de" resname="to">
+        <source>to</source>
+        <target>à</target>
+      </trans-unit>
+      <trans-unit id="da46eade2d1453a1d5c30b7c9fb6960e5f1fbc39" resname="Production capacity (optional)">
+        <source>Production capacity (optional)</source>
+        <target>Capacité de production (facultatif)</target>
+      </trans-unit>
+      <trans-unit id="cef35781e2d5074340c2396e828b41bfd01ecbf8" resname="Quantity you can make and send">
+        <source>Quantity you can make and send</source>
+        <target>Quantité que vous pouvez produire et envoyer</target>
+      </trans-unit>
+      <trans-unit id="70c64c979cca4b74bd6c01209da03eaaecf0e608" resname="TWIZA facility you would send to">
+        <source>TWIZA facility you would send to</source>
+        <target>Site TWIZA où vous enverriez</target>
+      </trans-unit>
+      <trans-unit id="b002ecb0dfa246968625d291fae69c0be516bf4b" resname="No product has been put out to you yet. When TWIZA looks for makers of a product in your speciality, it appears here.">
+        <source>No product has been put out to you yet. When TWIZA looks for makers of a product in your speciality, it appears here.</source>
+        <target>Aucun produit ne vous a encore été proposé. Quand TWIZA cherche des fabricants d’un produit de votre spécialité, il apparaît ici.</target>
+      </trans-unit>
+      <trans-unit id="bc7eefd42c78eec6ae0bb6b382b9567a306377c6" resname="Your answer is read by TWIZA only; no other producer sees it. An accepted answer becomes an offer, and orders for the product are then shared fairly among its makers.">
+        <source>Your answer is read by TWIZA only; no other producer sees it. An accepted answer becomes an offer, and orders for the product are then shared fairly among its makers.</source>
+        <target>Votre réponse n’est lue que par TWIZA ; aucun autre producteur ne la voit. Une réponse acceptée devient une offre, et les commandes du produit sont ensuite réparties équitablement entre ses fabricants.</target>
+      </trans-unit>
+      <trans-unit id="7879ec0dc09935009bce2c4318162f4ccac04837" resname="Products put out to you">
+        <source>Products put out to you</source>
+        <target>Produits qui vous sont proposés</target>
+      </trans-unit>
+      <trans-unit id="4e9d76fadd3f1e473443d88fd15ce4aeb244efba" resname="Products TWIZA asks you to make: answer with your price, time, capacity and quantity.">
+        <source>Products TWIZA asks you to make: answer with your price, time, capacity and quantity.</source>
+        <target>Les produits que TWIZA vous demande de fabriquer : répondez avec votre prix, délai, capacité et quantité.</target>
+      </trans-unit>
+      <trans-unit id="84ef86fcc86b568fc185847c9516fbe618831dea" resname="Your answer is withdrawn. You may answer again while the call is open.">
+        <source>Your answer is withdrawn. You may answer again while the call is open.</source>
+        <target>Votre réponse est retirée. Vous pouvez répondre à nouveau tant que l’appel est ouvert.</target>
+      </trans-unit>
+      <trans-unit id="f407b3ebc80cc8ed5feed98d20b39bc368b44795" resname="This answer can no longer be withdrawn.">
+        <source>This answer can no longer be withdrawn.</source>
+        <target>Cette réponse ne peut plus être retirée.</target>
+      </trans-unit>
+      <trans-unit id="b9dcef1b88837c19baed138bc2a61a4b3c16b909" resname="Your answer has been sent to TWIZA. Only TWIZA reads it.">
+        <source>Your answer has been sent to TWIZA. Only TWIZA reads it.</source>
+        <target>Votre réponse est envoyée à TWIZA. Seule TWIZA la lit.</target>
+      </trans-unit>
+      <trans-unit id="bcdda18d90eefe7e67dfe78056d21e27667bc616" resname="You have already answered this call. Withdraw your answer first to send another.">
+        <source>You have already answered this call. Withdraw your answer first to send another.</source>
+        <target>Vous avez déjà répondu à cet appel. Retirez d’abord votre réponse pour en envoyer une autre.</target>
+      </trans-unit>
+      <trans-unit id="18d2011978a7b5b613f5c856d8b568cdc67dd6ca" resname="This call is closed to answers.">
+        <source>This call is closed to answers.</source>
+        <target>Cet appel est fermé aux réponses.</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

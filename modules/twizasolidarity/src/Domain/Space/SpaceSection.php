@@ -64,6 +64,9 @@ final class SpaceSection
     /** An agrégateur's producers, and the files it sends to add one (ADR-308). */
     public const NETWORK = 'network';
 
+    /** Products TWIZA put out to this producer, and its answers (ADR-310). */
+    public const CALLS = 'calls';
+
     /** The sales point a vendeur exposant or an exploitant runs. */
     public const PLACE = 'place';
 
@@ -239,6 +242,15 @@ final class SpaceSection
                 'order' => 75,
                 'label' => 'Activity log',
                 'description' => 'What was done in this space, by whom and when.',
+            ],
+            self::CALLS => [
+                'available' => true,
+                'phase' => 'SUPPLY-CALLS',
+                'capability' => null,
+                'paginated' => false,
+                'order' => 25,
+                'label' => 'Products put out to you',
+                'description' => 'Products TWIZA asks you to make: answer with your price, time, capacity and quantity.',
             ],
             self::NETWORK => [
                 'available' => true,

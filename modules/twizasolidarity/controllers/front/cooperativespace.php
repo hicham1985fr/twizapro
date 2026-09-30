@@ -224,6 +224,13 @@ class TwizasolidarityCooperativespaceModuleFrontController extends ModuleFrontCo
             return;
         }
 
+        /* ADR-310 — a producer answers a product TWIZA put out to it. */
+        if ($action === 'call_answer' || $action === 'call_withdraw') {
+            $this->handleCallAnswer($action, $context, $audit);
+
+            return;
+        }
+
         /* ADR-309 — an intermediary declares who makes an offer's product. */
         if ($action === 'maker_declare') {
             $this->handleMakerDeclaration($context, $audit);
@@ -493,6 +500,51 @@ class TwizasolidarityCooperativespaceModuleFrontController extends ModuleFrontCo
         }
 
         $this->errors[] = $this->threadRefusalMessage((string) $result['reason']);
+    }
+
+    private function handleCallAnswer(string $action, CooperativeContext $context, SspAuditService $audit): void
+    {
+        $service = new \Twiza\Solidarity\Application\SupplyCall\SupplyCallAnswerService(null, null, null, $audit);
+        $S = \Twiza\Solidarity\Application\SupplyCall\SupplyCallAnswerService::class;
+
+        if ($action === 'call_withdraw') {
+            $result = $service->withdraw($context, (int) Tools::getValue('ts_answer'));
+            $result['status'] === $S::OK
+                ? $this->success[] = $this->trans('Your answer is withdrawn. You may answer again while the call is open.', [], 'Modules.Twizasolidarity.Shop')
+                : $this->errors[] = $this->trans('This answer can no longer be withdrawn.', [], 'Modules.Twizasolidarity.Shop');
+
+            return;
+        }
+
+        $points = array_map('intval', array_column((new \Twiza\Solidarity\Application\Shipment\CooperativeDispatchService())->eligibleDestinations(), 'id_ts_sales_point'));
+        $result = $service->answer($context, (int) Tools::getValue('ts_call'), [
+            'price' => (string) Tools::getValue('ts_call_price'), 'lead_min' => (string) Tools::getValue('ts_call_lead_min'),
+            'lead_max' => (string) Tools::getValue('ts_call_lead_max'), 'capacity_quantity' => (string) Tools::getValue('ts_call_capacity'),
+            'capacity_period' => (string) Tools::getValue('ts_call_period'), 'quantity' => (string) Tools::getValue('ts_call_quantity'),
+            'id_point' => (string) Tools::getValue('ts_call_point'), 'note' => (string) Tools::getValue('ts_call_note'),
+        ], $points, (string) Tools::getValue('ts_thread_key'));
+
+        if ($result['status'] === $S::OK || $result['status'] === $S::ALREADY_SENT) {
+            $this->success[] = $this->trans('Your answer has been sent to TWIZA. Only TWIZA reads it.', [], 'Modules.Twizasolidarity.Shop');
+
+            return;
+        }
+
+        if ($result['errors'] !== []) {
+            $labels = \Twiza\Solidarity\Domain\SupplyCall\SupplyCallRules::refusalLabels();
+
+            foreach ($result['errors'] as $code) {
+                $this->errors[] = $this->module->tShop($labels[$code] ?? 'Give your price to TWIZA, above zero (for example 120 or 120.50).');
+            }
+
+            return;
+        }
+
+        $this->errors[] = $result['status'] === $S::REFUSED_LIVE
+            ? $this->trans('You have already answered this call. Withdraw your answer first to send another.', [], 'Modules.Twizasolidarity.Shop')
+            : ($result['status'] === $S::REFUSED_NOT_OPEN
+                ? $this->trans('This call is closed to answers.', [], 'Modules.Twizasolidarity.Shop')
+                : $this->trans('This could not be sent from your account.', [], 'Modules.Twizasolidarity.Shop'));
     }
 
     private function handleMakerDeclaration(CooperativeContext $context, SspAuditService $audit): void
@@ -950,6 +1002,22 @@ class TwizasolidarityCooperativespaceModuleFrontController extends ModuleFrontCo
             $view['referrals']['rows'][$i]['kind_label'] =
                 $this->module->l((string) $ref['kind_label'], 'cooperativedirectoryservice');
         }
+
+        /* ADR-310 — calls and answers in words, and the facilities to send to. */
+        $callWords = \Twiza\Solidarity\Domain\SupplyCall\SupplyCallRules::callLabels();
+        $answerWords = \Twiza\Solidarity\Domain\SupplyCall\SupplyCallRules::answerLabels();
+
+        foreach ($view['calls']['rows'] ?? [] as $i => $c) {
+            $view['calls']['rows'][$i]['status_label'] = $this->module->tShop($callWords[(string) $c['status']] ?? 'Closed');
+            $view['calls']['rows'][$i]['answer_label'] = (string) $c['answer_status'] === '' ? '' : $this->module->tShop($answerWords[(string) $c['answer_status']] ?? 'Sent to TWIZA');
+            $view['calls']['rows'][$i]['price_text'] = $c['purchase_price'] === null ? '' : $this->money((float) $c['purchase_price']);
+            $view['calls']['rows'][$i]['may_answer'] = $view['calls']['may_answer'] && (string) $c['status'] === 'open'
+                && (string) $c['closes_on'] >= date('Y-m-d') && !in_array((string) $c['answer_status'], ['submitted', 'accepted', 'declined'], true);
+            $view['calls']['rows'][$i]['may_withdraw'] = $view['calls']['may_answer'] && (string) $c['answer_status'] === 'submitted' && (string) $c['status'] === 'open';
+        }
+
+        $view['calls']['points'] = $section === SpaceSection::CALLS
+            ? (new \Twiza\Solidarity\Application\Shipment\CooperativeDispatchService())->eligibleDestinations() : [];
 
         /* ADR-309 — makers: how it is made, and the declaration, in words. */
         $typeWords = \Twiza\Solidarity\Domain\Offer\MakerDeclaration::typeLabels();

@@ -206,6 +206,7 @@ final class CooperativeSpaceReadModel
             'intermediary' => PartnerKind::suppliesWhatOthersMake($kind),
             'referrals' => ['rows' => [], 'files' => [], 'may_send' => false, 'kinds' => [], 'loaded' => false],
             'network' => ['rows' => [], 'files' => [], 'may_send' => false, 'kinds' => [], 'loaded' => false],
+            'calls' => ['rows' => [], 'may_answer' => false, 'loaded' => false],
             'place' => ['points' => [], 'show_money' => false, 'may_report' => false, 'counts' => [], 'restocks' => [], 'loaded' => false],
 
             /* ADR-300. The news is read on every page because the navigation
@@ -290,6 +291,12 @@ final class CooperativeSpaceReadModel
                 if ($this->news !== null) {
                     $view['agenda'] = $this->news->agenda($context, $kind, $openRequests) + ['loaded' => true];
                 }
+                break;
+
+            case SpaceSection::CALLS:
+                /* ADR-310 — the products put out to this producer, each with ITS answer only. */
+                $answers = new \Twiza\Solidarity\Application\SupplyCall\SupplyCallAnswerService();
+                $view['calls'] = ['rows' => $answers->calls($context, $idLang), 'may_answer' => $answers->mayAnswer($context), 'loaded' => true];
                 break;
 
             case SpaceSection::NETWORK:
