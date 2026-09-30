@@ -4182,3 +4182,58 @@ CREATE TABLE IF NOT EXISTS `PREFIX_ts_supply_call_answer` (
   KEY `idx_ts_supply_call_answer_call` (`id_ts_supply_call`, `status`),
   KEY `idx_ts_supply_call_answer_partner` (`id_ts_cooperative`)
 ) ENGINE=ENGINE_TYPE DEFAULT CHARSET=utf8mb4;
+
+/*
+ * v55 — a producer asks for an advance (ADR-312).
+ *
+ * « Acompte possible pour une commande personnalisée ou nécessitant l'achat
+ * de matières premières » (Profils Twiza.xlsx). An artisan or a production
+ * unit asks against what TWIZA asked it for — an accepted answer to a
+ * product put out, or a supply request — and an employee decides, records
+ * that TWIZA paid by hand, then deducts it on a statement as an
+ * `advance_paid` adjustment (`id_ts_settlement_adjustment`).
+ *
+ * THIS IS A REQUEST, NOT AN ACCOUNT. There is no column holding what is
+ * owed or left: « paid and not yet deducted » is read from the status, and
+ * the money itself lives on the statement (SSP_BOUNDARIES §3).
+ *
+ * `basis_value` is what TWIZA's order was worth when the request was made
+ * (price × quantity), frozen for the employee to weigh the amount against;
+ * it limits nothing — the owner chose no ceiling. One live request per basis.
+ */
+CREATE TABLE IF NOT EXISTS `PREFIX_ts_advance_request` (
+  `id_ts_advance_request` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `code` VARCHAR(24) NOT NULL,
+  `id_ts_cooperative` INT UNSIGNED NOT NULL,
+  `status` VARCHAR(16) NOT NULL DEFAULT 'submitted',
+  `basis_type` VARCHAR(16) NOT NULL,
+  `basis_id` INT UNSIGNED NOT NULL,
+  `basis_value` DECIMAL(20,6) NULL DEFAULT NULL,
+  `purpose` VARCHAR(16) NOT NULL,
+  `amount_requested` DECIMAL(20,6) NOT NULL,
+  `amount_approved` DECIMAL(20,6) NULL DEFAULT NULL,
+  `currency_iso` CHAR(3) NOT NULL DEFAULT 'MAD',
+  `note` VARCHAR(1000) NULL DEFAULT NULL,
+  `requested_by_customer` INT UNSIGNED NOT NULL,
+  `requested_at` DATETIME NOT NULL,
+  `client_key` CHAR(40) NOT NULL,
+  `decided_by_employee` INT UNSIGNED NULL DEFAULT NULL,
+  `decided_at` DATETIME NULL DEFAULT NULL,
+  `decision_reason` VARCHAR(255) NULL DEFAULT NULL,
+  `paid_on` DATE NULL DEFAULT NULL,
+  `payment_reference` VARCHAR(64) NULL DEFAULT NULL,
+  `paid_recorded_by_employee` INT UNSIGNED NULL DEFAULT NULL,
+  `paid_recorded_at` DATETIME NULL DEFAULT NULL,
+  `id_ts_settlement_adjustment` INT UNSIGNED NULL DEFAULT NULL,
+  `deducted_by_employee` INT UNSIGNED NULL DEFAULT NULL,
+  `deducted_at` DATETIME NULL DEFAULT NULL,
+  `updated_at` DATETIME NOT NULL,
+  `live_key` VARCHAR(32) GENERATED ALWAYS AS (IF(`status` IN ('submitted','approved','paid'), CONCAT(`basis_type`, ':', `basis_id`), NULL)) STORED,
+  PRIMARY KEY (`id_ts_advance_request`),
+  UNIQUE KEY `uq_ts_advance_request_code` (`code`),
+  UNIQUE KEY `uq_ts_advance_request_client` (`client_key`),
+  UNIQUE KEY `uq_ts_advance_request_live` (`live_key`),
+  UNIQUE KEY `uq_ts_advance_request_adjustment` (`id_ts_settlement_adjustment`),
+  KEY `idx_ts_advance_request_partner` (`id_ts_cooperative`, `status`),
+  KEY `idx_ts_advance_request_status` (`status`, `requested_at`)
+) ENGINE=ENGINE_TYPE DEFAULT CHARSET=utf8mb4;

@@ -237,6 +237,9 @@ class SchemaInstaller
         'ts_supply_call',
         'ts_supply_call_recipient',
         'ts_supply_call_answer',
+        /* v55 — a producer's request for an advance (ADR-312): what it
+           asked, what TWIZA decided, paid and deducted. Evidence of money. */
+        'ts_advance_request',
     ];
 
     /**
@@ -447,6 +450,9 @@ class SchemaInstaller
         'ts_supply_call',
         'ts_supply_call_recipient',
         'ts_supply_call_answer',
+        /* v55 — a producer's request for an advance (ADR-312): what it
+           asked, what TWIZA decided, paid and deducted. Evidence of money. */
+        'ts_advance_request',
     ];
 
     /**
@@ -786,6 +792,11 @@ class SchemaInstaller
             'ts_supply_call',
             'ts_supply_call_recipient',
             'ts_supply_call_answer',
+        ],
+
+        /* A producer asks for an advance (ADR-312). */
+        '55' => [
+            'ts_advance_request',
         ],
     ];
 

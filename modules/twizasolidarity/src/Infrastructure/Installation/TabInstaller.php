@@ -102,6 +102,9 @@ class TabInstaller
     /* ADR-310 — a product put out to producers, and their answers. */
     public const SUPPLY_CALLS_TAB_CLASS = 'AdminTsSupplyCalls';
 
+    /* ADR-312 — advances asked by artisans and production units. */
+    public const ADVANCES_TAB_CLASS = 'AdminTsAdvances';
+
     /* ── THREE GROUPS, AND NO CONTROLLER BEHIND ANY OF THEM ──
        `AdminParentOrders`, `AdminParentCustomer` and the rest of the
        core's groups have no file on disk either: a group tab is a row
@@ -182,6 +185,7 @@ class TabInstaller
             ['class' => self::REFERRALS_TAB_CLASS, 'parent' => self::PARTNERS_GROUP_CLASS, 'icon' => 'person_add'],
             ['class' => self::POINT_REPORTS_TAB_CLASS, 'parent' => self::PARTNERS_GROUP_CLASS, 'icon' => 'inventory'],
             ['class' => self::SUPPLY_CALLS_TAB_CLASS, 'parent' => self::PARTNERS_GROUP_CLASS, 'icon' => 'campaign'],
+            ['class' => self::ADVANCES_TAB_CLASS, 'parent' => self::PARTNERS_GROUP_CLASS, 'icon' => 'payments'],
             ['class' => self::REPLENISHMENT_TAB_CLASS, 'parent' => self::PARTNERS_GROUP_CLASS, 'icon' => 'autorenew'],
 
             /* ── الإعداد · set once, read rarely ── */
@@ -303,6 +307,11 @@ class TabInstaller
                 'fr' => 'Produits proposés aux producteurs',
                 'ar' => 'طرح المنتجات على المنتِجين',
                 'en' => 'Products put out to producers',
+            ],
+            self::ADVANCES_TAB_CLASS => [
+                'fr' => 'Acomptes des producteurs',
+                'ar' => 'عرابين المنتِجين',
+                'en' => 'Producer advances',
             ],
             self::POINT_REPORTS_TAB_CLASS => [
                 'fr' => 'Comptages et réassorts des points',
