@@ -96,11 +96,11 @@ final class ReferralReviewService
 
         $current = $this->roleRows->referrerOf($idPartner);
 
-        if ($current['id'] > 0 && $current['id'] !== $referrer) {
+        if ((string) ($file['purpose'] ?? '') !== ReferralRules::PURPOSE_NETWORK && $current['id'] > 0 && $current['id'] !== $referrer) {
             return ['ok' => false, 'message' => 'That partner is already recorded as referred by another référenceur. The first to bring a producer keeps it.'];
         }
 
-        $why = $this->roles->refuseReferrer($idPartner, $referrer);
+        $why = (string) ($file['purpose'] ?? '') === ReferralRules::PURPOSE_NETWORK ? '' : $this->roles->refuseReferrer($idPartner, $referrer);
 
         if ($why !== '') {
             return ['ok' => false, 'message' => $why];
@@ -108,6 +108,12 @@ final class ReferralReviewService
 
         if (!in_array((string) $file['status'], ReferralStatus::open(), true)) {
             return ['ok' => false, 'message' => 'This file has already been decided.'];
+        }
+
+        /* ADR-308 — an agrégateur's file links the producer to its NETWORK;
+           no referral, no bonus. */
+        if ((string) ($file['purpose'] ?? '') === ReferralRules::PURPOSE_NETWORK) {
+            return $this->acceptIntoNetwork($idEmployee, $id, $referrer, $idPartner);
         }
 
         $moved = $this->move($idEmployee, $id, ReferralStatus::ACCEPTED, SspAuditAction::REFERRAL_ACCEPTED,
@@ -122,6 +128,66 @@ final class ReferralReviewService
         return $linked['ok']
             ? ['ok' => true, 'message' => 'Accepted: the partner is recorded as referred by this référenceur.']
             : ['ok' => false, 'message' => 'The file is accepted but the referral could not be recorded: ' . $linked['message']];
+    }
+
+    /**
+     * The producer joins the agrégateur's network. Refused when it is the
+     * agrégateur itself or already in its network.
+     *
+     * @return array{ok: bool, message: string}
+     */
+    private function acceptIntoNetwork(int $idEmployee, int $id, int $idAggregator, int $idProducer): array
+    {
+        if ($idProducer === $idAggregator) {
+            return ['ok' => false, 'message' => 'An agrégateur is not a producer of its own network.'];
+        }
+
+        $network = new \Twiza\Solidarity\Infrastructure\Persistence\PartnerNetworkRepository();
+
+        if ($network->isLinked($idAggregator, $idProducer)) {
+            return ['ok' => false, 'message' => 'That producer is already in this agrégateur\'s network.'];
+        }
+
+        $moved = $this->move($idEmployee, $id, ReferralStatus::ACCEPTED, SspAuditAction::REFERRAL_ACCEPTED,
+            ['resulting_id_ts_cooperative' => $idProducer]);
+
+        if (!$moved['ok']) {
+            return $moved;
+        }
+
+        return $network->link($idAggregator, $idProducer, $id, $idEmployee) > 0
+            ? ['ok' => true, 'message' => 'Accepted: the producer is now in this agrégateur\'s network.']
+            : ['ok' => false, 'message' => 'The file is accepted but the network link could not be written.'];
+    }
+
+    /**
+     * End a producer's membership of a network — TWIZA's validation of a
+     * substitution (« ne pas substituer un producteur sans validation »).
+     *
+     * @return array{ok: bool, message: string}
+     */
+    public function endNetworkLink(int $idEmployee, int $idLink, string $reason): array
+    {
+        $reason = MessageRules::clean($reason, true);
+        $network = new \Twiza\Solidarity\Infrastructure\Persistence\PartnerNetworkRepository();
+        $link = $network->find($idLink);
+
+        if ($idEmployee < 1 || $link === null) {
+            return ['ok' => false, 'message' => 'That link does not exist.'];
+        }
+
+        if (mb_strlen($reason) < 3 || mb_strlen($reason) > ReferralRules::REASON_MAX) {
+            return ['ok' => false, 'message' => 'Give a reason (3 to 255 characters): the agrégateur reads it.'];
+        }
+
+        if (!$network->end($idLink, $idEmployee, $reason)) {
+            return ['ok' => false, 'message' => 'This link has already been ended.'];
+        }
+
+        $this->audit->recordEmployeeAct(SspAuditAction::NETWORK_LINK_ENDED, (int) $link['id_aggregator'],
+            OwnedResource::PARTNER_REFERRAL, $idLink, $idEmployee, 'ended');
+
+        return ['ok' => true, 'message' => 'The producer has left this network.'];
     }
 
     /** @return array{ok: bool, message: string} */

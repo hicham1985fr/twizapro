@@ -13648,6 +13648,74 @@
         <source>Saved. The partner sees your answer in its space.</source>
         <target>Enregistré. Le partenaire voit votre réponse dans son espace.</target>
       </trans-unit>
+      <trans-unit id="68fb00ac6cc23b615ee4e87af5a30a0614d10265" resname="Producer removed from the network by TWIZA">
+        <source>Producer removed from the network by TWIZA</source>
+        <target>Producteur retiré du réseau par TWIZA</target>
+      </trans-unit>
+      <trans-unit id="60ae1434d38b9ee15ec472d3fdc57c743089076f" resname="Networks of the agrégateurs">
+        <source>Networks of the agrégateurs</source>
+        <target>Réseaux des agrégateurs</target>
+      </trans-unit>
+      <trans-unit id="b64cc643d0e134e72b1a8e418e3a4b6bc57f913f" resname="Agrégateur">
+        <source>Agrégateur</source>
+        <target>Agrégateur</target>
+      </trans-unit>
+      <trans-unit id="22a4ed66c623d273a571652cc9ae1a89577a837f" resname="Since">
+        <source>Since</source>
+        <target>Depuis</target>
+      </trans-unit>
+      <trans-unit id="83ce3c9c80ecb503d22d4fbbc69814a55ccdffd6" resname="Reason the agrégateur will read">
+        <source>Reason the agrégateur will read</source>
+        <target>Motif que l’agrégateur lira</target>
+      </trans-unit>
+      <trans-unit id="2d8cb28b59b0e49791b2d16a38dceb8086c86bc4" resname="Remove from the network">
+        <source>Remove from the network</source>
+        <target>Retirer du réseau</target>
+      </trans-unit>
+      <trans-unit id="df46f621e4d4df4e1513c3a09991474470d00f79" resname="No producer is linked to a network yet.">
+        <source>No producer is linked to a network yet.</source>
+        <target>Aucun producteur n’est encore lié à un réseau.</target>
+      </trans-unit>
+      <trans-unit id="97801560a0a9c0d1850c9b455b498cab47e50186" resname="For its network">
+        <source>For its network</source>
+        <target>Pour son réseau</target>
+      </trans-unit>
+      <trans-unit id="1c6984ff9c3a861a0e3ee5acd38b37058323cf2e" resname="Referral">
+        <source>Referral</source>
+        <target>Référencement</target>
+      </trans-unit>
+      <trans-unit id="50e6139c17412f6f08b570452fb4a46bcefbeb85" resname="An agrégateur is not a producer of its own network.">
+        <source>An agrégateur is not a producer of its own network.</source>
+        <target>Un agrégateur n’est pas un producteur de son propre réseau.</target>
+      </trans-unit>
+      <trans-unit id="181c839893df7640a96ba1a32866bad11320003d" resname="That producer is already in this agrégateur&apos;s network.">
+        <source>That producer is already in this agrégateur&apos;s network.</source>
+        <target>Ce producteur est déjà dans le réseau de cet agrégateur.</target>
+      </trans-unit>
+      <trans-unit id="20520541dbb9b3bba4ef83726405d01ef345dbed" resname="Accepted: the producer is now in this agrégateur&apos;s network.">
+        <source>Accepted: the producer is now in this agrégateur&apos;s network.</source>
+        <target>Accepté : le producteur fait désormais partie du réseau de cet agrégateur.</target>
+      </trans-unit>
+      <trans-unit id="56eb04a73374bef84cc8232ab05181c3dd50bfe6" resname="The file is accepted but the network link could not be written.">
+        <source>The file is accepted but the network link could not be written.</source>
+        <target>Le dossier est accepté mais le lien au réseau n’a pas pu être enregistré.</target>
+      </trans-unit>
+      <trans-unit id="0648418be30eede7ec2761b67621ee3da86e926c" resname="That link does not exist.">
+        <source>That link does not exist.</source>
+        <target>Ce lien n’existe pas.</target>
+      </trans-unit>
+      <trans-unit id="7b44495e9794dae3fd21dd161c0ca1f093926515" resname="Give a reason (3 to 255 characters): the agrégateur reads it.">
+        <source>Give a reason (3 to 255 characters): the agrégateur reads it.</source>
+        <target>Donnez un motif (3 à 255 caractères) : l’agrégateur le lit.</target>
+      </trans-unit>
+      <trans-unit id="ec1212a9f9c106e61900cd116f0aa4b900b65d4c" resname="This link has already been ended.">
+        <source>This link has already been ended.</source>
+        <target>Ce lien a déjà été terminé.</target>
+      </trans-unit>
+      <trans-unit id="233a16e1d1caba67555256afc8ca96f056376065" resname="The producer has left this network.">
+        <source>The producer has left this network.</source>
+        <target>Le producteur a quitté ce réseau.</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

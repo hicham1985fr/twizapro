@@ -52,11 +52,15 @@ class AdminTsReferralsController extends ModuleAdminController
             $files[$i]['is_open'] = ReferralStatus::isOpen($status);
             $files[$i]['may_start'] = $status === ReferralStatus::SUBMITTED;
             $files[$i]['hint_text'] = $this->hintText((string) ($file['duplicate_hint'] ?? ''));
+            /* ADR-308 — what an acceptance records depends on who sent it. */
+            $files[$i]['purpose_label'] = (string) ($file['purpose'] ?? '') === \Twiza\Solidarity\Domain\Referral\ReferralRules::PURPOSE_NETWORK
+                ? $this->module->t('For its network') : $this->module->t('Referral');
         }
 
         $this->context->smarty->assign([
             'ts_files' => $files,
             'ts_open' => (new ReferralSubmissionRepository())->openCount(),
+            'ts_network' => (new \Twiza\Solidarity\Infrastructure\Persistence\PartnerNetworkRepository())->all($idLang),
             /* Who a file may become: a partner that MAKES — the kinds a
                référenceur brings (ReferralRules::kinds()). */
             'ts_partners' => (new PartnerRoleRepository())->partnersOfKinds(
@@ -102,6 +106,11 @@ class AdminTsReferralsController extends ModuleAdminController
             case 'reject':
                 $result = $service->reject($employee, $id, $reason);
                 $done = 'Not accepted: the référenceur reads your reason in its space.';
+                break;
+
+            case 'end_link':
+                $result = $service->endNetworkLink($employee, (int) Tools::getValue('ts_link'), $reason);
+                $done = 'The producer has left this network.';
                 break;
 
             case 'duplicate':

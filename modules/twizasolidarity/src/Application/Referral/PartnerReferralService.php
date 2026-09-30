@@ -117,6 +117,8 @@ final class PartnerReferralService
 
         $id = $this->files->create($clean + [
             'id_ts_cooperative' => $context->idCooperative(),
+            /* ADR-308 — a référenceur refers; an agrégateur adds to its network. */
+            'purpose' => ReferralRules::purposeFor($this->roles->kindOf($context->idCooperative())),
             'phone_normalised' => $phone,
             'place_key' => $place,
             'duplicate_hint' => $this->files->duplicateHint($phone, $clean['producer_name'], $place),
@@ -200,7 +202,8 @@ final class PartnerReferralService
 
         $idPartner = CooperativeAccessPolicy::scopeValue($context);
 
-        if ($this->roles->kindOf($idPartner) !== PartnerKind::REFERRER) {
+        /* A référenceur (its referrals) or an agrégateur (its network, ADR-308). */
+        if (ReferralRules::purposeFor($this->roles->kindOf($idPartner)) === '') {
             return false;
         }
 

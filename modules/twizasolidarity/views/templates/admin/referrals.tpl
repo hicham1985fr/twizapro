@@ -30,7 +30,7 @@
                 {if $f.hint_text}<br><strong>{$f.hint_text|escape:'html':'UTF-8'}</strong>{/if}
               </td>
               <td><span dir="ltr">{$f.phone|escape:'html':'UTF-8'}</span>{if $f.contact_name}<br><span dir="auto">{$f.contact_name|escape:'html':'UTF-8'}</span>{/if}</td>
-              <td>{$f.referrer_name|escape:'html':'UTF-8'} <span class="text-muted">{$f.referrer_code|escape:'html':'UTF-8'}</span></td>
+              <td>{$f.referrer_name|escape:'html':'UTF-8'} <span class="text-muted">{$f.referrer_code|escape:'html':'UTF-8'}</span><br><span class="label label-default">{$f.purpose_label|escape:'html':'UTF-8'}</span></td>
               <td>{$f.status_label|escape:'html':'UTF-8'}{if $f.review_reason}<br><small class="text-muted" dir="auto">{$f.review_reason|escape:'html':'UTF-8'}</small>{/if}</td>
               <td>
                 {if $ts_can_edit && $f.is_open}
@@ -61,6 +61,43 @@
       </table>
     {else}
       <p class="text-muted">{l s='No file has been sent yet.' d='Modules.Twizasolidarity.Admin'}</p>
+    {/if}
+  </div>
+
+  {* ADR-308 — the agrégateurs' networks: linked by accepting a file, ended
+     here with a reason the agrégateur reads. *}
+  <div class="panel">
+    <div class="panel-heading"><i class="icon-sitemap"></i> {l s='Networks of the agrégateurs' d='Modules.Twizasolidarity.Admin'} <span class="badge">{$ts_network|@count|intval}</span></div>
+    {if $ts_network}
+      <table class="table">
+        <thead><tr>
+          <th>{l s='Agrégateur' d='Modules.Twizasolidarity.Admin'}</th>
+          <th>{l s='Producer' d='Modules.Twizasolidarity.Admin'}</th>
+          <th>{l s='Since' d='Modules.Twizasolidarity.Admin'}</th>
+          <th></th>
+        </tr></thead>
+        <tbody>
+          {foreach from=$ts_network item=n}
+            <tr{if $n.status == 'ended'} class="text-muted"{/if}>
+              <td>{$n.aggregator_name|escape:'html':'UTF-8'} <span class="text-muted">{$n.aggregator_code|escape:'html':'UTF-8'}</span></td>
+              <td dir="auto">{$n.name|escape:'html':'UTF-8'} <span class="text-muted">{$n.code|escape:'html':'UTF-8'}</span></td>
+              <td>{$n.linked_at|escape:'html':'UTF-8'}{if $n.ended_at}<br>{l s='Left' d='Modules.Twizasolidarity.Admin'}: {$n.ended_at|escape:'html':'UTF-8'} — <span dir="auto">{$n.end_reason|escape:'html':'UTF-8'}</span>{/if}</td>
+              <td>
+                {if $ts_can_edit && $n.status == 'active'}
+                  <form method="post" action="{$ts_form_action|escape:'html':'UTF-8'}" class="form-inline">
+                    <input type="hidden" name="ts_link" value="{$n.id_ts_partner_network|intval}">
+                    <input type="hidden" name="ts_action" value="end_link">
+                    <input type="text" name="ts_reason" class="form-control input-sm" maxlength="255" dir="auto" placeholder="{l s='Reason the agrégateur will read' d='Modules.Twizasolidarity.Admin'}">
+                    <button type="submit" name="submitTsReferral" value="1" class="btn btn-default btn-sm">{l s='Remove from the network' d='Modules.Twizasolidarity.Admin'}</button>
+                  </form>
+                {/if}
+              </td>
+            </tr>
+          {/foreach}
+        </tbody>
+      </table>
+    {else}
+      <p class="text-muted">{l s='No producer is linked to a network yet.' d='Modules.Twizasolidarity.Admin'}</p>
     {/if}
   </div>
 </div>
