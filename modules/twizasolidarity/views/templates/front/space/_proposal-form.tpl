@@ -105,7 +105,7 @@
   </div>
 
   <div class="ts-space__field ts-space__field--pair">
-    <span class="ts-space__field-legend">{l s='Production capacity' d='Modules.Twizasolidarity.Shop'}</span>
+    <span class="ts-space__field-legend">{if $ts_view.intermediary}{l s='Supply capacity' d='Modules.Twizasolidarity.Shop'}{else}{l s='Production capacity' d='Modules.Twizasolidarity.Shop'}{/if}</span>
     <label class="ts-space__sublabel"
            for="ts_production_capacity_quantity_{if $proposal}{$proposal.id|intval}{else}new{/if}">
       {l s='how many' d='Modules.Twizasolidarity.Shop'}
@@ -142,7 +142,7 @@
         {l s='Purchased — TWIZA buys it from you on arrival' d='Modules.Twizasolidarity.Shop'}
       </option>
       <option value="made_to_order"{if $proposal && $proposal.supply_mode == 'made_to_order'} selected{/if}>
-        {l s='Made to order — you make it once it is asked for' d='Modules.Twizasolidarity.Shop'}
+        {if $ts_view.intermediary}{l s='Made to order — the maker makes it once it is asked for' d='Modules.Twizasolidarity.Shop'}{else}{l s='Made to order — you make it once it is asked for' d='Modules.Twizasolidarity.Shop'}{/if}
       </option>
     </select>
   </div>

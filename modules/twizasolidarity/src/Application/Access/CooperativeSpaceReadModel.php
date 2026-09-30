@@ -200,6 +200,10 @@ final class CooperativeSpaceReadModel
                that supply nothing load only when open, like every other. */
             'kind' => $kind,
             'supplies' => PartnerKind::supplies($kind),
+            /* A revendeur or an agrégateur supplies what OTHERS make: the
+               space must not call its capacity « production » nor tell it
+               « you make it » (2026-09-30). */
+            'intermediary' => PartnerKind::suppliesWhatOthersMake($kind),
             'referrals' => ['rows' => [], 'loaded' => false],
             'place' => ['points' => [], 'loaded' => false],
 

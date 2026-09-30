@@ -2287,6 +2287,26 @@
         <source>No offer of yours is approved yet, so no purchase price is agreed. Your TWIZA contact creates the first offer with you.</source>
         <target>لا يوجد لكم عرض معتمد بعد، فلا سعر شراء متّفق عليه. مسؤولكم في تويزا هو من ينشئ العرض الأول معكم.</target>
       </trans-unit>
+      <trans-unit id="7ca47ca1d95927f89020bd268bc683d5f535b8fd" resname="Supply capacity">
+        <source>Supply capacity</source>
+        <target>الطاقة على التوريد</target>
+      </trans-unit>
+      <trans-unit id="77988a479f39169e93e9369d9aee2ed3f848fbce" resname="Made to order — the maker makes it once it is asked for">
+        <source>Made to order — the maker makes it once it is asked for</source>
+        <target>حسب الطلب — يصنعه المنتِج بعد أن يُطلب</target>
+      </trans-unit>
+      <trans-unit id="36dfcc6ead7750070f47d80134bf55c9fd4d6abf" resname="TWIZA has not recorded any product offer for you yet. Your TWIZA contact creates the first one with you.">
+        <source>TWIZA has not recorded any product offer for you yet. Your TWIZA contact creates the first one with you.</source>
+        <target>لم تسجّل تويزا بعد أي عرض منتج لكم. مسؤولكم في تويزا هو من ينشئ العرض الأول معكم.</target>
+      </trans-unit>
+      <trans-unit id="18b787bd07837561bc3b7fdce494c783366fb2a4" resname="As an agrégateur, you supply TWIZA with goods made by producers in your network. Each product names the producer who made it, never you; a producer is not replaced without TWIZA agreeing.">
+        <source>As an agrégateur, you supply TWIZA with goods made by producers in your network. Each product names the producer who made it, never you; a producer is not replaced without TWIZA agreeing.</source>
+        <target>بصفتكم مُجمِّعًا، تورّدون لتويزا سلعًا يصنعها منتِجون في شبكتكم. يُسمّى على كل منتج المنتِجُ الذي صنعه، لا أنتم، ولا يُستبدل منتِج دون موافقة تويزا.</target>
+      </trans-unit>
+      <trans-unit id="21abdae0b9aab6ca5a72393a754a415d183248f3" resname="As a revendeur, you sell TWIZA goods made by others. Each product names the workshop that made it, never you: customers are told who the maker is.">
+        <source>As a revendeur, you sell TWIZA goods made by others. Each product names the workshop that made it, never you: customers are told who the maker is.</source>
+        <target>بصفتكم معيدَ بيع، تبيعون لتويزا سلعًا صنعها غيركم. يُسمّى على كل منتج الورشةُ التي صنعته، لا أنتم، ليعرف الزبون من صنعه.</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

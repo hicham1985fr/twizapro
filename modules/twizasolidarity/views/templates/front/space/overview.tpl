@@ -68,6 +68,18 @@
   </p>
 </div>
 {else}
+{if $ts_view.intermediary}
+<div class="ts-space__note">
+  <h3 class="ts-space__note-title">{l s='Your role at TWIZA' d='Modules.Twizasolidarity.Shop'}</h3>
+  <p>
+    {if $ts_view.kind == 'aggregator'}
+      {l s='As an agrégateur, you supply TWIZA with goods made by producers in your network. Each product names the producer who made it, never you; a producer is not replaced without TWIZA agreeing.' d='Modules.Twizasolidarity.Shop'}
+    {else}
+      {l s='As a revendeur, you sell TWIZA goods made by others. Each product names the workshop that made it, never you: customers are told who the maker is.' d='Modules.Twizasolidarity.Shop'}
+    {/if}
+  </p>
+</div>
+{/if}
 <div class="ts-space__stats" role="list">
   <div class="ts-space__stat" role="listitem">
     <span class="ts-space__stat-label">{l s='Your product offers' d='Modules.Twizasolidarity.Shop'}</span>

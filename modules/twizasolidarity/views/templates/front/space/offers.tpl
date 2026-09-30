@@ -14,7 +14,7 @@
 {if $ts_view.offers.total == 0}
 
   <p class="ts-space__empty">
-    {l s='TWIZA has not recorded any product offer for your cooperative yet. Your TWIZA contact creates the first one with you.' d='Modules.Twizasolidarity.Shop'}
+    {l s='TWIZA has not recorded any product offer for you yet. Your TWIZA contact creates the first one with you.' d='Modules.Twizasolidarity.Shop'}
   </p>
 
 {else}
@@ -154,7 +154,7 @@
                         {/if}
                       </li>
                       <li>
-                        {l s='Production capacity' d='Modules.Twizasolidarity.Shop'}:
+                        {if $ts_view.intermediary}{l s='Supply capacity' d='Modules.Twizasolidarity.Shop'}{else}{l s='Production capacity' d='Modules.Twizasolidarity.Shop'}{/if}:
                         {if $line.revision.proposed.production_capacity_quantity === null}
                           {l s='not stated' d='Modules.Twizasolidarity.Shop'}
                         {else}

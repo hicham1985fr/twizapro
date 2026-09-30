@@ -2287,6 +2287,26 @@
         <source>No offer of yours is approved yet, so no purchase price is agreed. Your TWIZA contact creates the first offer with you.</source>
         <target>Aucune de vos offres n’est encore approuvée : aucun prix d’achat n’est donc convenu. Votre interlocuteur TWIZA crée la première offre avec vous.</target>
       </trans-unit>
+      <trans-unit id="7ca47ca1d95927f89020bd268bc683d5f535b8fd" resname="Supply capacity">
+        <source>Supply capacity</source>
+        <target>Capacité d’approvisionnement</target>
+      </trans-unit>
+      <trans-unit id="77988a479f39169e93e9369d9aee2ed3f848fbce" resname="Made to order — the maker makes it once it is asked for">
+        <source>Made to order — the maker makes it once it is asked for</source>
+        <target>Sur commande — le producteur le fabrique une fois commandé</target>
+      </trans-unit>
+      <trans-unit id="36dfcc6ead7750070f47d80134bf55c9fd4d6abf" resname="TWIZA has not recorded any product offer for you yet. Your TWIZA contact creates the first one with you.">
+        <source>TWIZA has not recorded any product offer for you yet. Your TWIZA contact creates the first one with you.</source>
+        <target>TWIZA n’a encore enregistré aucune offre de produit pour vous. Votre interlocuteur TWIZA crée la première avec vous.</target>
+      </trans-unit>
+      <trans-unit id="18b787bd07837561bc3b7fdce494c783366fb2a4" resname="As an agrégateur, you supply TWIZA with goods made by producers in your network. Each product names the producer who made it, never you; a producer is not replaced without TWIZA agreeing.">
+        <source>As an agrégateur, you supply TWIZA with goods made by producers in your network. Each product names the producer who made it, never you; a producer is not replaced without TWIZA agreeing.</source>
+        <target>En tant qu’agrégateur, vous fournissez à TWIZA des produits fabriqués par les producteurs de votre réseau. Chaque produit nomme le producteur qui l’a fabriqué, jamais vous ; un producteur n’est pas remplacé sans l’accord de TWIZA.</target>
+      </trans-unit>
+      <trans-unit id="21abdae0b9aab6ca5a72393a754a415d183248f3" resname="As a revendeur, you sell TWIZA goods made by others. Each product names the workshop that made it, never you: customers are told who the maker is.">
+        <source>As a revendeur, you sell TWIZA goods made by others. Each product names the workshop that made it, never you: customers are told who the maker is.</source>
+        <target>En tant que revendeur, vous vendez à TWIZA des produits fabriqués par d’autres. Chaque produit nomme l’atelier qui l’a fabriqué, jamais vous : le client sait qui en est l’auteur.</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

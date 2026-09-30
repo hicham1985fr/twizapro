@@ -77,7 +77,7 @@
             {/if}
           </li>
           <li>
-            {l s='Production capacity' d='Modules.Twizasolidarity.Shop'}:
+            {if $ts_view.intermediary}{l s='Supply capacity' d='Modules.Twizasolidarity.Shop'}{else}{l s='Production capacity' d='Modules.Twizasolidarity.Shop'}{/if}:
             {if $line.capacity_quantity === null}
               {l s='not stated' d='Modules.Twizasolidarity.Shop'}
             {else}

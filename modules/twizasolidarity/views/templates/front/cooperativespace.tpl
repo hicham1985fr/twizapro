@@ -104,7 +104,8 @@
                {if $entry.active}aria-current="page"{/if}
                title="{$entry.description|escape:'html':'UTF-8'}">
               <span class="ts-space__nav-label">{$entry.label|escape:'html':'UTF-8'}</span>
-              {if $entry.count !== null}
+              {* A zero is not news: a badge shows only what is there. *}
+              {if $entry.count !== null && $entry.count > 0}
                 <span class="ts-space__nav-count">{$entry.count|intval}</span>
               {/if}
             </a>

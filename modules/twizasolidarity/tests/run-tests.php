@@ -45481,4 +45481,26 @@ $r->test('994. The badge demo seeds no claim onto a new product, and « women »
     $r->assert(strpos($code, "LIKE \\'DEMO-%\\'") === false, 'no « DEMO-% » decides who is a cooperative of women');
     $r->assert(strpos($code, 'CooperativesStep::definitions()') !== false, 'the three demo cooperatives are named');
 });
+$r->test('995. The navigation shows no « 0 », and a partner that sells what others make is not called the maker', function (TestRunner $r) use ($moduleDir) {
+    $shell = (string) file_get_contents($moduleDir . '/views/templates/front/cooperativespace.tpl');
+    $r->assert(strpos($shell, '{if $entry.count !== null && $entry.count > 0}') !== false, 'a section badge shows only a count above zero');
+
+    $model = strip_php_comments((string) file_get_contents($moduleDir . '/src/Application/Access/CooperativeSpaceReadModel.php'));
+    $r->assert(strpos($model, "'intermediary' => PartnerKind::suppliesWhatOthersMake(\$kind),") !== false, 'the space knows a revendeur or agrégateur');
+    foreach (['offers', 'proposals', '_proposal-form'] as $t) {
+        $tpl = (string) file_get_contents($moduleDir . '/views/templates/front/space/' . $t . '.tpl');
+        $r->assert(strpos($tpl, "{if \$ts_view.intermediary}{l s='Supply capacity'") !== false, $t . ': its capacity is « supply », not « production »');
+    }
+    $form = (string) file_get_contents($moduleDir . '/views/templates/front/space/_proposal-form.tpl');
+    $r->assert(strpos($form, 'the maker makes it once it is asked for') !== false, 'made to order: the maker makes it, not the intermediary');
+    $overview = (string) file_get_contents($moduleDir . '/views/templates/front/space/overview.tpl');
+    $r->assert(strpos($overview, 'As a revendeur') !== false && strpos($overview, 'As an agrégateur') !== false, 'both roles are told they name the maker');
+    $r->assert(strpos((string) file_get_contents($moduleDir . '/views/templates/front/space/offers.tpl'), 'for your cooperative') === false, 'a partner is not called « your cooperative »');
+    foreach (['fr-FR', 'ar-SA'] as $loc) {
+        $xlf = (string) file_get_contents($moduleDir . '/translations/' . $loc . '/ModulesTwizasolidarityShop.' . $loc . '.xlf');
+        foreach (['Supply capacity', 'Made to order — the maker makes it once it is asked for'] as $src) {
+            $r->assert(strpos($xlf, sha1($src)) !== false, $loc . ' translates « ' . $src . ' »');
+        }
+    }
+});
 exit($r->summary());
