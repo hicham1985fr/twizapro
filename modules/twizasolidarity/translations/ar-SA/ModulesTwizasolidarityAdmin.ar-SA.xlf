@@ -14248,6 +14248,14 @@
         <source>This request is not at that step. Reload the page to see where it stands.</source>
         <target>هذا الطلب ليس في هذه المرحلة. أعيدوا تحميل الصفحة لتروا أين وصل.</target>
       </trans-unit>
+      <trans-unit id="697ef6669fba684f10e69d8e2eddba5ea9f89075" resname="Amount asked">
+        <source>Amount asked</source>
+        <target>المبلغ المطلوب</target>
+      </trans-unit>
+      <trans-unit id="c543ec85348663098db0ab4b78821f055b612e17" resname="Amount granted">
+        <source>Amount granted</source>
+        <target>المبلغ الممنوح</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

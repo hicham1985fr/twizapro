@@ -1059,8 +1059,8 @@ class TwizasolidarityCooperativespaceModuleFrontController extends ModuleFrontCo
             $view['advances']['rows'][$i]['purpose_label'] = $this->module->tShop($purposeWords[(string) $a['purpose']] ?? 'A custom order');
             $view['advances']['rows'][$i]['asked_text'] = $this->money((float) $a['amount_requested']);
             $view['advances']['rows'][$i]['granted_text'] = $a['amount_approved'] === null ? '' : $this->money((float) $a['amount_approved']);
-            $view['advances']['rows'][$i]['against'] = ((string) $a['basis_type'] === 'call_answer' ? (string) $a['call_code'] : 'ASG-' . (int) $a['basis_id'])
-                . ' · ' . (string) $a['product_name'];
+            /* Code and product apart: the template isolates the code, or an Arabic line prints it backwards. */
+            $view['advances']['rows'][$i]['against_code'] = (string) $a['basis_type'] === 'call_answer' ? (string) $a['call_code'] : 'ASG-' . (int) $a['basis_id'];
         }
 
         foreach ($view['advances']['bases'] ?? [] as $key => $b) {

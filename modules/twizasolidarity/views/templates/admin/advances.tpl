@@ -16,17 +16,17 @@
           <th>{l s='Against' d='Modules.Twizasolidarity.Admin'}</th>
           <th>{l s='For' d='Modules.Twizasolidarity.Admin'}</th>
           <th class="text-right">{l s='Order worth' d='Modules.Twizasolidarity.Admin'}</th>
-          <th class="text-right">{l s='Asked' d='Modules.Twizasolidarity.Admin'}</th>
-          <th class="text-right">{l s='Granted' d='Modules.Twizasolidarity.Admin'}</th>
+          <th class="text-right">{l s='Amount asked' d='Modules.Twizasolidarity.Admin'}</th>
+          <th class="text-right">{l s='Amount granted' d='Modules.Twizasolidarity.Admin'}</th>
           <th>{l s='Status' d='Modules.Twizasolidarity.Admin'}</th>
           <th>{l s='Next step' d='Modules.Twizasolidarity.Admin'}</th>
         </tr></thead>
         <tbody>
           {foreach from=$ts_rows item=r}
             <tr>
-              <td><strong>{$r.code|escape:'html':'UTF-8'}</strong><br><small class="text-muted">{$r.requested_at|escape:'html':'UTF-8'}</small></td>
+              <td><strong><bdi style="white-space:nowrap">{$r.code|escape:'html':'UTF-8'}</bdi></strong><br><small class="text-muted"><bdi style="white-space:nowrap">{$r.requested_at|escape:'html':'UTF-8'}</bdi></small></td>
               <td>{$r.partner_name|escape:'html':'UTF-8'}<br><small class="text-muted">{$r.partner_code|escape:'html':'UTF-8'}</small></td>
-              <td>{$r.basis_label|escape:'html':'UTF-8'}<br><small dir="auto">{$r.product_name|escape:'html':'UTF-8'}</small></td>
+              <td>{$r.basis_label|escape:'html':'UTF-8'} <bdi style="white-space:nowrap">{$r.basis_code|escape:'html':'UTF-8'}</bdi><br><small dir="auto">{$r.product_name|escape:'html':'UTF-8'}</small></td>
               <td>{$r.purpose_label|escape:'html':'UTF-8'}{if $r.note}<br><small dir="auto">{$r.note|escape:'html':'UTF-8'}</small>{/if}</td>
               <td class="text-right">{if $r.basis_value !== null}{$r.basis_value|string_format:'%.2f'}{else}—{/if}</td>
               <td class="text-right">{$r.amount_requested|string_format:'%.2f'}</td>
@@ -34,8 +34,8 @@
               <td>
                 {$r.status_label|escape:'html':'UTF-8'}
                 {if $r.decision_reason}<br><small dir="auto">{$r.decision_reason|escape:'html':'UTF-8'}</small>{/if}
-                {if $r.paid_on}<br><small>{$r.paid_on|escape:'html':'UTF-8'} · {$r.payment_reference|escape:'html':'UTF-8'}</small>{/if}
-                {if $r.statement_code}<br><small>{l s='On statement' d='Modules.Twizasolidarity.Admin'} {$r.statement_code|escape:'html':'UTF-8'}</small>{/if}
+                {if $r.paid_on}<br><small><bdi style="white-space:nowrap">{$r.paid_on|escape:'html':'UTF-8'}</bdi> · <bdi style="white-space:nowrap">{$r.payment_reference|escape:'html':'UTF-8'}</bdi></small>{/if}
+                {if $r.statement_code}<br><small>{l s='On statement' d='Modules.Twizasolidarity.Admin'} <bdi style="white-space:nowrap">{$r.statement_code|escape:'html':'UTF-8'}</bdi></small>{/if}
               </td>
               <td>
                 {if $ts_can_edit && $r.status == 'submitted'}

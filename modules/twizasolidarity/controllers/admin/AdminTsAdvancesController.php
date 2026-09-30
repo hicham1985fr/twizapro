@@ -46,9 +46,11 @@ class AdminTsAdvancesController extends ModuleAdminController
         foreach ($rows as $i => $r) {
             $rows[$i]['status_label'] = $this->module->t($status[(string) $r['status']] ?? (string) $r['status']);
             $rows[$i]['purpose_label'] = $this->module->t($purpose[(string) $r['purpose']] ?? (string) $r['purpose']);
-            $rows[$i]['basis_label'] = (string) $r['basis_type'] === AdvanceRules::BASIS_CALL_ANSWER
-                ? $this->module->t('Accepted answer to') . ' ' . (string) $r['call_code']
-                : $this->module->t('Supply request') . ' ASG-' . (int) $r['basis_id'];
+            /* The label and the code apart: the template isolates the code,
+               or an Arabic line prints « CALL-… » backwards. */
+            $byCall = (string) $r['basis_type'] === AdvanceRules::BASIS_CALL_ANSWER;
+            $rows[$i]['basis_label'] = $this->module->t($byCall ? 'Accepted answer to' : 'Supply request');
+            $rows[$i]['basis_code'] = $byCall ? (string) $r['call_code'] : 'ASG-' . (int) $r['basis_id'];
 
             if ((string) $r['status'] === AdvanceRules::PAID) {
                 $idPartner = (int) $r['id_ts_cooperative'];

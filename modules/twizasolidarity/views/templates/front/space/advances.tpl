@@ -21,15 +21,15 @@
         <li class="ts-space__card">
           <div class="ts-space__card-head">
             <h3 class="ts-space__card-title"><span class="ts-money">{$a.asked_text|escape:'html':'UTF-8'}</span></h3>
-            <span class="ts-space__card-code">{$a.code|escape:'html':'UTF-8'}</span>
+            <bdi class="ts-space__card-code">{$a.code|escape:'html':'UTF-8'}</bdi>
             <span class="ts-space__state{if $a.status == 'submitted' || $a.status == 'approved'} ts-space__state--open{elseif $a.status == 'paid' || $a.status == 'deducted'} ts-space__state--done{/if}">{$a.status_label|escape:'html':'UTF-8'}</span>
           </div>
           <ul class="ts-space__proposal-list">
             <li>{l s='What the advance is for' d='Modules.Twizasolidarity.Shop'}: {$a.purpose_label|escape:'html':'UTF-8'}</li>
-            <li>{l s='Against' d='Modules.Twizasolidarity.Shop'}: <span dir="auto">{$a.against|escape:'html':'UTF-8'}</span></li>
+            <li>{l s='Against' d='Modules.Twizasolidarity.Shop'}: <bdi style="white-space:nowrap">{$a.against_code|escape:'html':'UTF-8'}</bdi> · <span dir="auto">{$a.product_name|escape:'html':'UTF-8'}</span></li>
             {if $a.granted_text}<li>{l s='Granted by TWIZA' d='Modules.Twizasolidarity.Shop'}: <span class="ts-money">{$a.granted_text|escape:'html':'UTF-8'}</span></li>{/if}
-            {if $a.paid_on}<li>{l s='Paid on' d='Modules.Twizasolidarity.Shop'} {$a.paid_on|escape:'html':'UTF-8'}</li>{/if}
-            {if $a.statement_code}<li>{l s='Deducted on statement' d='Modules.Twizasolidarity.Shop'} {$a.statement_code|escape:'html':'UTF-8'}</li>{/if}
+            {if $a.paid_on}<li>{l s='Paid on' d='Modules.Twizasolidarity.Shop'} <bdi>{$a.paid_on|escape:'html':'UTF-8'}</bdi></li>{/if}
+            {if $a.statement_code}<li>{l s='Deducted on statement' d='Modules.Twizasolidarity.Shop'} <bdi style="white-space:nowrap">{$a.statement_code|escape:'html':'UTF-8'}</bdi></li>{/if}
           </ul>
           {if $a.decision_reason}<p class="ts-space__card-text" dir="auto"><strong>{l s='TWIZA' d='Modules.Twizasolidarity.Shop'}:</strong> {$a.decision_reason|escape:'html':'UTF-8'}</p>{/if}
           {if $a.status == 'submitted' && $ts_view.advances.may_ask}

@@ -14248,6 +14248,14 @@
         <source>This request is not at that step. Reload the page to see where it stands.</source>
         <target>Cette demande n’en est pas à cette étape. Rechargez la page pour voir où elle en est.</target>
       </trans-unit>
+      <trans-unit id="697ef6669fba684f10e69d8e2eddba5ea9f89075" resname="Amount asked">
+        <source>Amount asked</source>
+        <target>Montant demandé</target>
+      </trans-unit>
+      <trans-unit id="c543ec85348663098db0ab4b78821f055b612e17" resname="Amount granted">
+        <source>Amount granted</source>
+        <target>Montant accordé</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>
