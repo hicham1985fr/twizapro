@@ -7494,3 +7494,32 @@ leaving them external, which P17-E4 already flagged as a durability risk.
 - **What it does not do.** The storefront does not yet print the offer's maker
   on the product page; the per-offer producer of an agrégateur is not tied to
   its network (ADR-308). Nothing is sent.
+
+### ADR-310 — A product put out to producers: asked openly, answered privately, accepted into draft offers
+
+- **Date.** 2026-09-30. **Status.** **accepted** — the owner described the model
+  (a product is proposed by TWIZA or a partner, put out to the producers of its
+  speciality, who answer with their cost, production time, capacity and the
+  quantity they can send to a TWIZA facility; TWIZA and its sellers market it;
+  from the first order the fair allocator shares the orders among the makers),
+  then answered: a producer does NOT see another's price; the revendeur is both
+  supplier and seller; the e-marketing specialist is discussed later.
+- **Decision.** Schema 54: `ts_supply_call`, `ts_supply_call_recipient` (who was
+  asked and why — speciality, already supplies the category, or invited —
+  frozen when the call opens), `ts_supply_call_answer` (one LIVE answer per
+  producer per call, by a generated unique key). `supply_call_answer` is the
+  ELEVENTH writable resource, OWNER-only to answer (a price commits the
+  business). Screen « طرح المنتجات على المنتِجين » (AdminTsSupplyCalls): choose a
+  catalogue product; the screen suggests suppliers by declared speciality or by
+  offers in its categories; the employee asks them and any other supplier, with
+  a brief, a quantity and a closing date; then compares the answers side by side
+  and ACCEPTS — a DRAFT, inactive offer is seeded with the answered terms and
+  takes the usual approval path — or does not retain one, with a reason. Section
+  « منتجات مطروحة عليكم » (suppliers): the calls asked of this producer, its own
+  answer only, withdraw-and-answer-again while undecided. A producer not
+  retained does not answer the same call again: that would make it an auction.
+  A producer that already has an offer for the product is refused at accept
+  (its terms change by revision).
+- **What it does not do.** No producer is contacted outside its space; no
+  allocation happens here (the allocator stays off until the owner enables it,
+  P17-E5). Specialisations are empty today, so suggestions come from offers.

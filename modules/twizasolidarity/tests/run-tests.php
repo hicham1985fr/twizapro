@@ -330,8 +330,9 @@ $r->test('6. Tab definition is deterministic', function (TestRunner $r) {
     /* TWENTY-SIX since 1.52.0: profiles to check and partner documents (ADR-301). */
     /* TWENTY-SEVEN since 1.55.0: « ملفات المُحيلين » in الشركاء (ADR-305). */
     /* TWENTY-EIGHT since 1.57.0: « جرد المرافق وطلبات تزويدها » (ADR-307). */
-    $r->assertSame(28, count(TabInstaller::tabs()),
-        'twenty-eight tabs: the root, three groups, and twenty-four screens');
+    /* TWENTY-NINE since 1.60.0: « طرح المنتجات على المنتِجين » (ADR-310). */
+    $r->assertSame(29, count(TabInstaller::tabs()),
+        'twenty-nine tabs: the root, three groups, and twenty-five screens');
     $r->assertSame(TabInstaller::tabs(), TabInstaller::tabs(), 'tabs() is deterministic');
     $r->assertSame(
         [
@@ -345,7 +346,7 @@ $r->test('6. Tab definition is deterministic', function (TestRunner $r) {
             'AdminTsOrderOutcomes',
             /* التعاونيات */
             'AdminTsCooperatives', 'AdminTsCooperativeOffers', 'AdminTsCooperativeUsers',
-            'AdminTsSettlements', 'AdminTsCommissions', 'AdminTsPartnerMessages', 'AdminTsPartnerProfiles', 'AdminTsPartnerDocuments', 'AdminTsReferrals', 'AdminTsPointReports', 'AdminTsReplenishment',
+            'AdminTsSettlements', 'AdminTsCommissions', 'AdminTsPartnerMessages', 'AdminTsPartnerProfiles', 'AdminTsPartnerDocuments', 'AdminTsReferrals', 'AdminTsPointReports', 'AdminTsSupplyCalls', 'AdminTsReplenishment',
             /* الإعداد */
             'AdminTsSalesPoints', 'AdminTsGeography', 'AdminTsReceiving',
             'AdminTsBadges',
@@ -5614,8 +5615,8 @@ $r->test('123. The offers tab is labelled in French, Arabic and English', functi
         'the Arabic label is in Arabic script'
     );
 
-    $r->assertSame(28, count(TabInstaller::tabs()),
-        'twenty-eight tabs: twenty-four screens, three groups and the root (ADR-305 the référenceurs\' files, ADR-307 the point reports)');
+    $r->assertSame(29, count(TabInstaller::tabs()),
+        'twenty-nine tabs: twenty-five screens, three groups and the root (ADR-305 the référenceurs\' files, ADR-307 the point reports, ADR-310 the product calls)');
     $r->assert(
         in_array('AdminTsCooperativeOffers', TabInstaller::tabClasses(), true),
         'and the offers tab is registered'
@@ -7204,8 +7205,8 @@ $r->test('161. The stock ledger tab is labelled in French, Arabic and English', 
         'the Arabic label is in Arabic script'
     );
 
-    $r->assertSame(28, count(TabInstaller::tabs()),
-        'twenty-eight tabs: twenty-four screens, three groups and the root (ADR-305 the référenceurs\' files, ADR-307 the point reports)');
+    $r->assertSame(29, count(TabInstaller::tabs()),
+        'twenty-nine tabs: twenty-five screens, three groups and the root (ADR-305 the référenceurs\' files, ADR-307 the point reports, ADR-310 the product calls)');
     $r->assert(in_array('AdminTsStockLedger', TabInstaller::tabClasses(), true), 'and the ledger tab is registered');
     $r->assert(in_array('AdminTsReceiving', TabInstaller::tabClasses(), true), 'and so is the receiving tab');
     $r->assert(
@@ -18117,11 +18118,11 @@ $r->test('530. P14 changed no frozen rule, and P15 is unbuilt', function (TestRu
        and to 16 when POS-TERMINAL T1 added the terminal: different phases,
        different surfaces, and the point of this assertion is that NONE of them
        is P15's. */
-    $r->assertSame(28, count(TabInstaller::tabs()),
+    $r->assertSame(29, count(TabInstaller::tabs()),
         'P15 adds no tab; the last four screens belong to P17-B.1, P18, POS-CASH-4'
         . ' and POS-TERMINAL, the three groups to the 2026-09-24 regrouping, the'
         . ' twentieth to BADGE-1, the twenty-first to CPS §16-2 and the twenty-second'
-        . ' to the main tags, the twenty-third to commissions, the twenty-fourth to partner messages, the next two to partner profiles and documents, then the référenceurs\' files and the point reports — and none of them to P15');
+        . ' to the main tags, the twenty-third to commissions, the twenty-fourth to partner messages, the next two to partner profiles and documents, then the référenceurs\' files, the point reports and the product calls — and none of them to P15');
 
     /* Still exactly the three accepted hooks. P14 registers none: a hook on a
        stock update is how a coexistence phase becomes a synchronisation one by
@@ -20230,9 +20231,12 @@ function (TestRunner $r) {
             $O::POINT_REPORT,
             /* ADR-309 adds the TENTH: who makes an intermediary's offer, with
                proof — owner-only; an employee writes the offer. */
-            $O::OFFER_MAKER],
+            $O::OFFER_MAKER,
+            /* ADR-310 adds the ELEVENTH: a producer's answer to a product TWIZA
+               put out — owner-only; an accepted answer seeds a DRAFT offer. */
+            $O::SUPPLY_CALL_ANSWER],
         $P::writableResources(),
-        'exactly ten writable resources, all of them SSP\'s own'
+        'exactly eleven writable resources, all of them SSP\'s own'
     );
 
     $F = \Twiza\Solidarity\Domain\Capability\ProfileFieldPolicy::class;
@@ -37510,10 +37514,10 @@ function (TestRunner $r) use ($moduleDir) {
        conversations with TWIZA, and a problem reported. */
     $r->assertSame(
         ['overview', 'network', 'referrals', 'place', 'notices', 'messages', 'reports',
-            'offers', 'proposals', 'stock', 'dispatches', 'orders', 'agreement', 'settlements', 'profile', 'documents', 'team', 'activity'],
+            'offers', 'calls', 'proposals', 'stock', 'dispatches', 'orders', 'agreement', 'settlements', 'profile', 'documents', 'team', 'activity'],
         $S::routable(), 'the routable sections, in display order');
     /* 1.49.0 — which partner sees which: the roles of Profils Twiza.xlsx. */
-    $r->assertSame(['overview', 'notices', 'messages', 'reports', 'offers', 'proposals', 'stock', 'dispatches', 'orders', 'agreement', 'settlements', 'profile', 'documents', 'team', 'activity'],
+    $r->assertSame(['overview', 'notices', 'messages', 'reports', 'offers', 'calls', 'proposals', 'stock', 'dispatches', 'orders', 'agreement', 'settlements', 'profile', 'documents', 'team', 'activity'],
         $S::routableFor('production_unit'), 'a producer sees the supplier space, and the three shared sections');
     $r->assertSame($S::routableFor('production_unit'), $S::routableFor('unspecified'),
         'and so does a partner nobody classified — an unknown is not a declaration');
@@ -40586,8 +40590,8 @@ function (TestRunner $r) {
        badge catalogue in الإعداد. The sum is checked rather than each door,
        because a screen that slipped out of every group is the defect — and
        part 1 above already proves none is loose. */
-    $r->assertSame(24, array_sum($byGroup),
-        'and all twenty-four screens are accounted for');
+    $r->assertSame(25, array_sum($byGroup),
+        'and all twenty-five screens are accounted for');
 
     /* ── 3. A GROUP IS CREATED BEFORE ANYTHING POINTS AT IT ──
        `installOne()` resolves the parent by class name, so a child listed
@@ -45810,5 +45814,48 @@ $r->test('1003. An intermediary names the maker of each offer with proof; only a
     $review = strip_php_comments((string) file_get_contents($moduleDir . '/src/Application/Offer/OfferMakerReviewService.php'));
     $r->assert(strpos($review, 'MAKER_PROOF_READ') !== false, 'and opening it is audited');
     $r->assert(strpos((string) file_get_contents($moduleDir . '/docs/DECISIONS.md'), 'ADR-309') !== false, 'DECISIONS.md records ADR-309');
+});
+$r->test('1004. A product put out to producers: each answers privately, an accepted answer becomes a draft offer', function (TestRunner $r) use ($moduleDir) {
+    /* ADR-310 — the owner's model (2026-09-30): one product, many makers;
+       the producer sees its own answer only; no auction. */
+    $R = \Twiza\Solidarity\Domain\SupplyCall\SupplyCallRules::class;
+    $ok = ['price' => '85.50', 'lead_min' => '7', 'lead_max' => '12', 'capacity_quantity' => '15', 'capacity_period' => 'week',
+        'quantity' => '40', 'id_point' => 274, 'note' => ''];
+    $r->assertSame([], $R::refuseAnswer($ok, [273, 274]), 'a complete answer passes');
+    $r->assert(in_array($R::REFUSED_PRICE, $R::refuseAnswer(['price' => '0'] + $ok, [274]), true), 'a price above zero');
+    $r->assert(in_array($R::REFUSED_LEAD, $R::refuseAnswer(['lead_min' => '9', 'lead_max' => '3'] + $ok, [274]), true), 'a time from ≤ to');
+    $r->assert(in_array($R::REFUSED_POINT, $R::refuseAnswer($ok, [273]), true), 'only a facility that receives stock');
+
+    $matrix = \Twiza\Solidarity\Domain\Access\CooperativeAction::matrix()['supply_call_answer'];
+    $r->assertSame(['view'], $matrix['operator'], 'a member reads the calls');
+    $r->assertSame(['view', 'create', 'withdraw'], $matrix['owner'], 'an owner commits the price');
+
+    $repo = strip_php_comments((string) file_get_contents($moduleDir . '/src/Infrastructure/Persistence/SupplyCallRepository.php'));
+    $r->assert(strpos($repo, "WHERE x.`id_ts_supply_call` = k.`id_ts_supply_call` AND x.`id_ts_cooperative` = ' . (int) \$idPartner") !== false
+        && strpos($repo, "WHERE r.`id_ts_cooperative` = ' . (int) \$idPartner") !== false,
+        'a producer reads the calls it was asked and ITS answer only — never another\'s price');
+    $r->assert(strpos($repo, "AND a.`status` = \\'' . SupplyCallRules::ANSWER_DECLINED . '\\')") !== false,
+        'a producer not retained does not answer the same call again: no auction');
+    $r->assert(strpos($repo, "'status' => 'draft',") !== false && strpos($repo, "'active' => 0,") !== false,
+        'an accepted answer seeds a DRAFT, inactive offer — approval stays the offers screen\'s');
+    $sql = (string) file_get_contents($moduleDir . '/sql/install.sql');
+    $r->assert(strpos($sql, 'UNIQUE KEY `uq_ts_supply_call_answer_live` (`live_key`)') !== false, 'one live answer per producer per call, by the database');
+    $r->assert(strpos($sql, 'UNIQUE KEY `uq_ts_supply_call_recipient` (`id_ts_supply_call`, `id_ts_cooperative`)') !== false, 'who was asked is frozen once');
+
+    $svc = strip_php_comments((string) file_get_contents($moduleDir . '/src/Application/SupplyCall/SupplyCallService.php'));
+    $r->assert(strpos($svc, '->existingOfferFor((int) $answer[\'id_ts_cooperative\'], (int) $call[\'id_product\'])') !== false,
+        'a producer that already has an offer for the product changes it by revision, not a second offer');
+    $r->assert(strpos($svc, 'PartnerKind::supplies($roles->kindOf((int) $idPartner))') !== false, 'only suppliers are asked');
+    $answers = strip_php_comments((string) file_get_contents($moduleDir . '/src/Application/SupplyCall/SupplyCallAnswerService.php'));
+    $r->assert(strpos($answers, '$this->calls->mayAnswer($context->idCooperative(), $idCall)') !== false, 'only if asked, and while open');
+    foreach (['src/Application/SupplyCall/SupplyCallService.php', 'src/Application/SupplyCall/SupplyCallAnswerService.php'] as $f) {
+        $code = strip_php_comments((string) file_get_contents($moduleDir . '/' . $f));
+        foreach (['Mail::Send', 'mail(', 'curl_', 'ts_order_line_assignment'] as $out) {
+            $r->assert(stripos($code, $out) === false, basename($f) . ' sends and assigns nothing (' . $out . ')');
+        }
+    }
+    $r->assert(in_array('calls', \Twiza\Solidarity\Domain\Space\SpaceSection::routableFor('artisan'), true)
+        && !in_array('calls', \Twiza\Solidarity\Domain\Space\SpaceSection::routableFor('exhibitor'), true), 'the section is a supplier\'s');
+    $r->assert(strpos((string) file_get_contents($moduleDir . '/docs/DECISIONS.md'), 'ADR-310') !== false, 'DECISIONS.md records ADR-310');
 });
 exit($r->summary());
