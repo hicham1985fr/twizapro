@@ -66,6 +66,7 @@ use Twiza\Solidarity\Demo\Step\PartnerRolesStep;
 use Twiza\Solidarity\Demo\Step\PortalStep;
 use Twiza\Solidarity\Demo\Step\ReplenishmentStep;
 use Twiza\Solidarity\Demo\Step\ReturnStep;
+use Twiza\Solidarity\Demo\Step\RoleFunctionsStep;
 use Twiza\Solidarity\Demo\Step\SalesStep;
 use Twiza\Solidarity\Demo\Step\SettlementStep;
 use Twiza\Solidarity\Demo\Step\SharedSpaceStep;
@@ -108,6 +109,9 @@ $steps = [
     /* 1.53.0 / ADR-303 — every shared function of the space, for every
        role. Last, because it writes as the accounts and partners above. */
     new SharedSpaceStep(),
+    /* ADR-304 … ADR-314 — each role's own functions, one row of each
+       state. After the shared space: it writes as the same sign-ins. */
+    new RoleFunctionsStep(),
 ];
 
 /* ── the modes that are not seeding ───────────────────────────────────────── */

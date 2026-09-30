@@ -465,7 +465,7 @@ final class SharedSpaceStep implements DemoStep
     }
 
     /** A one-page PDF in Helvetica: enough for the type check and a download. */
-    private static function pdf(string $title, array $lines): string
+    public static function pdf(string $title, array $lines): string
     {
         $esc = static function (string $s): string {
             return str_replace(['\\', '(', ')'], ['\\\\', '\\(', '\\)'], $s);
