@@ -44,7 +44,9 @@ final class ReplenishmentOfferSelectionService
      */
     public function recommend(int $idProduct, int $idProductAttribute, int $quantity): array
     {
-        $candidates = $this->eligibleOffers($idProduct, $idProductAttribute);
+        /* ADR-311 — a recommendation never names a demonstration partner; an
+           employee may still choose one by hand (validateSelection). */
+        $candidates = $this->eligibleOffers($idProduct, $idProductAttribute, true);
 
         if ($candidates === []) {
             return [
@@ -225,7 +227,7 @@ final class ReplenishmentOfferSelectionService
      *
      * @return array<int, array<string, mixed>>
      */
-    private function eligibleOffers(int $idProduct, int $idProductAttribute): array
+    private function eligibleOffers(int $idProduct, int $idProductAttribute, bool $withoutDemo = false): array
     {
         $attributeClause = $idProductAttribute > 0
             ? ' AND o.`id_product_attribute` IN (0, ' . (int) $idProductAttribute . ')'
@@ -253,6 +255,7 @@ final class ReplenishmentOfferSelectionService
              JOIN `' . _DB_PREFIX_ . 'ts_cooperative` c ON c.`id_ts_cooperative` = o.`id_ts_cooperative`
              LEFT JOIN `' . _DB_PREFIX_ . 'product` p ON p.`id_product` = o.`id_product`
              WHERE o.`id_product` = ' . (int) $idProduct . $attributeClause
+                . ($withoutDemo ? \Twiza\Solidarity\Domain\Cooperative\PublicVisibility::notDemoSql('c') : '')
         );
 
         return OfferSupplyEligibility::filter(is_array($rows) ? $rows : []);

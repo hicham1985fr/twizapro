@@ -277,7 +277,16 @@ final class AllocationOpportunityObserver
                    ON c.`id_ts_cooperative` = o.`id_ts_cooperative`
                LEFT JOIN `' . _DB_PREFIX_ . 'product` p ON p.`id_product` = o.`id_product`
               WHERE o.`id_product` = ' . (int) $idProduct . '
-                AND o.`id_product_attribute` = ' . (int) $idAttribute . '
+                AND o.`id_product_attribute` = ' . (int) $idAttribute
+                /* ADR-311 — a DEMONSTRATION partner is never a candidate for an
+                   automatic allocation. ADR-303 made the demo partners active so
+                   their spaces open, which also made their approved offers pass
+                   the eligibility rule: switched on, the allocator could have given
+                   a real customer's order to a demo partner. Found in the shadow
+                   run of 2026-09-30, while the allocator was off. The observer and
+                   the operational materialiser both read candidates here, so one
+                   clause covers both; a MANUAL assignment stays an employee's. */
+                . \Twiza\Solidarity\Domain\Cooperative\PublicVisibility::notDemoSql('c') . '
               ORDER BY o.`id_ts_cooperative_product_offer` ASC');
 
         $out = [];
