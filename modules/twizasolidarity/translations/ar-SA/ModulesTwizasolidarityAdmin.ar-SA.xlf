@@ -13820,6 +13820,238 @@
         <source>Declined: the partner reads your reason in its space.</source>
         <target>رُفض: يقرأ الشريك سببكم في مساحته.</target>
       </trans-unit>
+      <trans-unit id="d1ca28e6fd965d0b492f2a3938d03916daad9688" resname="Accepted — an offer was created for you">
+        <source>Accepted — an offer was created for you</source>
+        <target>مقبول — أُنشئ عرض باسمكم</target>
+      </trans-unit>
+      <trans-unit id="bc893e97e42b3eaf41222b7c7c742259595317bd" resname="Not retained">
+        <source>Not retained</source>
+        <target>لم يُعتمَد</target>
+      </trans-unit>
+      <trans-unit id="6153cf2a933e6d3e363df51ab4fd2c952536323f" resname="Open for answers">
+        <source>Open for answers</source>
+        <target>مفتوح للأجوبة</target>
+      </trans-unit>
+      <trans-unit id="9b0c193778950b30c8185e603014fe6c3e510d9f" resname="Its declared speciality">
+        <source>Its declared speciality</source>
+        <target>تخصّصه المصرَّح به</target>
+      </trans-unit>
+      <trans-unit id="e772b68520f63dadc654d248ef1febf1b0100867" resname="It already supplies this category">
+        <source>It already supplies this category</source>
+        <target>يورّد هذه الفئة من قبل</target>
+      </trans-unit>
+      <trans-unit id="958d6229a3f986d0673019057bf18c23cfa432dd" resname="Invited by TWIZA">
+        <source>Invited by TWIZA</source>
+        <target>دعته تويزا</target>
+      </trans-unit>
+      <trans-unit id="ee627025f6819572f2040711f8515ad65e3f4fb4" resname="Give your price to TWIZA, above zero (for example 120 or 120.50).">
+        <source>Give your price to TWIZA, above zero (for example 120 or 120.50).</source>
+        <target>اكتبوا سعركم لتويزا، أكبر من الصفر (مثلًا 120 أو 120.50).</target>
+      </trans-unit>
+      <trans-unit id="4ae8508230ebae025ab46c3f1b06ff2c20a4b609" resname="Give the production time in days, from … to … (365 days at most).">
+        <source>Give the production time in days, from … to … (365 days at most).</source>
+        <target>اذكروا مدة الإنتاج بالأيام، من … إلى … (365 يومًا على الأكثر).</target>
+      </trans-unit>
+      <trans-unit id="35a29ef2710fffc11309f1c2c20b04967a91848e" resname="Give your capacity as a whole number per day, week or month, or leave it empty.">
+        <source>Give your capacity as a whole number per day, week or month, or leave it empty.</source>
+        <target>اذكروا طاقتكم عددًا صحيحًا في اليوم أو الأسبوع أو الشهر، أو اتركوها فارغة.</target>
+      </trans-unit>
+      <trans-unit id="69ad19afcabc1a99f14b1523d070cf1418467260" resname="Give the quantity you can produce and send (a whole number).">
+        <source>Give the quantity you can produce and send (a whole number).</source>
+        <target>اذكروا الكمية التي تستطيعون إنتاجها وإرسالها (عددًا صحيحًا).</target>
+      </trans-unit>
+      <trans-unit id="ce06ca445d7ed95739f9a30d92bddf7c117f2410" resname="Choose the TWIZA facility you would send to.">
+        <source>Choose the TWIZA facility you would send to.</source>
+        <target>اختاروا مرفق تويزا الذي سترسلون إليه.</target>
+      </trans-unit>
+      <trans-unit id="200a000ba14a62890e66117fa8cc03c8179b4922" resname="Product put out to producers by TWIZA">
+        <source>Product put out to producers by TWIZA</source>
+        <target>طرحت تويزا منتجًا على المنتِجين</target>
+      </trans-unit>
+      <trans-unit id="526423b677fe84adf6ed67e1908b064023100a09" resname="Product call closed by TWIZA">
+        <source>Product call closed by TWIZA</source>
+        <target>أغلقت تويزا طرح منتج</target>
+      </trans-unit>
+      <trans-unit id="55c27187ad054b199e41d2bde8b0c5ef96f28575" resname="Answer sent to a product call">
+        <source>Answer sent to a product call</source>
+        <target>أُرسل جواب عن منتج مطروح</target>
+      </trans-unit>
+      <trans-unit id="2af41c04ed2aec442149ae47ee97c0fdcad891e3" resname="Answer to a product call withdrawn">
+        <source>Answer to a product call withdrawn</source>
+        <target>سُحب جواب عن منتج مطروح</target>
+      </trans-unit>
+      <trans-unit id="bb4d6885f9da1d828117814abc5e5fded764c305" resname="Answer to a product call refused">
+        <source>Answer to a product call refused</source>
+        <target>رُفض جواب عن منتج مطروح</target>
+      </trans-unit>
+      <trans-unit id="4698036dc0b08b6e312b6f6bc1b80cd84167654c" resname="Answer accepted by TWIZA — offer created">
+        <source>Answer accepted by TWIZA — offer created</source>
+        <target>قبلت تويزا الجواب — أُنشئ عرض</target>
+      </trans-unit>
+      <trans-unit id="630ac80c2219c365f07ebc5e714f7ccc14d4b058" resname="Answer not retained by TWIZA">
+        <source>Answer not retained by TWIZA</source>
+        <target>لم تعتمد تويزا الجواب</target>
+      </trans-unit>
+      <trans-unit id="9dfd2e9884b0e0d789ac7686ecb5854cb1dc4432" resname="Answers until">
+        <source>Answers until</source>
+        <target>الأجوبة حتى</target>
+      </trans-unit>
+      <trans-unit id="c640f742ea074f4025f037623d1d1d9fa7ed6c2e" resname="Put a product out to producers">
+        <source>Put a product out to producers</source>
+        <target>اطرحوا منتجًا على المنتِجين</target>
+      </trans-unit>
+      <trans-unit id="5768d53c5dbb33898bf090262c1229c7271e8ac9" resname="Catalogue product (id)">
+        <source>Catalogue product (id)</source>
+        <target>منتج الكتالوج (المعرّف)</target>
+      </trans-unit>
+      <trans-unit id="da0b0d311be0cfc7d412cd9373fff46695598d31" resname="Show the producers to ask">
+        <source>Show the producers to ask</source>
+        <target>اعرض المنتِجين المرشّحين</target>
+      </trans-unit>
+      <trans-unit id="7e9144768a089fbf518b67dc4e60a25281d9bea4" resname="Title the producers read">
+        <source>Title the producers read</source>
+        <target>العنوان الذي يقرؤه المنتِجون</target>
+      </trans-unit>
+      <trans-unit id="7719432f2a78ff4590262b931f7ac4dca34465f5" resname="What TWIZA is looking for (finish, size, material, packaging…)">
+        <source>What TWIZA is looking for (finish, size, material, packaging…)</source>
+        <target>ما تبحث عنه تويزا (التشطيب، المقاس، المادة، التغليف…)</target>
+      </trans-unit>
+      <trans-unit id="52c3f7b0db680fa41b273d364a970872db036013" resname="Quantity wanted (optional)">
+        <source>Quantity wanted (optional)</source>
+        <target>الكمية المطلوبة (اختياري)</target>
+      </trans-unit>
+      <trans-unit id="9b21eb22f56e5ef8e59a7d46e44bb65b02575c4a" resname="Suggested producers">
+        <source>Suggested producers</source>
+        <target>المنتِجون المقترَحون</target>
+      </trans-unit>
+      <trans-unit id="948efd9c2bbc12bc45c7bcc2eb32133849787263" resname="No supplier declared this speciality or supplies this category yet. Invite producers below.">
+        <source>No supplier declared this speciality or supplies this category yet. Invite producers below.</source>
+        <target>لم يصرّح أي مورّد بهذا التخصّص ولا يورّد هذه الفئة. ادعوا منتِجين أدناه.</target>
+      </trans-unit>
+      <trans-unit id="0d7eac040481c0a951cf7eaf8def70d4f10dca08" resname="Invite other producers">
+        <source>Invite other producers</source>
+        <target>ادعوا منتِجين آخرين</target>
+      </trans-unit>
+      <trans-unit id="7ac3ae6dc10921a19dd2f6b0494548216659f178" resname="Put the product out">
+        <source>Put the product out</source>
+        <target>اطرحوا المنتج</target>
+      </trans-unit>
+      <trans-unit id="d09cc9fb5d1c962c088ed052d9fe7788ecf3af34" resname="Products put out">
+        <source>Products put out</source>
+        <target>المنتجات المطروحة</target>
+      </trans-unit>
+      <trans-unit id="291a0a58dfa6c640a90c1d868d2af190775ea219" resname="Call">
+        <source>Call</source>
+        <target>الطرح</target>
+      </trans-unit>
+      <trans-unit id="223fc312fa206eacb77e0989ab6f1b699ff99048" resname="Asked / answered">
+        <source>Asked / answered</source>
+        <target>المدعوّون / الأجوبة</target>
+      </trans-unit>
+      <trans-unit id="bbfa773e5a63a5ea58c9b6207e608ca0120e592a" resname="Close">
+        <source>Close</source>
+        <target>أغلق</target>
+      </trans-unit>
+      <trans-unit id="08beed8187280f0a933fd5cd71faa5f15979a7af" resname="No product has been put out yet.">
+        <source>No product has been put out yet.</source>
+        <target>لم يُطرح أي منتج بعد.</target>
+      </trans-unit>
+      <trans-unit id="b32479abe2af379a67278a4e5796470dfc0997e1" resname="Answers to %code%">
+        <source>Answers to %code%</source>
+        <target>الأجوبة عن %code%</target>
+      </trans-unit>
+      <trans-unit id="1bb7985fdb52ea51b373e9bf8e525b871be65afa" resname="Asked">
+        <source>Asked</source>
+        <target>المدعوّون</target>
+      </trans-unit>
+      <trans-unit id="f803fc16110965f2c8eb0a817fba48c98c14d42c" resname="Price to TWIZA">
+        <source>Price to TWIZA</source>
+        <target>السعر لتويزا</target>
+      </trans-unit>
+      <trans-unit id="bf08f2e8ddcfb22e05f9280589395d4ecd7b287b" resname="Time (days)">
+        <source>Time (days)</source>
+        <target>المدة (أيام)</target>
+      </trans-unit>
+      <trans-unit id="1876a66ae36a200c24c56af2c8847902aa1c8815" resname="Quantity → facility">
+        <source>Quantity → facility</source>
+        <target>الكمية → المرفق</target>
+      </trans-unit>
+      <trans-unit id="d0ce4a57e197bf5547b40e2d08d55703904e9964" resname="Accept — create the offer">
+        <source>Accept — create the offer</source>
+        <target>اقبل — أنشئ العرض</target>
+      </trans-unit>
+      <trans-unit id="df17a835398c8bcd3e5bbca62fbc5e1e1487dacb" resname="Reason, if not retained">
+        <source>Reason, if not retained</source>
+        <target>السبب إن لم يُعتمَد</target>
+      </trans-unit>
+      <trans-unit id="243de44978cf5b6775de381ccb9134316f63f329" resname="No answer yet.">
+        <source>No answer yet.</source>
+        <target>لا جواب بعد.</target>
+      </trans-unit>
+      <trans-unit id="8b3332b8a687cbe72bb2e47d7a2dc8ddf13f706d" resname="Choose a catalogue product (its id).">
+        <source>Choose a catalogue product (its id).</source>
+        <target>اختاروا منتجًا من الكتالوج (معرّفه).</target>
+      </trans-unit>
+      <trans-unit id="0d7c0d0972ee12b1bbc225467cb3f2940a664f49" resname="Give the call a title of 3 to 160 characters.">
+        <source>Give the call a title of 3 to 160 characters.</source>
+        <target>اكتبوا للطرح عنوانًا من 3 إلى 160 حرفًا.</target>
+      </trans-unit>
+      <trans-unit id="88d8c4c38c2fbacd8d8a2d4b955390c29108dadb" resname="Give a closing date from today on.">
+        <source>Give a closing date from today on.</source>
+        <target>اختاروا تاريخ إغلاق ابتداءً من اليوم.</target>
+      </trans-unit>
+      <trans-unit id="d38b71d377bc1008834225f810346fd42e0896d3" resname="The quantity wanted is a whole number, or empty.">
+        <source>The quantity wanted is a whole number, or empty.</source>
+        <target>الكمية المطلوبة عدد صحيح أو فارغة.</target>
+      </trans-unit>
+      <trans-unit id="14e7fd0b1911cf4250e39cd655d8ee29b1356177" resname="Choose at least one producer to ask.">
+        <source>Choose at least one producer to ask.</source>
+        <target>اختاروا منتِجًا واحدًا على الأقل.</target>
+      </trans-unit>
+      <trans-unit id="ce426e2563162f2cced5692f6ac8a69ab9ea0f6b" resname="The call could not be written.">
+        <source>The call could not be written.</source>
+        <target>تعذّر تسجيل الطرح.</target>
+      </trans-unit>
+      <trans-unit id="ad0e28e5b2d9658d0340d1dff08d72d6e58673f8" resname="The product is put out: each producer asked finds it in its space.">
+        <source>The product is put out: each producer asked finds it in its space.</source>
+        <target>طُرح المنتج: يجده كل منتِج مدعوّ في مساحته.</target>
+      </trans-unit>
+      <trans-unit id="e89f358484406c58a87a25739523998478d5a768" resname="This call is not open.">
+        <source>This call is not open.</source>
+        <target>هذا الطرح غير مفتوح.</target>
+      </trans-unit>
+      <trans-unit id="387b44d862ee96029dfdc4f56c735853545b8493" resname="That answer does not exist.">
+        <source>That answer does not exist.</source>
+        <target>هذا الجواب غير موجود.</target>
+      </trans-unit>
+      <trans-unit id="83602f1f496b798a4c6cb638fb3054386effbfec" resname="This answer has already been decided.">
+        <source>This answer has already been decided.</source>
+        <target>سبق البتّ في هذا الجواب.</target>
+      </trans-unit>
+      <trans-unit id="e835bb37e219288093285fda26b5ee7dc92c00c6" resname="The offer could not be created. Nothing was changed.">
+        <source>The offer could not be created. Nothing was changed.</source>
+        <target>تعذّر إنشاء العرض، ولم يتغيّر شيء.</target>
+      </trans-unit>
+      <trans-unit id="cdd23fb4a052fb09e3b9bffb046b0d1002224fab" resname="Accepted: a draft offer was created with these terms. Approve it in the offers screen.">
+        <source>Accepted: a draft offer was created with these terms. Approve it in the offers screen.</source>
+        <target>قُبل: أُنشئ عرض مسوّدة بهذه الشروط. اعتمدوه في شاشة العروض.</target>
+      </trans-unit>
+      <trans-unit id="678e9792d516f2baaf1c4fd2b15b38aa896c012c" resname="Give the producer a reason (3 to 255 characters): it reads it in its space.">
+        <source>Give the producer a reason (3 to 255 characters): it reads it in its space.</source>
+        <target>اكتبوا سببًا للمنتِج (من 3 إلى 255 حرفًا): يقرؤه في مساحته.</target>
+      </trans-unit>
+      <trans-unit id="0df7c6ce6432d448150ab2c85278fef0ebdd02b2" resname="Not retained: the producer reads your reason in its space.">
+        <source>Not retained: the producer reads your reason in its space.</source>
+        <target>لم يُعتمَد: يقرأ المنتِج سببكم في مساحته.</target>
+      </trans-unit>
+      <trans-unit id="ac143671e7e5dac930d4c4a5022ba1ad6a93efe4" resname="The call is cancelled.">
+        <source>The call is cancelled.</source>
+        <target>أُلغي الطرح.</target>
+      </trans-unit>
+      <trans-unit id="35ff6136511d30053eb61f39d9e0e344bb82ad4e" resname="The call is closed to new answers.">
+        <source>The call is closed to new answers.</source>
+        <target>أُغلق الطرح أمام أجوبة جديدة.</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>
