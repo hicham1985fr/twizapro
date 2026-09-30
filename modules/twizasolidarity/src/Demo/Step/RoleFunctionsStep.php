@@ -19,6 +19,8 @@
  * │    DEMO-C03  artisan       an advance on that answer, approved, paid  │
  * │    DEMO-C01  unité         its workshop checked; a floor applied, one │
  * │                            refused, one waiting                        │
+ * │    DEMO-C08  revendeur     its selling link (ADR-315) — which brings  │
+ * │                            no order: a demo code is never live         │
  * └────────────────────────────────────────────────────────────────────────┘
  *
  * EACH ITEM KNOWS ITSELF BY A KEY: sha1(token | item) in the row's own
@@ -162,6 +164,7 @@ final class RoleFunctionsStep implements DemoStep
             'floor-applied' => 'DEMO-C01 — a floor of 16 on its argan oil, applied',
             'floor-refused' => 'DEMO-C01 — a floor of 2 500 on its rug, not applied',
             'floor-waiting' => 'DEMO-C01 — a floor of 2 500 on its argan oil, waiting',
+            'link-c08' => 'DEMO-C08 — asks for its selling link',
         ];
     }
 
@@ -409,6 +412,12 @@ final class RoleFunctionsStep implements DemoStep
             $r['ok'] ? $w[] = $item . ' — ' . $then : $x[] = $item . ' — ' . $r['message'];
         }
 
+        /* 6 · the revendeur's selling link */
+        if (!$there['link-c08']) {
+            $l = (new \Twiza\Solidarity\Application\SellerLink\SellerLinkService())->create($c08);
+            $l['ok'] ? $w[] = 'link-c08 — its selling link' : $x[] = 'link-c08 — ' . $l['reason'];
+        }
+
         return ['written' => $w, 'refused' => $x];
     }
 
@@ -450,6 +459,10 @@ final class RoleFunctionsStep implements DemoStep
             'floor-applied' => $byKey('ts_offer_floor_declaration', 'floor-applied'),
             'floor-refused' => $byKey('ts_offer_floor_declaration', 'floor-refused'),
             'floor-waiting' => $byKey('ts_offer_floor_declaration', 'floor-waiting'),
+            /* One link per partner: known by its partner, not a key. */
+            'link-c08' => (int) $db->getValue('SELECT COUNT(*) FROM `' . _DB_PREFIX_ . 'ts_seller_link` l
+                 JOIN `' . _DB_PREFIX_ . 'ts_cooperative` c ON c.`id_ts_cooperative` = l.`id_ts_cooperative`
+                 WHERE c.`code` = \'DEMO-C08\'') > 0,
         ];
     }
 
