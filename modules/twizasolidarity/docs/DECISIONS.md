@@ -7597,3 +7597,41 @@ leaving them external, which P17-E4 already flagged as a durability risk.
   per order, before any supplier can decline.
 - **Verified.** Order 5825, line 7103 (DEMO-C01 declined): DEMO-C02 first,
   DEMO-C01 last with the date, in Arabic and English. Test 1007.
+
+### ADR-314 — A production unit declares its workshop and proposes its lowest accepted price
+
+- **Date.** 2026-09-30. **Status.** **accepted** — the owner: « نعم، ابدأ بالإصلاح ثم وحدة الإنتاج ».
+- **Context.** Profils Twiza.xlsx, « Unité de production artisanale »: « Déclarer
+  l'atelier, les équipements et les personnes mobilisées », and its pay: « une
+  tarification par volume peut être prévue sans descendre sous le prix minimum
+  accepté par l'unité ». The floor already existed on the offer
+  (`minimum_accepted_price`, 1.44.0) and every price save is refused below it
+  (OfferValidator, OfferRevisionValidator) — but only an employee could set it,
+  and nothing recorded the workshop.
+- **Decision.** Schema 56. `partner_workshop` and `offer_floor` are the
+  THIRTEENTH and FOURTEENTH writable resources, OWNER-only to declare, members
+  read. Section « ورشتكم » (production units only).
+  - The WORKSHOP (`ts_partner_workshop_declaration`): place, premises, surface,
+    main equipment, people and how many are women, how the work is done. One
+    waiting per partner. An employee marks it CHECKED and must say how (a
+    visit, photographs, a call), or not accepted with a reason. The latest
+    checked declaration is the workshop TWIZA relies on.
+  - The FLOOR (`ts_offer_floor_declaration`): per APPROVED offer, a price or
+    empty to remove it. One waiting per offer. An employee APPLIES it — the
+    offer's `minimum_accepted_price` is written and `floor_before` kept, in one
+    transaction under a row lock — or not, with a reason. A floor ABOVE the
+    price in force is refused: the offer would stand under its own floor; that
+    is a price revision, which has its own path.
+- **Why not through the offer revision.** A revision's terms are fingerprinted
+  (`OfferTermsFingerprint`); adding the floor there would have marked every
+  revision in flight as stale. A separate declaration, like the maker's
+  (ADR-309), leaves them untouched.
+- **Found while building it.** `Db::getRow()` appends « LIMIT 1 » after « FOR
+  UPDATE », which MySQL refuses; the first apply rolled back. The lock reads
+  with `executeS` and « LIMIT 1 FOR UPDATE ».
+- **Verified.** DEMO-C01 declared its workshop from the browser (Tamesloht, 9
+  people of whom 7 women); checked, with how. Floor 16 on its argan oil (price
+  18) applied — a price of 15 is then refused; a floor of 2 500 on a price of
+  18 refused with the reason, one of 2 500 on the rug rejected with a reason.
+  A member sees the section without forms; an artisan and a revendeur do not
+  see it. Test 1008.
