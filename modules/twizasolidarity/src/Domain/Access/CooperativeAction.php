@@ -207,6 +207,14 @@ final class CooperativeAction
                 CooperativeRole::OPERATOR => [self::VIEW, self::CREATE],
                 CooperativeRole::OWNER => [self::VIEW, self::CREATE],
             ],
+
+            /* ADR-309 — OWNER-ONLY to declare, like the bank details: « this is
+               who makes it, here is my right to sell it » speaks for the
+               business. A member reads it. */
+            OwnedResource::OFFER_MAKER => [
+                CooperativeRole::OPERATOR => [self::VIEW],
+                CooperativeRole::OWNER => [self::VIEW, self::CREATE],
+            ],
         ];
     }
 

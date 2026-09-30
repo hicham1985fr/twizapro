@@ -100,6 +100,9 @@ final class OwnedResource
     /* ADR-307. A showroom partner's count of its shelves, or its restock request. */
     public const POINT_REPORT = 'point_report';
 
+    /* ADR-309. An intermediary's declaration of who makes an offer's product, with proof. */
+    public const OFFER_MAKER = 'offer_maker';
+
     /**
      * The matrix.
      *
@@ -186,6 +189,11 @@ final class OwnedResource
                 'class' => self::CLASS_OWNED,
                 'owner_column' => 'id_ts_cooperative',
                 'note' => 'ADR-307. A count or a restock request for a point the partner runs. Writable from SSP; never a stock write.',
+            ],
+            self::OFFER_MAKER => [
+                'class' => self::CLASS_OWNED,
+                'owner_column' => 'id_ts_cooperative',
+                'note' => 'ADR-309. Who makes an offer\'s product, with proof. Writable from SSP; an employee writes the offer.',
             ],
             self::STOCK_BATCH => [
                 'class' => self::CLASS_OWNED,

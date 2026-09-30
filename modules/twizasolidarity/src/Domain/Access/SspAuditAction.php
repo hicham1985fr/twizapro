@@ -162,6 +162,13 @@ final class SspAuditAction
     /* ADR-308 — an employee ends a producer's membership of a network. */
     public const NETWORK_LINK_ENDED = 'network.link_ended';
 
+    /* ADR-309 — an intermediary declares an offer's maker; an employee decides. */
+    public const MAKER_DECLARED = 'offer_maker.declared';
+    public const MAKER_REFUSED = 'offer_maker.refused';
+    public const MAKER_APPROVED = 'offer_maker.approved';
+    public const MAKER_REJECTED = 'offer_maker.rejected';
+    public const MAKER_PROOF_READ = 'offer_maker.proof_read';
+
     public const UNKNOWN = 'unknown';
 
     /** @return string[] */
@@ -226,6 +233,11 @@ final class SspAuditAction
             self::POINT_COUNT_REVIEWED,
             self::POINT_RESTOCK_DECIDED,
             self::NETWORK_LINK_ENDED,
+            self::MAKER_DECLARED,
+            self::MAKER_REFUSED,
+            self::MAKER_APPROVED,
+            self::MAKER_REJECTED,
+            self::MAKER_PROOF_READ,
             self::UNKNOWN,
         ];
     }
@@ -322,6 +334,11 @@ final class SspAuditAction
             self::POINT_COUNT_REVIEWED => 'Shelf count checked by TWIZA',
             self::POINT_RESTOCK_DECIDED => 'Restock request answered by TWIZA',
             self::NETWORK_LINK_ENDED => 'Producer removed from the network by TWIZA',
+            self::MAKER_DECLARED => 'Maker of a product declared',
+            self::MAKER_REFUSED => 'Maker declaration refused',
+            self::MAKER_APPROVED => 'Maker of a product recorded by TWIZA',
+            self::MAKER_REJECTED => 'Maker declaration declined by TWIZA',
+            self::MAKER_PROOF_READ => 'Proof of provenance opened by TWIZA',
             self::UNKNOWN => 'Unknown',
         ];
     }

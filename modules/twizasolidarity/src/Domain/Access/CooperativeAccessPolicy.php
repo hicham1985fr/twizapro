@@ -128,6 +128,11 @@ final class CooperativeAccessPolicy
                employee reviews or takes into a replenishment; the ledger
                stays an employee's to write (ADR-204). */
             OwnedResource::POINT_REPORT,
+
+            /* ADR-309. An intermediary names the maker of an offer's product and
+               shows the proof of its provenance. The TENTH entry: a document an
+               employee checks before writing the maker onto the offer. */
+            OwnedResource::OFFER_MAKER,
         ];
     }
 

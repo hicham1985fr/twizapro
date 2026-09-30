@@ -77,6 +77,10 @@ final class MarketplaceCapability
     public const POINT_REPORT_VIEW = 'point_report:view';
     public const POINT_REPORT_CREATE = 'point_report:create';
 
+    /* ADR-309 — an intermediary declares the maker of an offer, with proof. */
+    public const OFFER_MAKER_VIEW = 'offer_maker:view';
+    public const OFFER_MAKER_CREATE = 'offer_maker:create';
+
     /**
      * ADMINISTRATIVE AUTHORITY. Named so it can be REFUSED, never granted.
      *
@@ -146,6 +150,8 @@ final class MarketplaceCapability
             self::SUPPLY_RESPONSE_CREATE => true,
             self::POINT_REPORT_VIEW => true,
             self::POINT_REPORT_CREATE => true,
+            self::OFFER_MAKER_VIEW => true,
+            self::OFFER_MAKER_CREATE => true,
 
             /* Administrative. FALSE, and also non-delegable — the default is
                belt, the delegability rule is braces, and both are needed
