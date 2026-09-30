@@ -70,6 +70,9 @@ final class SpaceSection
     /** An artisan's or a production unit's advances (ADR-312). */
     public const ADVANCES = 'advances';
 
+    /** A production unit's workshop and its floor prices (ADR-314). */
+    public const WORKSHOP = 'workshop';
+
     /** The sales point a vendeur exposant or an exploitant runs. */
     public const PLACE = 'place';
 
@@ -255,6 +258,15 @@ final class SpaceSection
                 'label' => 'Products put out to you',
                 'description' => 'Products TWIZA asks you to make: answer with your price, time, capacity and quantity.',
             ],
+            self::WORKSHOP => [
+                'available' => true,
+                'phase' => 'PARTNER-ROLES',
+                'capability' => null,
+                'paginated' => false,
+                'order' => 27,
+                'label' => 'Your workshop',
+                'description' => 'Your workshop, its equipment and the people in it, as TWIZA checked them — and the lowest price you accept on each offer.',
+            ],
             self::ADVANCES => [
                 'available' => true,
                 'phase' => 'PARTNER-ROLES',
@@ -397,6 +409,10 @@ final class SpaceSection
                 return $kind === \Twiza\Solidarity\Domain\Cooperative\PartnerKind::AGGREGATOR;
 
             /* ADR-312 — the owner: an artisan or a production unit asks. */
+            /* ADR-314 — « Déclarer l'atelier… »: the production unit's. */
+            case self::WORKSHOP:
+                return \Twiza\Solidarity\Domain\ProductionUnit\ProductionUnitRules::declares($kind);
+
             case self::ADVANCES:
                 return \Twiza\Solidarity\Domain\Advance\AdvanceRules::mayAsk($kind);
 

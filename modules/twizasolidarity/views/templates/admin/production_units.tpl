@@ -23,7 +23,7 @@
             <tr>
               <td><strong><bdi style="white-space:nowrap">{$w.code|escape:'html':'UTF-8'}</bdi></strong><br><small class="text-muted"><bdi>{$w.declared_at|escape:'html':'UTF-8'}</bdi></small></td>
               <td>{$w.partner_name|escape:'html':'UTF-8'}<br><small class="text-muted">{$w.partner_code|escape:'html':'UTF-8'}</small></td>
-              <td dir="auto">{$w.locality|escape:'html':'UTF-8'}<br><small>{$w.premises_label|escape:'html':'UTF-8'}{if $w.surface_m2} · {$w.surface_m2|intval} m²{/if}</small></td>
+              <td dir="auto">{$w.locality|escape:'html':'UTF-8'}<br><small>{$w.premises_label|escape:'html':'UTF-8'}{if $w.surface_m2} · <bdi>{$w.surface_m2|intval} m²</bdi>{/if}</small></td>
               <td><span dir="auto">{$w.equipment|escape:'html':'UTF-8'|nl2br nofilter}</span>{if $w.processes}<br><small dir="auto">{$w.processes|escape:'html':'UTF-8'|nl2br nofilter}</small>{/if}</td>
               <td class="text-right">{$w.people_total|intval}{if $w.people_women !== null} ({$w.people_women|intval}){/if}</td>
               <td>{$w.status_label|escape:'html':'UTF-8'}{if $w.review_reason}<br><small dir="auto">{$w.review_reason|escape:'html':'UTF-8'}</small>{/if}</td>

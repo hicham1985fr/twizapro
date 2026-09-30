@@ -3315,6 +3315,254 @@
         <source>TWIZA pays an approved advance by hand, then deducts it from one of your next statements. It is not a loan account: nothing else is added to it.</source>
         <target>TWIZA verse à la main l’acompte approuvé, puis le déduit de l’un de vos prochains relevés. Ce n’est pas un compte de prêt : rien d’autre ne s’y ajoute.</target>
       </trans-unit>
+      <trans-unit id="3273aba3dce91cf6463af17d1194cdf9e0c1b239" resname="Sent to TWIZA — to be checked">
+        <source>Sent to TWIZA — to be checked</source>
+        <target>Envoyée à TWIZA — à vérifier</target>
+      </trans-unit>
+      <trans-unit id="4b77e66ef1e878c6e0e101fa9c48fffcc643f4db" resname="Applied to the offer">
+        <source>Applied to the offer</source>
+        <target>Appliqué à l’offre</target>
+      </trans-unit>
+      <trans-unit id="68d1e1222698182bf4532bebd2515cde31ea7f17" resname="Not applied">
+        <source>Not applied</source>
+        <target>Non appliqué</target>
+      </trans-unit>
+      <trans-unit id="3641f533502a382cdce434f3294a6c56c8b8c2f2" resname="Owned premises">
+        <source>Owned premises</source>
+        <target>Local en propriété</target>
+      </trans-unit>
+      <trans-unit id="1ff41d862424b629b63638757cf585dba41d9f42" resname="Rented premises">
+        <source>Rented premises</source>
+        <target>Local loué</target>
+      </trans-unit>
+      <trans-unit id="a8875031d2723d2b3cbf64eea7a194615cd01cf5" resname="Shared premises">
+        <source>Shared premises</source>
+        <target>Local partagé</target>
+      </trans-unit>
+      <trans-unit id="c3d7effb25f5eba7054748e636deffa18f8b427a" resname="At home">
+        <source>At home</source>
+        <target>À domicile</target>
+      </trans-unit>
+      <trans-unit id="430c279229b42b190395ce9139aab826298d126c" resname="Give the place of the workshop (2 to 120 characters).">
+        <source>Give the place of the workshop (2 to 120 characters).</source>
+        <target>Indiquez le lieu de l’atelier (2 à 120 caractères).</target>
+      </trans-unit>
+      <trans-unit id="8432624c6f0e658d67893cd75e5aec3c03a60775" resname="Say what kind of premises the workshop is.">
+        <source>Say what kind of premises the workshop is.</source>
+        <target>Indiquez le type de local de l’atelier.</target>
+      </trans-unit>
+      <trans-unit id="7ec2ae322a1fbb06ee124b7e73a10e5ba7e78872" resname="Give the surface in square metres as a whole number, or leave it empty.">
+        <source>Give the surface in square metres as a whole number, or leave it empty.</source>
+        <target>Indiquez la surface en mètres carrés (nombre entier), ou laissez vide.</target>
+      </trans-unit>
+      <trans-unit id="ac8757b2dc2450ddc9c313fef6d1dcd9ad978f98" resname="List the main equipment (3 to 1000 characters).">
+        <source>List the main equipment (3 to 1000 characters).</source>
+        <target>Listez les principaux équipements (3 à 1000 caractères).</target>
+      </trans-unit>
+      <trans-unit id="ed44d4fd06f952f1caffc37db7ab9847db3d1e25" resname="Give the number of people working in the workshop (a whole number, at least 1).">
+        <source>Give the number of people working in the workshop (a whole number, at least 1).</source>
+        <target>Indiquez le nombre de personnes qui travaillent dans l’atelier (nombre entier, au moins 1).</target>
+      </trans-unit>
+      <trans-unit id="46181dbd5d4cf5305102a5de3cf558ff6f6a049a" resname="The number of women cannot be more than the number of people.">
+        <source>The number of women cannot be more than the number of people.</source>
+        <target>Le nombre de femmes ne peut pas dépasser le nombre de personnes.</target>
+      </trans-unit>
+      <trans-unit id="a10c86b59c6c1cd5a187211972766c2356e0df74" resname="The description of how you work is too long (1000 characters at most).">
+        <source>The description of how you work is too long (1000 characters at most).</source>
+        <target>La description de votre façon de travailler est trop longue (1000 caractères au plus).</target>
+      </trans-unit>
+      <trans-unit id="7bbc2a3651334393daa1f0c283e2c364c1657242" resname="Choose one of your approved offers.">
+        <source>Choose one of your approved offers.</source>
+        <target>Choisissez une de vos offres approuvées.</target>
+      </trans-unit>
+      <trans-unit id="d8dcc5d33781480d839ab7924dceac023b28a17d" resname="Give the lowest price you accept, in dirhams, above zero — or leave it empty to remove it.">
+        <source>Give the lowest price you accept, in dirhams, above zero — or leave it empty to remove it.</source>
+        <target>Indiquez le prix le plus bas que vous acceptez, en dirhams, supérieur à zéro — ou laissez vide pour le supprimer.</target>
+      </trans-unit>
+      <trans-unit id="0f648a47292d0b466ea4c074160336efe3fab361" resname="The note is too long (500 characters at most).">
+        <source>The note is too long (500 characters at most).</source>
+        <target>La note est trop longue (500 caractères au plus).</target>
+      </trans-unit>
+      <trans-unit id="6068fca3cb0c8168046873bf7589c7b315730504" resname="Workshop declared">
+        <source>Workshop declared</source>
+        <target>Atelier déclaré</target>
+      </trans-unit>
+      <trans-unit id="451520ae046a75af0b0e5d6cd4e8d578d712e06a" resname="Workshop declaration withdrawn">
+        <source>Workshop declaration withdrawn</source>
+        <target>Déclaration d’atelier retirée</target>
+      </trans-unit>
+      <trans-unit id="f9e4c6c184941a410b5c9f91ec482cf1d20ca2ab" resname="Workshop declaration refused">
+        <source>Workshop declaration refused</source>
+        <target>Déclaration d’atelier refusée</target>
+      </trans-unit>
+      <trans-unit id="a053d13a3ac5a51590b10e6a37d5219378f055f6" resname="Workshop checked by TWIZA">
+        <source>Workshop checked by TWIZA</source>
+        <target>Atelier vérifié par TWIZA</target>
+      </trans-unit>
+      <trans-unit id="17d91d3f2db1d5ad9adfb6513fe9400c3f1ef350" resname="Workshop declaration not accepted by TWIZA">
+        <source>Workshop declaration not accepted by TWIZA</source>
+        <target>Déclaration d’atelier non acceptée par TWIZA</target>
+      </trans-unit>
+      <trans-unit id="7174197703ac7142b94ee8618b1fd67596af08d1" resname="Lowest accepted price declared">
+        <source>Lowest accepted price declared</source>
+        <target>Prix minimum accepté déclaré</target>
+      </trans-unit>
+      <trans-unit id="8107cc587b4dea5e281b3db9b0ca13b053407241" resname="Lowest accepted price withdrawn">
+        <source>Lowest accepted price withdrawn</source>
+        <target>Prix minimum accepté retiré</target>
+      </trans-unit>
+      <trans-unit id="f60b68ac1227cc3ddd9bec22eb4fe1cc4acd58e0" resname="Lowest accepted price refused">
+        <source>Lowest accepted price refused</source>
+        <target>Prix minimum accepté refusé</target>
+      </trans-unit>
+      <trans-unit id="950ace792c7a57cf30d4c14b56fb32c66a90126a" resname="Lowest accepted price applied by TWIZA">
+        <source>Lowest accepted price applied by TWIZA</source>
+        <target>Prix minimum accepté appliqué par TWIZA</target>
+      </trans-unit>
+      <trans-unit id="bc9fb009742a5d85dc955fbef3597ebbed61e21e" resname="Lowest accepted price not applied by TWIZA">
+        <source>Lowest accepted price not applied by TWIZA</source>
+        <target>Prix minimum accepté non appliqué par TWIZA</target>
+      </trans-unit>
+      <trans-unit id="09f1dd4ef2b17070238c687d7d7d026f1c7e69b5" resname="This section is for production units.">
+        <source>This section is for production units.</source>
+        <target>Cette section est réservée aux unités de production.</target>
+      </trans-unit>
+      <trans-unit id="1cd89c2ad7fb51ab31d5972d6da42a1b909ba0da" resname="The workshop TWIZA relies on">
+        <source>The workshop TWIZA relies on</source>
+        <target>L’atelier sur lequel TWIZA s’appuie</target>
+      </trans-unit>
+      <trans-unit id="c32a0147f2e47a52e082fe2dd4b6aaa36084a4cb" resname="Place">
+        <source>Place</source>
+        <target>Lieu</target>
+      </trans-unit>
+      <trans-unit id="f6f050cae79cdca1354ecf1f5cba1885ae0e8ac5" resname="People working in it">
+        <source>People working in it</source>
+        <target>Personnes qui y travaillent</target>
+      </trans-unit>
+      <trans-unit id="e53b0854ff7f79865c636a642727c45ec9fae45f" resname="of whom women">
+        <source>of whom women</source>
+        <target>dont femmes</target>
+      </trans-unit>
+      <trans-unit id="36155d48f460d339ac29c2069ba7e011cbc7b0b7" resname="Equipment">
+        <source>Equipment</source>
+        <target>Équipements</target>
+      </trans-unit>
+      <trans-unit id="aedcd910e318139c74f0bf144f3d3a15af069a7a" resname="How you work">
+        <source>How you work</source>
+        <target>Votre façon de travailler</target>
+      </trans-unit>
+      <trans-unit id="ecf6c12f60676dcf5f7af4863119d4ce18c80fc1" resname="Checked by TWIZA on">
+        <source>Checked by TWIZA on</source>
+        <target>Vérifié par TWIZA le</target>
+      </trans-unit>
+      <trans-unit id="ece6de4ba607a4512f409af3940a87dbbc34cdc8" resname="TWIZA has not checked a workshop of yours yet. Declare it below; TWIZA checks it by a visit, photographs or a call.">
+        <source>TWIZA has not checked a workshop of yours yet. Declare it below; TWIZA checks it by a visit, photographs or a call.</source>
+        <target>TWIZA n’a pas encore vérifié d’atelier chez vous. Déclarez-le ci-dessous ; TWIZA le vérifie par une visite, des photos ou un appel.</target>
+      </trans-unit>
+      <trans-unit id="76167c56792a9b515943793d9f7cf875e57e40d4" resname="Withdraw this declaration">
+        <source>Withdraw this declaration</source>
+        <target>Retirer cette déclaration</target>
+      </trans-unit>
+      <trans-unit id="7f4f6a21af8057ad81f457defccf41abfe18b934" resname="Declare a change to your workshop">
+        <source>Declare a change to your workshop</source>
+        <target>Déclarer un changement de votre atelier</target>
+      </trans-unit>
+      <trans-unit id="89b0a2ea839b50d8e75f0e17704ee6ac0f5e81e5" resname="Declare your workshop">
+        <source>Declare your workshop</source>
+        <target>Déclarer votre atelier</target>
+      </trans-unit>
+      <trans-unit id="5e2b4f79b09b92742829e0ef717a49440f51ac62" resname="Where the workshop is">
+        <source>Where the workshop is</source>
+        <target>Où se trouve l’atelier</target>
+      </trans-unit>
+      <trans-unit id="03184ed6243e25a6e7481da80b2065e0f89564cf" resname="Premises">
+        <source>Premises</source>
+        <target>Local</target>
+      </trans-unit>
+      <trans-unit id="d22026e0daf1b64ca64b4c63ac38a69b62d80b70" resname="Surface in m² (optional)">
+        <source>Surface in m² (optional)</source>
+        <target>Surface en m² (facultatif)</target>
+      </trans-unit>
+      <trans-unit id="b1dcd2b52be5e5ce488acfd04796b6b3b6a842fd" resname="Main equipment">
+        <source>Main equipment</source>
+        <target>Principaux équipements</target>
+      </trans-unit>
+      <trans-unit id="8f6445211a820eed6b790d369c0078cbb8245d44" resname="in all">
+        <source>in all</source>
+        <target>au total</target>
+      </trans-unit>
+      <trans-unit id="68e5f5f245d539f6350ec5e12fb738bed7325a11" resname="of whom women (optional)">
+        <source>of whom women (optional)</source>
+        <target>dont femmes (facultatif)</target>
+      </trans-unit>
+      <trans-unit id="a633e9fb4a4a25bba33641e3ace8ba9d4a4db0b4" resname="How you work: steps, materials, controls (optional)">
+        <source>How you work: steps, materials, controls (optional)</source>
+        <target>Votre façon de travailler : étapes, matières, contrôles (facultatif)</target>
+      </trans-unit>
+      <trans-unit id="7c0012ddb29dfcc10fac931d63e55752f45d673e" resname="The lowest price you accept">
+        <source>The lowest price you accept</source>
+        <target>Le prix le plus bas que vous acceptez</target>
+      </trans-unit>
+      <trans-unit id="34b6394dc5df339ab4ba69fe83332dbdca5fb31f" resname="For each approved offer: once TWIZA applies it, no price below it can be saved on the offer — not even a volume price.">
+        <source>For each approved offer: once TWIZA applies it, no price below it can be saved on the offer — not even a volume price.</source>
+        <target>Pour chaque offre approuvée : une fois appliqué par TWIZA, aucun prix inférieur ne peut être enregistré sur l’offre — pas même un prix de volume.</target>
+      </trans-unit>
+      <trans-unit id="963296186d32e1b324fe2af7fc6d4ce2a7898cc4" resname="Price TWIZA pays">
+        <source>Price TWIZA pays</source>
+        <target>Prix payé par TWIZA</target>
+      </trans-unit>
+      <trans-unit id="0da51825b319e2be4d00bd497016b6d477b005ee" resname="Lowest price accepted">
+        <source>Lowest price accepted</source>
+        <target>Prix minimum accepté</target>
+      </trans-unit>
+      <trans-unit id="71f8e7976e4cbc4561c9d62fb283e7f788202acb" resname="none">
+        <source>none</source>
+        <target>aucun</target>
+      </trans-unit>
+      <trans-unit id="1f3b9d9ac1fca245406464cb75e18255a1e77df2" resname="Your last proposal">
+        <source>Your last proposal</source>
+        <target>Votre dernière proposition</target>
+      </trans-unit>
+      <trans-unit id="3ca9baa42fbba4cf032833e5245cc1379e9f3497" resname="remove the floor">
+        <source>remove the floor</source>
+        <target>supprimer le plancher</target>
+      </trans-unit>
+      <trans-unit id="9889ecee7ee922754d921ebde42d6df3aa964432" resname="Lowest price you accept, per unit (MAD) — empty to remove it">
+        <source>Lowest price you accept, per unit (MAD) — empty to remove it</source>
+        <target>Prix le plus bas accepté, par unité (MAD) — vide pour le supprimer</target>
+      </trans-unit>
+      <trans-unit id="88837f7fd5fc81d56533144e8bcbed6dec39a638" resname="Propose to TWIZA">
+        <source>Propose to TWIZA</source>
+        <target>Proposer à TWIZA</target>
+      </trans-unit>
+      <trans-unit id="ec148c2e65466e3a1900cd23d7d8224317e25b0b" resname="You have no approved offer yet. A floor is set on an approved offer.">
+        <source>You have no approved offer yet. A floor is set on an approved offer.</source>
+        <target>Vous n’avez pas encore d’offre approuvée. Un plancher se fixe sur une offre approuvée.</target>
+      </trans-unit>
+      <trans-unit id="405ba9f97d4b180c5a31596171431d0cb2c8ee15" resname="Your workshop">
+        <source>Your workshop</source>
+        <target>Votre atelier</target>
+      </trans-unit>
+      <trans-unit id="f0294ca7894c9f1f50c9e4181801e585252c7f7f" resname="Your workshop, its equipment and the people in it, as TWIZA checked them — and the lowest price you accept on each offer.">
+        <source>Your workshop, its equipment and the people in it, as TWIZA checked them — and the lowest price you accept on each offer.</source>
+        <target>Votre atelier, ses équipements et les personnes qui y travaillent, tels que TWIZA les a vérifiés — et le prix le plus bas que vous acceptez sur chaque offre.</target>
+      </trans-unit>
+      <trans-unit id="506bffb64f5424efd9f556f3f17437bcd3389ba1" resname="Your declaration is withdrawn.">
+        <source>Your declaration is withdrawn.</source>
+        <target>Votre déclaration est retirée.</target>
+      </trans-unit>
+      <trans-unit id="8eb2ccc65f21afddd88e35e99d44e3eb0eeac64a" resname="TWIZA has already decided this declaration; it can no longer be withdrawn.">
+        <source>TWIZA has already decided this declaration; it can no longer be withdrawn.</source>
+        <target>TWIZA a déjà tranché cette déclaration ; elle ne peut plus être retirée.</target>
+      </trans-unit>
+      <trans-unit id="58406bf75f0ec061a1d52c835f9578b93a0636c8" resname="Your declaration has been sent to TWIZA. Its decision appears here.">
+        <source>Your declaration has been sent to TWIZA. Its decision appears here.</source>
+        <target>Votre déclaration est envoyée à TWIZA. Sa décision s’affichera ici.</target>
+      </trans-unit>
+      <trans-unit id="1df19793ad84c7c5d6041d675bd25e121405045f" resname="A declaration is already waiting for TWIZA. Wait for its decision, or withdraw it.">
+        <source>A declaration is already waiting for TWIZA. Wait for its decision, or withdraw it.</source>
+        <target>Une déclaration attend déjà TWIZA. Attendez sa décision, ou retirez-la.</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

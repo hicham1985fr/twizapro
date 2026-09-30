@@ -207,6 +207,7 @@ final class CooperativeSpaceReadModel
             'referrals' => ['rows' => [], 'files' => [], 'may_send' => false, 'kinds' => [], 'loaded' => false],
             'network' => ['rows' => [], 'files' => [], 'may_send' => false, 'kinds' => [], 'loaded' => false],
             'calls' => ['rows' => [], 'may_answer' => false, 'loaded' => false],
+            'workshop' => ['workshops' => [], 'verified' => null, 'floors' => [], 'may_declare' => false, 'may_floor' => false, 'may_view' => false, 'loaded' => false],
             'advances' => ['rows' => [], 'bases' => [], 'to_deduct' => '0', 'may_ask' => false, 'may_view' => false, 'loaded' => false],
             'place' => ['points' => [], 'show_money' => false, 'may_report' => false, 'counts' => [], 'restocks' => [], 'loaded' => false],
 
@@ -292,6 +293,11 @@ final class CooperativeSpaceReadModel
                 if ($this->news !== null) {
                     $view['agenda'] = $this->news->agenda($context, $kind, $openRequests) + ['loaded' => true];
                 }
+                break;
+
+            case SpaceSection::WORKSHOP:
+                /* ADR-314 — the workshop TWIZA checked, its declarations, and the floor per offer. */
+                $view['workshop'] = (new \Twiza\Solidarity\Application\ProductionUnit\ProductionUnitService())->view($context, $idLang) + ['loaded' => true];
                 break;
 
             case SpaceSection::ADVANCES:

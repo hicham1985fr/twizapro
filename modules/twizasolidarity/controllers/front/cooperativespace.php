@@ -224,6 +224,13 @@ class TwizasolidarityCooperativespaceModuleFrontController extends ModuleFrontCo
             return;
         }
 
+        /* ADR-314 — a production unit declares its workshop or a floor price. */
+        if (in_array($action, ['workshop_declare', 'workshop_withdraw', 'floor_propose', 'floor_withdraw'], true)) {
+            $this->handleProductionUnit($action, $context, $audit);
+
+            return;
+        }
+
         /* ADR-312 — an artisan or a production unit asks for an advance. */
         if ($action === 'advance_request' || $action === 'advance_withdraw') {
             $this->handleAdvance($action, $context, $audit);
@@ -552,6 +559,54 @@ class TwizasolidarityCooperativespaceModuleFrontController extends ModuleFrontCo
             : ($result['status'] === $S::REFUSED_NOT_OPEN
                 ? $this->trans('This call is closed to answers.', [], 'Modules.Twizasolidarity.Shop')
                 : $this->trans('This could not be sent from your account.', [], 'Modules.Twizasolidarity.Shop'));
+    }
+
+    private function handleProductionUnit(string $action, CooperativeContext $context, SspAuditService $audit): void
+    {
+        $service = new \Twiza\Solidarity\Application\ProductionUnit\ProductionUnitService(null, null, null, $audit);
+        $S = \Twiza\Solidarity\Application\ProductionUnit\ProductionUnitService::class;
+
+        if ($action === 'workshop_withdraw' || $action === 'floor_withdraw') {
+            $result = $service->withdraw($context, $action === 'workshop_withdraw' ? 'workshop' : 'floor', (int) Tools::getValue('ts_declaration'));
+            $result['status'] === $S::OK
+                ? $this->success[] = $this->trans('Your declaration is withdrawn.', [], 'Modules.Twizasolidarity.Shop')
+                : $this->errors[] = $this->trans('TWIZA has already decided this declaration; it can no longer be withdrawn.', [], 'Modules.Twizasolidarity.Shop');
+
+            return;
+        }
+
+        $key = (string) Tools::getValue('ts_thread_key');
+        $result = $action === 'workshop_declare'
+            ? $service->declareWorkshop($context, [
+                'locality' => (string) Tools::getValue('ts_ws_locality'), 'premises' => (string) Tools::getValue('ts_ws_premises'),
+                'surface' => (string) Tools::getValue('ts_ws_surface'), 'equipment' => (string) Tools::getValue('ts_ws_equipment'),
+                'people' => (string) Tools::getValue('ts_ws_people'), 'women' => (string) Tools::getValue('ts_ws_women'),
+                'processes' => (string) Tools::getValue('ts_ws_processes'),
+            ], $key)
+            : $service->proposeFloor($context, (int) $this->context->language->id, [
+                'id_offer' => (string) Tools::getValue('ts_floor_offer'), 'floor' => (string) Tools::getValue('ts_floor_price'),
+                'note' => (string) Tools::getValue('ts_floor_note'),
+            ], $key);
+
+        if ($result['status'] === $S::OK || $result['status'] === $S::ALREADY_SENT) {
+            $this->success[] = $this->trans('Your declaration has been sent to TWIZA. Its decision appears here.', [], 'Modules.Twizasolidarity.Shop');
+
+            return;
+        }
+
+        if ($result['errors'] !== []) {
+            $labels = \Twiza\Solidarity\Domain\ProductionUnit\ProductionUnitRules::refusalLabels();
+
+            foreach ($result['errors'] as $code) {
+                $this->errors[] = $this->module->tShop($labels[$code] ?? 'Choose one of your approved offers.');
+            }
+
+            return;
+        }
+
+        $this->errors[] = $result['status'] === $S::REFUSED_LIVE
+            ? $this->trans('A declaration is already waiting for TWIZA. Wait for its decision, or withdraw it.', [], 'Modules.Twizasolidarity.Shop')
+            : $this->trans('This could not be sent from your account.', [], 'Modules.Twizasolidarity.Shop');
     }
 
     private function handleAdvance(string $action, CooperativeContext $context, SspAuditService $audit): void
@@ -1048,6 +1103,38 @@ class TwizasolidarityCooperativespaceModuleFrontController extends ModuleFrontCo
         foreach ($view['referrals']['rows'] ?? [] as $i => $ref) {
             $view['referrals']['rows'][$i]['kind_label'] =
                 $this->module->l((string) $ref['kind_label'], 'cooperativedirectoryservice');
+        }
+
+        /* ADR-314 — the workshop and the floors, in words and in dirhams. */
+        $wsWords = \Twiza\Solidarity\Domain\ProductionUnit\ProductionUnitRules::workshopStatusLabels();
+        $flWords = \Twiza\Solidarity\Domain\ProductionUnit\ProductionUnitRules::floorStatusLabels();
+        $prWords = \Twiza\Solidarity\Domain\ProductionUnit\ProductionUnitRules::premisesLabels();
+        $view['workshop']['premises'] = [];
+
+        foreach ($prWords as $value => $label) {
+            $view['workshop']['premises'][$value] = $this->module->tShop($label);
+        }
+
+        foreach ($view['workshop']['workshops'] ?? [] as $i => $w) {
+            $view['workshop']['workshops'][$i]['status_label'] = $this->module->tShop($wsWords[(string) $w['status']] ?? 'Withdrawn');
+            $view['workshop']['workshops'][$i]['premises_label'] = $view['workshop']['premises'][(string) $w['premises']] ?? '';
+        }
+
+        if (!empty($view['workshop']['verified'])) {
+            $view['workshop']['verified']['premises_label'] = $view['workshop']['premises'][(string) $view['workshop']['verified']['premises']] ?? '';
+        }
+
+        $view['workshop']['waiting'] = false;
+
+        foreach ($view['workshop']['workshops'] ?? [] as $w) {
+            $view['workshop']['waiting'] = $view['workshop']['waiting'] || (string) $w['status'] === 'submitted';
+        }
+
+        foreach ($view['workshop']['floors'] ?? [] as $i => $f) {
+            $view['workshop']['floors'][$i]['price_text'] = $this->money((float) $f['purchase_price']);
+            $view['workshop']['floors'][$i]['floor_text'] = $f['minimum_accepted_price'] === null ? '' : $this->money((float) $f['minimum_accepted_price']);
+            $view['workshop']['floors'][$i]['declared_text'] = $f['declared_floor'] === null ? '' : $this->money((float) $f['declared_floor']);
+            $view['workshop']['floors'][$i]['status_label'] = (string) $f['declaration_status'] === '' ? '' : $this->module->tShop($flWords[(string) $f['declaration_status']] ?? 'Sent to TWIZA');
         }
 
         /* ADR-312 — advances in words and in dirhams; what may be asked against. */

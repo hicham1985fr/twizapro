@@ -132,6 +132,8 @@
         {include file='module:twizasolidarity/views/templates/front/space/dispatches.tpl'}
       {elseif $ts_section.key == 'orders'}
         {include file='module:twizasolidarity/views/templates/front/space/orders.tpl'}
+      {elseif $ts_section.key == 'workshop'}
+        {include file='module:twizasolidarity/views/templates/front/space/workshop.tpl'}
       {elseif $ts_section.key == 'advances'}
         {include file='module:twizasolidarity/views/templates/front/space/advances.tpl'}
       {elseif $ts_section.key == 'calls'}
