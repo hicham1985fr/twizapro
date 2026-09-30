@@ -76,10 +76,15 @@ final class SellerLinkRules
         return $code;
     }
 
-    /** What the cookie holds: the code and when it was followed. */
+    /**
+     * What the cookie holds: the code and when it was followed. A COLON:
+     * PrestaShop's Cookie refuses « | » and « ¤ » (it throws), which the
+     * first end-to-end run found — on the storefront the capture would have
+     * failed in silence.
+     */
     public static function remember(string $code, int $at): string
     {
-        return $code . '|' . $at;
+        return $code . ':' . $at;
     }
 
     /**
@@ -88,7 +93,7 @@ final class SellerLinkRules
      */
     public static function recall(string $stored, int $now): string
     {
-        $parts = explode('|', $stored);
+        $parts = explode(':', $stored);
 
         if (count($parts) !== 2 || !self::isCode($parts[0]) || !ctype_digit($parts[1])) {
             return '';
