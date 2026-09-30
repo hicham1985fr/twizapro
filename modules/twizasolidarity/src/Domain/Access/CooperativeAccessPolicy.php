@@ -145,6 +145,14 @@ final class CooperativeAccessPolicy
                request an employee decides, pays by hand and deducts on a
                statement. */
             OwnedResource::ADVANCE_REQUEST,
+
+            /* ADR-314. A production unit's workshop — the place, equipment and
+               people — which an employee checks. The THIRTEENTH entry. */
+            OwnedResource::PARTNER_WORKSHOP,
+
+            /* ADR-314. The lowest price a production unit accepts on one of its
+               offers, which an employee applies to the offer. The FOURTEENTH. */
+            OwnedResource::OFFER_FLOOR,
         ];
     }
 

@@ -228,6 +228,19 @@ final class CooperativeAction
             OwnedResource::ADVANCE_REQUEST => [
                 CooperativeRole::OWNER => [self::VIEW, self::CREATE, self::WITHDRAW],
             ],
+
+            /* ADR-314 — OWNER-ONLY to declare, like the bank details: « this is
+               our workshop » and « we accept no less than » speak for the
+               business. A member reads both — the offer prices are already
+               shown to members. */
+            OwnedResource::PARTNER_WORKSHOP => [
+                CooperativeRole::OPERATOR => [self::VIEW],
+                CooperativeRole::OWNER => [self::VIEW, self::CREATE, self::WITHDRAW],
+            ],
+            OwnedResource::OFFER_FLOOR => [
+                CooperativeRole::OPERATOR => [self::VIEW],
+                CooperativeRole::OWNER => [self::VIEW, self::CREATE, self::WITHDRAW],
+            ],
         ];
     }
 

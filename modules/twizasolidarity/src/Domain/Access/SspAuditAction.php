@@ -187,6 +187,18 @@ final class SspAuditAction
     public const ADVANCE_PAID = 'advance.paid';
     public const ADVANCE_DEDUCTED = 'advance.deducted';
 
+    /* ADR-314 — a production unit declares its workshop and its floor prices. */
+    public const WORKSHOP_DECLARED = 'workshop.declared';
+    public const WORKSHOP_WITHDRAWN = 'workshop.withdrawn';
+    public const WORKSHOP_REFUSED = 'workshop.refused';
+    public const WORKSHOP_VERIFIED = 'workshop.verified';
+    public const WORKSHOP_REJECTED = 'workshop.rejected';
+    public const FLOOR_DECLARED = 'offer_floor.declared';
+    public const FLOOR_WITHDRAWN = 'offer_floor.withdrawn';
+    public const FLOOR_REFUSED = 'offer_floor.refused';
+    public const FLOOR_APPLIED = 'offer_floor.applied';
+    public const FLOOR_REJECTED = 'offer_floor.rejected';
+
     public const UNKNOWN = 'unknown';
 
     /** @return string[] */
@@ -270,6 +282,16 @@ final class SspAuditAction
             self::ADVANCE_DECLINED,
             self::ADVANCE_PAID,
             self::ADVANCE_DEDUCTED,
+            self::WORKSHOP_DECLARED,
+            self::WORKSHOP_WITHDRAWN,
+            self::WORKSHOP_REFUSED,
+            self::WORKSHOP_VERIFIED,
+            self::WORKSHOP_REJECTED,
+            self::FLOOR_DECLARED,
+            self::FLOOR_WITHDRAWN,
+            self::FLOOR_REFUSED,
+            self::FLOOR_APPLIED,
+            self::FLOOR_REJECTED,
             self::UNKNOWN,
         ];
     }
@@ -385,6 +407,16 @@ final class SspAuditAction
             self::ADVANCE_DECLINED => 'Advance declined by TWIZA',
             self::ADVANCE_PAID => 'Advance payment recorded by TWIZA',
             self::ADVANCE_DEDUCTED => 'Advance deducted on a statement',
+            self::WORKSHOP_DECLARED => 'Workshop declared',
+            self::WORKSHOP_WITHDRAWN => 'Workshop declaration withdrawn',
+            self::WORKSHOP_REFUSED => 'Workshop declaration refused',
+            self::WORKSHOP_VERIFIED => 'Workshop checked by TWIZA',
+            self::WORKSHOP_REJECTED => 'Workshop declaration not accepted by TWIZA',
+            self::FLOOR_DECLARED => 'Lowest accepted price declared',
+            self::FLOOR_WITHDRAWN => 'Lowest accepted price withdrawn',
+            self::FLOOR_REFUSED => 'Lowest accepted price refused',
+            self::FLOOR_APPLIED => 'Lowest accepted price applied by TWIZA',
+            self::FLOOR_REJECTED => 'Lowest accepted price not applied by TWIZA',
             self::UNKNOWN => 'Unknown',
         ];
     }

@@ -109,6 +109,10 @@ final class OwnedResource
     /* ADR-312. A producer's request for an advance. */
     public const ADVANCE_REQUEST = 'advance_request';
 
+    /* ADR-314. A production unit's workshop, and its floor price per offer. */
+    public const PARTNER_WORKSHOP = 'partner_workshop';
+    public const OFFER_FLOOR = 'offer_floor';
+
     /**
      * The matrix.
      *
@@ -210,6 +214,16 @@ final class OwnedResource
                 'class' => self::CLASS_OWNED,
                 'owner_column' => 'id_ts_cooperative',
                 'note' => 'ADR-312. An advance asked against what TWIZA ordered. Writable from SSP, owner-only; deducted on a statement, never a balance.',
+            ],
+            self::PARTNER_WORKSHOP => [
+                'class' => self::CLASS_OWNED,
+                'owner_column' => 'id_ts_cooperative',
+                'note' => 'ADR-314. A production unit\'s workshop, place, equipment and people. Writable from SSP; an employee checks it.',
+            ],
+            self::OFFER_FLOOR => [
+                'class' => self::CLASS_OWNED,
+                'owner_column' => 'id_ts_cooperative',
+                'note' => 'ADR-314. The lowest price a production unit accepts on an offer. Writable from SSP; an employee writes the offer.',
             ],
             self::STOCK_BATCH => [
                 'class' => self::CLASS_OWNED,

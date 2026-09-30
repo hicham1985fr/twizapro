@@ -91,6 +91,14 @@ final class MarketplaceCapability
     public const ADVANCE_REQUEST_CREATE = 'advance_request:create';
     public const ADVANCE_REQUEST_WITHDRAW = 'advance_request:withdraw';
 
+    /* ADR-314 — a production unit declares its workshop and its floor prices. */
+    public const PARTNER_WORKSHOP_VIEW = 'partner_workshop:view';
+    public const PARTNER_WORKSHOP_CREATE = 'partner_workshop:create';
+    public const PARTNER_WORKSHOP_WITHDRAW = 'partner_workshop:withdraw';
+    public const OFFER_FLOOR_VIEW = 'offer_floor:view';
+    public const OFFER_FLOOR_CREATE = 'offer_floor:create';
+    public const OFFER_FLOOR_WITHDRAW = 'offer_floor:withdraw';
+
     /**
      * ADMINISTRATIVE AUTHORITY. Named so it can be REFUSED, never granted.
      *
@@ -168,6 +176,12 @@ final class MarketplaceCapability
             self::ADVANCE_REQUEST_VIEW => true,
             self::ADVANCE_REQUEST_CREATE => true,
             self::ADVANCE_REQUEST_WITHDRAW => true,
+            self::PARTNER_WORKSHOP_VIEW => true,
+            self::PARTNER_WORKSHOP_CREATE => true,
+            self::PARTNER_WORKSHOP_WITHDRAW => true,
+            self::OFFER_FLOOR_VIEW => true,
+            self::OFFER_FLOOR_CREATE => true,
+            self::OFFER_FLOOR_WITHDRAW => true,
 
             /* Administrative. FALSE, and also non-delegable — the default is
                belt, the delegability rule is braces, and both are needed
