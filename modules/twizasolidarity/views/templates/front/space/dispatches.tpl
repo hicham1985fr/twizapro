@@ -88,6 +88,36 @@
     {l s='A declared dispatch is what you told TWIZA you sent. It becomes stock only once TWIZA has received and counted it.' d='Modules.Twizasolidarity.Shop'}
   </p>
 
+  {* What TWIZA counted and found once a dispatch was received and approved.
+     The findings' descriptions are written by TWIZA for the supplier; the
+     employee's internal notes never reach this page. *}
+  {if $ts_view.dispatches.quality}
+    <h3 class="ts-space__subtitle-h">{l s='What TWIZA found on receipt' d='Modules.Twizasolidarity.Shop'}</h3>
+    <ul class="ts-space__cards">
+      {foreach from=$ts_view.dispatches.quality item=q}
+        <li class="ts-space__card">
+          <div class="ts-space__card-head">
+            <h4 class="ts-space__card-title"><code class="ts-space__code">{$q.dispatch_code|escape:'html':'UTF-8'}</code></h4>
+            <span class="ts-space__card-code">{l s='Counted on' d='Modules.Twizasolidarity.Shop'} {$q.completed_at|date_format:'%Y-%m-%d'}</span>
+          </div>
+          {foreach from=$q.lines item=line}
+            <p class="ts-space__card-text"><strong>{$line.product_name|escape:'html':'UTF-8'}</strong>{if $line.decision_label} — <span class="ts-space__state{if $line.overall_decision != 'accept'} ts-space__state--open{else} ts-space__state--done{/if}">{$line.decision_label|escape:'html':'UTF-8'}</span>{/if}</p>
+            <ul class="ts-space__proposal-list">
+              <li>{l s='Declared' d='Modules.Twizasolidarity.Shop'}: {$line.expected_quantity|intval} · {l s='Received' d='Modules.Twizasolidarity.Shop'}: {$line.received_quantity|intval} · {l s='Accepted' d='Modules.Twizasolidarity.Shop'}: {$line.accepted_quantity|intval}{if $line.quarantined_quantity > 0} · {l s='Set aside' d='Modules.Twizasolidarity.Shop'}: {$line.quarantined_quantity|intval}{/if}{if $line.rejected_quantity > 0} · {l s='Refused' d='Modules.Twizasolidarity.Shop'}: {$line.rejected_quantity|intval}{/if}</li>
+              {if $line.shortage_quantity > 0}<li>{l s='Missing from the box' d='Modules.Twizasolidarity.Shop'}: {$line.shortage_quantity|intval}</li>{/if}
+              {if $line.excess_quantity > 0}<li>{l s='More than declared' d='Modules.Twizasolidarity.Shop'}: {$line.excess_quantity|intval}</li>{/if}
+              {if $line.lot}<li>{l s='Your lot' d='Modules.Twizasolidarity.Shop'}: {$line.lot|escape:'html':'UTF-8'}</li>{/if}
+              {foreach from=$line.findings item=f}
+                <li>{$f.code_label|escape:'html':'UTF-8'}{if $f.severity_label} ({$f.severity_label|escape:'html':'UTF-8'}){/if}{if $f.quantity_affected > 0} × {$f.quantity_affected|intval}{/if}{if $f.description}: <span dir="auto">{$f.description|escape:'html':'UTF-8'}</span>{/if}</li>
+              {/foreach}
+            </ul>
+          {/foreach}
+        </li>
+      {/foreach}
+    </ul>
+    <p class="ts-space__footnote">{l s='Only what is accepted becomes stock and is paid for. A question about a result is a message to TWIZA.' d='Modules.Twizasolidarity.Shop'}</p>
+  {/if}
+
   {* The form is hidden without the capability as a courtesy. The service
      re-asks on every submit, so hiding it is never the protection. *}
   {if $ts_view.dispatches.may_declare}

@@ -2523,6 +2523,110 @@
         <source>Declined by TWIZA</source>
         <target>رفضته تويزا</target>
       </trans-unit>
+      <trans-unit id="5f4541f4c70e39b29ee4231c3743f990c6cd7831" resname="What TWIZA found on receipt">
+        <source>What TWIZA found on receipt</source>
+        <target>ما وجدته تويزا عند الاستلام</target>
+      </trans-unit>
+      <trans-unit id="f34e6f0d37c6d9d0ec3ebcaeb15cbe5b832a2cc0" resname="Counted on">
+        <source>Counted on</source>
+        <target>عُدّ في</target>
+      </trans-unit>
+      <trans-unit id="27548c4fc95d7c7fdabb7df9f94a1e05cc1d7cb7" resname="Received">
+        <source>Received</source>
+        <target>المستلَم</target>
+      </trans-unit>
+      <trans-unit id="f6f2994518d62e9576e0b182c2525cc27e4f3333" resname="Set aside">
+        <source>Set aside</source>
+        <target>المعزول</target>
+      </trans-unit>
+      <trans-unit id="735ec50d7d9314c462eb166aaa67a17a75f8eb16" resname="Refused">
+        <source>Refused</source>
+        <target>مرفوض</target>
+      </trans-unit>
+      <trans-unit id="33cda8a8e347689d691e979565ca46e52d1078e7" resname="Missing from the box">
+        <source>Missing from the box</source>
+        <target>ناقص من الطرد</target>
+      </trans-unit>
+      <trans-unit id="80ea856c578fb7be6c1d2cfdf26ca33b196cfa6d" resname="More than declared">
+        <source>More than declared</source>
+        <target>زائد على المصرَّح به</target>
+      </trans-unit>
+      <trans-unit id="af176a822691d5e02e62957998b1aead7f273fd2" resname="Your lot">
+        <source>Your lot</source>
+        <target>دفعتكم</target>
+      </trans-unit>
+      <trans-unit id="7eeb106317c8f86ec1376800964a12d97beb55c9" resname="Only what is accepted becomes stock and is paid for. A question about a result is a message to TWIZA.">
+        <source>Only what is accepted becomes stock and is paid for. A question about a result is a message to TWIZA.</source>
+        <target>وحده المقبول يصير مخزونًا ويُؤدّى ثمنه. ولأي سؤال عن نتيجة، راسلوا تويزا.</target>
+      </trans-unit>
+      <trans-unit id="49884e500d03e9b6647626e1fa0f3d3c8bea02dc" resname="Accepted in full">
+        <source>Accepted in full</source>
+        <target>مقبول كاملًا</target>
+      </trans-unit>
+      <trans-unit id="bf6737b4a70a8c64237baf599b2839d15e5fc6ed" resname="Accepted in part">
+        <source>Accepted in part</source>
+        <target>مقبول جزئيًا</target>
+      </trans-unit>
+      <trans-unit id="ea852eff0d25e08e89edef63ad15ddf84786d5ec" resname="Set aside to be checked">
+        <source>Set aside to be checked</source>
+        <target>معزول للتحقّق</target>
+      </trans-unit>
+      <trans-unit id="052db953702f7f7fd15777919198dc720b7ec664" resname="Packaging damaged">
+        <source>Packaging damaged</source>
+        <target>تلف في التغليف</target>
+      </trans-unit>
+      <trans-unit id="0270dfa617cb9787880db62353b128d75b74b042" resname="Quantity mismatch">
+        <source>Quantity mismatch</source>
+        <target>فرق في الكمية</target>
+      </trans-unit>
+      <trans-unit id="fc103f04a3bc3ed4f61aec9002065d16bc36bfe0" resname="Wrong product">
+        <source>Wrong product</source>
+        <target>منتج خاطئ</target>
+      </trans-unit>
+      <trans-unit id="396241fc297ea2016c0c64cf92855928c16918a4" resname="Wrong combination">
+        <source>Wrong combination</source>
+        <target>تشكيلة خاطئة</target>
+      </trans-unit>
+      <trans-unit id="239ec5fe911058cce60be7297a2b0a47e57e1817" resname="Visible damage">
+        <source>Visible damage</source>
+        <target>ضرر ظاهر</target>
+      </trans-unit>
+      <trans-unit id="fc1fc26160d21b3c417089ccbdf551ff23cf32c2" resname="Missing label">
+        <source>Missing label</source>
+        <target>ملصق ناقص</target>
+      </trans-unit>
+      <trans-unit id="a689a999a5e62055bda8c21b1dbe92c119308def" resname="Expired">
+        <source>Expired</source>
+        <target>منتهي الصلاحية</target>
+      </trans-unit>
+      <trans-unit id="9a0efa288c7eb5ecab3d5b0a113bf8e7facf994b" resname="Near expiry">
+        <source>Near expiry</source>
+        <target>قريب من انتهاء الصلاحية</target>
+      </trans-unit>
+      <trans-unit id="023e9ed189d5c53fb2faaad3877afbd57e086d26" resname="Document missing">
+        <source>Document missing</source>
+        <target>وثيقة ناقصة</target>
+      </trans-unit>
+      <trans-unit id="0eb5ed506e4923c28d7f4a8aa69efe99b3ad75d1" resname="Information">
+        <source>Information</source>
+        <target>للعلم</target>
+      </trans-unit>
+      <trans-unit id="100b45547163e78958046d8a6d59ab6cda5004bf" resname="Minor">
+        <source>Minor</source>
+        <target>بسيط</target>
+      </trans-unit>
+      <trans-unit id="8a52ed17c589876ec64358a50e9fe14e754ddc3f" resname="Major">
+        <source>Major</source>
+        <target>كبير</target>
+      </trans-unit>
+      <trans-unit id="04b7b26c8ca22122a71856009611809d72957d96" resname="Critical">
+        <source>Critical</source>
+        <target>خطير</target>
+      </trans-unit>
+      <trans-unit id="b2bc0c005f30af504f6f36e55c043b74691ea754" resname="Checked">
+        <source>Checked</source>
+        <target>فُحص</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

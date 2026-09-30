@@ -829,6 +829,23 @@ class TwizasolidarityCooperativespaceModuleFrontController extends ModuleFrontCo
                 $this->module->l((string) $ref['kind_label'], 'cooperativedirectoryservice');
         }
 
+        /* What TWIZA found on receipt: decision, finding and severity in words. */
+        $decisions = \Twiza\Solidarity\Domain\PartnerSpace\QualityFeedback::decisionLabels();
+        $findingWords = \Twiza\Solidarity\Domain\Receiving\FindingCode::labels();
+        $severityWords = \Twiza\Solidarity\Domain\Receiving\FindingSeverity::labels();
+
+        foreach ($view['dispatches']['quality'] ?? [] as $d => $dispatch) {
+            foreach ($dispatch['lines'] as $l => $line) {
+                $decision = (string) ($line['overall_decision'] ?? '');
+                $view['dispatches']['quality'][$d]['lines'][$l]['decision_label'] = $decision === '' ? '' : $this->module->tShop($decisions[$decision] ?? 'Checked');
+
+                foreach ($line['findings'] as $f => $finding) {
+                    $view['dispatches']['quality'][$d]['lines'][$l]['findings'][$f]['code_label'] = $this->module->tShop($findingWords[(string) $finding['finding_code']] ?? 'Other');
+                    $view['dispatches']['quality'][$d]['lines'][$l]['findings'][$f]['severity_label'] = $this->module->tShop($severityWords[(string) $finding['severity']] ?? '');
+                }
+            }
+        }
+
         /* ADR-305 — the files sent: status and kind in words, never codes. */
         $refStatus = \Twiza\Solidarity\Domain\Referral\ReferralStatus::labels();
 

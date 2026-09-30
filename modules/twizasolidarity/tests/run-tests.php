@@ -45625,4 +45625,29 @@ $r->test('998. A référenceur sends a producer\'s file; TWIZA decides, and only
     $r->assertSame(2, substr_count($tpl, 'type="checkbox"'), 'two confirmations');
     $r->assert(strpos((string) file_get_contents($moduleDir . '/docs/DECISIONS.md'), 'ADR-305') !== false, 'DECISIONS.md records ADR-305');
 });
+$r->test('999. A supplier reads what TWIZA counted and found in its own dispatches — and nothing internal', function (TestRunner $r) use ($moduleDir) {
+    /* Profils Twiza.xlsx: « fournir les retours utiles pour améliorer les
+       produits », « fournir les retours qualité ». Read-only. */
+    $repo = strip_php_comments((string) file_get_contents($moduleDir . '/src/Infrastructure/Persistence/PartnerQualityRepository.php'));
+    $r->assert(strpos($repo, "WHERE sh.`id_ts_cooperative` = ' . (int) \$idPartner") !== false, 'scoped by the shipment\'s owner in SQL');
+    $r->assert(strpos($repo, 'SessionStatus::COMMITTED') !== false, 'only a committed count is a result');
+    foreach (['notes_internal', 'inspected_by_employee', 'completed_by_employee', 'started_by_employee'] as $private) {
+        $r->assert(stripos($repo, $private) === false, 'no ' . $private . ' reaches the supplier');
+    }
+    foreach (['->insert(', '->update(', '->delete(', 'INSERT ', 'UPDATE ', 'DELETE '] as $write) {
+        $r->assert(stripos($repo, $write) === false, 'the quality reader writes nothing (' . trim($write) . ')');
+    }
+    $labels = \Twiza\Solidarity\Domain\PartnerSpace\QualityFeedback::decisionLabels();
+    $r->assertSame(\Twiza\Solidarity\Domain\Receiving\InspectionDecision::all(), array_keys($labels), 'every decision has the supplier\'s words');
+    $tpl = (string) file_get_contents($moduleDir . '/views/templates/front/space/dispatches.tpl');
+    $r->assert(strpos($tpl, '{$line.decision_label|escape') !== false && strpos($tpl, '{$line.overall_decision|escape') === false,
+        'the decision is printed in words, never as its code');
+    foreach (['fr-FR', 'ar-SA'] as $loc) {
+        $xlf = (string) file_get_contents($moduleDir . '/translations/' . $loc . '/ModulesTwizasolidarityShop.' . $loc . '.xlf');
+        foreach (array_merge(array_values($labels), array_values(\Twiza\Solidarity\Domain\Receiving\FindingCode::labels()),
+                     array_values(\Twiza\Solidarity\Domain\Receiving\FindingSeverity::labels())) as $src) {
+            $r->assert(strpos($xlf, 'id="' . sha1($src) . '"') !== false, $loc . ' translates « ' . $src . ' »');
+        }
+    }
+});
 exit($r->summary());

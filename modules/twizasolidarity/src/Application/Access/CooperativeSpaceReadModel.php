@@ -185,7 +185,7 @@ final class CooperativeSpaceReadModel
                template would find a key missing on the very page that does
                not load it. */
             'dispatches' => ['available' => false, 'may_declare' => false,
-                'rows' => [], 'count' => 0, 'loaded' => false],
+                'rows' => [], 'count' => 0, 'quality' => [], 'loaded' => false],
             'inventory' => \Twiza\Solidarity\Application\Inventory\CooperativeInventoryView::empty()
                 + ['loaded' => false],
             'orders' => ['available' => true, 'open' => $openRequests, 'lines' => [],
@@ -521,6 +521,11 @@ final class CooperativeSpaceReadModel
             'may_declare' => $this->dispatches->mayDeclare($context),
             'rows' => $rows,
             'count' => count($rows),
+            /* What TWIZA counted and found in each dispatch once received —
+               « fournir les retours qualité » (Profils Twiza.xlsx). Scoped in
+               SQL by the shipment's owner; committed counts only. */
+            'quality' => (new \Twiza\Solidarity\Infrastructure\Persistence\PartnerQualityRepository())
+                ->resultsOf($context->idCooperative(), $idLang),
         ];
     }
 
@@ -1119,7 +1124,7 @@ final class CooperativeSpaceReadModel
             'proposals' => ['total' => 0, 'open' => 0, 'lines' => [], 'may_create' => false, 'loaded' => false],
             'orders' => ['available' => false, 'open' => 0, 'lines' => [], 'loaded' => false],
             'dispatches' => ['available' => false, 'may_declare' => false,
-                'rows' => [], 'count' => 0, 'loaded' => false],
+                'rows' => [], 'count' => 0, 'quality' => [], 'loaded' => false],
             'inventory' => \Twiza\Solidarity\Application\Inventory\CooperativeInventoryView::empty()
                 + ['loaded' => false],
             'capabilities' => self::capabilities(),
