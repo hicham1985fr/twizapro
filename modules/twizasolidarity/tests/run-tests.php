@@ -37506,7 +37506,7 @@ function (TestRunner $r) use ($moduleDir) {
     /* 1.51.0 (ADR-300) adds three sections EVERY role sees: the news, the
        conversations with TWIZA, and a problem reported. */
     $r->assertSame(
-        ['overview', 'referrals', 'place', 'notices', 'messages', 'reports',
+        ['overview', 'network', 'referrals', 'place', 'notices', 'messages', 'reports',
             'offers', 'proposals', 'stock', 'dispatches', 'orders', 'agreement', 'settlements', 'profile', 'documents', 'team', 'activity'],
         $S::routable(), 'the routable sections, in display order');
     /* 1.49.0 — which partner sees which: the roles of Profils Twiza.xlsx. */
@@ -45602,7 +45602,9 @@ $r->test('998. A référenceur sends a producer\'s file; TWIZA decides, and only
 
     /* ── 4. the partner side creates nothing but the file ── */
     $svc = strip_php_comments((string) file_get_contents($moduleDir . '/src/Application/Referral/PartnerReferralService.php'));
-    $r->assert(strpos($svc, 'if ($this->roles->kindOf($idPartner) !== PartnerKind::REFERRER)') !== false, 'only a référenceur may send one, whatever the form shows');
+    /* ADR-308: a référenceur (referral) or an agrégateur (network) — nobody else. */
+    $r->assert(strpos($svc, "if (ReferralRules::purposeFor(\$this->roles->kindOf(\$idPartner)) === '')") !== false, 'only a référenceur or an agrégateur may send one, whatever the form shows');
+    $r->assertSame('', \Twiza\Solidarity\Domain\Referral\ReferralRules::purposeFor('exhibitor'), 'a vendeur exposant sends no producer file');
     $r->assert(strpos($svc, "unset(\$row['duplicate_hint']") !== false, 'the référenceur never reads which partner its file matched');
     $r->assert(strpos($svc, 'setReferrer') === false, 'sending a file records no referral');
     $repo = strip_php_comments((string) file_get_contents($moduleDir . '/src/Infrastructure/Persistence/ReferralSubmissionRepository.php'));
@@ -45613,7 +45615,7 @@ $r->test('998. A référenceur sends a producer\'s file; TWIZA decides, and only
     $rev = strip_php_comments((string) file_get_contents($moduleDir . '/src/Application/Referral/ReferralReviewService.php'));
     $r->assert(strpos($rev, 'if (!in_array($this->roleRows->kindOf($idPartner), ReferralRules::kinds(), true))') !== false,
         'a file becomes only an artisan, a production unit or an association (found 2026-09-30: an exposant was let through)');
-    $r->assert(strpos($rev, "if (\$current['id'] > 0 && \$current['id'] !== \$referrer)") !== false, 'the first référenceur to bring a producer keeps it');
+    $r->assert(strpos($rev, "!== ReferralRules::PURPOSE_NETWORK && \$current['id'] > 0 && \$current['id'] !== \$referrer") !== false, 'the first référenceur to bring a producer keeps it');
     $r->assert(strpos($rev, '$this->roles->setReferrer($idPartner, $referrer)') !== false, 'acceptance records the referral through the role service');
     $r->assert(strpos($rev, "(\$required && mb_strlen(\$reason) < 3)") !== false, 'a refusal carries a reason the référenceur reads');
 
@@ -45628,8 +45630,9 @@ $r->test('998. A référenceur sends a producer\'s file; TWIZA decides, and only
             $r->assert(stripos($code, $out) === false, basename($f) . ' sends nothing (' . $out . ')');
         }
     }
-    $tpl = (string) file_get_contents($moduleDir . '/views/templates/front/space/referrals.tpl');
-    $r->assert(strpos($tpl, '{if $ts_view.referrals.may_send}') !== false, 'the form is shown only to who may send');
+    /* The form moved into a partial shared with the agrégateur (ADR-308). */
+    $tpl = (string) file_get_contents($moduleDir . '/views/templates/front/space/_producer_files.tpl');
+    $r->assert(strpos($tpl, '{if $tsRef.may_send}') !== false, 'the form is shown only to who may send');
     $r->assertSame(2, substr_count($tpl, 'type="checkbox"'), 'two confirmations');
     $r->assert(strpos((string) file_get_contents($moduleDir . '/docs/DECISIONS.md'), 'ADR-305') !== false, 'DECISIONS.md records ADR-305');
 });
@@ -45729,5 +45732,41 @@ $r->test('1001. A showroom partner reads its sales, counts its shelves blind and
     $r->assert(strpos($model, "\$showMoney = \$context !== null && \$context->isOwner();") !== false, 'amounts and commission for owners only');
     $r->assert(strpos($model, "return ['key' => \$p['key'], 'name' => \$p['name']];") !== false, 'the count is blind: the form never carries the ledger figure');
     $r->assert(strpos((string) file_get_contents($moduleDir . '/docs/DECISIONS.md'), 'ADR-307') !== false, 'DECISIONS.md records ADR-307');
+});
+$r->test('1002. An agrégateur\'s producers are verified by TWIZA before they are linked, and only TWIZA removes one', function (TestRunner $r) use ($moduleDir) {
+    /* ADR-308 — Profils Twiza.xlsx: « maintenir un réseau réel, actif et
+       vérifié », « référencer individuellement chaque producteur », « ne pas
+       substituer un producteur sans validation ». No allocation here. */
+    $R = \Twiza\Solidarity\Domain\Referral\ReferralRules::class;
+    $r->assertSame($R::PURPOSE_REFERRAL, $R::purposeFor('referrer'), 'a référenceur\'s file is a referral');
+    $r->assertSame($R::PURPOSE_NETWORK, $R::purposeFor('aggregator'), 'an agrégateur\'s file adds to its network');
+    $r->assertSame('', $R::purposeFor('production_unit'), 'nobody else sends one');
+
+    $S = \Twiza\Solidarity\Domain\Space\SpaceSection::class;
+    $r->assert(in_array('network', $S::routableFor('aggregator'), true), 'the agrégateur sees « Your producers »');
+    foreach (['production_unit', 'reseller', 'referrer', 'exhibitor'] as $kind) {
+        $r->assert(!in_array('network', $S::routableFor($kind), true), 'and a ' . $kind . ' does not');
+    }
+
+    $rev = strip_php_comments((string) file_get_contents($moduleDir . '/src/Application/Referral/ReferralReviewService.php'));
+    $r->assert(strpos($rev, "=== ReferralRules::PURPOSE_NETWORK) {\n            return \$this->acceptIntoNetwork(") !== false, 'accepting an agrégateur\'s file links the network — no referral, no bonus');
+    $r->assert(strpos($rev, 'if ($idProducer === $idAggregator)') !== false, 'an agrégateur is not its own producer');
+    $r->assert(strpos($rev, 'if ($network->isLinked($idAggregator, $idProducer))') !== false, 'a producer is linked to a network once');
+    $r->assert(strpos($rev, "mb_strlen(\$reason) < 3") !== false && strpos($rev, 'NETWORK_LINK_ENDED') !== false, 'removing a producer needs a reason, and is audited');
+
+    $sql = (string) file_get_contents($moduleDir . '/sql/install.sql');
+    $r->assert(strpos($sql, 'UNIQUE KEY `uq_ts_partner_network_active` (`active_key`)') !== false, 'one active link per pair, by the database');
+    $repo = strip_php_comments((string) file_get_contents($moduleDir . '/src/Infrastructure/Persistence/PartnerNetworkRepository.php'));
+    foreach (['purchase_price', 'production_capacity', 'stock'] as $private) {
+        $r->assert(stripos($repo, $private) === false, 'the network list shows no ' . $private . ' of a producer');
+    }
+    foreach (['src/Application/Referral/PartnerReferralService.php', 'src/Infrastructure/Persistence/PartnerNetworkRepository.php'] as $f) {
+        $code = strip_php_comments((string) file_get_contents($moduleDir . '/' . $f));
+        foreach (['Allocation', 'allocator', 'ts_order_line_assignment'] as $alloc) {
+            $r->assert(stripos($code, $alloc) === false, basename($f) . ' allocates nothing (' . $alloc . ')');
+        }
+    }
+    $r->assert(strpos((string) file_get_contents($moduleDir . '/views/templates/front/cooperativespace.tpl'), "{elseif \$ts_section.key == 'network'}") !== false, 'the section is dispatched');
+    $r->assert(strpos((string) file_get_contents($moduleDir . '/docs/DECISIONS.md'), 'ADR-308') !== false, 'DECISIONS.md records ADR-308');
 });
 exit($r->summary());

@@ -7446,3 +7446,26 @@ leaving them external, which P17-E4 already flagged as a durability risk.
     Screen « جرد المرافق وطلبات تزويدها » (AdminTsPointReports).
 - **What it does not do.** No stock, ledger, replenishment or publication row is
   written by the partner or by checking a count. Nothing is sent.
+
+### ADR-308 — An agrégateur's network: each producer verified by TWIZA, linked and removed by TWIZA
+
+- **Date.** 2026-09-30. **Status.** **accepted** — the owner: « ابدأ بالمُجمِّع: شبكة المنتِجين ».
+- **Context.** PARTNER_PROFILES_DESIGN §12 decision 7 deferred F5 (the agrégateur)
+  because it « depends on an allocator that is off ». That dependency is the
+  ALLOCATION of orders among a network's producers. The REGISTER of the network
+  does not depend on it, and Profils Twiza.xlsx asks for it: « maintenir un
+  réseau réel, actif et vérifié », « référencer individuellement chaque
+  producteur », « ne pas substituer un producteur sans validation ».
+- **Decision.** Schema 52: `ts_partner_network` (one ACTIVE link per pair, by a
+  generated unique key; an ended link keeps who ended it and why) and
+  `purpose` on `ts_referral_submission`. The agrégateur sends the same producer
+  file a référenceur sends (ADR-305), from its own section « شبكة منتِجيكم »
+  (`network`, for agrégateurs only). An employee verifies the producer and,
+  accepting, LINKS it to the network — no referral, no bonus; or removes a
+  linked producer with a reason the agrégateur reads. The agrégateur reads its
+  producers: name, role, since, verification, whether on sale — never their
+  prices, capacities or stock.
+- **What it does not do.** No allocation among the producers: the allocator
+  stays off, and decision 7 stands for that part. The per-offer producer
+  (`actual_producer_partner_id` on an agrégateur's offer) is not built here.
+  Nothing is sent.
