@@ -178,6 +178,15 @@ final class SspAuditAction
     public const SUPPLY_CALL_ANSWER_ACCEPTED = 'supply_call.answer_accepted';
     public const SUPPLY_CALL_ANSWER_DECLINED = 'supply_call.answer_declined';
 
+    /* ADR-312 — an advance: the producer asks, TWIZA decides, pays, deducts. */
+    public const ADVANCE_REQUESTED = 'advance.requested';
+    public const ADVANCE_WITHDRAWN = 'advance.withdrawn';
+    public const ADVANCE_REFUSED = 'advance.refused';
+    public const ADVANCE_APPROVED = 'advance.approved';
+    public const ADVANCE_DECLINED = 'advance.declined';
+    public const ADVANCE_PAID = 'advance.paid';
+    public const ADVANCE_DEDUCTED = 'advance.deducted';
+
     public const UNKNOWN = 'unknown';
 
     /** @return string[] */
@@ -254,6 +263,13 @@ final class SspAuditAction
             self::SUPPLY_CALL_ANSWER_REFUSED,
             self::SUPPLY_CALL_ANSWER_ACCEPTED,
             self::SUPPLY_CALL_ANSWER_DECLINED,
+            self::ADVANCE_REQUESTED,
+            self::ADVANCE_WITHDRAWN,
+            self::ADVANCE_REFUSED,
+            self::ADVANCE_APPROVED,
+            self::ADVANCE_DECLINED,
+            self::ADVANCE_PAID,
+            self::ADVANCE_DEDUCTED,
             self::UNKNOWN,
         ];
     }
@@ -362,6 +378,13 @@ final class SspAuditAction
             self::SUPPLY_CALL_ANSWER_REFUSED => 'Answer to a product call refused',
             self::SUPPLY_CALL_ANSWER_ACCEPTED => 'Answer accepted by TWIZA — offer created',
             self::SUPPLY_CALL_ANSWER_DECLINED => 'Answer not retained by TWIZA',
+            self::ADVANCE_REQUESTED => 'Advance requested',
+            self::ADVANCE_WITHDRAWN => 'Advance request withdrawn',
+            self::ADVANCE_REFUSED => 'Advance request refused',
+            self::ADVANCE_APPROVED => 'Advance approved by TWIZA',
+            self::ADVANCE_DECLINED => 'Advance declined by TWIZA',
+            self::ADVANCE_PAID => 'Advance payment recorded by TWIZA',
+            self::ADVANCE_DEDUCTED => 'Advance deducted on a statement',
             self::UNKNOWN => 'Unknown',
         ];
     }

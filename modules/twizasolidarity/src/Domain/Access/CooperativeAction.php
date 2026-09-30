@@ -222,6 +222,12 @@ final class CooperativeAction
                 CooperativeRole::OPERATOR => [self::VIEW],
                 CooperativeRole::OWNER => [self::VIEW, self::CREATE, self::WITHDRAW],
             ],
+
+            /* ADR-312 — OWNER-ONLY, READ AND WRITE: an advance is money, and a
+               member does not read the statements either (ADR-302). */
+            OwnedResource::ADVANCE_REQUEST => [
+                CooperativeRole::OWNER => [self::VIEW, self::CREATE, self::WITHDRAW],
+            ],
         ];
     }
 

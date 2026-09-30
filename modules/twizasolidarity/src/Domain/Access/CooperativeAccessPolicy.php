@@ -139,6 +139,12 @@ final class CooperativeAccessPolicy
                employee accepts into a DRAFT offer, which then takes the usual
                approval path. */
             OwnedResource::SUPPLY_CALL_ANSWER,
+
+            /* ADR-312. An artisan's or a production unit's request for an
+               advance against what TWIZA asked it for. The TWELFTH entry: a
+               request an employee decides, pays by hand and deducts on a
+               statement. */
+            OwnedResource::ADVANCE_REQUEST,
         ];
     }
 

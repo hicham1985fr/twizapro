@@ -86,6 +86,11 @@ final class MarketplaceCapability
     public const SUPPLY_CALL_ANSWER_CREATE = 'supply_call_answer:create';
     public const SUPPLY_CALL_ANSWER_WITHDRAW = 'supply_call_answer:withdraw';
 
+    /* ADR-312 — an artisan or a production unit asks for an advance. */
+    public const ADVANCE_REQUEST_VIEW = 'advance_request:view';
+    public const ADVANCE_REQUEST_CREATE = 'advance_request:create';
+    public const ADVANCE_REQUEST_WITHDRAW = 'advance_request:withdraw';
+
     /**
      * ADMINISTRATIVE AUTHORITY. Named so it can be REFUSED, never granted.
      *
@@ -160,6 +165,9 @@ final class MarketplaceCapability
             self::SUPPLY_CALL_ANSWER_VIEW => true,
             self::SUPPLY_CALL_ANSWER_CREATE => true,
             self::SUPPLY_CALL_ANSWER_WITHDRAW => true,
+            self::ADVANCE_REQUEST_VIEW => true,
+            self::ADVANCE_REQUEST_CREATE => true,
+            self::ADVANCE_REQUEST_WITHDRAW => true,
 
             /* Administrative. FALSE, and also non-delegable — the default is
                belt, the delegability rule is braces, and both are needed

@@ -106,6 +106,9 @@ final class OwnedResource
     /* ADR-310. A producer's answer to a product TWIZA put out to it. */
     public const SUPPLY_CALL_ANSWER = 'supply_call_answer';
 
+    /* ADR-312. A producer's request for an advance. */
+    public const ADVANCE_REQUEST = 'advance_request';
+
     /**
      * The matrix.
      *
@@ -202,6 +205,11 @@ final class OwnedResource
                 'class' => self::CLASS_OWNED,
                 'owner_column' => 'id_ts_cooperative',
                 'note' => 'ADR-310. A producer\'s terms for a product TWIZA put out. Writable from SSP; an accepted answer seeds a DRAFT offer.',
+            ],
+            self::ADVANCE_REQUEST => [
+                'class' => self::CLASS_OWNED,
+                'owner_column' => 'id_ts_cooperative',
+                'note' => 'ADR-312. An advance asked against what TWIZA ordered. Writable from SSP, owner-only; deducted on a statement, never a balance.',
             ],
             self::STOCK_BATCH => [
                 'class' => self::CLASS_OWNED,
