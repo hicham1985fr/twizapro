@@ -105,6 +105,9 @@ class TabInstaller
     /* ADR-312 — advances asked by artisans and production units. */
     public const ADVANCES_TAB_CLASS = 'AdminTsAdvances';
 
+    /* ADR-314 — production units' workshops and floor prices. */
+    public const PRODUCTION_UNITS_TAB_CLASS = 'AdminTsProductionUnits';
+
     /* ── THREE GROUPS, AND NO CONTROLLER BEHIND ANY OF THEM ──
        `AdminParentOrders`, `AdminParentCustomer` and the rest of the
        core's groups have no file on disk either: a group tab is a row
@@ -186,6 +189,7 @@ class TabInstaller
             ['class' => self::POINT_REPORTS_TAB_CLASS, 'parent' => self::PARTNERS_GROUP_CLASS, 'icon' => 'inventory'],
             ['class' => self::SUPPLY_CALLS_TAB_CLASS, 'parent' => self::PARTNERS_GROUP_CLASS, 'icon' => 'campaign'],
             ['class' => self::ADVANCES_TAB_CLASS, 'parent' => self::PARTNERS_GROUP_CLASS, 'icon' => 'payments'],
+            ['class' => self::PRODUCTION_UNITS_TAB_CLASS, 'parent' => self::PARTNERS_GROUP_CLASS, 'icon' => 'factory'],
             ['class' => self::REPLENISHMENT_TAB_CLASS, 'parent' => self::PARTNERS_GROUP_CLASS, 'icon' => 'autorenew'],
 
             /* ── الإعداد · set once, read rarely ── */
@@ -312,6 +316,11 @@ class TabInstaller
                 'fr' => 'Acomptes des producteurs',
                 'ar' => 'عرابين المنتِجين',
                 'en' => 'Producer advances',
+            ],
+            self::PRODUCTION_UNITS_TAB_CLASS => [
+                'fr' => 'Ateliers et prix planchers des unités',
+                'ar' => 'ورش وحدات الإنتاج وأسعارها الدنيا',
+                'en' => 'Production units: workshops and floor prices',
             ],
             self::POINT_REPORTS_TAB_CLASS => [
                 'fr' => 'Comptages et réassorts des points',

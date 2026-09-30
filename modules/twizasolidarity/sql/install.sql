@@ -4237,3 +4237,69 @@ CREATE TABLE IF NOT EXISTS `PREFIX_ts_advance_request` (
   KEY `idx_ts_advance_request_partner` (`id_ts_cooperative`, `status`),
   KEY `idx_ts_advance_request_status` (`status`, `requested_at`)
 ) ENGINE=ENGINE_TYPE DEFAULT CHARSET=utf8mb4;
+
+/*
+ * v56 — what a production unit declares (ADR-314).
+ *
+ * « Déclarer l'atelier, les équipements et les personnes mobilisées » and
+ * « sans descendre sous le prix minimum accepté par l'unité » (Profils
+ * Twiza.xlsx, Unité de production artisanale).
+ *
+ * THE WORKSHOP is a declaration TWIZA checks. Every declaration is a row; the
+ * latest VERIFIED one is the workshop TWIZA relies on. One waiting at a time.
+ */
+CREATE TABLE IF NOT EXISTS `PREFIX_ts_partner_workshop_declaration` (
+  `id_ts_partner_workshop_declaration` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `code` VARCHAR(24) NOT NULL,
+  `id_ts_cooperative` INT UNSIGNED NOT NULL,
+  `status` VARCHAR(16) NOT NULL DEFAULT 'submitted',
+  `locality` VARCHAR(120) NOT NULL,
+  `premises` VARCHAR(16) NOT NULL,
+  `surface_m2` INT UNSIGNED NULL DEFAULT NULL,
+  `equipment` VARCHAR(1000) NOT NULL,
+  `people_total` INT UNSIGNED NOT NULL,
+  `people_women` INT UNSIGNED NULL DEFAULT NULL,
+  `processes` VARCHAR(1000) NULL DEFAULT NULL,
+  `declared_by_customer` INT UNSIGNED NOT NULL,
+  `declared_at` DATETIME NOT NULL,
+  `client_key` CHAR(40) NOT NULL,
+  `reviewed_by_employee` INT UNSIGNED NULL DEFAULT NULL,
+  `reviewed_at` DATETIME NULL DEFAULT NULL,
+  `review_reason` VARCHAR(255) NULL DEFAULT NULL,
+  `live_key` INT UNSIGNED GENERATED ALWAYS AS (IF(`status` = 'submitted', `id_ts_cooperative`, NULL)) STORED,
+  PRIMARY KEY (`id_ts_partner_workshop_declaration`),
+  UNIQUE KEY `uq_ts_workshop_code` (`code`),
+  UNIQUE KEY `uq_ts_workshop_client` (`client_key`),
+  UNIQUE KEY `uq_ts_workshop_live` (`live_key`),
+  KEY `idx_ts_workshop_partner` (`id_ts_cooperative`, `status`)
+) ENGINE=ENGINE_TYPE DEFAULT CHARSET=utf8mb4;
+
+/*
+ * THE FLOOR already lives on the offer (`minimum_accepted_price`, 1.44.0) and
+ * refuses any price below it. This is the unit's PROPOSAL of it: an employee
+ * applies it to the offer, and `floor_before` keeps what it replaced. An empty
+ * `floor_price` asks for the floor to be removed. One waiting per offer.
+ */
+CREATE TABLE IF NOT EXISTS `PREFIX_ts_offer_floor_declaration` (
+  `id_ts_offer_floor_declaration` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `code` VARCHAR(24) NOT NULL,
+  `id_ts_cooperative` INT UNSIGNED NOT NULL,
+  `id_ts_cooperative_product_offer` INT UNSIGNED NOT NULL,
+  `status` VARCHAR(16) NOT NULL DEFAULT 'submitted',
+  `floor_price` DECIMAL(20,6) NULL DEFAULT NULL,
+  `floor_before` DECIMAL(20,6) NULL DEFAULT NULL,
+  `note` VARCHAR(500) NULL DEFAULT NULL,
+  `declared_by_customer` INT UNSIGNED NOT NULL,
+  `declared_at` DATETIME NOT NULL,
+  `client_key` CHAR(40) NOT NULL,
+  `reviewed_by_employee` INT UNSIGNED NULL DEFAULT NULL,
+  `reviewed_at` DATETIME NULL DEFAULT NULL,
+  `review_reason` VARCHAR(255) NULL DEFAULT NULL,
+  `live_key` INT UNSIGNED GENERATED ALWAYS AS (IF(`status` = 'submitted', `id_ts_cooperative_product_offer`, NULL)) STORED,
+  PRIMARY KEY (`id_ts_offer_floor_declaration`),
+  UNIQUE KEY `uq_ts_offer_floor_code` (`code`),
+  UNIQUE KEY `uq_ts_offer_floor_client` (`client_key`),
+  UNIQUE KEY `uq_ts_offer_floor_live` (`live_key`),
+  KEY `idx_ts_offer_floor_partner` (`id_ts_cooperative`, `status`),
+  KEY `idx_ts_offer_floor_offer` (`id_ts_cooperative_product_offer`)
+) ENGINE=ENGINE_TYPE DEFAULT CHARSET=utf8mb4;

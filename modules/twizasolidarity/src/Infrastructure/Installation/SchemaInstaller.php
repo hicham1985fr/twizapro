@@ -240,6 +240,10 @@ class SchemaInstaller
         /* v55 — a producer's request for an advance (ADR-312): what it
            asked, what TWIZA decided, paid and deducted. Evidence of money. */
         'ts_advance_request',
+        /* v56 — what a production unit declares (ADR-314): its workshop,
+           and its floor price per offer. Evidence of what was declared. */
+        'ts_partner_workshop_declaration',
+        'ts_offer_floor_declaration',
     ];
 
     /**
@@ -453,6 +457,10 @@ class SchemaInstaller
         /* v55 — a producer's request for an advance (ADR-312): what it
            asked, what TWIZA decided, paid and deducted. Evidence of money. */
         'ts_advance_request',
+        /* v56 — what a production unit declares (ADR-314): its workshop,
+           and its floor price per offer. Evidence of what was declared. */
+        'ts_partner_workshop_declaration',
+        'ts_offer_floor_declaration',
     ];
 
     /**
@@ -797,6 +805,12 @@ class SchemaInstaller
         /* A producer asks for an advance (ADR-312). */
         '55' => [
             'ts_advance_request',
+        ],
+
+        /* A production unit's workshop and floor prices (ADR-314). */
+        '56' => [
+            'ts_partner_workshop_declaration',
+            'ts_offer_floor_declaration',
         ],
     ];
 
