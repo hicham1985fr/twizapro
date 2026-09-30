@@ -73,6 +73,10 @@ final class MarketplaceCapability
     public const SUPPLY_RESPONSE_VIEW = 'supply_response:view';
     public const SUPPLY_RESPONSE_CREATE = 'supply_response:create';
 
+    /* ADR-307 — a showroom partner counts its shelves and asks for restock. */
+    public const POINT_REPORT_VIEW = 'point_report:view';
+    public const POINT_REPORT_CREATE = 'point_report:create';
+
     /**
      * ADMINISTRATIVE AUTHORITY. Named so it can be REFUSED, never granted.
      *
@@ -140,6 +144,8 @@ final class MarketplaceCapability
             self::PARTNER_REFERRAL_WITHDRAW => true,
             self::SUPPLY_RESPONSE_VIEW => true,
             self::SUPPLY_RESPONSE_CREATE => true,
+            self::POINT_REPORT_VIEW => true,
+            self::POINT_REPORT_CREATE => true,
 
             /* Administrative. FALSE, and also non-delegable — the default is
                belt, the delegability rule is braces, and both are needed

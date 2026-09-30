@@ -97,6 +97,9 @@ final class OwnedResource
     /* ADR-306. A supplier's answer to a supply request. */
     public const SUPPLY_RESPONSE = 'supply_response';
 
+    /* ADR-307. A showroom partner's count of its shelves, or its restock request. */
+    public const POINT_REPORT = 'point_report';
+
     /**
      * The matrix.
      *
@@ -178,6 +181,11 @@ final class OwnedResource
                 'class' => self::CLASS_OWNED,
                 'owner_column' => 'id_ts_cooperative',
                 'note' => 'ADR-306. A supplier\'s answer to a supply request. Writable from SSP; an employee applies it to the assignment.',
+            ],
+            self::POINT_REPORT => [
+                'class' => self::CLASS_OWNED,
+                'owner_column' => 'id_ts_cooperative',
+                'note' => 'ADR-307. A count or a restock request for a point the partner runs. Writable from SSP; never a stock write.',
             ],
             self::STOCK_BATCH => [
                 'class' => self::CLASS_OWNED,

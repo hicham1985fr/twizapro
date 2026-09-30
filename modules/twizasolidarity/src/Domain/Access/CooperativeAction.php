@@ -200,6 +200,13 @@ final class CooperativeAction
                 CooperativeRole::OPERATOR => [self::VIEW, self::CREATE],
                 CooperativeRole::OWNER => [self::VIEW, self::CREATE],
             ],
+
+            /* ADR-307 — NO SPLIT: whoever holds the shelf counts it and sees
+               what is missing. No EDIT: a recount is a new count. */
+            OwnedResource::POINT_REPORT => [
+                CooperativeRole::OPERATOR => [self::VIEW, self::CREATE],
+                CooperativeRole::OWNER => [self::VIEW, self::CREATE],
+            ],
         ];
     }
 

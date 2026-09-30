@@ -152,6 +152,13 @@ final class SspAuditAction
     public const SUPPLY_RESPONSE_REFUSED = 'supply.response_refused';
     public const SUPPLY_RESPONSE_APPLIED = 'supply.response_applied';
 
+    /* ADR-307 — a showroom partner's count and restock request, and TWIZA's handling. */
+    public const POINT_COUNT_RECORDED = 'point.count_recorded';
+    public const POINT_RESTOCK_REQUESTED = 'point.restock_requested';
+    public const POINT_REPORT_REFUSED = 'point.report_refused';
+    public const POINT_COUNT_REVIEWED = 'point.count_reviewed';
+    public const POINT_RESTOCK_DECIDED = 'point.restock_decided';
+
     public const UNKNOWN = 'unknown';
 
     /** @return string[] */
@@ -210,6 +217,11 @@ final class SspAuditAction
             self::SUPPLY_RESPONDED,
             self::SUPPLY_RESPONSE_REFUSED,
             self::SUPPLY_RESPONSE_APPLIED,
+            self::POINT_COUNT_RECORDED,
+            self::POINT_RESTOCK_REQUESTED,
+            self::POINT_REPORT_REFUSED,
+            self::POINT_COUNT_REVIEWED,
+            self::POINT_RESTOCK_DECIDED,
             self::UNKNOWN,
         ];
     }
@@ -300,6 +312,11 @@ final class SspAuditAction
             self::SUPPLY_RESPONDED => 'Supply request answered',
             self::SUPPLY_RESPONSE_REFUSED => 'Answer to a supply request refused',
             self::SUPPLY_RESPONSE_APPLIED => 'Answer recorded by TWIZA',
+            self::POINT_COUNT_RECORDED => 'Shelf count sent',
+            self::POINT_RESTOCK_REQUESTED => 'Restock requested',
+            self::POINT_REPORT_REFUSED => 'Count or restock request refused',
+            self::POINT_COUNT_REVIEWED => 'Shelf count checked by TWIZA',
+            self::POINT_RESTOCK_DECIDED => 'Restock request answered by TWIZA',
             self::UNKNOWN => 'Unknown',
         ];
     }

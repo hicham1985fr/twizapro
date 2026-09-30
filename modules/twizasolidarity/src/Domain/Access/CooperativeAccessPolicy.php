@@ -122,6 +122,12 @@ final class CooperativeAccessPolicy
                an employee applying it, never by the partner (SSP-6 stays
                closed on the order chain). */
             OwnedResource::SUPPLY_RESPONSE,
+
+            /* ADR-307. What a showroom partner counted on its shelves, and
+               what it asks to have restocked. The NINTH entry: documents an
+               employee reviews or takes into a replenishment; the ledger
+               stays an employee's to write (ADR-204). */
+            OwnedResource::POINT_REPORT,
         ];
     }
 
