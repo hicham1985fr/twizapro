@@ -299,7 +299,7 @@ final class CooperativeSpaceReadModel
             case SpaceSection::SELLING:
                 /* ADR-315 — its link, the catalogue to share, and its orders as numbers. */
                 $view['selling'] = (new \Twiza\Solidarity\Application\SellerLink\SellerLinkService())
-                    ->view($context, $idLang, (string) \Tools::getValue('q', '')) + ['loaded' => true];
+                    ->view($context, $idLang) + ['loaded' => true];
                 break;
 
             case SpaceSection::WORKSHOP:

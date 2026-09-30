@@ -1115,7 +1115,15 @@ class TwizasolidarityCooperativespaceModuleFrontController extends ModuleFrontCo
                 $this->module->l((string) $ref['kind_label'], 'cooperativedirectoryservice');
         }
 
-        /* ADR-315 — the link, the catalogue to share with it, and the orders as numbers. */
+        /* ADR-315 — the link, the catalogue to share with it, and the orders as numbers.
+           A search is the controller's to read: the read model reads no request. */
+        $sellSearch = trim((string) Tools::getValue('q', ''));
+
+        if ($section === SpaceSection::SELLING && $sellSearch !== '' && !empty($view['selling']['loaded'])) {
+            $view['selling'] = (new \Twiza\Solidarity\Application\SellerLink\SellerLinkService())
+                ->view($context, (int) $this->context->language->id, $sellSearch) + ['loaded' => true];
+        }
+
         if (!empty($view['selling']['link'])) {
             $code = (string) $view['selling']['link']['code'];
             $view['selling']['home_url'] = \Twiza\Solidarity\Domain\SellerLink\SellerLinkRules::link($this->context->link->getPageLink('index', true), $code);

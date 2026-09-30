@@ -36,6 +36,7 @@
   {if $ts_view.selling.link && !$ts_view.selling.link.disabled_at}
     <h3 class="ts-space__subtitle-h">{l s='Products to share' d='Modules.Twizasolidarity.Shop'}</h3>
     <form class="ts-space__form" method="get" action="{$ts_action_url|escape:'html':'UTF-8'}">
+      <input type="hidden" name="token" value="{$ts_token|escape:'html':'UTF-8'}">
       <input type="hidden" name="section" value="selling">
       <div class="ts-space__field">
         <label for="ts_sell_q">{l s='Find a product by name' d='Modules.Twizasolidarity.Shop'}</label>

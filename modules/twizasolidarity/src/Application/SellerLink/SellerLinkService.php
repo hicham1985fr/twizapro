@@ -114,12 +114,10 @@ final class SellerLinkService
         $search = trim(mb_substr($search, 0, 60));
         $rows = (array) \Db::getInstance()->executeS('SELECT p.`id_product`
                FROM `' . _DB_PREFIX_ . 'product` p
-               JOIN `' . _DB_PREFIX_ . 'product_shop` ps ON ps.`id_product` = p.`id_product`
-                AND ps.`id_shop` = ' . (int) \Context::getContext()->shop->id . '
-                AND ps.`active` = 1 AND ps.`visibility` IN (\'both\', \'catalog\')
                JOIN `' . _DB_PREFIX_ . 'product_lang` pl ON pl.`id_product` = p.`id_product`
-                AND pl.`id_lang` = ' . (int) $idLang . ' AND pl.`id_shop` = ps.`id_shop`'
-            . ($search === '' ? '' : ' WHERE pl.`name` LIKE \'%' . pSQL(addcslashes($search, '%_')) . '%\'') . '
+                AND pl.`id_lang` = ' . (int) $idLang . ' AND pl.`id_shop` = ' . (int) \Context::getContext()->shop->id . '
+              WHERE p.`active` = 1 AND p.`visibility` IN (\'both\', \'catalog\')'
+            . ($search === '' ? '' : ' AND pl.`name` LIKE \'%' . pSQL(addcslashes($search, '%_')) . '%\'') . '
               ORDER BY p.`date_add` DESC, p.`id_product` DESC LIMIT 12');
         $out = [];
 
