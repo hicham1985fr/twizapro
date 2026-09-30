@@ -2915,6 +2915,106 @@
         <source>The producers of your network that TWIZA verified, and the files you send to add one.</source>
         <target>Les producteurs de votre réseau vérifiés par TWIZA, et les dossiers que vous envoyez pour en ajouter.</target>
       </trans-unit>
+      <trans-unit id="3a52247d5a880c9f9d7ac8271f374f0ef9914b20" resname="Made by hand">
+        <source>Made by hand</source>
+        <target>Fait à la main</target>
+      </trans-unit>
+      <trans-unit id="7e1b5ae5b84bfe70d703db0ca26c277fe593c5a3" resname="Partly made by hand">
+        <source>Partly made by hand</source>
+        <target>En partie fait à la main</target>
+      </trans-unit>
+      <trans-unit id="b1ad36cd8d3608895ff3b61748f9b5ef73287464" resname="Made by machine">
+        <source>Made by machine</source>
+        <target>Fait à la machine</target>
+      </trans-unit>
+      <trans-unit id="149fc7210f787636d457a7951397b071e0cb9f59" resname="Being checked by TWIZA">
+        <source>Being checked by TWIZA</source>
+        <target>En cours de vérification par TWIZA</target>
+      </trans-unit>
+      <trans-unit id="0d0fbdb984d084a1cf0a71ccee72209df6bfc592" resname="Checked and recorded by TWIZA">
+        <source>Checked and recorded by TWIZA</source>
+        <target>Vérifié et enregistré par TWIZA</target>
+      </trans-unit>
+      <trans-unit id="87b8908fccf30be3ab58e9b30a0d7c5532657588" resname="Choose one of your offers.">
+        <source>Choose one of your offers.</source>
+        <target>Choisissez l’une de vos offres.</target>
+      </trans-unit>
+      <trans-unit id="813e92bc16edf43bf483cdb1802e02b8f9854ed3" resname="Give the name of the workshop, artisan or producer that makes it (3 to 160 characters).">
+        <source>Give the name of the workshop, artisan or producer that makes it (3 to 160 characters).</source>
+        <target>Indiquez le nom de l’atelier, de l’artisan ou du producteur qui le fabrique (3 à 160 caractères).</target>
+      </trans-unit>
+      <trans-unit id="66ad69995152fe65a3c77d711c7880e5a0bdd733" resname="The place is too long.">
+        <source>The place is too long.</source>
+        <target>Le lieu est trop long.</target>
+      </trans-unit>
+      <trans-unit id="61b05917eebd205166a1465af2690ed83e9964cc" resname="Say how it is made.">
+        <source>Say how it is made.</source>
+        <target>Indiquez comment il est fabriqué.</target>
+      </trans-unit>
+      <trans-unit id="c7b4cb5f2a27b6d6d85a9f1eaeab60217981ee37" resname="Attach the proof of where it comes from: an invoice or a purchase note, as PDF, JPG or PNG, 10 MB at most.">
+        <source>Attach the proof of where it comes from: an invoice or a purchase note, as PDF, JPG or PNG, 10 MB at most.</source>
+        <target>Joignez la preuve de sa provenance : une facture ou un bon d’achat, en PDF, JPG ou PNG, 10 Mo au plus.</target>
+      </trans-unit>
+      <trans-unit id="f026ac81898e96825125a7cad0afd071235ea231" resname="Maker of a product declared">
+        <source>Maker of a product declared</source>
+        <target>Fabricant d’un produit déclaré</target>
+      </trans-unit>
+      <trans-unit id="b7a2efc1eb151666659781b8effddf060a17a85d" resname="Maker declaration refused">
+        <source>Maker declaration refused</source>
+        <target>Déclaration de fabricant refusée</target>
+      </trans-unit>
+      <trans-unit id="973bb489435224ca3c5d6dc54980904b194c1a8a" resname="Maker of a product recorded by TWIZA">
+        <source>Maker of a product recorded by TWIZA</source>
+        <target>Fabricant d’un produit enregistré par TWIZA</target>
+      </trans-unit>
+      <trans-unit id="d0ca45b3a56eeab14effd61084432f7f69c369b8" resname="Maker declaration declined by TWIZA">
+        <source>Maker declaration declined by TWIZA</source>
+        <target>Déclaration de fabricant refusée par TWIZA</target>
+      </trans-unit>
+      <trans-unit id="7563bb34bafbc45a177ba90d2512052981aca381" resname="Proof of provenance opened by TWIZA">
+        <source>Proof of provenance opened by TWIZA</source>
+        <target>Preuve de provenance ouverte par TWIZA</target>
+      </trans-unit>
+      <trans-unit id="c5bbb5f62eaa73d370d0457824e4ae6e06b91456" resname="Who makes each of your products">
+        <source>Who makes each of your products</source>
+        <target>Qui fabrique chacun de vos produits</target>
+      </trans-unit>
+      <trans-unit id="95ec55e006c53dcea750a3f91726ee91d6ba064f" resname="Maker recorded by TWIZA">
+        <source>Maker recorded by TWIZA</source>
+        <target>Fabricant enregistré par TWIZA</target>
+      </trans-unit>
+      <trans-unit id="cbb58d6d90b200253aa9d9582574d7c4f106dea6" resname="Your latest declaration">
+        <source>Your latest declaration</source>
+        <target>Votre dernière déclaration</target>
+      </trans-unit>
+      <trans-unit id="77055845e15e8dce13ab25c6311b2aa95086dc14" resname="Declare the maker of a product">
+        <source>Declare the maker of a product</source>
+        <target>Déclarer le fabricant d’un produit</target>
+      </trans-unit>
+      <trans-unit id="8f4b77c43fa3f50b2898ac6ffc3dc9573cc97b65" resname="Customers are told who made what they buy. Name the workshop, artisan or producer, say how it is made, and attach the proof of where it comes from.">
+        <source>Customers are told who made what they buy. Name the workshop, artisan or producer, say how it is made, and attach the proof of where it comes from.</source>
+        <target>Le client apprend qui a fabriqué ce qu’il achète. Nommez l’atelier, l’artisan ou le producteur, indiquez comment c’est fabriqué, et joignez la preuve de la provenance.</target>
+      </trans-unit>
+      <trans-unit id="b8a0d4cca360768f89724fb962f936d1108b085d" resname="Where (optional)">
+        <source>Where (optional)</source>
+        <target>Où (facultatif)</target>
+      </trans-unit>
+      <trans-unit id="da1659257305ddb2f09153a987a415ce1f188eda" resname="How it is made">
+        <source>How it is made</source>
+        <target>Comment c’est fabriqué</target>
+      </trans-unit>
+      <trans-unit id="102914a1da3b0955f9471c2b918b9381323df2b8" resname="Proof of provenance (invoice or purchase note — PDF, JPG or PNG, 10 MB at most)">
+        <source>Proof of provenance (invoice or purchase note — PDF, JPG or PNG, 10 MB at most)</source>
+        <target>Preuve de provenance (facture ou bon d’achat — PDF, JPG ou PNG, 10 Mo au plus)</target>
+      </trans-unit>
+      <trans-unit id="65569aed0052c3296ce1ee48e46343f4895fb9a5" resname="Send the declaration">
+        <source>Send the declaration</source>
+        <target>Envoyer la déclaration</target>
+      </trans-unit>
+      <trans-unit id="204cf512a39d3e6e71d47792792b5aa28344fce7" resname="Your declaration has been sent. TWIZA checks the proof and records the maker on the offer.">
+        <source>Your declaration has been sent. TWIZA checks the proof and records the maker on the offer.</source>
+        <target>Votre déclaration est envoyée. TWIZA vérifie la preuve et enregistre le fabricant sur l’offre.</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

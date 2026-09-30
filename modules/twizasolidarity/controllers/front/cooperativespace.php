@@ -224,6 +224,13 @@ class TwizasolidarityCooperativespaceModuleFrontController extends ModuleFrontCo
             return;
         }
 
+        /* ADR-309 — an intermediary declares who makes an offer's product. */
+        if ($action === 'maker_declare') {
+            $this->handleMakerDeclaration($context, $audit);
+
+            return;
+        }
+
         /* SSP-5 — product proposals share this surface, this token check and
            this rule: the controller parses, the service decides. */
         if (strpos($action, 'proposal_') === 0) {
@@ -486,6 +493,41 @@ class TwizasolidarityCooperativespaceModuleFrontController extends ModuleFrontCo
         }
 
         $this->errors[] = $this->threadRefusalMessage((string) $result['reason']);
+    }
+
+    private function handleMakerDeclaration(CooperativeContext $context, SspAuditService $audit): void
+    {
+        $S = \Twiza\Solidarity\Application\Offer\OfferMakerService::class;
+        $file = $_FILES['ts_maker_proof'] ?? null;
+        /* Only a file PHP itself received for this request is read. */
+        $ok = is_array($file) && (int) ($file['error'] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_OK
+            && is_uploaded_file((string) $file['tmp_name']);
+
+        $result = (new \Twiza\Solidarity\Application\Offer\OfferMakerService(null, null, null, $audit))->declare($context, [
+            'id_offer' => (string) Tools::getValue('ts_maker_offer'),
+            'maker_name' => (string) Tools::getValue('ts_maker_name'),
+            'maker_locality' => (string) Tools::getValue('ts_maker_locality'),
+            'production_type' => (string) Tools::getValue('ts_maker_type'),
+            'note' => (string) Tools::getValue('ts_maker_note'),
+        ], $ok ? (string) $file['tmp_name'] : '', $ok ? (string) $file['name'] : '', (string) Tools::getValue('ts_thread_key'));
+
+        if ($result['status'] === $S::OK || $result['status'] === $S::ALREADY_SENT) {
+            $this->success[] = $this->trans('Your declaration has been sent. TWIZA checks the proof and records the maker on the offer.', [], 'Modules.Twizasolidarity.Shop');
+
+            return;
+        }
+
+        if ($result['errors'] !== []) {
+            $labels = \Twiza\Solidarity\Domain\Offer\MakerDeclaration::refusalLabels();
+
+            foreach ($result['errors'] as $code) {
+                $this->errors[] = $this->module->tShop($labels[$code] ?? 'Choose one of your offers.');
+            }
+
+            return;
+        }
+
+        $this->errors[] = $this->trans('This could not be sent from your account.', [], 'Modules.Twizasolidarity.Shop');
     }
 
     private function handlePointReport(string $action, CooperativeContext $context, SspAuditService $audit): void
@@ -908,6 +950,17 @@ class TwizasolidarityCooperativespaceModuleFrontController extends ModuleFrontCo
             $view['referrals']['rows'][$i]['kind_label'] =
                 $this->module->l((string) $ref['kind_label'], 'cooperativedirectoryservice');
         }
+
+        /* ADR-309 — makers: how it is made, and the declaration, in words. */
+        $typeWords = \Twiza\Solidarity\Domain\Offer\MakerDeclaration::typeLabels();
+        $makerStatus = \Twiza\Solidarity\Domain\Offer\MakerDeclaration::statusLabels();
+
+        foreach ($view['offers']['makers'] ?? [] as $i => $m) {
+            $view['offers']['makers'][$i]['type_label'] = (string) $m['production_type'] === '' ? '' : $this->module->tShop($typeWords[(string) $m['production_type']] ?? '');
+            $view['offers']['makers'][$i]['declaration_label'] = (string) $m['declaration_status'] === '' ? '' : $this->module->tShop($makerStatus[(string) $m['declaration_status']] ?? '');
+        }
+
+        $view['offers']['type_options'] = array_map([$this->module, 'tShop'], $typeWords);
 
         /* ADR-307 — counts and restock requests: status in words. */
         $countWords = \Twiza\Solidarity\Domain\SalesPoint\PointReportRules::countLabels();

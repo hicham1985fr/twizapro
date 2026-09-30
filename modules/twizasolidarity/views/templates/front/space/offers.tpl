@@ -228,3 +228,68 @@
   </p>
 
 {/if}
+
+{* ADR-309 — who makes each product, for a revendeur or an agrégateur. The
+   maker is written on the offer by TWIZA once it has read the proof; the
+   partner declares, with an invoice or a purchase note. *}
+{if $ts_view.offers.makers}
+  <h3 class="ts-space__subtitle-h">{l s='Who makes each of your products' d='Modules.Twizasolidarity.Shop'}</h3>
+  <div class="ts-space__tablewrap">
+    <table class="ts-space__table">
+      <thead><tr>
+        <th scope="col">{l s='Product' d='Modules.Twizasolidarity.Shop'}</th>
+        <th scope="col">{l s='Maker recorded by TWIZA' d='Modules.Twizasolidarity.Shop'}</th>
+        <th scope="col">{l s='Your latest declaration' d='Modules.Twizasolidarity.Shop'}</th>
+      </tr></thead>
+      <tbody>
+        {foreach from=$ts_view.offers.makers item=m}
+          <tr>
+            <td data-label="{l s='Product' d='Modules.Twizasolidarity.Shop'}">{$m.product_name|escape:'html':'UTF-8'}<br><small>{$m.code|escape:'html':'UTF-8'}</small></td>
+            <td data-label="{l s='Maker recorded by TWIZA' d='Modules.Twizasolidarity.Shop'}">{if $m.maker_verified_at}<span dir="auto">{$m.maker_name|escape:'html':'UTF-8'}</span>{if $m.type_label} · {$m.type_label|escape:'html':'UTF-8'}{/if}{else}&mdash;{/if}</td>
+            <td data-label="{l s='Your latest declaration' d='Modules.Twizasolidarity.Shop'}">{if $m.declaration_code}<span dir="auto">{$m.declared_maker|escape:'html':'UTF-8'}</span> · <span class="ts-space__state{if $m.declaration_status == 'submitted'} ts-space__state--open{/if}">{$m.declaration_label|escape:'html':'UTF-8'}</span>{if $m.review_reason}<br><small dir="auto">{$m.review_reason|escape:'html':'UTF-8'}</small>{/if}{else}&mdash;{/if}</td>
+          </tr>
+        {/foreach}
+      </tbody>
+    </table>
+  </div>
+
+  {if $ts_view.offers.may_declare_maker}
+    <form class="ts-space__form ts-space__form--block" method="post" enctype="multipart/form-data" action="{$ts_action_url|escape:'html':'UTF-8'}">
+      <h4 class="ts-space__subtitle-h">{l s='Declare the maker of a product' d='Modules.Twizasolidarity.Shop'}</h4>
+      <p class="ts-space__hint">{l s='Customers are told who made what they buy. Name the workshop, artisan or producer, say how it is made, and attach the proof of where it comes from.' d='Modules.Twizasolidarity.Shop'}</p>
+      <input type="hidden" name="token" value="{$ts_token|escape:'html':'UTF-8'}">
+      <input type="hidden" name="section" value="offers">
+      <input type="hidden" name="ts_thread_key" value="{$ts_thread_key|escape:'html':'UTF-8'}">
+      <div class="ts-space__field">
+        <label for="ts_maker_offer">{l s='Product' d='Modules.Twizasolidarity.Shop'}</label>
+        <select id="ts_maker_offer" name="ts_maker_offer" required>
+          <option value="">—</option>
+          {foreach from=$ts_view.offers.makers item=m}<option value="{$m.id_offer|intval}">{$m.product_name|escape:'html':'UTF-8'} ({$m.code|escape:'html':'UTF-8'})</option>{/foreach}
+        </select>
+      </div>
+      <div class="ts-space__field">
+        <label for="ts_maker_name">{l s='Who makes it?' d='Modules.Twizasolidarity.Shop'}</label>
+        <input id="ts_maker_name" name="ts_maker_name" type="text" maxlength="160" required dir="auto">
+      </div>
+      <div class="ts-space__field">
+        <label for="ts_maker_locality">{l s='Where (optional)' d='Modules.Twizasolidarity.Shop'}</label>
+        <input id="ts_maker_locality" name="ts_maker_locality" type="text" maxlength="120" dir="auto">
+      </div>
+      <div class="ts-space__field">
+        <span class="ts-space__field-legend">{l s='How it is made' d='Modules.Twizasolidarity.Shop'}</span>
+        {foreach from=$ts_view.offers.type_options key=k item=label}
+          <label class="ts-profile__choice"><input type="radio" name="ts_maker_type" value="{$k|escape:'html':'UTF-8'}" required> {$label|escape:'html':'UTF-8'}</label>
+        {/foreach}
+      </div>
+      <div class="ts-space__field">
+        <label for="ts_maker_proof">{l s='Proof of provenance (invoice or purchase note — PDF, JPG or PNG, 10 MB at most)' d='Modules.Twizasolidarity.Shop'}</label>
+        <input id="ts_maker_proof" name="ts_maker_proof" type="file" accept=".pdf,.jpg,.jpeg,.png" required>
+      </div>
+      <div class="ts-space__field">
+        <label for="ts_maker_note">{l s='A word for TWIZA (optional)' d='Modules.Twizasolidarity.Shop'}</label>
+        <textarea id="ts_maker_note" name="ts_maker_note" rows="2" maxlength="1000" dir="auto"></textarea>
+      </div>
+      <button type="submit" name="ts_revision_action" value="maker_declare" class="ts-space__button">{l s='Send the declaration' d='Modules.Twizasolidarity.Shop'}</button>
+    </form>
+  {/if}
+{/if}
