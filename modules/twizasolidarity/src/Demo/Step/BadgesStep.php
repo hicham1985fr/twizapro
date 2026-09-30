@@ -503,10 +503,17 @@ final class BadgesStep implements DemoStep
         }
 
         /* DEMO RECORDS: anything may be said about a cooperative invented
-           for a demo, and nothing invented may be said about the others. */
+           for a demo, and nothing invented may be said about the others.
+           The three demo COOPERATIVES only — named, not « DEMO-% »: since
+           1.49.0 that pattern also matches a référenceur, two showroom
+           partners, an agrégateur and a revendeur, and « coopérative de
+           femmes » is not true of any of them (2026-09-30). */
+        $codes = array_map(static function (array $d): string {
+            return '\'' . pSQL((string) $d['code']) . '\'';
+        }, CooperativesStep::definitions());
         $demo = (array) $this->db->executeS(
             'SELECT `id_ts_cooperative` FROM `' . _DB_PREFIX_ . 'ts_cooperative`
-              WHERE `code` LIKE \'DEMO-%\' ORDER BY `id_ts_cooperative` ASC'
+              WHERE `code` IN (' . implode(',', $codes) . ') ORDER BY `id_ts_cooperative` ASC'
         );
 
         foreach ($demo as $row) {
@@ -559,12 +566,22 @@ final class BadgesStep implements DemoStep
                    at, and not one more. The rest carry « صناعة يدوية », which
                    is what the shop's own category copy already says of these
                    shelves. */
-                $targets[] = [
-                    'id' => $id,
-                    'code' => $index < self::LIMITED_PER_CATEGORY
-                        ? 'DEMO-LIMITED' : 'DEMO-HANDMADE',
-                ];
+                $code = $index < self::LIMITED_PER_CATEGORY ? 'DEMO-LIMITED' : 'DEMO-HANDMADE';
                 ++$index;
+
+                /* ── A CLAIM IS NEVER SEEDED ONTO A NEW PRODUCT ──
+                   A4/A5 turned both badges into CLAIMS (hidden until attested).
+                   The sample is « the first 24 of each category », so when the
+                   taxonomy moved products between shelves (2026-09-29) it slid
+                   onto 59 products nobody had looked at, and the step wanted
+                   to put an unattested « handmade » on each. The rows already
+                   written stay for bin/badges/review-handmade.php to judge;
+                   none is added. */
+                if ($this->isClaim($code)) {
+                    continue;
+                }
+
+                $targets[] = ['id' => $id, 'code' => $code];
             }
         }
 
@@ -588,5 +605,13 @@ final class BadgesStep implements DemoStep
         }
 
         return $targets;
+    }
+
+    /** What the database says the badge is now — not what it was when seeded. */
+    private function isClaim(string $code): bool
+    {
+        $badge = $this->repository->byCode($code);
+
+        return $badge !== null && (string) $badge['semantics'] === BadgeSemantics::CLAIM;
     }
 }

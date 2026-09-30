@@ -45470,4 +45470,15 @@ $r->test('993. A stat card reads « label, number », and « 0 approved offers �
     $agreement = (string) file_get_contents($moduleDir . '/views/templates/front/space/agreement.tpl');
     $r->assert(strpos($agreement, '{if $ag.approved_offers|intval > 0}') !== false, 'the purchase-price count is shown only when there is one');
 });
+$r->test('994. The badge demo seeds no claim onto a new product, and « women » only onto the demo cooperatives', function (TestRunner $r) use ($moduleDir) {
+    /* 2026-09-30 — the sample slid onto 59 real products after the taxonomy
+       moved them, and wanted to put an unattested CLAIM on each; and
+       « DEMO-% » had grown to include five partners that are not
+       cooperatives of women. */
+    $code = strip_php_comments((string) file_get_contents($moduleDir . '/src/Demo/Step/BadgesStep.php'));
+    $r->assert(strpos($code, 'if ($this->isClaim($code)) {') !== false, 'a claim badge is skipped when products are sampled');
+    $r->assert(strpos($code, "(string) \$badge['semantics'] === BadgeSemantics::CLAIM") !== false, 'judged by what the badge IS now');
+    $r->assert(strpos($code, "LIKE \\'DEMO-%\\'") === false, 'no « DEMO-% » decides who is a cooperative of women');
+    $r->assert(strpos($code, 'CooperativesStep::definitions()') !== false, 'the three demo cooperatives are named');
+});
 exit($r->summary());
