@@ -7523,3 +7523,22 @@ leaving them external, which P17-E4 already flagged as a durability risk.
 - **What it does not do.** No producer is contacted outside its space; no
   allocation happens here (the allocator stays off until the owner enables it,
   P17-E5). Specialisations are empty today, so suggestions come from offers.
+
+### ADR-311 — A demonstration partner is never chosen automatically
+
+- **Date.** 2026-09-30. **Status.** **accepted** — the owner: « نعم، ابدأ بالإصلاح »,
+  on the defect reported with the allocator's indicators.
+- **Context.** ADR-303 switched the demo partners on so every role's space opens,
+  keeping them off the storefront by their marker. Their approved offers then
+  passed the supply eligibility rule too. The shadow run of 2026-09-30 (allocator
+  OFF, nothing written) showed four opportunities that « would select »
+  DEMO-C02: switched on, the allocator could have given a real customer's order
+  to a demo partner, and a replenishment recommendation could have named one.
+- **Decision.** The allocator's single candidate read
+  (`AllocationOpportunityObserver::discoverCandidates`, which the operational
+  `CandidateMaterialiser` also uses) and the replenishment RECOMMENDATION refuse
+  the demo marker (`PublicVisibility::notDemoSql`). A MANUAL assignment and an
+  employee's own replenishment selection stay open: a person choosing a demo
+  partner for a demo order is deliberate.
+- **Verified.** Re-run of the shadow: no demo partner selected in 40
+  opportunities; the three real competitive ones unchanged. Test 1005.

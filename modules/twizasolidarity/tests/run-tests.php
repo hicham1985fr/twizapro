@@ -45858,4 +45858,22 @@ $r->test('1004. A product put out to producers: each answers privately, an accep
         && !in_array('calls', \Twiza\Solidarity\Domain\Space\SpaceSection::routableFor('exhibitor'), true), 'the section is a supplier\'s');
     $r->assert(strpos((string) file_get_contents($moduleDir . '/docs/DECISIONS.md'), 'ADR-310') !== false, 'DECISIONS.md records ADR-310');
 });
+$r->test('1005. A demonstration partner is never chosen automatically — neither by the allocator nor by a replenishment recommendation', function (TestRunner $r) use ($moduleDir) {
+    /* ADR-311 — ADR-303 activated the demo partners so their spaces open;
+       that also made their approved offers eligible. Found in the shadow run
+       of 2026-09-30 with the allocator OFF: four real-shaped opportunities
+       « would select » DEMO-C02. A manual choice stays an employee's. */
+    $call = "PublicVisibility::notDemoSql('c')";
+    $observer = strip_php_comments((string) file_get_contents($moduleDir . '/src/Application/Allocation/AllocationOpportunityObserver.php'));
+    $r->assertSame(1, substr_count($observer, $call), 'the allocator\'s one candidate read refuses the demo marker');
+    $materialiser = strip_php_comments((string) file_get_contents($moduleDir . '/src/Application/Allocation/CandidateMaterialiser.php'));
+    $r->assert(strpos($materialiser, '$observer->discoverCandidates(') !== false, 'and the operational materialiser reads its candidates there too');
+    $r->assert(preg_match('~(FROM|JOIN)\s+`\x27\s*\.\s*_DB_PREFIX_\s*\.\s*\x27ts_cooperative_product_offer~', $materialiser) !== 1, 'with no second offer query of its own that could forget it');
+    $repl = strip_php_comments((string) file_get_contents($moduleDir . '/src/Application/Replenishment/ReplenishmentOfferSelectionService.php'));
+    $r->assert(strpos($repl, '$candidates = $this->eligibleOffers($idProduct, $idProductAttribute, true);') !== false, 'a replenishment recommendation excludes demo partners');
+    $r->assert(strpos($repl, "(\$withoutDemo ? \\Twiza\\Solidarity\\Domain\\Cooperative\\$call : '')") !== false, 'through the same marker');
+    $assign = strip_php_comments((string) file_get_contents($moduleDir . '/src/Application/Assignment/OrderLineAssignmentService.php'));
+    $r->assert(strpos($assign, 'notDemoSql') === false, 'a manual assignment remains the employee\'s choice');
+    $r->assert(strpos((string) file_get_contents($moduleDir . '/docs/DECISIONS.md'), 'ADR-311') !== false, 'DECISIONS.md records ADR-311');
+});
 exit($r->summary());
