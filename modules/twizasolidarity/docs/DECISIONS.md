@@ -7582,3 +7582,18 @@ leaving them external, which P17-E4 already flagged as a durability risk.
   1 200, referenced to the request; a statement smaller than the advance and a
   second deduction were refused; the fixture statement, its adjustment and that
   audit row were then removed and the request returned to « paid ». Test 1006.
+
+### ADR-313 — A supplier that declined a line is named as such, and listed last
+
+- **Date.** 2026-09-30. **Status.** **accepted** — the owner: « نعم، ابدأ بالإصلاح ».
+- **Context.** After ADR-306 a supplier's « I cannot » releases the line; the
+  order page's assignment panel then listed that same supplier among the
+  candidates with nothing said, so the natural next click asked it again.
+- **Decision.** The panel reads the line's history: a cooperative with a
+  DECLINED assignment on that line is shown « declined this line on DATE » and
+  moved after the others (the eligibility order is kept within each group). It
+  is NOT removed: a manual assignment stays the employee's choice (ADR-311), and
+  circumstances change. The automatic allocator is untouched — it decides once
+  per order, before any supplier can decline.
+- **Verified.** Order 5825, line 7103 (DEMO-C01 declined): DEMO-C02 first,
+  DEMO-C01 last with the date, in Arabic and English. Test 1007.

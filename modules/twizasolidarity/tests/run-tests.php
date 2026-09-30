@@ -45937,4 +45937,18 @@ $r->test('1006. An artisan or a production unit asks for an advance; TWIZA decid
     }
     $r->assert(strpos((string) file_get_contents($moduleDir . '/docs/DECISIONS.md'), 'ADR-312') !== false, 'DECISIONS.md records ADR-312');
 });
+$r->test('1007. A supplier that declined a line is named as such in the assignment panel, and listed last', function (TestRunner $r) use ($moduleDir) {
+    /* ADR-313 — « I cannot » is not answered by asking again by default. */
+    $main = strip_php_comments((string) file_get_contents($moduleDir . '/twizasolidarity.php'));
+    $r->assert(strpos($main, "=== \\Twiza\\Solidarity\\Domain\\Assignment\\AssignmentStatus::DECLINED") !== false, 'the panel reads who declined the line from its history');
+    $r->assert(strpos($main, "'declined_on' => \$declinedOn[(int) \$candidate['id_ts_cooperative']] ?? ''") !== false, 'each candidate carries the date it declined, if it did');
+    $r->assert(strpos($main, "return \$c['declined_on'] === '';") !== false && strpos($main, "return \$c['declined_on'] !== '';") !== false,
+        'those that declined are listed after the others — not removed: the choice stays the employee\'s');
+    $tpl = (string) file_get_contents($moduleDir . '/views/templates/admin/orderassignment.tpl');
+    $r->assert(strpos($tpl, "{l s='declined this line on %date%'") !== false, 'and it is said beside the name');
+    foreach (['fr-FR', 'ar-SA'] as $loc) {
+        $r->assert(strpos((string) file_get_contents($moduleDir . "/translations/$loc/ModulesTwizasolidarityAdmin.$loc.xlf"), 'id="' . sha1('declined this line on %date%') . '"') !== false, "in $loc too");
+    }
+    $r->assert(strpos((string) file_get_contents($moduleDir . '/docs/DECISIONS.md'), 'ADR-313') !== false, 'DECISIONS.md records ADR-313');
+});
 exit($r->summary());
