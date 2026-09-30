@@ -214,10 +214,13 @@ final class ProductionUnitRepository
         $this->db->execute('START TRANSACTION');
 
         try {
-            $offer = $this->db->getRow('SELECT `purchase_price`, `minimum_accepted_price`, `status`
+            /* executeS, not getRow: getRow appends « LIMIT 1 » AFTER « FOR UPDATE »,
+               which MySQL refuses — found by the first demo apply. */
+            $locked = $this->db->executeS('SELECT `purchase_price`, `minimum_accepted_price`, `status`
                  FROM `' . _DB_PREFIX_ . 'ts_cooperative_product_offer`
                  WHERE `id_ts_cooperative_product_offer` = ' . (int) $row['id_ts_cooperative_product_offer'] . '
-                   AND `id_ts_cooperative` = ' . (int) $row['id_ts_cooperative'] . ' FOR UPDATE');
+                   AND `id_ts_cooperative` = ' . (int) $row['id_ts_cooperative'] . ' LIMIT 1 FOR UPDATE');
+            $offer = is_array($locked) ? ($locked[0] ?? null) : null;
 
             if (!is_array($offer) || $offer === [] || (string) $offer['status'] !== OfferStatus::APPROVED) {
                 $this->db->execute('ROLLBACK');
