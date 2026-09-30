@@ -63,6 +63,12 @@ final class MarketplaceCapability
     public const PARTNER_THREAD_VIEW = 'partner_thread:view';
     public const PARTNER_THREAD_CREATE = 'partner_thread:create';
 
+    /* ADR-305 — a référenceur sends a producer's file. On by default: it is
+       what the role is for, and the section is shown to référenceurs only. */
+    public const PARTNER_REFERRAL_VIEW = 'partner_referral:view';
+    public const PARTNER_REFERRAL_CREATE = 'partner_referral:create';
+    public const PARTNER_REFERRAL_WITHDRAW = 'partner_referral:withdraw';
+
     /**
      * ADMINISTRATIVE AUTHORITY. Named so it can be REFUSED, never granted.
      *
@@ -125,6 +131,9 @@ final class MarketplaceCapability
             self::PRODUCT_PROPOSAL_WITHDRAW => true,
             self::PARTNER_THREAD_VIEW => true,
             self::PARTNER_THREAD_CREATE => true,
+            self::PARTNER_REFERRAL_VIEW => true,
+            self::PARTNER_REFERRAL_CREATE => true,
+            self::PARTNER_REFERRAL_WITHDRAW => true,
 
             /* Administrative. FALSE, and also non-delegable — the default is
                belt, the delegability rule is braces, and both are needed

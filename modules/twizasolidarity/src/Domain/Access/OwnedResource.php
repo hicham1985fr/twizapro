@@ -91,6 +91,9 @@ final class OwnedResource
     /* ADR-300. A conversation with TWIZA — a message or a reported problem. */
     public const PARTNER_THREAD = 'partner_thread';
 
+    /* ADR-305. A producer's file sent by a référenceur. */
+    public const PARTNER_REFERRAL = 'partner_referral';
+
     /**
      * The matrix.
      *
@@ -160,6 +163,13 @@ final class OwnedResource
                 'class' => self::CLASS_OWNED,
                 'owner_column' => 'id_ts_cooperative',
                 'note' => 'ADR-300. A message or a reported problem. Writable from SSP; changes nothing operational.',
+            ],
+            self::PARTNER_REFERRAL => [
+                'class' => self::CLASS_OWNED,
+                /* The référenceur that SENT it — never the producer it names,
+                   which is not a partner yet. */
+                'owner_column' => 'id_ts_cooperative',
+                'note' => 'ADR-305. A producer\'s file from a référenceur. Writable from SSP; creates no partner.',
             ],
             self::STOCK_BATCH => [
                 'class' => self::CLASS_OWNED,

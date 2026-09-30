@@ -183,6 +183,15 @@ final class CooperativeAction
                 CooperativeRole::OPERATOR => [self::VIEW, self::CREATE],
                 CooperativeRole::OWNER => [self::VIEW, self::CREATE],
             ],
+
+            /* ADR-305 — NO SPLIT. Whoever met the producer sends the file;
+               WITHDRAW takes back a file TWIZA has not opened yet. No EDIT:
+               a corrected file is a new file, so what TWIZA read is what
+               stays on record. */
+            OwnedResource::PARTNER_REFERRAL => [
+                CooperativeRole::OPERATOR => [self::VIEW, self::CREATE, self::WITHDRAW],
+                CooperativeRole::OWNER => [self::VIEW, self::CREATE, self::WITHDRAW],
+            ],
         ];
     }
 

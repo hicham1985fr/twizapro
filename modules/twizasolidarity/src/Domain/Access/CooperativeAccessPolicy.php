@@ -110,6 +110,12 @@ final class CooperativeAccessPolicy
                never a stock, offer or settlement row. A reported stockout
                withdraws nothing: TWIZA reads it and decides. */
             OwnedResource::PARTNER_THREAD,
+
+            /* ADR-305. A producer's file from a référenceur. The SEVENTH
+               entry: words and a phone number addressed to TWIZA. It creates
+               no partner and records no referral — an employee does both,
+               after reading it. */
+            OwnedResource::PARTNER_REFERRAL,
         ];
     }
 

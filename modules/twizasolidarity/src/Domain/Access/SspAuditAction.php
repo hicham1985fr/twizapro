@@ -137,6 +137,16 @@ final class SspAuditAction
     public const DOCUMENT_WITHDRAWN = 'document.withdrawn';
     public const DOCUMENT_DOWNLOADED = 'document.downloaded';
 
+    /* ADR-305 — a producer's file: sent, withdrawn or refused by the
+       référenceur's side; opened and decided by an employee. */
+    public const REFERRAL_SUBMITTED = 'referral.submitted';
+    public const REFERRAL_WITHDRAWN = 'referral.withdrawn';
+    public const REFERRAL_REFUSED = 'referral.refused';
+    public const REFERRAL_REVIEW_STARTED = 'referral.review_started';
+    public const REFERRAL_ACCEPTED = 'referral.accepted';
+    public const REFERRAL_REJECTED = 'referral.rejected';
+    public const REFERRAL_DUPLICATE = 'referral.duplicate';
+
     public const UNKNOWN = 'unknown';
 
     /** @return string[] */
@@ -185,6 +195,13 @@ final class SspAuditAction
             self::DOCUMENT_PUBLISHED,
             self::DOCUMENT_WITHDRAWN,
             self::DOCUMENT_DOWNLOADED,
+            self::REFERRAL_SUBMITTED,
+            self::REFERRAL_WITHDRAWN,
+            self::REFERRAL_REFUSED,
+            self::REFERRAL_REVIEW_STARTED,
+            self::REFERRAL_ACCEPTED,
+            self::REFERRAL_REJECTED,
+            self::REFERRAL_DUPLICATE,
             self::UNKNOWN,
         ];
     }
@@ -265,6 +282,13 @@ final class SspAuditAction
             self::DOCUMENT_PUBLISHED => 'Document published by TWIZA',
             self::DOCUMENT_WITHDRAWN => 'Document withdrawn by TWIZA',
             self::DOCUMENT_DOWNLOADED => 'Document downloaded',
+            self::REFERRAL_SUBMITTED => 'Producer file sent',
+            self::REFERRAL_WITHDRAWN => 'Producer file withdrawn',
+            self::REFERRAL_REFUSED => 'Producer file refused',
+            self::REFERRAL_REVIEW_STARTED => 'Producer file opened by TWIZA',
+            self::REFERRAL_ACCEPTED => 'Producer file accepted by TWIZA',
+            self::REFERRAL_REJECTED => 'Producer file not accepted by TWIZA',
+            self::REFERRAL_DUPLICATE => 'Producer file found already known',
             self::UNKNOWN => 'Unknown',
         ];
     }
