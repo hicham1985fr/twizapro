@@ -21,7 +21,7 @@
     {if $ts_view.agenda.yours}
       <ul class="ts-agenda__list">
         {foreach from=$ts_view.agenda.yours item=line}
-          <li><a class="ts-agenda__link is-yours" href="{$line.url|escape:'html':'UTF-8'}"><span class="ts-agenda__count">{$line.count|intval}</span> {$ts_messaging.agenda[$line.key]|escape:'html':'UTF-8'}</a></li>
+          <li><a class="ts-agenda__link is-yours" href="{$line.url|escape:'html':'UTF-8'}"><span class="ts-agenda__label">{if $line.count == 1}{$ts_messaging.agenda_one[$line.key]|escape:'html':'UTF-8'}{else}{$ts_messaging.agenda[$line.key]|escape:'html':'UTF-8'}{/if}</span> <span class="ts-agenda__count">{$line.count|intval}</span></a></li>
         {/foreach}
       </ul>
     {else}
@@ -33,7 +33,7 @@
     {if $ts_view.agenda.twiza}
       <ul class="ts-agenda__list">
         {foreach from=$ts_view.agenda.twiza item=line}
-          <li><a class="ts-agenda__link" href="{$line.url|escape:'html':'UTF-8'}"><span class="ts-agenda__count">{$line.count|intval}</span> {$ts_messaging.agenda[$line.key]|escape:'html':'UTF-8'}</a></li>
+          <li><a class="ts-agenda__link" href="{$line.url|escape:'html':'UTF-8'}"><span class="ts-agenda__label">{if $line.count == 1}{$ts_messaging.agenda_one[$line.key]|escape:'html':'UTF-8'}{else}{$ts_messaging.agenda[$line.key]|escape:'html':'UTF-8'}{/if}</span> <span class="ts-agenda__count">{$line.count|intval}</span></a></li>
         {/foreach}
       </ul>
     {else}

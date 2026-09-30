@@ -1053,6 +1053,7 @@ class TwizasolidarityCooperativespaceModuleFrontController extends ModuleFrontCo
         $sets = [
             'report_types' => \Twiza\Solidarity\Domain\Messaging\ReportType::labels(),
             'agenda' => \Twiza\Solidarity\Application\Messaging\PartnerNewsService::agendaLabels(),
+            'agenda_one' => \Twiza\Solidarity\Application\Messaging\PartnerNewsService::agendaSingularLabels(),
             'news' => \Twiza\Solidarity\Application\Messaging\PartnerNewsService::newsLabels(),
             'doc_categories' => \Twiza\Solidarity\Domain\PartnerSpace\PartnerDocumentRules::categoryLabels(),
             'fields' => self::fieldLabels(),

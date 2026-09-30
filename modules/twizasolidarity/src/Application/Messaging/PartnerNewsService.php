@@ -205,6 +205,30 @@ final class PartnerNewsService
         ];
     }
 
+    /**
+     * The same lines when there is exactly ONE. A number in front of a plural
+     * noun reads « 1 رسائل »: Arabic (and French) want the singular, and the
+     * count is shown apart, after the words, so no language has to agree
+     * a noun with it (2026-09-30).
+     *
+     * @return array<string, string>
+     */
+    public static function agendaSingularLabels(): array
+    {
+        return [
+            'messages_to_answer' => 'A message from TWIZA waiting for your reply',
+            'reports_to_answer' => 'A reported problem where TWIZA asked you something',
+            'supply_requests_open' => 'An open request to supply',
+            'revisions_draft' => 'An offer change still in draft — not sent to TWIZA',
+            'proposals_yours' => 'A product proposal to complete or send',
+            'messages_waiting' => 'Your message waiting for TWIZA',
+            'reports_waiting' => 'Your reported problem waiting for TWIZA',
+            'revisions_waiting' => 'An offer change waiting for TWIZA\'s decision',
+            'proposals_waiting' => 'A product proposal with TWIZA',
+            'dispatches_waiting' => 'A dispatch not yet counted by TWIZA',
+        ];
+    }
+
     /** @return array<string, string> */
     public static function newsLabels(): array
     {

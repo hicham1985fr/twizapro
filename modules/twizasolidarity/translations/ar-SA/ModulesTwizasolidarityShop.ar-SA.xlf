@@ -2243,6 +2243,46 @@
         <source>No statement has been decided for you yet. A statement appears here once TWIZA has approved it.</source>
         <target>لم يُعتمَد بعدُ أي كشف لكم. يظهر الكشف هنا بعد أن تعتمده تويزا.</target>
       </trans-unit>
+      <trans-unit id="4e18c6331ee212839dc066dab815fe877cd3c9f6" resname="A message from TWIZA waiting for your reply">
+        <source>A message from TWIZA waiting for your reply</source>
+        <target>رسالة من تويزا تنتظر ردّكم</target>
+      </trans-unit>
+      <trans-unit id="97a11aa8ebe8c5c9d8c23e5bfa889fe549781950" resname="A reported problem where TWIZA asked you something">
+        <source>A reported problem where TWIZA asked you something</source>
+        <target>بلاغ طرحت عليكم تويزا فيه سؤالًا</target>
+      </trans-unit>
+      <trans-unit id="f10220dad949c87f1bead257b32982ff1806ed14" resname="An open request to supply">
+        <source>An open request to supply</source>
+        <target>طلب توريد مفتوح</target>
+      </trans-unit>
+      <trans-unit id="6c1870ae3cb7673b79eaab5abaa418b1a77e2b00" resname="An offer change still in draft — not sent to TWIZA">
+        <source>An offer change still in draft — not sent to TWIZA</source>
+        <target>تعديل على عرض ما زال مسوّدة — لم يُرسَل إلى تويزا</target>
+      </trans-unit>
+      <trans-unit id="67500cd765bafdeb4f60ba49a6898e33d5fb9bd9" resname="A product proposal to complete or send">
+        <source>A product proposal to complete or send</source>
+        <target>مقترح منتج ينتظر الإكمال أو الإرسال</target>
+      </trans-unit>
+      <trans-unit id="8fdc8d17ab0758994b12a18ffd6c8972a59ccdef" resname="Your message waiting for TWIZA">
+        <source>Your message waiting for TWIZA</source>
+        <target>رسالتكم التي تنتظر تويزا</target>
+      </trans-unit>
+      <trans-unit id="caf59ee2afcf1f15ac17dfd70b055937d4023eea" resname="Your reported problem waiting for TWIZA">
+        <source>Your reported problem waiting for TWIZA</source>
+        <target>بلاغكم الذي ينتظر تويزا</target>
+      </trans-unit>
+      <trans-unit id="f95931f0883442559883dbbebb03de2f9d6621cf" resname="An offer change waiting for TWIZA&apos;s decision">
+        <source>An offer change waiting for TWIZA&apos;s decision</source>
+        <target>تعديل على عرض ينتظر قرار تويزا</target>
+      </trans-unit>
+      <trans-unit id="76022f68347c2c2f12fbaa7520d074c54c5f2f20" resname="A product proposal with TWIZA">
+        <source>A product proposal with TWIZA</source>
+        <target>مقترح منتج لدى تويزا</target>
+      </trans-unit>
+      <trans-unit id="a1fea2ee92be8b285af2f3f99e019d751f1c125f" resname="A dispatch not yet counted by TWIZA">
+        <source>A dispatch not yet counted by TWIZA</source>
+        <target>إرسالية لم تعدّها تويزا بعد</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

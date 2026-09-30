@@ -45441,4 +45441,20 @@ $r->test('991. A demonstration partner is never public, even when it is active',
         'and writes no space row itself');
     $r->assert(strpos((string) file_get_contents($moduleDir . '/docs/DECISIONS.md'), 'ADR-303') !== false, 'DECISIONS.md records ADR-303');
 });
+$r->test('992. The agenda says « a message », not « 1 messages »', function (TestRunner $r) use ($moduleDir) {
+    /* 2026-09-30 — « 1 رسائل » on C06's overview. One line = the singular
+       label; the count sits after the words, so no noun agrees with it. */
+    $plural = \Twiza\Solidarity\Application\Messaging\PartnerNewsService::agendaLabels();
+    $one = \Twiza\Solidarity\Application\Messaging\PartnerNewsService::agendaSingularLabels();
+    $r->assertSame(array_keys($plural), array_keys($one), 'every agenda line has its singular');
+    $tpl = (string) file_get_contents($moduleDir . '/views/templates/front/space/overview.tpl');
+    $r->assertSame(2, substr_count($tpl, '{if $line.count == 1}{$ts_messaging.agenda_one[$line.key]'), 'both columns use it for one');
+    $r->assert(strpos($tpl, '<span class="ts-agenda__count">{$line.count|intval}</span> {$ts_messaging') === false, 'and no count stands in front of a noun');
+    foreach (['fr-FR', 'ar-SA'] as $loc) {
+        $xlf = (string) file_get_contents($moduleDir . '/translations/' . $loc . '/ModulesTwizasolidarityShop.' . $loc . '.xlf');
+        foreach ($one as $source) {
+            $r->assert(strpos($xlf, 'id="' . sha1($source) . '"') !== false, $loc . ' translates « ' . $source . ' »');
+        }
+    }
+});
 exit($r->summary());

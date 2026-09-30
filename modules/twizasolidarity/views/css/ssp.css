@@ -919,6 +919,7 @@
 .ts-agenda__list li + li { margin-block-start: .4rem; }
 .ts-agenda__link { display: flex; align-items: baseline; gap: .5rem; color: var(--ts-ink); text-decoration: none; }
 .ts-agenda__link:hover { text-decoration: underline; }
+.ts-agenda__label { flex: 1 1 auto; }
 .ts-agenda__count {
   min-inline-size: 1.8rem;
   padding: .05rem .45rem;
