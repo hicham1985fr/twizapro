@@ -7469,3 +7469,28 @@ leaving them external, which P17-E4 already flagged as a durability risk.
   stays off, and decision 7 stands for that part. The per-offer producer
   (`actual_producer_partner_id` on an agrégateur's offer) is not built here.
   Nothing is sent.
+
+### ADR-309 — An intermediary names the maker of each offer, with proof; an employee records it on the offer
+
+- **Date.** 2026-09-30. **Status.** **accepted** — the owner: « 1 » (the revendeur:
+  maker per offer and proof of provenance).
+- **Context.** Profils Twiza.xlsx binds the revendeur to « identifier le véritable
+  producteur », « justifier leur provenance et son droit de les vendre » and « ne
+  pas présenter comme artisanale une production qui ne l'est pas ». F1 recorded the
+  maker once per PARTNER, which cannot name the two workshops one revendeur buys
+  from; ADR-304 put it on the proposal only.
+- **Decision.** Schema 53: `ts_offer_maker_declaration`, and `maker_name`,
+  `production_type` (handmade · semi_handmade · industrial), `maker_verified_at`
+  on the offer. `offer_maker` is the TENTH writable resource — OWNER-only to
+  declare (it speaks for the business), a member reads. In « عروض منتجاتكم » a
+  revendeur or an agrégateur declares, per offer, who makes it, where, how, and
+  attaches a proof (PDF/JPG/PNG, finfo-checked, ≤ 10 MB, stored under var/ —
+  403 from the web). In « ملفات الشركاء للمراجعة » an employee opens the proof
+  (audited) and records the maker on the offer — the offer write and the
+  declaration's close in one transaction — or declines with a reason. The
+  approval gate (`ProducerDisclosureGate`) now accepts a maker verified on THAT
+  offer; the partner-level name (F1) still answers for the others. A
+  proposal's maker (ADR-304) reaches its offer unverified.
+- **What it does not do.** The storefront does not yet print the offer's maker
+  on the product page; the per-offer producer of an agrégateur is not tied to
+  its network (ADR-308). Nothing is sent.

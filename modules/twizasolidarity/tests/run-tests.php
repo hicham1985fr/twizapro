@@ -20227,9 +20227,12 @@ function (TestRunner $r) {
             $O::SUPPLY_RESPONSE,
             /* ADR-307 adds the NINTH: a showroom partner's shelf count or
                restock request — documents; the ledger stays an employee's. */
-            $O::POINT_REPORT],
+            $O::POINT_REPORT,
+            /* ADR-309 adds the TENTH: who makes an intermediary's offer, with
+               proof — owner-only; an employee writes the offer. */
+            $O::OFFER_MAKER],
         $P::writableResources(),
-        'exactly nine writable resources, all of them SSP\'s own'
+        'exactly ten writable resources, all of them SSP\'s own'
     );
 
     $F = \Twiza\Solidarity\Domain\Capability\ProfileFieldPolicy::class;
@@ -45768,5 +45771,44 @@ $r->test('1002. An agrégateur\'s producers are verified by TWIZA before they ar
     }
     $r->assert(strpos((string) file_get_contents($moduleDir . '/views/templates/front/cooperativespace.tpl'), "{elseif \$ts_section.key == 'network'}") !== false, 'the section is dispatched');
     $r->assert(strpos((string) file_get_contents($moduleDir . '/docs/DECISIONS.md'), 'ADR-308') !== false, 'DECISIONS.md records ADR-308');
+});
+$r->test('1003. An intermediary names the maker of each offer with proof; only an employee writes it onto the offer', function (TestRunner $r) use ($moduleDir) {
+    /* ADR-309 — Profils Twiza.xlsx: « identifier le véritable producteur »,
+       « justifier leur provenance », « ne pas présenter comme artisanale une
+       production qui ne l'est pas ». */
+    $M = \Twiza\Solidarity\Domain\Offer\MakerDeclaration::class;
+    $r->assertSame([], $M::refuse('Atelier Seffarine', 'Fès', 'handmade', ''), 'a complete declaration passes');
+    $r->assert(in_array($M::REFUSED_TYPE, $M::refuse('Atelier Seffarine', '', 'artisanal', ''), true), 'how it is made is one of three words');
+    $r->assertSame(['pdf', 'jpg', 'jpeg', 'png'], $M::PROOF_TYPES, 'a proof is a scan or a photo — no office file');
+
+    $matrix = \Twiza\Solidarity\Domain\Access\CooperativeAction::matrix()['offer_maker'];
+    $r->assertSame(['view'], $matrix['operator'], 'a member reads the makers');
+    $r->assertSame(['view', 'create'], $matrix['owner'], 'only an owner declares one, like the bank details');
+
+    $svc = strip_php_comments((string) file_get_contents($moduleDir . '/src/Application/Offer/OfferMakerService.php'));
+    $r->assert(strpos($svc, 'PartnerKind::suppliesWhatOthersMake(') !== false, 'only a revendeur or an agrégateur');
+    $r->assert(strpos($svc, '$this->makers->ownsOffer($context->idCooperative(), $idOffer)') !== false, 'only its own offer');
+    $r->assert(strpos($svc, "(new \\finfo(FILEINFO_MIME_TYPE))->file(\$proofPath)") !== false && strpos($svc, 'PartnerDocumentRules::refuseFile(') !== false,
+        'the proof is checked by what it really is, not by its name');
+    $r->assert(strpos($svc, 'PartnerDocumentRepository::pathOf($stored)') !== false, 'and stored where the web server refuses it');
+    foreach (["'ts_cooperative_product_offer'", 'maker_verified_at'] as $write) {
+        $r->assert(strpos($svc, $write) === false, 'the partner side never writes the offer (' . $write . ')');
+    }
+    $repo = strip_php_comments((string) file_get_contents($moduleDir . '/src/Infrastructure/Persistence/OfferMakerRepository.php'));
+    $r->assert(strpos($repo, "\$this->db->execute('START TRANSACTION');") !== false && strpos($repo, "'maker_verified_at' => \$now") !== false,
+        'approving writes the offer and closes the declaration together');
+    $gate = strip_php_comments((string) file_get_contents($moduleDir . '/src/Application/Offer/ProducerDisclosureGate.php'));
+    $r->assert(strpos($gate, '->verifiedMakerOf($idOffer) !== \'\'') !== false, 'the approval gate accepts a maker VERIFIED on this offer');
+    $offers = (string) file_get_contents($moduleDir . '/controllers/admin/AdminTsCooperativeOffersController.php');
+    $r->assertSame(2, preg_match_all('~refuseOfferStatus\([^;]*,\s*\(int\) \$(?:id|offer\[\'id_ts_cooperative_product_offer\'\])\);~s', $offers), 'both approval paths pass the offer');
+    $seed = strip_php_comments((string) file_get_contents($moduleDir . '/src/Infrastructure/Persistence/ProductProposalRepository.php'));
+    $r->assert(strpos($seed, "'maker_name' => trim((string) (\$proposal['proposed_maker_name'] ?? ''))") !== false
+        && strpos($seed, 'maker_verified_at') === false, 'a proposal\'s maker reaches its offer unverified');
+    $admin = strip_php_comments((string) file_get_contents($moduleDir . '/controllers/admin/AdminTsPartnerProfilesController.php'));
+    $r->assert(strpos($admin, "header('Content-Disposition: attachment;") !== false && strpos($admin, "\$this->access('view')") !== false,
+        'a proof is downloaded by an employee with access, as an attachment');
+    $review = strip_php_comments((string) file_get_contents($moduleDir . '/src/Application/Offer/OfferMakerReviewService.php'));
+    $r->assert(strpos($review, 'MAKER_PROOF_READ') !== false, 'and opening it is audited');
+    $r->assert(strpos((string) file_get_contents($moduleDir . '/docs/DECISIONS.md'), 'ADR-309') !== false, 'DECISIONS.md records ADR-309');
 });
 exit($r->summary());
