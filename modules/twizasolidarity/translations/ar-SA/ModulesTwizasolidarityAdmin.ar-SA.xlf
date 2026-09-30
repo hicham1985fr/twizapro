@@ -14052,6 +14052,198 @@
         <source>The call is closed to new answers.</source>
         <target>أُغلق الطرح أمام أجوبة جديدة.</target>
       </trans-unit>
+      <trans-unit id="e8f352b3220d72c59ac3df63721b1ae7e92c72b3" resname="Approved — TWIZA will pay it">
+        <source>Approved — TWIZA will pay it</source>
+        <target>مقبول — ستدفعه تويزا</target>
+      </trans-unit>
+      <trans-unit id="ff59b80fe424c310ab693ad14dab8a2d3885f54a" resname="Declined">
+        <source>Declined</source>
+        <target>مرفوض</target>
+      </trans-unit>
+      <trans-unit id="37ce598fa27008c992838757e58a019067b447ed" resname="Paid — to be deducted from a statement">
+        <source>Paid — to be deducted from a statement</source>
+        <target>مدفوع — يُخصم من كشف لاحق</target>
+      </trans-unit>
+      <trans-unit id="23a7cf7167f23cbcb433f92c5b9d9d31fd5c26fc" resname="Deducted from a statement">
+        <source>Deducted from a statement</source>
+        <target>خُصم من كشف</target>
+      </trans-unit>
+      <trans-unit id="83f905e1cd8dbd33ce30a4cdbe655b1affa381d3" resname="Buying raw materials">
+        <source>Buying raw materials</source>
+        <target>شراء مواد أولية</target>
+      </trans-unit>
+      <trans-unit id="fe1042187d74dfe0cbd86c4f05d0c8ba6a15fc7f" resname="A custom order">
+        <source>A custom order</source>
+        <target>طلبية مخصّصة</target>
+      </trans-unit>
+      <trans-unit id="cd17b745698ff1d2162dec9aeb2e4a2b27568943" resname="Choose what TWIZA asked you for, that the advance is for.">
+        <source>Choose what TWIZA asked you for, that the advance is for.</source>
+        <target>اختاروا ما طلبته منكم تويزا ويُطلب العربون من أجله.</target>
+      </trans-unit>
+      <trans-unit id="c6741d87857265d40865cf34ac67b549371f5adc" resname="Say what the advance is for.">
+        <source>Say what the advance is for.</source>
+        <target>اذكروا الغرض من العربون.</target>
+      </trans-unit>
+      <trans-unit id="81eb1acc899de1935a84719830d29b7b6a1eab2d" resname="Give the amount in dirhams, above zero (for example 1500 or 1500.50).">
+        <source>Give the amount in dirhams, above zero (for example 1500 or 1500.50).</source>
+        <target>اكتبوا المبلغ بالدرهم، أكبر من الصفر (مثلًا 1500 أو 1500.50).</target>
+      </trans-unit>
+      <trans-unit id="322d66ce51340598384e39dacd79c3407a03b0ed" resname="Advance requested">
+        <source>Advance requested</source>
+        <target>طُلب عربون</target>
+      </trans-unit>
+      <trans-unit id="808e9341030265890757ea7ed5d2b9d4ebf5d86e" resname="Advance request withdrawn">
+        <source>Advance request withdrawn</source>
+        <target>سُحب طلب عربون</target>
+      </trans-unit>
+      <trans-unit id="c6f928e106b0004ef09d20d93bd1018b64313774" resname="Advance request refused">
+        <source>Advance request refused</source>
+        <target>رُفض طلب عربون</target>
+      </trans-unit>
+      <trans-unit id="8a414b8ebb095bfd65fd89ab5ab32db076d56bae" resname="Advance approved by TWIZA">
+        <source>Advance approved by TWIZA</source>
+        <target>قبلت تويزا العربون</target>
+      </trans-unit>
+      <trans-unit id="4603e3f7f4e16e6a5518a6bcc33b390bf7ffd8f6" resname="Advance declined by TWIZA">
+        <source>Advance declined by TWIZA</source>
+        <target>رفضت تويزا العربون</target>
+      </trans-unit>
+      <trans-unit id="e7c4807083e60267f3c565b1bdeedd4360d9d924" resname="Advance payment recorded by TWIZA">
+        <source>Advance payment recorded by TWIZA</source>
+        <target>سجّلت تويزا دفع العربون</target>
+      </trans-unit>
+      <trans-unit id="cdf602dbef7196ac12ce165139bacb996a31f80e" resname="Advance deducted on a statement">
+        <source>Advance deducted on a statement</source>
+        <target>خُصم العربون في كشف</target>
+      </trans-unit>
+      <trans-unit id="709534d113324156844df890f1ff7db911509c95" resname="Advances asked by producers">
+        <source>Advances asked by producers</source>
+        <target>العرابين التي يطلبها المنتِجون</target>
+      </trans-unit>
+      <trans-unit id="cc3e673e92cced67c6918f1537362c4c6037b70b" resname="An artisan or a production unit asks for an advance against what TWIZA asked it for. No ceiling is programmed: you decide the amount, up to what was asked. TWIZA pays by hand; nothing is paid or sent from this screen.">
+        <source>An artisan or a production unit asks for an advance against what TWIZA asked it for. No ceiling is programmed: you decide the amount, up to what was asked. TWIZA pays by hand; nothing is paid or sent from this screen.</source>
+        <target>يطلب الحِرفي أو وحدة الإنتاج عربونًا على ما طلبته منه تويزا. لا سقف مبرمج: تقرّرون المبلغ في حدود ما طُلب. تدفع تويزا يدويًا، ولا يُدفع شيء ولا يُرسَل من هذه الشاشة.</target>
+      </trans-unit>
+      <trans-unit id="2d19e3d79157eea7fa2f4914c9f85db109cccfea" resname="Against">
+        <source>Against</source>
+        <target>على</target>
+      </trans-unit>
+      <trans-unit id="f7880600348a091a43e2a84906d6002820643108" resname="For">
+        <source>For</source>
+        <target>الغرض</target>
+      </trans-unit>
+      <trans-unit id="0d9a71a00568196569bb19dcd3890fc9cf7a2380" resname="Order worth">
+        <source>Order worth</source>
+        <target>قيمة الطلب</target>
+      </trans-unit>
+      <trans-unit id="5500eef9fdb1576f57ac29498a8e4ae9b3b9dbba" resname="Next step">
+        <source>Next step</source>
+        <target>الخطوة التالية</target>
+      </trans-unit>
+      <trans-unit id="03d8f02e67f360160c6cefff06013397a4250ff0" resname="On statement">
+        <source>On statement</source>
+        <target>في الكشف</target>
+      </trans-unit>
+      <trans-unit id="6ae1511d24507c7a9e0b85f48bb0ba33f8656247" resname="Amount granted (MAD)">
+        <source>Amount granted (MAD)</source>
+        <target>المبلغ الممنوح (درهم)</target>
+      </trans-unit>
+      <trans-unit id="ac3819e058f67e8a8f8b8bae185a21f92cf441f2" resname="Note for the producer (optional)">
+        <source>Note for the producer (optional)</source>
+        <target>ملاحظة للمنتِج (اختيارية)</target>
+      </trans-unit>
+      <trans-unit id="518b6d47c631f272117cf1159c85ee26e2431615" resname="Reason the producer reads">
+        <source>Reason the producer reads</source>
+        <target>السبب الذي يقرؤه المنتِج</target>
+      </trans-unit>
+      <trans-unit id="bf610e92de66a53dce2e23d98401fc9ef74ca1d4" resname="Transfer, cheque or receipt no.">
+        <source>Transfer, cheque or receipt no.</source>
+        <target>رقم التحويل أو الشيك أو الوصل</target>
+      </trans-unit>
+      <trans-unit id="1cca3dfb2193a2ac6a0167f2d2b44f837772a273" resname="Record the payment">
+        <source>Record the payment</source>
+        <target>سجّل الدفع</target>
+      </trans-unit>
+      <trans-unit id="11cb621a6285ba022f8d9002329de2d4daadd0e6" resname="Deduct on this statement">
+        <source>Deduct on this statement</source>
+        <target>اخصم في هذا الكشف</target>
+      </trans-unit>
+      <trans-unit id="1e86df195fb3d19413841ab1ced9cd3ad6d2f938" resname="No statement of this producer is open yet. Deduct it when its next statement is calculated.">
+        <source>No statement of this producer is open yet. Deduct it when its next statement is calculated.</source>
+        <target>لا كشف مفتوحًا لهذا المنتِج بعد. اخصموه حين يُحتسب كشفه التالي.</target>
+      </trans-unit>
+      <trans-unit id="4055ce6afb8928bb04c235250fea55908e8935c4" resname="No producer has asked for an advance yet.">
+        <source>No producer has asked for an advance yet.</source>
+        <target>لم يطلب أي منتِج عربونًا بعد.</target>
+      </trans-unit>
+      <trans-unit id="10fbf4006c4df5b11ba43d1ef467a11e91797a90" resname="Give the amount granted, in dirhams, above zero.">
+        <source>Give the amount granted, in dirhams, above zero.</source>
+        <target>اكتبوا المبلغ الممنوح بالدرهم، أكبر من الصفر.</target>
+      </trans-unit>
+      <trans-unit id="944b6ac90c1a670aa3ea6807fed2c65e7462a752" resname="TWIZA may grant less than was asked, never more. The producer asks again for more.">
+        <source>TWIZA may grant less than was asked, never more. The producer asks again for more.</source>
+        <target>تمنح تويزا أقل مما طُلب أو مثله، لا أكثر. وإن احتاج المنتِج أكثر طلب من جديد.</target>
+      </trans-unit>
+      <trans-unit id="708c7a9d560dabec180a876ec3c6c5f2bf802cca" resname="This request can no longer be declined.">
+        <source>This request can no longer be declined.</source>
+        <target>لم يعد ممكنًا رفض هذا الطلب.</target>
+      </trans-unit>
+      <trans-unit id="14316f7a68fda9fef5cd9e300d34463662a86c63" resname="Give the date TWIZA paid, between the approval and today.">
+        <source>Give the date TWIZA paid, between the approval and today.</source>
+        <target>اذكروا تاريخ الدفع، بين تاريخ القبول واليوم.</target>
+      </trans-unit>
+      <trans-unit id="05b0c5cc1c8ef24207d4029ba73df7c64788783a" resname="Give the payment reference (transfer, cheque or receipt number).">
+        <source>Give the payment reference (transfer, cheque or receipt number).</source>
+        <target>اذكروا مرجع الدفع (رقم التحويل أو الشيك أو الوصل).</target>
+      </trans-unit>
+      <trans-unit id="2fa68c2e5bf2f87de839afb468a04951127210a7" resname="Only a paid advance is deducted.">
+        <source>Only a paid advance is deducted.</source>
+        <target>لا يُخصم إلا عربون مدفوع.</target>
+      </trans-unit>
+      <trans-unit id="627a9f2d934e9969c89f50a3d4309aeda6b0d1ee" resname="Choose one of this producer&apos;s statements not yet approved.">
+        <source>Choose one of this producer&apos;s statements not yet approved.</source>
+        <target>اختاروا كشفًا لهذا المنتِج لم يُعتمَد بعد.</target>
+      </trans-unit>
+      <trans-unit id="f63d5080b27d4502e458296bdda7322ec9bbba3d" resname="This statement is smaller than the advance. Deduct it on a later statement.">
+        <source>This statement is smaller than the advance. Deduct it on a later statement.</source>
+        <target>هذا الكشف أصغر من العربون. اخصموه في كشف لاحق.</target>
+      </trans-unit>
+      <trans-unit id="d467fc9189b6b7b0a7504833263dcbb9a71f6c6f" resname="Somebody changed this request at the same time. Reload it.">
+        <source>Somebody changed this request at the same time. Reload it.</source>
+        <target>غيّر أحدهم هذا الطلب في الوقت نفسه. أعيدوا تحميله.</target>
+      </trans-unit>
+      <trans-unit id="a521704eabea2dd3ec99ba72ee4104270fa75fef" resname="The statement refused the deduction. It may have been approved meanwhile — reload and choose another.">
+        <source>The statement refused the deduction. It may have been approved meanwhile — reload and choose another.</source>
+        <target>رفض الكشف الخصم، وربما اعتُمد في الأثناء. أعيدوا التحميل واختاروا غيره.</target>
+      </trans-unit>
+      <trans-unit id="8285ecdeb6a0d51bc77e950b3a718e0d05ea87ca" resname="Deducted on the statement.">
+        <source>Deducted on the statement.</source>
+        <target>خُصم في الكشف.</target>
+      </trans-unit>
+      <trans-unit id="03e948dbf29f9cd84ae4d1abfbbfbdee73d00b1f" resname="This request has already been decided.">
+        <source>This request has already been decided.</source>
+        <target>سبق البتّ في هذا الطلب.</target>
+      </trans-unit>
+      <trans-unit id="2c6511965513d94226d8681dcebe81d438e16535" resname="Approved. Pay it by hand, then record the payment here.">
+        <source>Approved. Pay it by hand, then record the payment here.</source>
+        <target>قُبل. ادفعوه يدويًا ثم سجّلوا الدفع هنا.</target>
+      </trans-unit>
+      <trans-unit id="d9305e7d17488e22c4c107ced70a2adbbb251fcb" resname="Declined. The producer reads the reason in its space.">
+        <source>Declined. The producer reads the reason in its space.</source>
+        <target>رُفض. يقرأ المنتِج السبب في مساحته.</target>
+      </trans-unit>
+      <trans-unit id="5cefbb38b0f06df489a433e8bad14d0e7323e6f2" resname="Payment recorded. Deduct it on one of the producer&apos;s statements when one is calculated.">
+        <source>Payment recorded. Deduct it on one of the producer&apos;s statements when one is calculated.</source>
+        <target>سُجّل الدفع. اخصموه في أحد كشوف المنتِج حين يُحتسب.</target>
+      </trans-unit>
+      <trans-unit id="4fb384956fab54aabed38cc65e84deb515d45233" resname="Accepted answer to">
+        <source>Accepted answer to</source>
+        <target>جواب مقبول عن</target>
+      </trans-unit>
+      <trans-unit id="7f14427d62b01c350ba9aad6e49a198b1e8dfedb" resname="Supply request">
+        <source>Supply request</source>
+        <target>طلب توريد</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>
