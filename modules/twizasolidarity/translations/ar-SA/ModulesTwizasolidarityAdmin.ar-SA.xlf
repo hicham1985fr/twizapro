@@ -14260,6 +14260,210 @@
         <source>declined this line on %date%</source>
         <target>اعتذر عن هذا السطر يوم %date%</target>
       </trans-unit>
+      <trans-unit id="3273aba3dce91cf6463af17d1194cdf9e0c1b239" resname="Sent to TWIZA — to be checked">
+        <source>Sent to TWIZA — to be checked</source>
+        <target>أُرسل إلى تويزا — في انتظار التحقق</target>
+      </trans-unit>
+      <trans-unit id="4b77e66ef1e878c6e0e101fa9c48fffcc643f4db" resname="Applied to the offer">
+        <source>Applied to the offer</source>
+        <target>طُبّق على العرض</target>
+      </trans-unit>
+      <trans-unit id="68d1e1222698182bf4532bebd2515cde31ea7f17" resname="Not applied">
+        <source>Not applied</source>
+        <target>لم يُطبَّق</target>
+      </trans-unit>
+      <trans-unit id="3641f533502a382cdce434f3294a6c56c8b8c2f2" resname="Owned premises">
+        <source>Owned premises</source>
+        <target>مقرّ مملوك</target>
+      </trans-unit>
+      <trans-unit id="1ff41d862424b629b63638757cf585dba41d9f42" resname="Rented premises">
+        <source>Rented premises</source>
+        <target>مقرّ مكترى</target>
+      </trans-unit>
+      <trans-unit id="a8875031d2723d2b3cbf64eea7a194615cd01cf5" resname="Shared premises">
+        <source>Shared premises</source>
+        <target>مقرّ مشترك</target>
+      </trans-unit>
+      <trans-unit id="c3d7effb25f5eba7054748e636deffa18f8b427a" resname="At home">
+        <source>At home</source>
+        <target>في البيت</target>
+      </trans-unit>
+      <trans-unit id="430c279229b42b190395ce9139aab826298d126c" resname="Give the place of the workshop (2 to 120 characters).">
+        <source>Give the place of the workshop (2 to 120 characters).</source>
+        <target>اذكروا مكان الورشة (من 2 إلى 120 حرفًا).</target>
+      </trans-unit>
+      <trans-unit id="8432624c6f0e658d67893cd75e5aec3c03a60775" resname="Say what kind of premises the workshop is.">
+        <source>Say what kind of premises the workshop is.</source>
+        <target>اذكروا نوع مقرّ الورشة.</target>
+      </trans-unit>
+      <trans-unit id="7ec2ae322a1fbb06ee124b7e73a10e5ba7e78872" resname="Give the surface in square metres as a whole number, or leave it empty.">
+        <source>Give the surface in square metres as a whole number, or leave it empty.</source>
+        <target>اذكروا المساحة بالمتر المربع عددًا صحيحًا، أو اتركوها فارغة.</target>
+      </trans-unit>
+      <trans-unit id="ac8757b2dc2450ddc9c313fef6d1dcd9ad978f98" resname="List the main equipment (3 to 1000 characters).">
+        <source>List the main equipment (3 to 1000 characters).</source>
+        <target>اذكروا أهم المعدّات (من 3 إلى 1000 حرف).</target>
+      </trans-unit>
+      <trans-unit id="ed44d4fd06f952f1caffc37db7ab9847db3d1e25" resname="Give the number of people working in the workshop (a whole number, at least 1).">
+        <source>Give the number of people working in the workshop (a whole number, at least 1).</source>
+        <target>اذكروا عدد الأشخاص العاملين في الورشة (عددًا صحيحًا، واحدًا على الأقل).</target>
+      </trans-unit>
+      <trans-unit id="46181dbd5d4cf5305102a5de3cf558ff6f6a049a" resname="The number of women cannot be more than the number of people.">
+        <source>The number of women cannot be more than the number of people.</source>
+        <target>لا يمكن أن يزيد عدد النساء على عدد الأشخاص.</target>
+      </trans-unit>
+      <trans-unit id="a10c86b59c6c1cd5a187211972766c2356e0df74" resname="The description of how you work is too long (1000 characters at most).">
+        <source>The description of how you work is too long (1000 characters at most).</source>
+        <target>وصف طريقة عملكم طويل جدًا (1000 حرف على الأكثر).</target>
+      </trans-unit>
+      <trans-unit id="7bbc2a3651334393daa1f0c283e2c364c1657242" resname="Choose one of your approved offers.">
+        <source>Choose one of your approved offers.</source>
+        <target>اختاروا أحد عروضكم المعتمدة.</target>
+      </trans-unit>
+      <trans-unit id="d8dcc5d33781480d839ab7924dceac023b28a17d" resname="Give the lowest price you accept, in dirhams, above zero — or leave it empty to remove it.">
+        <source>Give the lowest price you accept, in dirhams, above zero — or leave it empty to remove it.</source>
+        <target>اكتبوا أدنى سعر تقبلونه بالدرهم، أكبر من الصفر — أو اتركوه فارغًا لإلغائه.</target>
+      </trans-unit>
+      <trans-unit id="0f648a47292d0b466ea4c074160336efe3fab361" resname="The note is too long (500 characters at most).">
+        <source>The note is too long (500 characters at most).</source>
+        <target>الملاحظة طويلة جدًا (500 حرف على الأكثر).</target>
+      </trans-unit>
+      <trans-unit id="6068fca3cb0c8168046873bf7589c7b315730504" resname="Workshop declared">
+        <source>Workshop declared</source>
+        <target>صُرّح بالورشة</target>
+      </trans-unit>
+      <trans-unit id="451520ae046a75af0b0e5d6cd4e8d578d712e06a" resname="Workshop declaration withdrawn">
+        <source>Workshop declaration withdrawn</source>
+        <target>سُحب تصريح الورشة</target>
+      </trans-unit>
+      <trans-unit id="f9e4c6c184941a410b5c9f91ec482cf1d20ca2ab" resname="Workshop declaration refused">
+        <source>Workshop declaration refused</source>
+        <target>رُفض تصريح الورشة</target>
+      </trans-unit>
+      <trans-unit id="a053d13a3ac5a51590b10e6a37d5219378f055f6" resname="Workshop checked by TWIZA">
+        <source>Workshop checked by TWIZA</source>
+        <target>تحقّقت تويزا من الورشة</target>
+      </trans-unit>
+      <trans-unit id="17d91d3f2db1d5ad9adfb6513fe9400c3f1ef350" resname="Workshop declaration not accepted by TWIZA">
+        <source>Workshop declaration not accepted by TWIZA</source>
+        <target>لم تقبل تويزا تصريح الورشة</target>
+      </trans-unit>
+      <trans-unit id="7174197703ac7142b94ee8618b1fd67596af08d1" resname="Lowest accepted price declared">
+        <source>Lowest accepted price declared</source>
+        <target>صُرّح بأدنى سعر مقبول</target>
+      </trans-unit>
+      <trans-unit id="8107cc587b4dea5e281b3db9b0ca13b053407241" resname="Lowest accepted price withdrawn">
+        <source>Lowest accepted price withdrawn</source>
+        <target>سُحب أدنى سعر مقبول</target>
+      </trans-unit>
+      <trans-unit id="f60b68ac1227cc3ddd9bec22eb4fe1cc4acd58e0" resname="Lowest accepted price refused">
+        <source>Lowest accepted price refused</source>
+        <target>رُفض أدنى سعر مقبول</target>
+      </trans-unit>
+      <trans-unit id="950ace792c7a57cf30d4c14b56fb32c66a90126a" resname="Lowest accepted price applied by TWIZA">
+        <source>Lowest accepted price applied by TWIZA</source>
+        <target>طبّقت تويزا أدنى سعر مقبول</target>
+      </trans-unit>
+      <trans-unit id="bc9fb009742a5d85dc955fbef3597ebbed61e21e" resname="Lowest accepted price not applied by TWIZA">
+        <source>Lowest accepted price not applied by TWIZA</source>
+        <target>لم تطبّق تويزا أدنى سعر مقبول</target>
+      </trans-unit>
+      <trans-unit id="2cfca4620499bba51e980f56cbb1779505e3e44f" resname="Workshops declared by production units">
+        <source>Workshops declared by production units</source>
+        <target>الورش التي صرّحت بها وحدات الإنتاج</target>
+      </trans-unit>
+      <trans-unit id="43d6c17291652a8ceeb053eff66ba3a4de45b0c1" resname="Check a workshop before relying on it — a visit, photographs, a call — and say how. The latest checked declaration is the workshop TWIZA relies on.">
+        <source>Check a workshop before relying on it — a visit, photographs, a call — and say how. The latest checked declaration is the workshop TWIZA relies on.</source>
+        <target>تحقّقوا من الورشة قبل الاعتماد عليها — بزيارة أو صور أو مكالمة — واذكروا كيف. آخر تصريح تحقّقتم منه هو الورشة التي تعتمد عليها تويزا.</target>
+      </trans-unit>
+      <trans-unit id="d6f37721bc043c8dd7475e584d1b0bdd4b256c24" resname="Declaration">
+        <source>Declaration</source>
+        <target>التصريح</target>
+      </trans-unit>
+      <trans-unit id="36155d48f460d339ac29c2069ba7e011cbc7b0b7" resname="Equipment">
+        <source>Equipment</source>
+        <target>المعدّات</target>
+      </trans-unit>
+      <trans-unit id="cbf33d0d3216c85c77e0fa1ce31c82c751b79509" resname="People (women)">
+        <source>People (women)</source>
+        <target>الأشخاص (النساء)</target>
+      </trans-unit>
+      <trans-unit id="321c498d1ce02dc6c29ab9d2fb6c401ba903384b" resname="How it was checked, or why not">
+        <source>How it was checked, or why not</source>
+        <target>كيف تمّ التحقّق، أو لماذا لا</target>
+      </trans-unit>
+      <trans-unit id="b2bc0c005f30af504f6f36e55c043b74691ea754" resname="Checked">
+        <source>Checked</source>
+        <target>تمّ التحقّق</target>
+      </trans-unit>
+      <trans-unit id="df372da8757a8c555abc2ba73c9db760b2d7ffa2" resname="No production unit has declared its workshop yet.">
+        <source>No production unit has declared its workshop yet.</source>
+        <target>لم تصرّح أي وحدة إنتاج بورشتها بعد.</target>
+      </trans-unit>
+      <trans-unit id="b61729b94a4d4f0b1d8dcb2d41ffafe9283a79f2" resname="Lowest prices accepted, proposed by production units">
+        <source>Lowest prices accepted, proposed by production units</source>
+        <target>أدنى الأسعار المقبولة التي تقترحها وحدات الإنتاج</target>
+      </trans-unit>
+      <trans-unit id="a80e0fbd6e1c261802eb04ac02848a48f1914655" resname="Applied, the floor refuses any later price below it on the offer, including a volume price. A floor above the price in force is refused: that is a price revision.">
+        <source>Applied, the floor refuses any later price below it on the offer, including a volume price. A floor above the price in force is refused: that is a price revision.</source>
+        <target>بعد تطبيقه، يرفض الحدّ الأدنى أيّ سعر أقلّ منه على العرض، ولو كان سعر كمية. ويُرفض حدّ أدنى أعلى من السعر الساري: ذلك تعديل للسعر.</target>
+      </trans-unit>
+      <trans-unit id="259f2005959d0f59a527d15a17f7c3f6521cc954" resname="Price in force">
+        <source>Price in force</source>
+        <target>السعر الساري</target>
+      </trans-unit>
+      <trans-unit id="8a8524e2b95beb898fb7d92cd7b3376e1b7e2831" resname="Floor now">
+        <source>Floor now</source>
+        <target>الحدّ الأدنى الحالي</target>
+      </trans-unit>
+      <trans-unit id="c6c952e54ae31a2383d49e8f96781733a8470ff8" resname="Floor proposed">
+        <source>Floor proposed</source>
+        <target>الحدّ الأدنى المقترَح</target>
+      </trans-unit>
+      <trans-unit id="6c0b7d8c4c76286066d1fa65d48eabcf35c25f9b" resname="none — remove it">
+        <source>none — remove it</source>
+        <target>لا شيء — إلغاؤه</target>
+      </trans-unit>
+      <trans-unit id="4c1cd5c1775bb395bdb21926dea46e82dd9af4b8" resname="Note, or the reason if not applied">
+        <source>Note, or the reason if not applied</source>
+        <target>ملاحظة، أو السبب إن لم يُطبَّق</target>
+      </trans-unit>
+      <trans-unit id="fec58712d92820a8ea47e984c6f7a55227539ddf" resname="Apply to the offer">
+        <source>Apply to the offer</source>
+        <target>طبّقه على العرض</target>
+      </trans-unit>
+      <trans-unit id="50dcc93bb86fccfedd2cf9bd34ba52ce3058b6d4" resname="No floor price has been proposed yet.">
+        <source>No floor price has been proposed yet.</source>
+        <target>لم يُقترح أيّ حدّ أدنى للسعر بعد.</target>
+      </trans-unit>
+      <trans-unit id="81bc0aa940cee24189955334d6c9837d8c27eef6" resname="Say how TWIZA checked the workshop — a visit, photographs, a call (3 to 255 characters).">
+        <source>Say how TWIZA checked the workshop — a visit, photographs, a call (3 to 255 characters).</source>
+        <target>اذكروا كيف تحقّقت تويزا من الورشة — زيارة، صور، مكالمة (من 3 إلى 255 حرفًا).</target>
+      </trans-unit>
+      <trans-unit id="2c05d676802d552ac51d6e5928055f698f1043ee" resname="The price in force is below this floor, so the offer would stand below it. The partner proposes a price revision first.">
+        <source>The price in force is below this floor, so the offer would stand below it. The partner proposes a price revision first.</source>
+        <target>السعر الساري أقلّ من هذا الحدّ، فيبقى العرض دونه. يقترح الشريك تعديل السعر أولًا.</target>
+      </trans-unit>
+      <trans-unit id="fb77e713f55932b84b7022edfb891e9de9e39dcf" resname="This offer is no longer approved, or could not be written. Nothing was changed.">
+        <source>This offer is no longer approved, or could not be written. Nothing was changed.</source>
+        <target>هذا العرض لم يعد معتمدًا أو تعذّر تسجيله، ولم يتغيّر شيء.</target>
+      </trans-unit>
+      <trans-unit id="1eeda6a85bea5b124627d3d6194dd53fb6edc0fe" resname="Applied: no price below this floor can now be saved on the offer.">
+        <source>Applied: no price below this floor can now be saved on the offer.</source>
+        <target>طُبّق: لم يعد ممكنًا حفظ سعر أقلّ من هذا الحدّ على العرض.</target>
+      </trans-unit>
+      <trans-unit id="0182e8825e520cc9224285556ef49460689c61ee" resname="Checked: this is now the workshop TWIZA relies on.">
+        <source>Checked: this is now the workshop TWIZA relies on.</source>
+        <target>تمّ التحقّق: هذه الآن الورشة التي تعتمد عليها تويزا.</target>
+      </trans-unit>
+      <trans-unit id="2fc12a59f4a589ff9a48c654e4df6f6de2ade426" resname="Not accepted: the partner reads your reason in its space.">
+        <source>Not accepted: the partner reads your reason in its space.</source>
+        <target>لم يُقبل: يقرأ الشريك سببكم في مساحته.</target>
+      </trans-unit>
+      <trans-unit id="8dda8cacd32208bc7dea083aaa54580c6d43467c" resname="Not applied: the partner reads your reason in its space.">
+        <source>Not applied: the partner reads your reason in its space.</source>
+        <target>لم يُطبَّق: يقرأ الشريك سببكم في مساحته.</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>
