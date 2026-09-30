@@ -45429,6 +45429,16 @@ $r->test('991. A demonstration partner is never public, even when it is active',
         $code = strip_php_comments((string) file_get_contents($moduleDir . '/' . $file));
         $r->assertSame($count, substr_count($code, $call), basename($file) . ' filters the demo marker ' . $count . ' time(s)');
     }
+    /* Only the seeder switches a demo partner on, and only a row that
+       carries the marker — a wrong id cannot switch on a real partner. */
+    $step = strip_php_comments((string) file_get_contents($moduleDir . '/src/Demo/Step/SharedSpaceStep.php'));
+    $r->assert(strpos($step, "' AND `external_source` = \\'' . DemoSeedGuard::TOKEN . '\\''") !== false,
+        'the seeder activates a partner only where the marker is on the row');
+    foreach (['->open(', '->declare(', '->update(', '->publish(', '->approve(', '->reject('] as $through) {
+        $r->assert(strpos($step, $through) !== false, 'the demo goes through the services (' . $through . ')');
+    }
+    $r->assert(stripos($step, "insert('ts_partner") === false && stripos($step, 'INSERT ') === false,
+        'and writes no space row itself');
     $r->assert(strpos((string) file_get_contents($moduleDir . '/docs/DECISIONS.md'), 'ADR-303') !== false, 'DECISIONS.md records ADR-303');
 });
 exit($r->summary());

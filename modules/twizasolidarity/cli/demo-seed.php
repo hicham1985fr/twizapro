@@ -68,6 +68,7 @@ use Twiza\Solidarity\Demo\Step\ReplenishmentStep;
 use Twiza\Solidarity\Demo\Step\ReturnStep;
 use Twiza\Solidarity\Demo\Step\SalesStep;
 use Twiza\Solidarity\Demo\Step\SettlementStep;
+use Twiza\Solidarity\Demo\Step\SharedSpaceStep;
 use Twiza\Solidarity\Demo\Step\ShipmentsStep;
 
 $opts = getopt('', ['status', 'allow', 'forbid', 'dry-run', 'apply', 'only:', 'credentials:', 'help']);
@@ -104,6 +105,9 @@ $steps = [
     /* 1.49.0 / 1.50.0 — the roles that supply nothing, and commission.
        After accounts, because each role gets a sign-in there. */
     new PartnerRolesStep(),
+    /* 1.53.0 / ADR-303 — every shared function of the space, for every
+       role. Last, because it writes as the accounts and partners above. */
+    new SharedSpaceStep(),
 ];
 
 /* ── the modes that are not seeding ───────────────────────────────────────── */
