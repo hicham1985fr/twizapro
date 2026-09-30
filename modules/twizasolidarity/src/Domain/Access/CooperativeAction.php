@@ -215,6 +215,13 @@ final class CooperativeAction
                 CooperativeRole::OPERATOR => [self::VIEW],
                 CooperativeRole::OWNER => [self::VIEW, self::CREATE],
             ],
+
+            /* ADR-310 — OWNER-ONLY to answer, like proposing terms: a price to
+               TWIZA commits the business. WITHDRAW while the call is open. */
+            OwnedResource::SUPPLY_CALL_ANSWER => [
+                CooperativeRole::OPERATOR => [self::VIEW],
+                CooperativeRole::OWNER => [self::VIEW, self::CREATE, self::WITHDRAW],
+            ],
         ];
     }
 

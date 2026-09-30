@@ -81,6 +81,11 @@ final class MarketplaceCapability
     public const OFFER_MAKER_VIEW = 'offer_maker:view';
     public const OFFER_MAKER_CREATE = 'offer_maker:create';
 
+    /* ADR-310 — a producer answers a product TWIZA put out to it. */
+    public const SUPPLY_CALL_ANSWER_VIEW = 'supply_call_answer:view';
+    public const SUPPLY_CALL_ANSWER_CREATE = 'supply_call_answer:create';
+    public const SUPPLY_CALL_ANSWER_WITHDRAW = 'supply_call_answer:withdraw';
+
     /**
      * ADMINISTRATIVE AUTHORITY. Named so it can be REFUSED, never granted.
      *
@@ -152,6 +157,9 @@ final class MarketplaceCapability
             self::POINT_REPORT_CREATE => true,
             self::OFFER_MAKER_VIEW => true,
             self::OFFER_MAKER_CREATE => true,
+            self::SUPPLY_CALL_ANSWER_VIEW => true,
+            self::SUPPLY_CALL_ANSWER_CREATE => true,
+            self::SUPPLY_CALL_ANSWER_WITHDRAW => true,
 
             /* Administrative. FALSE, and also non-delegable — the default is
                belt, the delegability rule is braces, and both are needed

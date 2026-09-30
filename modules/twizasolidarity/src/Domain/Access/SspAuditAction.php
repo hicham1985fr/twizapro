@@ -169,6 +169,15 @@ final class SspAuditAction
     public const MAKER_REJECTED = 'offer_maker.rejected';
     public const MAKER_PROOF_READ = 'offer_maker.proof_read';
 
+    /* ADR-310 — a product put out: TWIZA opens and closes it, a producer answers. */
+    public const SUPPLY_CALL_OPENED = 'supply_call.opened';
+    public const SUPPLY_CALL_CLOSED = 'supply_call.closed';
+    public const SUPPLY_CALL_ANSWERED = 'supply_call.answered';
+    public const SUPPLY_CALL_ANSWER_WITHDRAWN = 'supply_call.answer_withdrawn';
+    public const SUPPLY_CALL_ANSWER_REFUSED = 'supply_call.answer_refused';
+    public const SUPPLY_CALL_ANSWER_ACCEPTED = 'supply_call.answer_accepted';
+    public const SUPPLY_CALL_ANSWER_DECLINED = 'supply_call.answer_declined';
+
     public const UNKNOWN = 'unknown';
 
     /** @return string[] */
@@ -238,6 +247,13 @@ final class SspAuditAction
             self::MAKER_APPROVED,
             self::MAKER_REJECTED,
             self::MAKER_PROOF_READ,
+            self::SUPPLY_CALL_OPENED,
+            self::SUPPLY_CALL_CLOSED,
+            self::SUPPLY_CALL_ANSWERED,
+            self::SUPPLY_CALL_ANSWER_WITHDRAWN,
+            self::SUPPLY_CALL_ANSWER_REFUSED,
+            self::SUPPLY_CALL_ANSWER_ACCEPTED,
+            self::SUPPLY_CALL_ANSWER_DECLINED,
             self::UNKNOWN,
         ];
     }
@@ -339,6 +355,13 @@ final class SspAuditAction
             self::MAKER_APPROVED => 'Maker of a product recorded by TWIZA',
             self::MAKER_REJECTED => 'Maker declaration declined by TWIZA',
             self::MAKER_PROOF_READ => 'Proof of provenance opened by TWIZA',
+            self::SUPPLY_CALL_OPENED => 'Product put out to producers by TWIZA',
+            self::SUPPLY_CALL_CLOSED => 'Product call closed by TWIZA',
+            self::SUPPLY_CALL_ANSWERED => 'Answer sent to a product call',
+            self::SUPPLY_CALL_ANSWER_WITHDRAWN => 'Answer to a product call withdrawn',
+            self::SUPPLY_CALL_ANSWER_REFUSED => 'Answer to a product call refused',
+            self::SUPPLY_CALL_ANSWER_ACCEPTED => 'Answer accepted by TWIZA — offer created',
+            self::SUPPLY_CALL_ANSWER_DECLINED => 'Answer not retained by TWIZA',
             self::UNKNOWN => 'Unknown',
         ];
     }

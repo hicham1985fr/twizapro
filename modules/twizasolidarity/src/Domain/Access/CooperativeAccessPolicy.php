@@ -133,6 +133,12 @@ final class CooperativeAccessPolicy
                shows the proof of its provenance. The TENTH entry: a document an
                employee checks before writing the maker onto the offer. */
             OwnedResource::OFFER_MAKER,
+
+            /* ADR-310. A producer's price, lead time, capacity and quantity for a
+               product TWIZA put out to it. The ELEVENTH entry: an answer an
+               employee accepts into a DRAFT offer, which then takes the usual
+               approval path. */
+            OwnedResource::SUPPLY_CALL_ANSWER,
         ];
     }
 

@@ -103,6 +103,9 @@ final class OwnedResource
     /* ADR-309. An intermediary's declaration of who makes an offer's product, with proof. */
     public const OFFER_MAKER = 'offer_maker';
 
+    /* ADR-310. A producer's answer to a product TWIZA put out to it. */
+    public const SUPPLY_CALL_ANSWER = 'supply_call_answer';
+
     /**
      * The matrix.
      *
@@ -194,6 +197,11 @@ final class OwnedResource
                 'class' => self::CLASS_OWNED,
                 'owner_column' => 'id_ts_cooperative',
                 'note' => 'ADR-309. Who makes an offer\'s product, with proof. Writable from SSP; an employee writes the offer.',
+            ],
+            self::SUPPLY_CALL_ANSWER => [
+                'class' => self::CLASS_OWNED,
+                'owner_column' => 'id_ts_cooperative',
+                'note' => 'ADR-310. A producer\'s terms for a product TWIZA put out. Writable from SSP; an accepted answer seeds a DRAFT offer.',
             ],
             self::STOCK_BATCH => [
                 'class' => self::CLASS_OWNED,
