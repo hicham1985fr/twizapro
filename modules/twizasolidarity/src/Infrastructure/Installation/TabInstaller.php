@@ -108,6 +108,9 @@ class TabInstaller
     /* ADR-314 — production units' workshops and floor prices. */
     public const PRODUCTION_UNITS_TAB_CLASS = 'AdminTsProductionUnits';
 
+    /* ADR-315 — revendeurs' selling links and the orders they brought. */
+    public const SELLER_LINKS_TAB_CLASS = 'AdminTsSellerLinks';
+
     /* ── THREE GROUPS, AND NO CONTROLLER BEHIND ANY OF THEM ──
        `AdminParentOrders`, `AdminParentCustomer` and the rest of the
        core's groups have no file on disk either: a group tab is a row
@@ -190,6 +193,7 @@ class TabInstaller
             ['class' => self::SUPPLY_CALLS_TAB_CLASS, 'parent' => self::PARTNERS_GROUP_CLASS, 'icon' => 'campaign'],
             ['class' => self::ADVANCES_TAB_CLASS, 'parent' => self::PARTNERS_GROUP_CLASS, 'icon' => 'payments'],
             ['class' => self::PRODUCTION_UNITS_TAB_CLASS, 'parent' => self::PARTNERS_GROUP_CLASS, 'icon' => 'factory'],
+            ['class' => self::SELLER_LINKS_TAB_CLASS, 'parent' => self::PARTNERS_GROUP_CLASS, 'icon' => 'link'],
             ['class' => self::REPLENISHMENT_TAB_CLASS, 'parent' => self::PARTNERS_GROUP_CLASS, 'icon' => 'autorenew'],
 
             /* ── الإعداد · set once, read rarely ── */
@@ -321,6 +325,11 @@ class TabInstaller
                 'fr' => 'Ateliers et prix planchers des unités',
                 'ar' => 'ورش وحدات الإنتاج وأسعارها الدنيا',
                 'en' => 'Production units: workshops and floor prices',
+            ],
+            self::SELLER_LINKS_TAB_CLASS => [
+                'fr' => 'Liens de vente des revendeurs',
+                'ar' => 'روابط بيع معيدي البيع',
+                'en' => 'Resellers\' selling links',
             ],
             self::POINT_REPORTS_TAB_CLASS => [
                 'fr' => 'Comptages et réassorts des points',

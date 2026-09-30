@@ -244,6 +244,10 @@ class SchemaInstaller
            and its floor price per offer. Evidence of what was declared. */
         'ts_partner_workplace_declaration',
         'ts_offer_floor_declaration',
+        /* v57 — a revendeur's selling link, and the orders it brought
+           (ADR-315). Evidence of what a commission was earned on. */
+        'ts_seller_link',
+        'ts_order_attribution',
     ];
 
     /**
@@ -461,6 +465,10 @@ class SchemaInstaller
            and its floor price per offer. Evidence of what was declared. */
         'ts_partner_workplace_declaration',
         'ts_offer_floor_declaration',
+        /* v57 — a revendeur's selling link, and the orders it brought
+           (ADR-315). Evidence of what a commission was earned on. */
+        'ts_seller_link',
+        'ts_order_attribution',
     ];
 
     /**
@@ -811,6 +819,12 @@ class SchemaInstaller
         '56' => [
             'ts_partner_workplace_declaration',
             'ts_offer_floor_declaration',
+        ],
+
+        /* A revendeur's selling link (ADR-315). */
+        '57' => [
+            'ts_seller_link',
+            'ts_order_attribution',
         ],
     ];
 

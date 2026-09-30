@@ -4304,3 +4304,38 @@ CREATE TABLE IF NOT EXISTS `PREFIX_ts_offer_floor_declaration` (
   KEY `idx_ts_offer_floor_partner` (`id_ts_cooperative`, `status`),
   KEY `idx_ts_offer_floor_offer` (`id_ts_cooperative_product_offer`)
 ) ENGINE=ENGINE_TYPE DEFAULT CHARSET=utf8mb4;
+
+/*
+ * v57 — a revendeur's selling link (ADR-315).
+ *
+ * ONE CODE PER REVENDEUR, asked for once from its space; TWIZA may disable
+ * it (the reason is kept). A visit « ?tw=CODE » is remembered in the shop's
+ * own cookie; the order validated within the window keeps the code in
+ * `ts_order_attribution` — one row per order, never rewritten. The
+ * commission is read from these rows by the accrual pass, on delivery.
+ * No customer data is copied here: the order already knows its customer.
+ */
+CREATE TABLE IF NOT EXISTS `PREFIX_ts_seller_link` (
+  `id_ts_seller_link` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `id_ts_cooperative` INT UNSIGNED NOT NULL,
+  `code` VARCHAR(16) NOT NULL,
+  `created_by_customer` INT UNSIGNED NOT NULL,
+  `created_at` DATETIME NOT NULL,
+  `disabled_by_employee` INT UNSIGNED NULL DEFAULT NULL,
+  `disabled_at` DATETIME NULL DEFAULT NULL,
+  `disable_reason` VARCHAR(255) NULL DEFAULT NULL,
+  PRIMARY KEY (`id_ts_seller_link`),
+  UNIQUE KEY `uq_ts_seller_link_code` (`code`),
+  UNIQUE KEY `uq_ts_seller_link_partner` (`id_ts_cooperative`)
+) ENGINE=ENGINE_TYPE DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS `PREFIX_ts_order_attribution` (
+  `id_order` INT UNSIGNED NOT NULL,
+  `id_ts_cooperative` INT UNSIGNED NOT NULL,
+  `id_ts_seller_link` INT UNSIGNED NOT NULL,
+  `code_snapshot` VARCHAR(16) NOT NULL,
+  `followed_at` DATETIME NOT NULL,
+  `attributed_at` DATETIME NOT NULL,
+  PRIMARY KEY (`id_order`),
+  KEY `idx_ts_order_attribution_partner` (`id_ts_cooperative`, `attributed_at`)
+) ENGINE=ENGINE_TYPE DEFAULT CHARSET=utf8mb4;
