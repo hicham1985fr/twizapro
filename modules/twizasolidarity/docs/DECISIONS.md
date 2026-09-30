@@ -7629,6 +7629,8 @@ leaving them external, which P17-E4 already flagged as a durability risk.
 - **Found while building it.** `Db::getRow()` appends « LIMIT 1 » after « FOR
   UPDATE », which MySQL refuses; the first apply rolled back. The lock reads
   with `executeS` and « LIMIT 1 FOR UPDATE ».
+  The workshop table is named `ts_partner_workplace_declaration`: « workshop »
+  contains « shop », which test 530 forbids in any table name.
 - **Verified.** DEMO-C01 declared its workshop from the browser (Tamesloht, 9
   people of whom 7 women); checked, with how. Floor 16 on its argan oil (price
   18) applied — a price of 15 is then refused; a floor of 2 500 on a price of
