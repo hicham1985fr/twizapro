@@ -7637,3 +7637,45 @@ leaving them external, which P17-E4 already flagged as a durability risk.
   18 refused with the reason, one of 2 500 on the rug rejected with a reason.
   A member sees the section without forms; an artisan and a revendeur do not
   see it. Test 1008.
+
+### ADR-315 — The revendeur also sells: a selling link, orders it brings, a commission on delivery
+
+- **Date.** 2026-09-30. **Status.** **accepted** — the owner answered: a
+  percentage recorded on the statements; the revendeur sees the NUMBERS of the
+  orders, never the customer; no direct selling for now. (And: the agrégateur's
+  sharing of orders among its network waits for the allocator's pilot.)
+- **Context.** The owner's model (ADR-310): TWIZA or its sellers — the
+  revendeur among them — market the products. The revendeur's space was a
+  supplier's only.
+- **Decision.** Schema 57.
+  - `ts_seller_link`: one code « r-xxxxxxxx » per revendeur, asked for once
+    from its space (`seller_link`, the FIFTEENTH writable resource, owner-only;
+    no employee applies it — a code commits nothing). TWIZA may disable it with
+    a reason (AdminTsSellerLinks).
+  - A visit « ?tw=CODE » on ANY storefront page puts the code and the time — and
+    nothing about the visitor — in the shop's own cookie, when the code names an
+    active, non-demo revendeur. At order validation the order keeps it in
+    `ts_order_attribution` (once, never rewritten), unless 30 days have passed,
+    the link died, or the customer is a member of that revendeur. The last link
+    followed wins. Both steps run in their own try/catch inside the EXISTING
+    `displayHeader` and `actionValidateOrder`: no new hook.
+  - Fourth commission rule `pct_of_attributed_sales` (revendeur only), on its
+    signed agreement: earned at the order's FIRST entry into delivered (cash on
+    delivery — the money exists), on the products after discounts, shipping
+    excluded; reversed in full at the first cancellation or refund after it.
+    States read: PS_OS_DELIVERED, PS_OS_CANCELED, PS_OS_REFUND — the shop's
+    custom states (« Payée », « Términée », the « Annulée » family) are NOT read;
+    that waits on the owner's order-state decision.
+  - Section « البيع لتويزا » (revendeurs, owners): the link; TWIZA'S CATALOGUE
+    found by name — the revendeur markets what TWIZA sells, not only what it
+    supplies — each product with its picture, summary and its own link; the
+    orders as date, reference, quantity, value, state and commission.
+- **Found while building it.** PrestaShop's Cookie throws on « | »: the first
+  cookie format would have failed in silence on every visit. It is « code:time ».
+- **Verified.** In ONE rolled-back transaction on a real delivered order (5829):
+  a link for the real revendeur, the demo revendeur's code refused, a garbage
+  code refused, a 31-day-old link expired; the order attributed once; with a 10 %
+  agreement the pass earned 50.00 on 500.00, dated on delivery; a second pass
+  wrote nothing; a refund afterwards reversed −50.00; the revendeur's read
+  carried no customer field. Nothing of it remained. DEMO-C08 asked for its
+  link from the browser and searched the catalogue. Test 1010.
