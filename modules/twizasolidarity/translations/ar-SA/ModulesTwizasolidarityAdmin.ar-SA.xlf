@@ -13268,6 +13268,14 @@
         <source>A statement with no goods and no commission has nothing to approve.</source>
         <target>كشف بلا سلع ولا عمولة ليس فيه ما يُعتمد.</target>
       </trans-unit>
+      <trans-unit id="523c991cfbfb1cc59cef377a4509f561fedc42ed" resname="Who makes it">
+        <source>Who makes it</source>
+        <target>من صنعه</target>
+      </trans-unit>
+      <trans-unit id="163c4f9accd216c3bebce92cdf2a9543ba997f0f" resname="named by the partner, which does not make it">
+        <source>named by the partner, which does not make it</source>
+        <target>سمّاه الشريك، وهو لا يصنعه</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

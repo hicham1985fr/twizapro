@@ -71,6 +71,22 @@
            value="{if $proposal}{$proposal.reference|escape:'html':'UTF-8'}{/if}">
   </div>
 
+  {* Schema 48 — only a partner that sells what others make is asked who
+     makes it; for everybody else the service empties the field anyway. *}
+  {if $ts_view.intermediary}
+  <div class="ts-space__field">
+    <label for="ts_proposed_maker_name_{if $proposal}{$proposal.id|intval}{else}new{/if}">
+      {l s='Who makes it?' d='Modules.Twizasolidarity.Shop'}
+    </label>
+    <input id="ts_proposed_maker_name_{if $proposal}{$proposal.id|intval}{else}new{/if}"
+           name="ts_proposed_maker_name" type="text" maxlength="160" required
+           value="{if $proposal}{$proposal.maker|escape:'html':'UTF-8'}{/if}">
+    <small class="ts-space__hint">
+      {l s='The workshop, the artisan or the producer that makes it, as customers should read it. Needed before the proposal is sent.' d='Modules.Twizasolidarity.Shop'}
+    </small>
+  </div>
+  {/if}
+
   <div class="ts-space__field">
     <label for="ts_requested_purchase_price_{if $proposal}{$proposal.id|intval}{else}new{/if}">
       {l s='The price you ask TWIZA to pay you' d='Modules.Twizasolidarity.Shop'}

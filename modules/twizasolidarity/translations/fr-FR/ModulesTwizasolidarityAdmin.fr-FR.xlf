@@ -13268,6 +13268,14 @@
         <source>A statement with no goods and no commission has nothing to approve.</source>
         <target>Un relevé sans marchandises ni commission n’a rien à approuver.</target>
       </trans-unit>
+      <trans-unit id="523c991cfbfb1cc59cef377a4509f561fedc42ed" resname="Who makes it">
+        <source>Who makes it</source>
+        <target>Qui le fabrique</target>
+      </trans-unit>
+      <trans-unit id="163c4f9accd216c3bebce92cdf2a9543ba997f0f" resname="named by the partner, which does not make it">
+        <source>named by the partner, which does not make it</source>
+        <target>indiqué par le partenaire, qui ne le fabrique pas</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

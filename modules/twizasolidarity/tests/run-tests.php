@@ -23309,9 +23309,11 @@ $r->test('629. A cooperative describes; it never writes the catalogue',
 function (TestRunner $r) use ($moduleDir) {
     $V = \Twiza\Solidarity\Domain\Proposal\ProductProposalValidator::class;
 
-    /* THE EDITABLE SET IS PINNED, and every catalogue field is outside it. */
+    /* THE EDITABLE SET IS PINNED, and every catalogue field is outside it.
+       Schema 48 (2026-09-30) added `proposed_maker_name`: who makes what a
+       revendeur or an agrégateur proposes — a description, not catalogue truth. */
     $r->assertSame(['proposed_name', 'proposed_description', 'proposed_category_hint',
-        'cooperative_reference', 'requested_purchase_price', 'currency_iso',
+        'cooperative_reference', 'proposed_maker_name', 'requested_purchase_price', 'currency_iso',
         'preparation_days_min', 'preparation_days_max',
         'production_capacity_quantity', 'production_capacity_period',
         'default_supply_mode'], $V::editableFields(),
@@ -45501,6 +45503,36 @@ $r->test('995. The navigation shows no « 0 », and a partner that sells what ot
         foreach (['Supply capacity', 'Made to order — the maker makes it once it is asked for'] as $src) {
             $r->assert(strpos($xlf, sha1($src)) !== false, $loc . ' translates « ' . $src . ' »');
         }
+    }
+});
+$r->test('996. A proposal from a revendeur or an agrégateur names who makes the product', function (TestRunner $r) use ($moduleDir) {
+    /* Schema 48 (2026-09-30). The maker was one name per PARTNER, which cannot
+       name the two workshops one revendeur buys from. */
+    $V = \Twiza\Solidarity\Domain\Proposal\ProductProposalValidator::class;
+    $r->assertSame([], $V::describeMissingMaker(['proposed_maker_name' => ''], false), 'a partner that makes it names nobody');
+    $r->assertSame(1, count($V::describeMissingMaker(['proposed_maker_name' => '  '], true)), 'an intermediary cannot send without a maker');
+    $r->assertSame([], $V::describeMissingMaker(['proposed_maker_name' => 'Atelier Seffarine'], true), 'and can once it is named');
+    $r->assert($V::validate(['proposed_maker_name' => str_repeat('a', 161)] + ['proposed_name' => 'x']) !== [], 'a maker longer than 160 is refused');
+
+    $svc = strip_php_comments((string) file_get_contents($moduleDir . '/src/Application/Proposal/CooperativeProductProposalService.php'));
+    $r->assertSame(2, substr_count($svc, '$this->makerOnlyForIntermediaries($context, ProductProposalValidator::fields($fields))'),
+        'create and update both empty the maker for a partner that makes what it proposes');
+    $r->assert(strpos($svc, "ProductProposalValidator::describeMissingMaker(\$loaded['row'], \$this->suppliesWhatOthersMake(\$context))") !== false,
+        'the maker is required at SUBMISSION, not on a draft');
+
+    $sql = (string) file_get_contents($moduleDir . '/sql/install.sql');
+    $r->assert(strpos($sql, '`proposed_maker_name` VARCHAR(160) NULL DEFAULT NULL,') !== false, 'install.sql carries the column');
+    $up = (string) file_get_contents($moduleDir . '/upgrade/upgrade-1.54.0.php');
+    $r->assert(strpos($up, "\$targetSchema = '48';") !== false && strpos($up, 'SHOW COLUMNS') !== false, 'the 1.54.0 upgrade adds it once, and records schema 48');
+
+    $form = (string) file_get_contents($moduleDir . '/views/templates/front/space/_proposal-form.tpl');
+    $r->assert(preg_match('~\{if \$ts_view\.intermediary\}\s*<div class="ts-space__field">\s*<label for="ts_proposed_maker_name_~', $form) === 1,
+        'the field is asked only of a revendeur or an agrégateur');
+    $admin = (string) file_get_contents($moduleDir . '/views/templates/admin/offers.tpl');
+    $r->assert(strpos($admin, '$ts_proposal.proposed_maker_name') !== false, 'the reviewing employee reads the maker');
+    foreach (['fr-FR', 'ar-SA'] as $loc) {
+        $xlf = (string) file_get_contents($moduleDir . '/translations/' . $loc . '/ModulesTwizasolidarityShop.' . $loc . '.xlf');
+        $r->assert(strpos($xlf, sha1('Who makes it?')) !== false, $loc . ' asks « who makes it? »');
     }
 });
 exit($r->summary());

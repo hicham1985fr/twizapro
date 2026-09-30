@@ -37,6 +37,7 @@ final class ProductProposalValidator
     public const DESCRIPTION_MAX = 4000;
     public const CATEGORY_HINT_MAX = 128;
     public const REFERENCE_MAX = 64;
+    public const MAKER_MAX = 160;
     public const REASON_MAX = 255;
 
     /**
@@ -47,7 +48,7 @@ final class ProductProposalValidator
     public static function descriptiveFields(): array
     {
         return ['proposed_name', 'proposed_description', 'proposed_category_hint',
-            'cooperative_reference'];
+            'cooperative_reference', 'proposed_maker_name'];
     }
 
     /**
@@ -173,6 +174,10 @@ final class ProductProposalValidator
             $errors[] = 'Your internal reference is too long.';
         }
 
+        if (mb_strlen(trim((string) ($f['proposed_maker_name'] ?? ''))) > self::MAKER_MAX) {
+            $errors[] = 'The maker\'s name is too long.';
+        }
+
         /* ── What it would cost: the offer's own rules, not a second copy ── */
 
         foreach (OfferValidator::validatePrice($f['requested_purchase_price']) as $error) {
@@ -238,6 +243,24 @@ final class ProductProposalValidator
     public static function describeIncomplete(array $proposal): array
     {
         return self::validate($proposal);
+    }
+
+    /**
+     * A revendeur or an agrégateur must say who MAKES what it proposes
+     * before TWIZA is asked to decide (schema 48). Asked at submission, not
+     * on a draft: a draft is where that name is still being found.
+     *
+     * @param array<string, mixed> $proposal
+     *
+     * @return string[]
+     */
+    public static function describeMissingMaker(array $proposal, bool $suppliesWhatOthersMake): array
+    {
+        if (!$suppliesWhatOthersMake || trim((string) ($proposal['proposed_maker_name'] ?? '')) !== '') {
+            return [];
+        }
+
+        return ['Say who makes this product: the workshop, the artisan or the producer. Customers are told the maker, never the seller.'];
     }
 
     /** A review reason that actually says something. */

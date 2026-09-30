@@ -700,6 +700,10 @@ class SchemaInstaller
             'ts_partner_declaration',
             'ts_partner_document',
         ],
+
+        /* Schema 48 — no table: `ts_product_proposal.proposed_maker_name`,
+           who makes what a revendeur or an agrégateur proposes. */
+        '48' => [],
     ];
 
     /** @var \Db */

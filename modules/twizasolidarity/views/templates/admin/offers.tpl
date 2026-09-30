@@ -1006,6 +1006,10 @@
       <dd>{$ts_proposal.proposed_name|escape:'html':'UTF-8'}</dd>
       <dt>{l s='Description' d='Modules.Twizasolidarity.Admin'}</dt>
       <dd>{$ts_proposal.proposed_description|escape:'html':'UTF-8'|nl2br nofilter}</dd>
+      {if $ts_proposal.proposed_maker_name}
+        <dt>{l s='Who makes it' d='Modules.Twizasolidarity.Admin'}</dt>
+        <dd><strong dir="auto">{$ts_proposal.proposed_maker_name|escape:'html':'UTF-8'}</strong> <span class="text-muted">— {l s='named by the partner, which does not make it' d='Modules.Twizasolidarity.Admin'}</span></dd>
+      {/if}
       <dt>{l s='Suggested category' d='Modules.Twizasolidarity.Admin'}</dt>
       <dd>{if $ts_proposal.proposed_category_hint}{$ts_proposal.proposed_category_hint|escape:'html':'UTF-8'}{else}—{/if}</dd>
       <dt>{l s='Requested purchase price' d='Modules.Twizasolidarity.Admin'}</dt>

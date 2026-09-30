@@ -319,7 +319,9 @@ class TwizasolidarityCooperativespaceModuleFrontController extends ModuleFrontCo
         }
 
         foreach ($result['errors'] as $error) {
-            $this->errors[] = $error;
+            /* The validator speaks the catalogue SOURCE; the partner reads it
+               in its own language. */
+            $this->errors[] = $this->module->tShop((string) $error);
         }
 
         if ($result['errors'] === []) {

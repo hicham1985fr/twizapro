@@ -2307,6 +2307,26 @@
         <source>As a revendeur, you sell TWIZA goods made by others. Each product names the workshop that made it, never you: customers are told who the maker is.</source>
         <target>بصفتكم معيدَ بيع، تبيعون لتويزا سلعًا صنعها غيركم. يُسمّى على كل منتج الورشةُ التي صنعته، لا أنتم، ليعرف الزبون من صنعه.</target>
       </trans-unit>
+      <trans-unit id="f0392b51fbbc0f6e951907164d9a328105eedba3" resname="Who makes it?">
+        <source>Who makes it?</source>
+        <target>من صنعه؟</target>
+      </trans-unit>
+      <trans-unit id="523c991cfbfb1cc59cef377a4509f561fedc42ed" resname="Who makes it">
+        <source>Who makes it</source>
+        <target>من صنعه</target>
+      </trans-unit>
+      <trans-unit id="699a7de85323f3ca82942b4e2eb68b97056212e3" resname="The workshop, the artisan or the producer that makes it, as customers should read it. Needed before the proposal is sent.">
+        <source>The workshop, the artisan or the producer that makes it, as customers should read it. Needed before the proposal is sent.</source>
+        <target>الورشة أو الحِرفي أو الجهة المنتِجة التي تصنعه، كما يجب أن يقرأه الزبون. مطلوب قبل إرسال الاقتراح.</target>
+      </trans-unit>
+      <trans-unit id="1b00f1136d5530ce8aba7aca7c0a246f45feb8b4" resname="Say who makes this product: the workshop, the artisan or the producer. Customers are told the maker, never the seller.">
+        <source>Say who makes this product: the workshop, the artisan or the producer. Customers are told the maker, never the seller.</source>
+        <target>اذكروا من يصنع هذا المنتج: الورشة أو الحِرفي أو الجهة المنتِجة. يُخبَر الزبون بمن صنعه، لا بمن يبيعه.</target>
+      </trans-unit>
+      <trans-unit id="cfd85f2290c05a58a2dd514e5fb247994b4b3d3f" resname="The maker&apos;s name is too long.">
+        <source>The maker&apos;s name is too long.</source>
+        <target>اسم الصانع طويل جدًا.</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

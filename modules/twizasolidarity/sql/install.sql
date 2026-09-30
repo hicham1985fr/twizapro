@@ -2456,6 +2456,9 @@ CREATE TABLE IF NOT EXISTS `PREFIX_ts_product_proposal` (
   `proposed_description` TEXT NULL DEFAULT NULL,
   `proposed_category_hint` VARCHAR(128) NULL DEFAULT NULL,
   `cooperative_reference` VARCHAR(64) NULL DEFAULT NULL,
+  /* Schema 48 — who makes it, when the partner does not: required at
+     submission from a revendeur or an agrégateur, empty otherwise. */
+  `proposed_maker_name` VARCHAR(160) NULL DEFAULT NULL,
 
   /* ── What it is asking for. The same terms an offer carries, because an
         approved proposal seeds a draft offer from exactly these. ── */

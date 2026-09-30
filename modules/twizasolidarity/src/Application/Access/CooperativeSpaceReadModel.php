@@ -560,6 +560,7 @@ final class CooperativeSpaceReadModel
                 'description' => (string) ($row['proposed_description'] ?? ''),
                 'category_hint' => (string) ($row['proposed_category_hint'] ?? ''),
                 'reference' => (string) ($row['cooperative_reference'] ?? ''),
+                'maker' => (string) ($row['proposed_maker_name'] ?? ''),
                 'price' => (float) $row['requested_purchase_price'],
                 'currency' => (string) $row['currency_iso'],
                 'preparation_days_min' => OfferLeadTime::toStorage($row['preparation_days_min'] ?? null),

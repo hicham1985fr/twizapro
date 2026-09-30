@@ -485,6 +485,7 @@ class ProductProposalRepository
             'proposed_description' => self::nullableText($fields['proposed_description'] ?? null),
             'proposed_category_hint' => self::nullableString($fields['proposed_category_hint'] ?? null),
             'cooperative_reference' => self::nullableString($fields['cooperative_reference'] ?? null),
+            'proposed_maker_name' => self::nullableString($fields['proposed_maker_name'] ?? null),
             'requested_purchase_price' => OfferValidator::formatPrice($fields['requested_purchase_price'] ?? 0),
             'currency_iso' => pSQL(strtoupper((string) ($fields['currency_iso'] ?? 'MAD'))),
             'preparation_days_min' => OfferLeadTime::toStorage($fields['preparation_days_min'] ?? null),

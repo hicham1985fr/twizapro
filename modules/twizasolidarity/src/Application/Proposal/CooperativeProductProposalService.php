@@ -33,8 +33,10 @@ use Twiza\Solidarity\Domain\Access\CooperativeAction;
 use Twiza\Solidarity\Domain\Access\CooperativeContext;
 use Twiza\Solidarity\Domain\Access\OwnedResource;
 use Twiza\Solidarity\Domain\Access\SspAuditAction;
+use Twiza\Solidarity\Domain\Cooperative\PartnerKind;
 use Twiza\Solidarity\Domain\Proposal\ProductProposalStatus;
 use Twiza\Solidarity\Domain\Proposal\ProductProposalValidator;
+use Twiza\Solidarity\Infrastructure\Persistence\PartnerRoleRepository;
 use Twiza\Solidarity\Infrastructure\Persistence\ProductProposalRepository;
 use Twiza\Solidarity\Infrastructure\Persistence\SspAuditRepository;
 
@@ -89,7 +91,7 @@ final class CooperativeProductProposalService
 
         $id = $this->repository->createDraft(
             $context->idCooperative(),
-            ProductProposalValidator::fields($fields),
+            $this->makerOnlyForIntermediaries($context, ProductProposalValidator::fields($fields)),
             $context->idCustomer()
         );
 
@@ -141,7 +143,8 @@ final class CooperativeProductProposalService
         }
 
         $ok = $this->repository->updateEditable(
-            $context->idCooperative(), $idProposal, ProductProposalValidator::fields($fields));
+            $context->idCooperative(), $idProposal,
+            $this->makerOnlyForIntermediaries($context, ProductProposalValidator::fields($fields)));
 
         if (!$ok) {
             /* The status was re-checked in the WHERE clause, so this is a
@@ -180,7 +183,10 @@ final class CooperativeProductProposalService
         /* A proposal TWIZA cannot decide on is not submittable. The same rules
            that validated it are asked again here, because `changes_requested`
            let the cooperative edit it since. */
-        $incomplete = ProductProposalValidator::describeIncomplete($loaded['row']);
+        $incomplete = array_merge(
+            ProductProposalValidator::describeIncomplete($loaded['row']),
+            ProductProposalValidator::describeMissingMaker($loaded['row'], $this->suppliesWhatOthersMake($context))
+        );
 
         if ($incomplete !== []) {
             return $this->refuse($context, $idProposal, self::REFUSED_INVALID, $incomplete);
@@ -296,6 +302,30 @@ final class CooperativeProductProposalService
     }
 
     /* ═══════════════════════════ Internals ═══════════════════════════ */
+
+    /**
+     * A partner that makes what it proposes names nobody else as the maker:
+     * the field is kept for a revendeur or an agrégateur and emptied for
+     * everyone else, whatever was posted (schema 48).
+     *
+     * @param array<string, mixed> $fields
+     *
+     * @return array<string, mixed>
+     */
+    private function makerOnlyForIntermediaries(CooperativeContext $context, array $fields): array
+    {
+        if (!$this->suppliesWhatOthersMake($context)) {
+            $fields['proposed_maker_name'] = null;
+        }
+
+        return $fields;
+    }
+
+    private function suppliesWhatOthersMake(CooperativeContext $context): bool
+    {
+        return PartnerKind::suppliesWhatOthersMake(
+            (new PartnerRoleRepository())->kindOf($context->idCooperative()));
+    }
 
     /**
      * Ownership first, then role. Both audited when they refuse.

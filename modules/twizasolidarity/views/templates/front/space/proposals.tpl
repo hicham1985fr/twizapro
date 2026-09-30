@@ -91,6 +91,9 @@
           {if $line.category_hint}
             <li>{l s='Where it belongs' d='Modules.Twizasolidarity.Shop'}: {$line.category_hint|escape:'html':'UTF-8'}</li>
           {/if}
+          {if $line.maker}
+            <li>{l s='Who makes it' d='Modules.Twizasolidarity.Shop'}: <span dir="auto">{$line.maker|escape:'html':'UTF-8'}</span></li>
+          {/if}
           {if $line.reference}
             <li>{l s='Your own reference' d='Modules.Twizasolidarity.Shop'}: {$line.reference|escape:'html':'UTF-8'}</li>
           {/if}

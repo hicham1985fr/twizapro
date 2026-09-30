@@ -7355,3 +7355,18 @@ leaving them external, which P17-E4 already flagged as a durability risk.
 - **What it does not change.** Test 972's two `active = 1` filters stay;
   hiding is now two independent locks, not one. No real partner is touched,
   nothing is sent, no storefront order is placed.
+
+### ADR-304 — A proposal names who makes the product, when its partner does not
+
+- **Date.** 2026-09-30. **Status.** **accepted** — the owner: « أضف خانة « من صنعه؟ » في استمارة الاقتراح ».
+- **Context.** The maker was recorded once per partner (`ts_cooperative.actual_producer_name`,
+  F6), which cannot name the two workshops one revendeur buys from, and a
+  revendeur's or agrégateur's proposal said nothing about who makes the product.
+- **Decision.** Schema 48: `ts_product_proposal.proposed_maker_name` (VARCHAR 160, NULL).
+  Asked only of `PartnerKind::intermediary()`; REQUIRED when such a partner
+  submits (a draft may still be finding the name); emptied by the service for
+  every other partner, whatever was posted. The reviewing employee reads it.
+- **What it does not do.** It does not write `actual_producer_name`, and the
+  offer an approved proposal seeds is still gated by `ProducerDisclosureGate`
+  on the partner-level name. Carrying the maker onto the offer is a separate
+  decision.
