@@ -89,6 +89,58 @@
 
 {/if}
 
+{* ADR-306 — the supplier's answer, per open request. It is a document:
+   TWIZA applies it to the request (accepted, or released to another
+   supplier). A later answer replaces an earlier one until then. *}
+{if $ts_view.orders.lines}
+  {foreach from=$ts_view.orders.lines item=line}
+    {if $line.answer || $line.may_answer}
+      <div class="ts-space__card">
+        <div class="ts-space__card-head">
+          <h4 class="ts-space__card-title">{$line.product|escape:'html':'UTF-8'} × {$line.quantity|intval}</h4>
+          <span class="ts-space__card-code">{$line.reference|escape:'html':'UTF-8'}</span>
+        </div>
+        {if $line.answer}
+          <p class="ts-space__card-text">
+            <strong>{l s='Your answer' d='Modules.Twizasolidarity.Shop'}:</strong> {$line.answer.response_label|escape:'html':'UTF-8'}{if $line.answer.ready_by} — {l s='by' d='Modules.Twizasolidarity.Shop'} {$line.answer.ready_by|escape:'html':'UTF-8'}{/if}{if $line.answer.reason_label} — {$line.answer.reason_label|escape:'html':'UTF-8'}{/if}{if $line.answer.note}: <span dir="auto">{$line.answer.note|escape:'html':'UTF-8'}</span>{/if}
+            <br><span class="ts-space__state{if !$line.answer.applied} ts-space__state--open{else} ts-space__state--done{/if}">{$line.answer.applied_label|escape:'html':'UTF-8'}</span>
+          </p>
+        {/if}
+        {if $line.may_answer}
+          <form class="ts-space__form ts-space__form--block" method="post" action="{$ts_action_url|escape:'html':'UTF-8'}">
+            <input type="hidden" name="token" value="{$ts_token|escape:'html':'UTF-8'}">
+            <input type="hidden" name="section" value="orders">
+            <input type="hidden" name="ts_thread_key" value="{$ts_thread_key|escape:'html':'UTF-8'}">
+            <input type="hidden" name="ts_supply_ref" value="{$line.answer_key|escape:'html':'UTF-8'}">
+            <div class="ts-space__field">
+              <span class="ts-space__field-legend">{if $line.answer}{l s='Change your answer' d='Modules.Twizasolidarity.Shop'}{else}{l s='Answer TWIZA' d='Modules.Twizasolidarity.Shop'}{/if}</span>
+              {foreach from=$ts_view.orders.answer_options key=k item=label}
+                <label class="ts-profile__choice"><input type="radio" name="ts_supply_response" value="{$k|escape:'html':'UTF-8'}" required> {$label|escape:'html':'UTF-8'}</label>
+              {/foreach}
+            </div>
+            <div class="ts-space__field">
+              <label for="ts_supply_ready_by_{$line.reference|escape:'html':'UTF-8'}">{l s='If by another date: which one' d='Modules.Twizasolidarity.Shop'}</label>
+              <input id="ts_supply_ready_by_{$line.reference|escape:'html':'UTF-8'}" name="ts_supply_ready_by" type="date" dir="ltr">
+            </div>
+            <div class="ts-space__field">
+              <label for="ts_supply_reason_{$line.reference|escape:'html':'UTF-8'}">{l s='If you cannot: why' d='Modules.Twizasolidarity.Shop'}</label>
+              <select id="ts_supply_reason_{$line.reference|escape:'html':'UTF-8'}" name="ts_supply_reason">
+                <option value="">—</option>
+                {foreach from=$ts_view.orders.reason_options key=k item=label}<option value="{$k|escape:'html':'UTF-8'}">{$label|escape:'html':'UTF-8'}</option>{/foreach}
+              </select>
+            </div>
+            <div class="ts-space__field">
+              <label for="ts_supply_note_{$line.reference|escape:'html':'UTF-8'}">{l s='A word for TWIZA (optional)' d='Modules.Twizasolidarity.Shop'}</label>
+              <textarea id="ts_supply_note_{$line.reference|escape:'html':'UTF-8'}" name="ts_supply_note" rows="2" maxlength="1000" dir="auto"></textarea>
+            </div>
+            <button type="submit" name="ts_revision_action" value="supply_respond" class="ts-space__button">{l s='Send my answer' d='Modules.Twizasolidarity.Shop'}</button>
+          </form>
+        {/if}
+      </div>
+    {/if}
+  {/foreach}
+{/if}
+
 <p class="ts-space__footnote">
   {l s='You send the goods to TWIZA, not to the customer. This page never shows who ordered — that stays with TWIZA.' d='Modules.Twizasolidarity.Shop'}
 </p>

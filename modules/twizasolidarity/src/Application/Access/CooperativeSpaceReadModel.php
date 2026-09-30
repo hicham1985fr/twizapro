@@ -996,10 +996,18 @@ final class CooperativeSpaceReadModel
         }
 
         $lines = [];
+        $rows = $this->repository->assignedOrderLines($id, $idLang,
+            SpaceSection::PAGE_SIZE, SpaceSection::offsetFor($page));
 
-        foreach ($this->repository->assignedOrderLines($id, $idLang,
-            SpaceSection::PAGE_SIZE, SpaceSection::offsetFor($page)) as $row) {
+        /* ADR-306 — the supplier's latest answer on each line, and whether it
+           may still answer (only while TWIZA has not applied one). */
+        $responses = new \Twiza\Solidarity\Application\Assignment\SupplyResponseService();
+        $answers = $responses->latestFor($context, array_map('intval', array_column($rows, 'assignment_id')));
+        $mayRespond = $responses->mayRespond($context);
+
+        foreach ($rows as $row) {
             $status = (string) $row['assignment_status'];
+            $answer = $answers[(int) $row['assignment_id']] ?? null;
 
             $lines[] = [
                 'reference' => (string) $row['reference'],
@@ -1018,6 +1026,16 @@ final class CooperativeSpaceReadModel
                 'is_open' => AssignmentStatus::isActive($status),
                 'is_done' => $status === AssignmentStatus::FULFILLED,
                 'requested_at' => (string) $row['created_at'],
+                'answer' => $answer === null ? null : [
+                    'response' => (string) $answer['response'],
+                    'ready_by' => (string) ($answer['ready_by'] ?? ''),
+                    'reason' => (string) ($answer['reason_code'] ?? ''),
+                    'note' => (string) ($answer['note'] ?? ''),
+                    'at' => (string) $answer['responded_at'],
+                    'applied' => (string) ($answer['applied_outcome'] ?? ''),
+                ],
+                'may_answer' => $mayRespond && $status === AssignmentStatus::ASSIGNED,
+                'answer_key' => $status === AssignmentStatus::ASSIGNED ? (string) $row['answer_key'] : '',
             ];
         }
 

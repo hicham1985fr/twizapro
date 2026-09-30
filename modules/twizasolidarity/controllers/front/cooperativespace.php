@@ -208,6 +208,14 @@ class TwizasolidarityCooperativespaceModuleFrontController extends ModuleFrontCo
             return;
         }
 
+        /* ADR-306 — a supplier answers a supply request. A supplier's act, so
+           after the refusal above; the service decides the rest. */
+        if ($action === 'supply_respond') {
+            $this->handleSupplyResponse($context, $audit);
+
+            return;
+        }
+
         /* SSP-5 — product proposals share this surface, this token check and
            this rule: the controller parses, the service decides. */
         if (strpos($action, 'proposal_') === 0) {
@@ -470,6 +478,40 @@ class TwizasolidarityCooperativespaceModuleFrontController extends ModuleFrontCo
         }
 
         $this->errors[] = $this->threadRefusalMessage((string) $result['reason']);
+    }
+
+    private function handleSupplyResponse(CooperativeContext $context, SspAuditService $audit): void
+    {
+        $S = \Twiza\Solidarity\Application\Assignment\SupplyResponseService::class;
+        $result = (new \Twiza\Solidarity\Application\Assignment\SupplyResponseService(null, null, null, null, $audit))->respond(
+            $context,
+            (string) Tools::getValue('ts_supply_ref'),
+            (string) Tools::getValue('ts_supply_response'),
+            (string) Tools::getValue('ts_supply_ready_by'),
+            (string) Tools::getValue('ts_supply_reason'),
+            (string) Tools::getValue('ts_supply_note'),
+            (string) Tools::getValue('ts_thread_key')
+        );
+
+        if ($result['status'] === $S::OK || $result['status'] === $S::ALREADY_SENT) {
+            $this->success[] = $this->trans('Your answer has been recorded. TWIZA applies it to the request.', [], 'Modules.Twizasolidarity.Shop');
+
+            return;
+        }
+
+        if ($result['errors'] !== []) {
+            $labels = \Twiza\Solidarity\Domain\Assignment\SupplyResponse::refusalLabels();
+
+            foreach ($result['errors'] as $code) {
+                $this->errors[] = $this->module->tShop($labels[$code] ?? 'Choose your answer.');
+            }
+
+            return;
+        }
+
+        $this->errors[] = $result['status'] === $S::REFUSED_NOT_OPEN
+            ? $this->trans('TWIZA has already recorded an answer on this request. Write to TWIZA if something has changed.', [], 'Modules.Twizasolidarity.Shop')
+            : $this->trans('This answer could not be recorded from your account.', [], 'Modules.Twizasolidarity.Shop');
     }
 
     private function handleReferralAction(string $action, CooperativeContext $context, SspAuditService $audit): void
@@ -828,6 +870,26 @@ class TwizasolidarityCooperativespaceModuleFrontController extends ModuleFrontCo
             $view['referrals']['rows'][$i]['kind_label'] =
                 $this->module->l((string) $ref['kind_label'], 'cooperativedirectoryservice');
         }
+
+        /* ADR-306 — a supply answer in words, never codes. */
+        $answerWords = \Twiza\Solidarity\Domain\Assignment\SupplyResponse::responseLabels();
+        $reasonWords = \Twiza\Solidarity\Domain\Assignment\SupplyResponse::reasonLabels();
+
+        foreach ($view['orders']['lines'] ?? [] as $i => $line) {
+            if (empty($line['answer'])) {
+                continue;
+            }
+
+            $a = $line['answer'];
+            $view['orders']['lines'][$i]['answer']['response_label'] = $this->module->tShop($answerWords[$a['response']] ?? 'Choose your answer.');
+            $view['orders']['lines'][$i]['answer']['reason_label'] = $a['reason'] === '' ? '' : $this->module->tShop($reasonWords[$a['reason']] ?? 'Another reason');
+            $view['orders']['lines'][$i]['answer']['applied_label'] = $a['applied'] === ''
+                ? $this->module->tShop('Waiting for TWIZA to record it')
+                : $this->module->tShop($a['applied'] === 'declined' ? 'Recorded by TWIZA: you do not supply it' : 'Recorded by TWIZA: you supply it');
+        }
+
+        $view['orders']['answer_options'] = array_map([$this->module, 'tShop'], $answerWords);
+        $view['orders']['reason_options'] = array_map([$this->module, 'tShop'], $reasonWords);
 
         /* What TWIZA found on receipt: decision, finding and severity in words. */
         $decisions = \Twiza\Solidarity\Domain\PartnerSpace\QualityFeedback::decisionLabels();

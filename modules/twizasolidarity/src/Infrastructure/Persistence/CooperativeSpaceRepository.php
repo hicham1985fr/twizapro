@@ -264,6 +264,10 @@ final class CooperativeSpaceRepository
                     a.`fulfilment_execution_mode_snapshot`,
                     a.`created_at`, a.`superseded_at`,
                     SUBSTRING(a.`fingerprint`, 1, 8) AS `reference`,
+                    /* ADR-306 — the whole fingerprint names the line in the answer
+                       form (unguessable); the id serves only to read the answers
+                       and never reaches the page. */
+                    a.`fingerprint` AS `answer_key`, a.`id_ts_order_line_assignment` AS `assignment_id`,
                     o.`code` AS `offer_code`,
                     pl.`name` AS `product_name`
              FROM `' . _DB_PREFIX_ . 'ts_order_line_assignment` a

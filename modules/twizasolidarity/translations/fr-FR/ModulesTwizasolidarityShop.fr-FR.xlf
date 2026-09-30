@@ -2627,6 +2627,122 @@
         <source>Checked</source>
         <target>Vérifié</target>
       </trans-unit>
+      <trans-unit id="84ede1a3e277f7daf42437159f813b2d6f8eb51d" resname="I will supply it">
+        <source>I will supply it</source>
+        <target>Je le fournirai</target>
+      </trans-unit>
+      <trans-unit id="b6b98a3d3a8e78d13261c9a36837339b088be4df" resname="I will supply it, by another date">
+        <source>I will supply it, by another date</source>
+        <target>Je le fournirai, à une autre date</target>
+      </trans-unit>
+      <trans-unit id="724ec553c9b0e65f95b04f9eef9bc8b99de2fdba" resname="I cannot supply it">
+        <source>I cannot supply it</source>
+        <target>Je ne peux pas le fournir</target>
+      </trans-unit>
+      <trans-unit id="8b78c7aec41533857c6c140cfc6aa2098d772612" resname="Out of stock">
+        <source>Out of stock</source>
+        <target>En rupture de stock</target>
+      </trans-unit>
+      <trans-unit id="2d338ac3f264459808ab515c11082b7aa0500076" resname="No production capacity for it now">
+        <source>No production capacity for it now</source>
+        <target>Pas de capacité de production pour le moment</target>
+      </trans-unit>
+      <trans-unit id="84d62a06d8c41813ae1aef7baa78cf7fdc3992e5" resname="Raw material missing">
+        <source>Raw material missing</source>
+        <target>Matière première manquante</target>
+      </trans-unit>
+      <trans-unit id="8dfa2576f2ff11f4e978909422e4f7b49c895240" resname="The agreed price or delay no longer works">
+        <source>The agreed price or delay no longer works</source>
+        <target>Le prix ou le délai convenu ne convient plus</target>
+      </trans-unit>
+      <trans-unit id="b73a5e79ab401d505c47e559f5d38d8f42f1b867" resname="Another reason">
+        <source>Another reason</source>
+        <target>Une autre raison</target>
+      </trans-unit>
+      <trans-unit id="9cf41ffc50fa61ecd873c73a8190393fe2ad3744" resname="Choose your answer.">
+        <source>Choose your answer.</source>
+        <target>Choisissez votre réponse.</target>
+      </trans-unit>
+      <trans-unit id="e1ef1071859ea088f870a26faa946c47dea35b11" resname="Give the date you can supply it by: after today, and within six months.">
+        <source>Give the date you can supply it by: after today, and within six months.</source>
+        <target>Indiquez la date à laquelle vous pouvez le fournir : après aujourd’hui, et dans les six mois.</target>
+      </trans-unit>
+      <trans-unit id="7155af778edade7846aaeb22b8b22449d4c828bc" resname="Say why you cannot supply it.">
+        <source>Say why you cannot supply it.</source>
+        <target>Indiquez pourquoi vous ne pouvez pas le fournir.</target>
+      </trans-unit>
+      <trans-unit id="4b2c3dbc6319aeb03d3bd8299b6c8fdfb16eba5b" resname="Explain the reason in a few words (1000 characters at most).">
+        <source>Explain the reason in a few words (1000 characters at most).</source>
+        <target>Expliquez la raison en quelques mots (1000 caractères au plus).</target>
+      </trans-unit>
+      <trans-unit id="b7a42fa9f3ad7b2a0ea15c6445d5cc4219d9494b" resname="Supply request answered">
+        <source>Supply request answered</source>
+        <target>Demande d’approvisionnement répondue</target>
+      </trans-unit>
+      <trans-unit id="27d3a5f9a363b870753389c99e9a496e3c96f350" resname="Answer to a supply request refused">
+        <source>Answer to a supply request refused</source>
+        <target>Réponse à une demande d’approvisionnement refusée</target>
+      </trans-unit>
+      <trans-unit id="de63289eae4d27a05c299fd683e6e46ecc0feeb3" resname="Answer recorded by TWIZA">
+        <source>Answer recorded by TWIZA</source>
+        <target>Réponse enregistrée par TWIZA</target>
+      </trans-unit>
+      <trans-unit id="3ae5ff6e1731b62d6f2bb646dd66518e4695c868" resname="Your answer">
+        <source>Your answer</source>
+        <target>Votre réponse</target>
+      </trans-unit>
+      <trans-unit id="408158643ed564c72fa0921826f8294d71ccbf7c" resname="by">
+        <source>by</source>
+        <target>pour le</target>
+      </trans-unit>
+      <trans-unit id="ee6f49755b30eaf7e78f90119242667847b9e80a" resname="Change your answer">
+        <source>Change your answer</source>
+        <target>Modifier votre réponse</target>
+      </trans-unit>
+      <trans-unit id="52de8fdaced981807ccfa9d0b102e4f0c05b36d9" resname="Answer TWIZA">
+        <source>Answer TWIZA</source>
+        <target>Répondre à TWIZA</target>
+      </trans-unit>
+      <trans-unit id="4c54356f990bd2801521c337f2d437de852c164d" resname="If by another date: which one">
+        <source>If by another date: which one</source>
+        <target>Si à une autre date : laquelle</target>
+      </trans-unit>
+      <trans-unit id="293ac2705545d54028562b1066f3a03cd73eef2d" resname="If you cannot: why">
+        <source>If you cannot: why</source>
+        <target>Si vous ne pouvez pas : pourquoi</target>
+      </trans-unit>
+      <trans-unit id="237a831e28e1a7df5846d4d758266b18c3994aee" resname="A word for TWIZA (optional)">
+        <source>A word for TWIZA (optional)</source>
+        <target>Un mot pour TWIZA (facultatif)</target>
+      </trans-unit>
+      <trans-unit id="5fa0f883d72589028cb61bd6c0796860a7a1ee97" resname="Send my answer">
+        <source>Send my answer</source>
+        <target>Envoyer ma réponse</target>
+      </trans-unit>
+      <trans-unit id="8152aec08df3e4b7ec85e8039a131ad7b2161a3e" resname="Your answer has been recorded. TWIZA applies it to the request.">
+        <source>Your answer has been recorded. TWIZA applies it to the request.</source>
+        <target>Votre réponse est enregistrée. TWIZA l’applique à la demande.</target>
+      </trans-unit>
+      <trans-unit id="99d6d8292a622cad5c74a1a6e0e0d08ae465f002" resname="TWIZA has already recorded an answer on this request. Write to TWIZA if something has changed.">
+        <source>TWIZA has already recorded an answer on this request. Write to TWIZA if something has changed.</source>
+        <target>TWIZA a déjà enregistré une réponse sur cette demande. Écrivez à TWIZA si quelque chose a changé.</target>
+      </trans-unit>
+      <trans-unit id="52d074f6601ea5458e6d880809665e69f62f89f1" resname="This answer could not be recorded from your account.">
+        <source>This answer could not be recorded from your account.</source>
+        <target>Cette réponse n’a pas pu être enregistrée depuis votre compte.</target>
+      </trans-unit>
+      <trans-unit id="cb5e758948505b53737fd0eacf2b161f2870019f" resname="Waiting for TWIZA to record it">
+        <source>Waiting for TWIZA to record it</source>
+        <target>En attente d’enregistrement par TWIZA</target>
+      </trans-unit>
+      <trans-unit id="7db884c7adafe961c05413e58c183d5208f79ff6" resname="Recorded by TWIZA: you supply it">
+        <source>Recorded by TWIZA: you supply it</source>
+        <target>Enregistré par TWIZA : vous le fournissez</target>
+      </trans-unit>
+      <trans-unit id="38e67614c7e5954a622e207422c6f4c677951450" resname="Recorded by TWIZA: you do not supply it">
+        <source>Recorded by TWIZA: you do not supply it</source>
+        <target>Enregistré par TWIZA : vous ne le fournissez pas</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>
