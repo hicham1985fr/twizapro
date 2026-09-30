@@ -3981,3 +3981,72 @@ CREATE TABLE IF NOT EXISTS `PREFIX_ts_assignment_response` (
   KEY `idx_ts_assignment_response_assignment` (`id_ts_order_line_assignment`, `responded_at`),
   KEY `idx_ts_assignment_response_partner` (`id_ts_cooperative`, `responded_at`)
 ) ENGINE=ENGINE_TYPE DEFAULT CHARSET=utf8mb4;
+
+/* Schema 51 — ADR-307. What a showroom partner reports about the point it
+   runs. A COUNT records, per product, what the partner found on the shelf
+   BESIDE what the ledger held at that moment (frozen, so the difference is
+   the one the partner saw); an employee checks it — the ledger is corrected,
+   if at all, by an employee's own adjustment. A RESTOCK request asks for
+   products; an employee takes it into an official replenishment request, or
+   declines it with a reason. Neither writes stock. */
+CREATE TABLE IF NOT EXISTS `PREFIX_ts_point_count` (
+  `id_ts_point_count` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `code` VARCHAR(32) NOT NULL,
+  `id_ts_cooperative` INT UNSIGNED NOT NULL,
+  `id_ts_sales_point` INT UNSIGNED NOT NULL,
+  `status` VARCHAR(16) NOT NULL DEFAULT 'submitted',
+  `note` VARCHAR(1000) NULL DEFAULT NULL,
+  `counted_by_customer` INT UNSIGNED NOT NULL,
+  `counted_at` DATETIME NOT NULL,
+  `client_key` CHAR(40) NOT NULL,
+  `reviewed_by_employee` INT UNSIGNED NULL DEFAULT NULL,
+  `reviewed_at` DATETIME NULL DEFAULT NULL,
+  `review_note` VARCHAR(255) NULL DEFAULT NULL,
+  PRIMARY KEY (`id_ts_point_count`),
+  UNIQUE KEY `uq_ts_point_count_code` (`code`),
+  UNIQUE KEY `uq_ts_point_count_client` (`client_key`),
+  KEY `idx_ts_point_count_partner` (`id_ts_cooperative`, `counted_at`),
+  KEY `idx_ts_point_count_status` (`status`, `counted_at`)
+) ENGINE=ENGINE_TYPE DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS `PREFIX_ts_point_count_line` (
+  `id_ts_point_count_line` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `id_ts_point_count` INT UNSIGNED NOT NULL,
+  `id_product` INT UNSIGNED NOT NULL,
+  `id_product_attribute` INT UNSIGNED NOT NULL DEFAULT 0,
+  `system_quantity` INT NOT NULL,
+  `counted_quantity` INT UNSIGNED NOT NULL,
+  PRIMARY KEY (`id_ts_point_count_line`),
+  UNIQUE KEY `uq_ts_point_count_line` (`id_ts_point_count`, `id_product`, `id_product_attribute`)
+) ENGINE=ENGINE_TYPE DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS `PREFIX_ts_point_restock` (
+  `id_ts_point_restock` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `code` VARCHAR(32) NOT NULL,
+  `id_ts_cooperative` INT UNSIGNED NOT NULL,
+  `id_ts_sales_point` INT UNSIGNED NOT NULL,
+  `status` VARCHAR(16) NOT NULL DEFAULT 'submitted',
+  `note` VARCHAR(1000) NULL DEFAULT NULL,
+  `requested_by_customer` INT UNSIGNED NOT NULL,
+  `requested_at` DATETIME NOT NULL,
+  `client_key` CHAR(40) NOT NULL,
+  `decided_by_employee` INT UNSIGNED NULL DEFAULT NULL,
+  `decided_at` DATETIME NULL DEFAULT NULL,
+  `decision_reason` VARCHAR(255) NULL DEFAULT NULL,
+  `replenishment_code` VARCHAR(32) NULL DEFAULT NULL,
+  PRIMARY KEY (`id_ts_point_restock`),
+  UNIQUE KEY `uq_ts_point_restock_code` (`code`),
+  UNIQUE KEY `uq_ts_point_restock_client` (`client_key`),
+  KEY `idx_ts_point_restock_partner` (`id_ts_cooperative`, `requested_at`),
+  KEY `idx_ts_point_restock_status` (`status`, `requested_at`)
+) ENGINE=ENGINE_TYPE DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS `PREFIX_ts_point_restock_line` (
+  `id_ts_point_restock_line` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `id_ts_point_restock` INT UNSIGNED NOT NULL,
+  `id_product` INT UNSIGNED NOT NULL,
+  `id_product_attribute` INT UNSIGNED NOT NULL DEFAULT 0,
+  `quantity` INT UNSIGNED NOT NULL,
+  PRIMARY KEY (`id_ts_point_restock_line`),
+  UNIQUE KEY `uq_ts_point_restock_line` (`id_ts_point_restock`, `id_product`, `id_product_attribute`)
+) ENGINE=ENGINE_TYPE DEFAULT CHARSET=utf8mb4;

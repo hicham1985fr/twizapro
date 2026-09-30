@@ -220,6 +220,12 @@ class SchemaInstaller
         /* v50 — a supplier's answers to supply requests (ADR-306). Evidence of
            what was said and when; outlives an uninstall. */
         'ts_assignment_response',
+        /* v51 — a showroom partner's shelf counts and restock requests
+           (ADR-307): what it found and asked for, and what TWIZA did. */
+        'ts_point_count',
+        'ts_point_count_line',
+        'ts_point_restock',
+        'ts_point_restock_line',
     ];
 
     /**
@@ -413,6 +419,12 @@ class SchemaInstaller
         /* v50 — a supplier's answers to supply requests (ADR-306). Evidence of
            what was said and when; outlives an uninstall. */
         'ts_assignment_response',
+        /* v51 — a showroom partner's shelf counts and restock requests
+           (ADR-307): what it found and asked for, and what TWIZA did. */
+        'ts_point_count',
+        'ts_point_count_line',
+        'ts_point_restock',
+        'ts_point_restock_line',
     ];
 
     /**
@@ -727,6 +739,14 @@ class SchemaInstaller
         /* A supplier's answers to supply requests (ADR-306). */
         '50' => [
             'ts_assignment_response',
+        ],
+
+        /* A showroom partner's shelf counts and restock requests (ADR-307). */
+        '51' => [
+            'ts_point_count',
+            'ts_point_count_line',
+            'ts_point_restock',
+            'ts_point_restock_line',
         ],
     ];
 
