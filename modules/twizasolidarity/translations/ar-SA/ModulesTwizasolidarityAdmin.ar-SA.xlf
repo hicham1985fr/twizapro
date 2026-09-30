@@ -14244,6 +14244,10 @@
         <source>Supply request</source>
         <target>طلب توريد</target>
       </trans-unit>
+      <trans-unit id="7914cf48463384de9a4edfb7cc05fcc49b421ca9" resname="This request is not at that step. Reload the page to see where it stands.">
+        <source>This request is not at that step. Reload the page to see where it stands.</source>
+        <target>هذا الطلب ليس في هذه المرحلة. أعيدوا تحميل الصفحة لتروا أين وصل.</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

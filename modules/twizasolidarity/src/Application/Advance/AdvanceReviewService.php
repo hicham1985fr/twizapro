@@ -225,7 +225,11 @@ final class AdvanceReviewService
         $id = (int) $request['id_ts_advance_request'];
 
         if ((string) $request['status'] !== $from || !in_array($to, AdvanceRules::nextFrom($from), true)) {
-            return ['ok' => false, 'message' => 'This request has already been decided.'];
+            /* « Already decided » would be wrong for a payment recorded
+               before the approval: say where the request is not. */
+            return ['ok' => false, 'message' => $from === AdvanceRules::SUBMITTED
+                ? 'This request has already been decided.'
+                : 'This request is not at that step. Reload the page to see where it stands.'];
         }
 
         if (!$this->requests->transition($id, $from, $to, $extra)) {
