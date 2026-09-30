@@ -46001,4 +46001,28 @@ $r->test('1008. A production unit declares its workshop and proposes its lowest 
     }
     $r->assert(strpos((string) file_get_contents($moduleDir . '/docs/DECISIONS.md'), 'ADR-314') !== false, 'DECISIONS.md records ADR-314');
 });
+$r->test('1009. The demo seeds each role\'s own functions through the services, and knows each item by a key', function (TestRunner $r) use ($moduleDir) {
+    /* The rows of ADR-304 … ADR-314 were written by hand on 2026-09-30; a
+       reseed would have lost them. The step re-creates them the way a
+       person would, and looks before it writes. */
+    $S = \Twiza\Solidarity\Demo\Step\RoleFunctionsStep::class;
+    $seed = (string) file_get_contents($moduleDir . '/cli/demo-seed.php');
+    $r->assert(strpos($seed, 'new RoleFunctionsStep(),') !== false
+        && strpos($seed, 'new RoleFunctionsStep(),') > strpos($seed, 'new SharedSpaceStep(),'), 'the runner calls it, after the shared space');
+    $items = array_keys($S::items());
+    foreach (['ref-accepted', 'net-ended', 'count-c06', 'restock-c05', 'proposal-teapot', 'maker-c08', 'call', 'answer-c03', 'answer-c08',
+              'advance-c03', 'workshop-c01', 'floor-applied', 'floor-refused', 'floor-waiting'] as $item) {
+        $r->assert(in_array($item, $items, true), 'it seeds ' . $item);
+    }
+    $r->assertSame(sha1(\Twiza\Solidarity\Demo\DemoSeedGuard::TOKEN . '|role-functions|workshop-c01'), $S::keyOf('workshop-c01'),
+        'an item is known by sha1(token | item) in its row\'s client_key');
+    $code = strip_php_comments((string) file_get_contents($moduleDir . '/src/Demo/Step/RoleFunctionsStep.php'));
+    foreach (['PartnerReferralService', 'ReferralReviewService', 'PointReportService', 'OfferMakerService', 'SupplyCallService',
+              'SupplyCallAnswerService', 'AdvanceRequestService', 'AdvanceReviewService', 'ProductionUnitService', 'ProductionUnitReviewService'] as $service) {
+        $r->assert(strpos($code, 'new ' . $service . '(') !== false, 'through ' . $service);
+    }
+    $r->assert(preg_match('~->(insert|update|delete)\(~', $code) !== 1, 'and writes no row itself');
+    $r->assert(strpos($code, 'ts_assignment_response') === false && strpos($code, 'SupplyResponseService') === false,
+        'a supply answer is not seeded — it answers an assignment on a real order line');
+});
 exit($r->summary());
