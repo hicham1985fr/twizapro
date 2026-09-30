@@ -328,8 +328,9 @@ $r->test('6. Tab definition is deterministic', function (TestRunner $r) {
     /* TWENTY-THREE since 1.50.0: « العمولات » in الشركاء (ADR-292). */
     /* TWENTY-FOUR since 1.51.0: « مراسلات الشركاء » in الشركاء (ADR-300). */
     /* TWENTY-SIX since 1.52.0: profiles to check and partner documents (ADR-301). */
-    $r->assertSame(26, count(TabInstaller::tabs()),
-        'twenty-six tabs: the root, three groups, and twenty-two screens');
+    /* TWENTY-SEVEN since 1.55.0: « ملفات المُحيلين » in الشركاء (ADR-305). */
+    $r->assertSame(27, count(TabInstaller::tabs()),
+        'twenty-seven tabs: the root, three groups, and twenty-three screens');
     $r->assertSame(TabInstaller::tabs(), TabInstaller::tabs(), 'tabs() is deterministic');
     $r->assertSame(
         [
@@ -343,7 +344,7 @@ $r->test('6. Tab definition is deterministic', function (TestRunner $r) {
             'AdminTsOrderOutcomes',
             /* التعاونيات */
             'AdminTsCooperatives', 'AdminTsCooperativeOffers', 'AdminTsCooperativeUsers',
-            'AdminTsSettlements', 'AdminTsCommissions', 'AdminTsPartnerMessages', 'AdminTsPartnerProfiles', 'AdminTsPartnerDocuments', 'AdminTsReplenishment',
+            'AdminTsSettlements', 'AdminTsCommissions', 'AdminTsPartnerMessages', 'AdminTsPartnerProfiles', 'AdminTsPartnerDocuments', 'AdminTsReferrals', 'AdminTsReplenishment',
             /* الإعداد */
             'AdminTsSalesPoints', 'AdminTsGeography', 'AdminTsReceiving',
             'AdminTsBadges',
@@ -5612,8 +5613,8 @@ $r->test('123. The offers tab is labelled in French, Arabic and English', functi
         'the Arabic label is in Arabic script'
     );
 
-    $r->assertSame(26, count(TabInstaller::tabs()),
-        'twenty-six tabs: twenty-two screens, three groups and the root');
+    $r->assertSame(27, count(TabInstaller::tabs()),
+        'twenty-seven tabs: twenty-three screens, three groups and the root (ADR-305 added the référenceurs\' files)');
     $r->assert(
         in_array('AdminTsCooperativeOffers', TabInstaller::tabClasses(), true),
         'and the offers tab is registered'
@@ -7202,8 +7203,8 @@ $r->test('161. The stock ledger tab is labelled in French, Arabic and English', 
         'the Arabic label is in Arabic script'
     );
 
-    $r->assertSame(26, count(TabInstaller::tabs()),
-        'twenty-six tabs: twenty-two screens, three groups and the root');
+    $r->assertSame(27, count(TabInstaller::tabs()),
+        'twenty-seven tabs: twenty-three screens, three groups and the root (ADR-305 added the référenceurs\' files)');
     $r->assert(in_array('AdminTsStockLedger', TabInstaller::tabClasses(), true), 'and the ledger tab is registered');
     $r->assert(in_array('AdminTsReceiving', TabInstaller::tabClasses(), true), 'and so is the receiving tab');
     $r->assert(
@@ -18115,11 +18116,11 @@ $r->test('530. P14 changed no frozen rule, and P15 is unbuilt', function (TestRu
        and to 16 when POS-TERMINAL T1 added the terminal: different phases,
        different surfaces, and the point of this assertion is that NONE of them
        is P15's. */
-    $r->assertSame(26, count(TabInstaller::tabs()),
+    $r->assertSame(27, count(TabInstaller::tabs()),
         'P15 adds no tab; the last four screens belong to P17-B.1, P18, POS-CASH-4'
         . ' and POS-TERMINAL, the three groups to the 2026-09-24 regrouping, the'
         . ' twentieth to BADGE-1, the twenty-first to CPS §16-2 and the twenty-second'
-        . ' to the main tags, the twenty-third to commissions, the twenty-fourth to partner messages, the last two to partner profiles and documents — and none of them to P15');
+        . ' to the main tags, the twenty-third to commissions, the twenty-fourth to partner messages, the next two to partner profiles and documents, the last to the référenceurs\' files — and none of them to P15');
 
     /* Still exactly the three accepted hooks. P14 registers none: a hook on a
        stock update is how a coexistence phase becomes a synchronisation one by
@@ -20214,9 +20215,13 @@ function (TestRunner $r) {
                dispatch it creates a DOCUMENT — words — and the matrix gives
                it VIEW and CREATE only: a message is never edited, never
                withdrawn, and a reported stockout changes no offer. */
-            $O::PARTNER_THREAD],
+            $O::PARTNER_THREAD,
+            /* ADR-305 adds the SEVENTH: a producer's file from a référenceur —
+               a document again, creating no partner and recording no referral
+               until an employee has read it. VIEW, CREATE, WITHDRAW; no EDIT. */
+            $O::PARTNER_REFERRAL],
         $P::writableResources(),
-        'exactly six writable resources, all of them SSP\'s own'
+        'exactly seven writable resources, all of them SSP\'s own'
     );
 
     $F = \Twiza\Solidarity\Domain\Capability\ProfileFieldPolicy::class;
@@ -40570,8 +40575,8 @@ function (TestRunner $r) {
        badge catalogue in الإعداد. The sum is checked rather than each door,
        because a screen that slipped out of every group is the defect — and
        part 1 above already proves none is loose. */
-    $r->assertSame(22, array_sum($byGroup),
-        'and all twenty-two screens are accounted for');
+    $r->assertSame(23, array_sum($byGroup),
+        'and all twenty-three screens are accounted for');
 
     /* ── 3. A GROUP IS CREATED BEFORE ANYTHING POINTS AT IT ──
        `installOne()` resolves the parent by class name, so a child listed
@@ -45553,5 +45558,71 @@ $r->test('997. A supply mode and a capacity period are read in words, never as t
             $r->assert(strpos($xlf, 'id="' . sha1($label) . '"') !== false, $loc . ' translates « ' . $label . ' »');
         }
     }
+});
+$r->test('998. A référenceur sends a producer\'s file; TWIZA decides, and only its acceptance records a referral', function (TestRunner $r) use ($moduleDir) {
+    /* ADR-305 — Profils Twiza.xlsx: « transmettre un dossier exploitable »,
+       « éviter les doublons », « obtenir leur accord de mise en relation »,
+       « ne promettre ni référencement ni commande ». */
+    $R = \Twiza\Solidarity\Domain\Referral\ReferralRules::class;
+    $St = \Twiza\Solidarity\Domain\Referral\ReferralStatus::class;
+
+    /* ── 1. the file, and what it must hold ── */
+    foreach (['+212 6 61 23 45 67', '00212661234567', '0661-234567', '212661234567'] as $raw) {
+        $r->assertSame('0661234567', $R::normalisePhone($raw), 'one Moroccan number in any spelling: ' . $raw);
+    }
+    foreach (['123', '0861234567', '06612345678', ''] as $raw) {
+        $r->assertSame('', $R::normalisePhone($raw), 'refused, not guessed: « ' . $raw . ' »');
+    }
+    $ok = ['producer_name' => 'Atelier Seffarine', 'producer_kind' => 'artisan', 'craft' => 'cuivre ciselé',
+        'locality' => 'Fès', 'phone' => '0661234567', 'consent' => true, 'no_promise' => true];
+    $r->assertSame([], $R::refuse($ok), 'a complete file passes');
+    $r->assert(in_array($R::REFUSED_CONSENT, $R::refuse(['consent' => false] + $ok), true), 'the producer\'s consent is required');
+    $r->assert(in_array($R::REFUSED_NO_PROMISE, $R::refuse(['no_promise' => false] + $ok), true), 'and the « no promise » confirmation');
+    $r->assert(in_array($R::REFUSED_KIND, $R::refuse(['producer_kind' => 'exhibitor'] + $ok), true), 'a file names someone who makes');
+    $r->assertSame($R::placeKey('Atelier  Seffarine', 'FÈS'), $R::placeKey('atelier-seffarine', 'fès'), 'the same name in the same place is recognised');
+
+    /* ── 2. the states ── */
+    $r->assert($St::mayWithdraw('submitted') && !$St::mayWithdraw('under_review'), 'withdrawn only before TWIZA opens it');
+    foreach (['accepted', 'rejected', 'duplicate', 'withdrawn'] as $final) {
+        $r->assertSame([], $St::decisionsFrom($final), $final . ' is final');
+    }
+
+    /* ── 3. the access: the SEVENTH writable resource, no EDIT ── */
+    $matrix = \Twiza\Solidarity\Domain\Access\CooperativeAction::matrix()['partner_referral'];
+    $r->assertSame(['view', 'create', 'withdraw'], $matrix['operator'], 'whoever met the producer may send the file');
+    $r->assertSame(['view', 'create', 'withdraw'], $matrix['owner'], 'and nobody edits a file TWIZA may already have read');
+
+    /* ── 4. the partner side creates nothing but the file ── */
+    $svc = strip_php_comments((string) file_get_contents($moduleDir . '/src/Application/Referral/PartnerReferralService.php'));
+    $r->assert(strpos($svc, 'if ($this->roles->kindOf($idPartner) !== PartnerKind::REFERRER)') !== false, 'only a référenceur may send one, whatever the form shows');
+    $r->assert(strpos($svc, "unset(\$row['duplicate_hint']") !== false, 'the référenceur never reads which partner its file matched');
+    $r->assert(strpos($svc, 'setReferrer') === false, 'sending a file records no referral');
+    $repo = strip_php_comments((string) file_get_contents($moduleDir . '/src/Infrastructure/Persistence/ReferralSubmissionRepository.php'));
+    $r->assertSame(1, substr_count($repo, '->insert('), 'the repository inserts one kind of row');
+    $r->assert(strpos($repo, "->insert(self::TABLE,") !== false, 'and it is the file itself');
+
+    /* ── 5. TWIZA's side: acceptance is the only door to a referral ── */
+    $rev = strip_php_comments((string) file_get_contents($moduleDir . '/src/Application/Referral/ReferralReviewService.php'));
+    $r->assert(strpos($rev, 'if (!in_array($this->roleRows->kindOf($idPartner), ReferralRules::kinds(), true))') !== false,
+        'a file becomes only an artisan, a production unit or an association (found 2026-09-30: an exposant was let through)');
+    $r->assert(strpos($rev, "if (\$current['id'] > 0 && \$current['id'] !== \$referrer)") !== false, 'the first référenceur to bring a producer keeps it');
+    $r->assert(strpos($rev, '$this->roles->setReferrer($idPartner, $referrer)') !== false, 'acceptance records the referral through the role service');
+    $r->assert(strpos($rev, "(\$required && mb_strlen(\$reason) < 3)") !== false, 'a refusal carries a reason the référenceur reads');
+
+    /* ── 6. schema, and nothing sent ── */
+    $sql = (string) file_get_contents($moduleDir . '/sql/install.sql');
+    $r->assert(strpos($sql, 'UNIQUE KEY `uq_ts_referral_client` (`client_key`)') !== false, 'a double click is one file');
+    $r->assert(strpos($sql, 'UNIQUE KEY `uq_ts_referral_open_phone` (`open_phone_key`)') !== false, 'one open file per phone per référenceur');
+    foreach (['src/Application/Referral/PartnerReferralService.php', 'src/Application/Referral/ReferralReviewService.php',
+              'controllers/admin/AdminTsReferralsController.php'] as $f) {
+        $code = strip_php_comments((string) file_get_contents($moduleDir . '/' . $f));
+        foreach (['Mail::Send', 'mail(', 'curl_', 'WhatsApp'] as $out) {
+            $r->assert(stripos($code, $out) === false, basename($f) . ' sends nothing (' . $out . ')');
+        }
+    }
+    $tpl = (string) file_get_contents($moduleDir . '/views/templates/front/space/referrals.tpl');
+    $r->assert(strpos($tpl, '{if $ts_view.referrals.may_send}') !== false, 'the form is shown only to who may send');
+    $r->assertSame(2, substr_count($tpl, 'type="checkbox"'), 'two confirmations');
+    $r->assert(strpos((string) file_get_contents($moduleDir . '/docs/DECISIONS.md'), 'ADR-305') !== false, 'DECISIONS.md records ADR-305');
 });
 exit($r->summary());

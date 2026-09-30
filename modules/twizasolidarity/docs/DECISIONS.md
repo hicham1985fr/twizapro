@@ -7370,3 +7370,28 @@ leaving them external, which P17-E4 already flagged as a durability risk.
   offer an approved proposal seeds is still gated by `ProducerDisclosureGate`
   on the partner-level name. Carrying the maker onto the offer is a separate
   decision.
+
+### ADR-305 — A référenceur sends a producer's file; TWIZA's acceptance is what records the referral
+
+- **Date.** 2026-09-30. **Status.** **accepted** — the owner: « ابدأ بالمُحيل: إرسال ملف منتِج جديد ».
+- **Context.** Profils Twiza.xlsx binds the référenceur to « transmettre un dossier
+  exploitable », « éviter les doublons », « obtenir leur accord de mise en relation »
+  and « ne promettre ni référencement ni commande », and TWIZA to « informer le
+  Référenceur de leur validation ou rejet ». Until now the référenceur could only
+  read the partners TWIZA had linked to it.
+- **Decision.** Schema 49, `ts_referral_submission`; `partner_referral` is the
+  SEVENTH writable resource (VIEW, CREATE, WITHDRAW for owner and operator; no
+  EDIT). A file holds the producer's name, kind (artisan, production unit or
+  association), craft, locality and a Moroccan phone, and two required
+  confirmations (consent; no promise), recorded with their time. The phone and
+  the name-in-its-place flag a probable duplicate for the EMPLOYEE (screen
+  « ملفات المُحيلين », AdminTsReferrals); the référenceur only reads « may already
+  be known ». The same référenceur sending the same phone while it is open is
+  refused. An employee starts the study, then accepts by naming the partner the
+  file became — only an artisan, production unit or association, and not one
+  already referred by another référenceur — which calls `setReferrer`; or
+  declines with a reason, or marks it already known. The référenceur reads the
+  status and the reason in its space; nothing is sent.
+- **What it does not do.** Sending a file creates no partner and records no
+  referral; the bonus still accrues only when the linked partner is activated
+  (ADR-292). No producer is contacted by the system.
