@@ -353,6 +353,12 @@ CREATE TABLE IF NOT EXISTS `PREFIX_ts_cooperative_product_offer` (
   `eligibility_status` VARCHAR(16) NOT NULL DEFAULT 'unchecked',
   `active` TINYINT(1) UNSIGNED NOT NULL DEFAULT 0,
   `notes_internal` TEXT NULL DEFAULT NULL,
+  /* Schema 53 (ADR-309) — who makes it, as an employee verified it from the
+     intermediary's declaration and proof. Empty for a partner that makes
+     what it supplies. */
+  `maker_name` VARCHAR(160) NULL DEFAULT NULL,
+  `production_type` VARCHAR(16) NULL DEFAULT NULL,
+  `maker_verified_at` DATETIME NULL DEFAULT NULL,
   `created_at` DATETIME NOT NULL,
   `updated_at` DATETIME NOT NULL,
   PRIMARY KEY (`id_ts_cooperative_product_offer`),
@@ -4076,4 +4082,39 @@ CREATE TABLE IF NOT EXISTS `PREFIX_ts_partner_network` (
   UNIQUE KEY `uq_ts_partner_network_active` (`active_key`),
   KEY `idx_ts_partner_network_aggregator` (`id_aggregator`, `status`),
   KEY `idx_ts_partner_network_producer` (`id_producer`, `status`)
+) ENGINE=ENGINE_TYPE DEFAULT CHARSET=utf8mb4;
+
+/* Schema 53 — ADR-309. Who makes what an intermediary supplies, declared per
+   offer with the proof of its provenance (an invoice, a purchase note). The
+   proof lives under var/ beside the partner documents — never served by the
+   web server, opened only by an employee through the Back Office. The
+   declaration is the partner's; the offer's `maker_name`, `production_type`
+   and `maker_verified_at` are written by the employee who approves it. */
+CREATE TABLE IF NOT EXISTS `PREFIX_ts_offer_maker_declaration` (
+  `id_ts_offer_maker_declaration` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `code` VARCHAR(32) NOT NULL,
+  `id_ts_cooperative` INT UNSIGNED NOT NULL,
+  `id_ts_cooperative_product_offer` INT UNSIGNED NOT NULL,
+  `status` VARCHAR(16) NOT NULL DEFAULT 'submitted',
+  `maker_name` VARCHAR(160) NOT NULL,
+  `maker_locality` VARCHAR(120) NULL DEFAULT NULL,
+  `production_type` VARCHAR(16) NOT NULL,
+  `note` VARCHAR(1000) NULL DEFAULT NULL,
+  `proof_stored_name` VARCHAR(64) NOT NULL,
+  `proof_original_name` VARCHAR(255) NOT NULL,
+  `proof_mime_type` VARCHAR(100) NOT NULL,
+  `proof_size_bytes` INT UNSIGNED NOT NULL,
+  `proof_sha256` CHAR(64) NOT NULL,
+  `declared_by_customer` INT UNSIGNED NOT NULL,
+  `declared_at` DATETIME NOT NULL,
+  `client_key` CHAR(40) NOT NULL,
+  `reviewed_by_employee` INT UNSIGNED NULL DEFAULT NULL,
+  `reviewed_at` DATETIME NULL DEFAULT NULL,
+  `review_reason` VARCHAR(255) NULL DEFAULT NULL,
+  PRIMARY KEY (`id_ts_offer_maker_declaration`),
+  UNIQUE KEY `uq_ts_offer_maker_code` (`code`),
+  UNIQUE KEY `uq_ts_offer_maker_client` (`client_key`),
+  UNIQUE KEY `uq_ts_offer_maker_stored` (`proof_stored_name`),
+  KEY `idx_ts_offer_maker_offer` (`id_ts_cooperative_product_offer`, `declared_at`),
+  KEY `idx_ts_offer_maker_status` (`status`, `declared_at`)
 ) ENGINE=ENGINE_TYPE DEFAULT CHARSET=utf8mb4;

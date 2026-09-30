@@ -229,6 +229,9 @@ class SchemaInstaller
         /* v52 — an agrégateur's network (ADR-308): who it works with, as
            TWIZA verified it, and every link ended with its reason. */
         'ts_partner_network',
+        /* v53 — who makes an intermediary's products, as declared with its
+           proof (ADR-309). Evidence; outlives an uninstall. */
+        'ts_offer_maker_declaration',
     ];
 
     /**
@@ -431,6 +434,9 @@ class SchemaInstaller
         /* v52 — an agrégateur's network (ADR-308): who it works with, as
            TWIZA verified it, and every link ended with its reason. */
         'ts_partner_network',
+        /* v53 — who makes an intermediary's products, as declared with its
+           proof (ADR-309). Evidence; outlives an uninstall. */
+        'ts_offer_maker_declaration',
     ];
 
     /**
@@ -758,6 +764,11 @@ class SchemaInstaller
         /* An agrégateur's producers (ADR-308); `purpose` on the producer file. */
         '52' => [
             'ts_partner_network',
+        ],
+
+        /* Who makes an intermediary's products, with proof (ADR-309). */
+        '53' => [
+            'ts_offer_maker_declaration',
         ],
     ];
 

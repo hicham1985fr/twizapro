@@ -406,6 +406,12 @@ class ProductProposalRepository
                     ? null : pSQL((string) $proposal['production_capacity_period']),
             'default_supply_mode' => pSQL((string) ($proposal['default_supply_mode'] ?? 'consignment')),
 
+            /* ADR-309 — the maker the intermediary named on its proposal
+               (ADR-304), carried onto the offer UNVERIFIED: it answers the
+               approval gate only once an employee has read the proof. */
+            'maker_name' => trim((string) ($proposal['proposed_maker_name'] ?? '')) === ''
+                ? null : pSQL(trim((string) $proposal['proposed_maker_name'])),
+
             /* GOVERNANCE STATE, WRITTEN AS LITERALS. Not copied from anything,
                not configurable, not reachable from a request. */
             'status' => 'draft',
