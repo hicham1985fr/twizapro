@@ -13276,6 +13276,150 @@
         <source>named by the partner, which does not make it</source>
         <target>سمّاه الشريك، وهو لا يصنعه</target>
       </trans-unit>
+      <trans-unit id="c5c38272810424fb75f31b4a59938504e8aab666" resname="Sent to TWIZA">
+        <source>Sent to TWIZA</source>
+        <target>أُرسل إلى تويزا</target>
+      </trans-unit>
+      <trans-unit id="b58d4ae596f16d61bc63adeb0853296caf3b7a13" resname="Being studied by TWIZA">
+        <source>Being studied by TWIZA</source>
+        <target>قيد الدراسة لدى تويزا</target>
+      </trans-unit>
+      <trans-unit id="7cccebc0d9c306274f748f5bfdfc0ebc1770a4f0" resname="Not accepted">
+        <source>Not accepted</source>
+        <target>غير مقبول</target>
+      </trans-unit>
+      <trans-unit id="7c81398796a19ffd6d772d38452951bf597d5978" resname="Already known to TWIZA">
+        <source>Already known to TWIZA</source>
+        <target>معروف مسبقًا لدى تويزا</target>
+      </trans-unit>
+      <trans-unit id="a088a8caa77b17d5ac2b81fd916a96bad8673bfe" resname="Producer file sent">
+        <source>Producer file sent</source>
+        <target>أُرسل ملف منتِج</target>
+      </trans-unit>
+      <trans-unit id="8fe49c6722d14ed6b273519a6250ddf1c368156f" resname="Producer file withdrawn">
+        <source>Producer file withdrawn</source>
+        <target>سُحب ملف منتِج</target>
+      </trans-unit>
+      <trans-unit id="584e89c120ee47198e76de078e80cac48f3a5f96" resname="Producer file refused">
+        <source>Producer file refused</source>
+        <target>رُفض ملف منتِج</target>
+      </trans-unit>
+      <trans-unit id="4bb5d0c76a1437f48c2d29fc492837ae180837d8" resname="Producer file opened by TWIZA">
+        <source>Producer file opened by TWIZA</source>
+        <target>فتحت تويزا ملف منتِج</target>
+      </trans-unit>
+      <trans-unit id="dd9108e9a0f08c125b42f587dd110244ff27f6ce" resname="Producer file accepted by TWIZA">
+        <source>Producer file accepted by TWIZA</source>
+        <target>قبلت تويزا ملف منتِج</target>
+      </trans-unit>
+      <trans-unit id="15973338c8f4bf84b3f94a10553804fae00ae34d" resname="Producer file not accepted by TWIZA">
+        <source>Producer file not accepted by TWIZA</source>
+        <target>لم تقبل تويزا ملف منتِج</target>
+      </trans-unit>
+      <trans-unit id="fcea8af159b2f023a90fa80715146a391de8abba" resname="Producer file found already known">
+        <source>Producer file found already known</source>
+        <target>ملف منتِج معروف مسبقًا</target>
+      </trans-unit>
+      <trans-unit id="8d0497f0576cc5e392e52c4a87e2441603f40918" resname="Producer files from référenceurs">
+        <source>Producer files from référenceurs</source>
+        <target>ملفات المنتِجين التي أرسلها المُحيلون</target>
+      </trans-unit>
+      <trans-unit id="41575dd21050f9c9bb9aff69645c5ac6eacb3f32" resname="Call the producer, check that they are real and not already a partner, then decide. To accept, create the partner first in the partners screen (or find it), then name it here: that records who referred it, and the référenceur&apos;s bonus follows when the partner is activated.">
+        <source>Call the producer, check that they are real and not already a partner, then decide. To accept, create the partner first in the partners screen (or find it), then name it here: that records who referred it, and the référenceur&apos;s bonus follows when the partner is activated.</source>
+        <target>اتصلوا بالمنتِج، وتحقّقوا من أنه حقيقي وليس شريكًا من قبل، ثم قرّروا. للقبول، أنشئوا الشريك أولًا في شاشة الشركاء (أو اعثروا عليه)، ثم اختاروه هنا: هكذا يُسجَّل من أحاله، وتتبع مكافأة المُحيل عند تفعيل الشريك.</target>
+      </trans-unit>
+      <trans-unit id="7b7194967fd8d62aaf2d5f4d2364b080ecfdb949" resname="Producer">
+        <source>Producer</source>
+        <target>المنتِج</target>
+      </trans-unit>
+      <trans-unit id="226c99afed25ac652dcf8145d4bd67c318b37179" resname="Sent by">
+        <source>Sent by</source>
+        <target>أرسله</target>
+      </trans-unit>
+      <trans-unit id="2b9a56f69c19c68dc411585dd3fd7c9824e434d6" resname="Start studying it">
+        <source>Start studying it</source>
+        <target>ابدأ دراسته</target>
+      </trans-unit>
+      <trans-unit id="781b47f9b02bc2622bc2e2bd3618c5777f8d058d" resname="The partner it became…">
+        <source>The partner it became…</source>
+        <target>الشريك الذي صار إليه…</target>
+      </trans-unit>
+      <trans-unit id="3613b227f4cef9b92d1785785423b3525c2ad508" resname="Reason the référenceur will read">
+        <source>Reason the référenceur will read</source>
+        <target>سبب يقرؤه المُحيل</target>
+      </trans-unit>
+      <trans-unit id="b2677a6def736adb0d875e5de35d0562cbf416d3" resname="Already known">
+        <source>Already known</source>
+        <target>معروف مسبقًا</target>
+      </trans-unit>
+      <trans-unit id="445211b8c7c0f0c1da357f245aa7a36b309fc1f0" resname="No file has been sent yet.">
+        <source>No file has been sent yet.</source>
+        <target>لم يُرسَل أي ملف بعد.</target>
+      </trans-unit>
+      <trans-unit id="8d3f3d8c225b6acfa5d93d17ccdeed263a8089e9" resname="same phone">
+        <source>same phone</source>
+        <target>الهاتف نفسه</target>
+      </trans-unit>
+      <trans-unit id="74c1af13de0540b10f79ec1652cb9b04b17b822e" resname="same name">
+        <source>same name</source>
+        <target>الاسم نفسه</target>
+      </trans-unit>
+      <trans-unit id="52cf365f1a37fe2493ab770d213cc75b6b2b4812" resname="Possibly already a partner: %s (%s)">
+        <source>Possibly already a partner: %s (%s)</source>
+        <target>قد يكون شريكًا من قبل: %s (%s)</target>
+      </trans-unit>
+      <trans-unit id="5c877af7459ee492ba81b9849d5db59def1a9c9a" resname="Possibly the same producer as file %s (%s)">
+        <source>Possibly the same producer as file %s (%s)</source>
+        <target>قد يكون المنتِج نفسه في الملف %s (%s)</target>
+      </trans-unit>
+      <trans-unit id="85da5c8c84fa35de95f671bcd8aaab053d2c7056" resname="The file is marked as being studied; the référenceur sees it.">
+        <source>The file is marked as being studied; the référenceur sees it.</source>
+        <target>صار الملف قيد الدراسة، ويرى المُحيل ذلك.</target>
+      </trans-unit>
+      <trans-unit id="ff395021c236be5d6adec40418598315830f7afb" resname="Accepted: the partner is recorded as referred by this référenceur.">
+        <source>Accepted: the partner is recorded as referred by this référenceur.</source>
+        <target>قُبل: سُجّل الشريك على أنه من إحالة هذا المُحيل.</target>
+      </trans-unit>
+      <trans-unit id="338ecfbf5dfb70354300e411f0b7b37d138e2fd8" resname="Not accepted: the référenceur reads your reason in its space.">
+        <source>Not accepted: the référenceur reads your reason in its space.</source>
+        <target>لم يُقبل: يقرأ المُحيل سببكم في مساحته.</target>
+      </trans-unit>
+      <trans-unit id="f8b6b957879aae248dca75d558260b4939476968" resname="Marked as already known.">
+        <source>Marked as already known.</source>
+        <target>عُلّم على أنه معروف مسبقًا.</target>
+      </trans-unit>
+      <trans-unit id="0629a783d92d74617957aca35734c3e4eeca3a04" resname="That file does not exist.">
+        <source>That file does not exist.</source>
+        <target>هذا الملف غير موجود.</target>
+      </trans-unit>
+      <trans-unit id="b26142421508884942de864dc1246d6b3c8967d3" resname="That partner is already recorded as referred by another référenceur. The first to bring a producer keeps it.">
+        <source>That partner is already recorded as referred by another référenceur. The first to bring a producer keeps it.</source>
+        <target>هذا الشريك مسجّل من قبل على أنه من إحالة مُحيل آخر. من جاء بالمنتِج أولًا يحتفظ به.</target>
+      </trans-unit>
+      <trans-unit id="ef97513819ee5d13927c5fa707ac6567620e4242" resname="This file has already been decided.">
+        <source>This file has already been decided.</source>
+        <target>سبق البتّ في هذا الملف.</target>
+      </trans-unit>
+      <trans-unit id="aeff8bcdb13765e90edeb58e76c57af73d131f8d" resname="Give the référenceur a reason (3 to 255 characters): it reads it in its space.">
+        <source>Give the référenceur a reason (3 to 255 characters): it reads it in its space.</source>
+        <target>اكتبوا سببًا للمُحيل (من 3 إلى 255 حرفًا): يقرؤه في مساحته.</target>
+      </trans-unit>
+      <trans-unit id="5f01eb73c3575cacbe85f09bc387f642f1487397" resname="Somebody decided on this file at the same time. Reload it.">
+        <source>Somebody decided on this file at the same time. Reload it.</source>
+        <target>بتّ أحدٌ في هذا الملف في الوقت نفسه. أعيدوا تحميل الصفحة.</target>
+      </trans-unit>
+      <trans-unit id="9d4af6906a17b74308f02cb30d0e914ba0d49d37" resname="Saved.">
+        <source>Saved.</source>
+        <target>حُفظ.</target>
+      </trans-unit>
+      <trans-unit id="20a0f8aed8f9363ee498d59b4acc0799cbb15030" resname="A file becomes an artisan, a production unit or an association — choose the partner it became among those.">
+        <source>A file becomes an artisan, a production unit or an association — choose the partner it became among those.</source>
+        <target>يصير الملف حِرفيًا أو وحدة إنتاج أو جمعية — اختاروا من بين هؤلاء الشريك الذي صار إليه.</target>
+      </trans-unit>
+      <trans-unit id="a10da21be83a20b86ce8a4bf1b5daf3fec6c69c3" resname="Declined by TWIZA">
+        <source>Declined by TWIZA</source>
+        <target>رفضته تويزا</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>
