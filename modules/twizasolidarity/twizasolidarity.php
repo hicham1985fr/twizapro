@@ -640,6 +640,20 @@ class TwizaSolidarity extends Module
                make the module the reason a paid order failed. */
         }
 
+        /* ADR-315 — the order keeps the revendeur's code the customer
+           followed, if one is remembered and still live. Its own try/catch,
+           for the same reason as above. */
+        try {
+            $attributed = $params['order'] ?? null;
+
+            if (is_object($attributed) && (int) $attributed->id > 0 && isset($this->context->cookie)) {
+                (new \Twiza\Solidarity\Application\SellerLink\SellerAttributionService())->attribute(
+                    (int) $attributed->id, (int) $attributed->id_customer, $this->context->cookie, time());
+            }
+        } catch (\Throwable $attributionError) {
+            /* A commission is not worth a broken order. */
+        }
+
         try {
             $order = $params['order'] ?? null;
             $cart = $params['cart'] ?? null;
@@ -1135,6 +1149,20 @@ class TwizaSolidarity extends Module
      */
     public function hookDisplayHeader()
     {
+        /* ADR-315 — a visitor who followed a revendeur's link « ?tw=CODE »:
+           its code (and only its code) is remembered in the shop's cookie.
+           Never allowed to break a page. */
+        try {
+            $followed = (string) Tools::getValue(\Twiza\Solidarity\Domain\SellerLink\SellerLinkRules::PARAM, '');
+
+            if ($followed !== '' && isset($this->context->cookie)) {
+                (new \Twiza\Solidarity\Application\SellerLink\SellerAttributionService())
+                    ->remember($followed, $this->context->cookie, time());
+            }
+        } catch (\Throwable $sellerLinkError) {
+            /* A commission is not worth a broken page. */
+        }
+
         $this->assignCategoryBadges();
         $this->assignPublicFigures();
         $this->assignCommercialFamilies();

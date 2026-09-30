@@ -17,6 +17,10 @@
  * │    counter sale        → the exposant's / exploitant's % of money a     │
  * │                          till actually took; a till refund reverses it  │
  * │                          (owner decision 3: counter sales only)         │
+ * │    order via a link    → the revendeur's % of the products of an online │
+ * │                          order its link brought, once DELIVERED; a      │
+ * │                          cancellation or refund after that reverses it │
+ * │                          (ADR-315)                                      │
  * └────────────────────────────────────────────────────────────────────────┘
  *
  * « ACTIVATED » (owner decision 2): approved · verified · active, and at least
@@ -76,12 +80,13 @@ final class CommissionAccrualPass
         $this->write = $write;
         $this->report = ['activations_recorded' => 0, 'partner_activated' => 0, 'receipt_accepted' => 0,
             'sale_collected' => 0, 'sale_refunded' => 0, 'already_recorded' => 0, 'outside_agreement' => 0,
-            'zero_basis' => 0];
+            'zero_basis' => 0, 'attributed_delivered' => 0, 'attributed_reversed' => 0];
 
         $this->recordActivations();
         $this->referralBonuses();
         $this->acceptedReceipts();
         $this->counterSales();
+        $this->attributedSales();
 
         return $this->report;
     }
@@ -259,6 +264,76 @@ final class CommissionAccrualPass
                     'amount' => CommissionPolicy::negate($reverse),
                     'sales_channel_snapshot' => (string) $movement['channel'],
                     'occurred_at' => (string) $movement['occurred_at'],
+                ]);
+            }
+        }
+    }
+
+    /**
+     * ADR-315 — an online order a revendeur's link brought. Earned on the
+     * FIRST entry into « delivered » (cash on delivery: the money exists);
+     * reversed in full on the first cancellation or refund after it. The
+     * basis is the order's products after discounts, shipping excluded.
+     */
+    private function attributedSales(): void
+    {
+        $agreements = $this->agreements->signedOrEndedFor(CommissionRule::PCT_OF_ATTRIBUTED_SALES);
+
+        if ($agreements === []) {
+            return;
+        }
+
+        $rows = (new \Twiza\Solidarity\Infrastructure\Persistence\SellerLinkRepository($this->db))->forAccrual(
+            (int) \Configuration::get('PS_OS_DELIVERED'),
+            [(int) \Configuration::get('PS_OS_CANCELED'), (int) \Configuration::get('PS_OS_REFUND')]);
+
+        foreach ($rows as $row) {
+            if ($row['delivered_at'] === null) {
+                continue;
+            }
+
+            foreach ($agreements as $agreement) {
+                if ((int) $agreement['id_ts_cooperative'] !== (int) $row['id_ts_cooperative']
+                    || !$this->covers($agreement, (string) $row['delivered_at'])) {
+                    continue;
+                }
+
+                $basis = SettlementPolicy::normalise((string) $row['basis']);
+                $rate = SettlementPolicy::normalise((string) $agreement['rate_percent']);
+
+                $this->append($agreement, AccrualEvent::ATTRIBUTED_DELIVERED, (int) $row['id_order'], [
+                    'id_order' => (int) $row['id_order'],
+                    'basis_amount' => $basis,
+                    'rate_percent_snapshot' => $rate,
+                    'amount' => CommissionPolicy::percentage($basis, $rate),
+                    'occurred_at' => (string) $row['delivered_at'],
+                ]);
+
+                if ($row['undone_at'] === null) {
+                    continue;
+                }
+
+                $earned = $this->accruals->earnedFor((int) $agreement['id_ts_commission_agreement'], 'id_order', (int) $row['id_order']);
+
+                if ($earned === null) {
+                    continue;
+                }
+
+                $reverse = CommissionPolicy::reversal((string) $earned['amount'], (string) $earned['amount'],
+                    $this->accruals->reversedAgainst((int) $earned['id_ts_commission_accrual']));
+
+                if (CommissionPolicy::isZero($reverse)) {
+                    continue;
+                }
+
+                $this->append($agreement, AccrualEvent::ATTRIBUTED_REVERSED, (int) $row['id_order'], [
+                    'accrual_type' => AccrualEvent::TYPE_REVERSAL,
+                    'reverses_accrual_id' => (int) $earned['id_ts_commission_accrual'],
+                    'id_order' => (int) $row['id_order'],
+                    'basis_amount' => $basis,
+                    'rate_percent_snapshot' => $rate,
+                    'amount' => CommissionPolicy::negate($reverse),
+                    'occurred_at' => (string) $row['undone_at'],
                 ]);
             }
         }
