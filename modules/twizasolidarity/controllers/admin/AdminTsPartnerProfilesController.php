@@ -41,7 +41,14 @@ class AdminTsPartnerProfilesController extends ModuleAdminController
 
     public function initContent()
     {
+        /* ADR-309 — an intermediary's proof of provenance, streamed to an
+           employee with view access, and audited; never linked from a shop page. */
+        if ((int) Tools::getValue('ts_proof') > 0 && $this->access('view')) {
+            $this->sendProof((int) Tools::getValue('ts_proof'));
+        }
+
         $this->handleActions();
+        $this->handleMakerActions();
 
         $idLang = (int) $this->context->language->id;
         $queue = (new VendorProfileRepository())->pendingQueue($idLang);
@@ -56,6 +63,8 @@ class AdminTsPartnerProfilesController extends ModuleAdminController
         $this->context->smarty->assign([
             'ts_queue' => $queue,
             'ts_declarations' => (new PartnerDeclarationRepository())->recent($idLang),
+            'ts_makers' => $this->makerRows($idLang),
+            'ts_makers_open' => (new \Twiza\Solidarity\Infrastructure\Persistence\OfferMakerRepository())->openCount(),
             'ts_can_edit' => $this->access('edit'),
             'ts_form_action' => self::$currentIndex . '&token=' . $this->token,
         ]);
@@ -106,6 +115,67 @@ class AdminTsPartnerProfilesController extends ModuleAdminController
     }
 
     /** @return array<string, string> */
+    /** @return array<int, array<string, mixed>> */
+    private function makerRows(int $idLang): array
+    {
+        $types = \Twiza\Solidarity\Domain\Offer\MakerDeclaration::typeLabels();
+        $statuses = \Twiza\Solidarity\Domain\Offer\MakerDeclaration::statusLabels();
+        $rows = (new \Twiza\Solidarity\Infrastructure\Persistence\OfferMakerRepository())->queue($idLang);
+
+        foreach ($rows as $i => $row) {
+            $rows[$i]['type_label'] = $this->module->t($types[(string) $row['production_type']] ?? (string) $row['production_type']);
+            $rows[$i]['status_label'] = $this->module->t($statuses[(string) $row['status']] ?? (string) $row['status']);
+            $rows[$i]['proof_url'] = self::$currentIndex . '&token=' . $this->token . '&ts_proof=' . (int) $row['id_ts_offer_maker_declaration'];
+        }
+
+        return $rows;
+    }
+
+    private function handleMakerActions(): void
+    {
+        if (!Tools::isSubmit('submitTsMaker') || $_SERVER['REQUEST_METHOD'] !== 'POST') {
+            return;
+        }
+
+        if (!$this->access('edit')) {
+            $this->errors[] = $this->module->t('You do not have permission to do that here.');
+
+            return;
+        }
+
+        $service = new \Twiza\Solidarity\Application\Offer\OfferMakerReviewService();
+        $employee = (int) $this->context->employee->id;
+        $id = (int) Tools::getValue('ts_maker');
+        $result = Tools::getValue('ts_action') === 'approve'
+            ? $service->approve($employee, $id)
+            : $service->reject($employee, $id, (string) Tools::getValue('ts_reason'));
+
+        $result['ok'] ? $this->confirmations[] = $this->module->t($result['message']) : $this->errors[] = $this->module->t($result['message']);
+    }
+
+    private function sendProof(int $id): void
+    {
+        $file = (new \Twiza\Solidarity\Application\Offer\OfferMakerReviewService())->proof((int) $this->context->employee->id, $id);
+
+        if (!$file['ok']) {
+            header('HTTP/1.1 404 Not Found');
+            exit;
+        }
+
+        while (ob_get_level() > 0) {
+            ob_end_clean();
+        }
+
+        $name = str_replace(['"', "\r", "\n"], '', $file['name']);
+        header('Content-Type: ' . $file['mime']);
+        header('Content-Length: ' . (string) filesize($file['path']));
+        header('Content-Disposition: attachment; filename="' . $name . '"');
+        header('X-Content-Type-Options: nosniff');
+        header('Cache-Control: private, no-store');
+        readfile($file['path']);
+        exit;
+    }
+
     private static function fieldLabels(): array
     {
         return [

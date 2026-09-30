@@ -323,7 +323,7 @@ class AdminTsCooperativeOffersController extends ModuleAdminController
            writes `status` among sixteen other fields and would otherwise
            be the way around it (ADR-291). */
         $why = (new ProducerDisclosureGate())->refuseOfferStatus(
-            (int) $data['id_ts_cooperative'], (string) $data['status']);
+            (int) $data['id_ts_cooperative'], (string) $data['status'], (int) $id);
 
         if ($why !== '') {
             $this->errors[] = $why;
@@ -368,7 +368,7 @@ class AdminTsCooperativeOffersController extends ModuleAdminController
            shop starts saying things about these goods, so it is the moment
            somebody has to have said who made them (ADR-291). */
         $why = (new ProducerDisclosureGate())->refuseOfferStatus(
-            (int) $offer['id_ts_cooperative'], $status);
+            (int) $offer['id_ts_cooperative'], $status, (int) $offer['id_ts_cooperative_product_offer']);
 
         if ($why !== '') {
             $this->errors[] = $why;

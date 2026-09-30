@@ -70,4 +70,46 @@
       <p class="text-muted">{l s='No partner has declared anything yet.' d='Modules.Twizasolidarity.Admin'}</p>
     {/if}
   </div>
+  {* ADR-309 — who makes an intermediary's products. Open the proof, then
+     record the maker on the offer, or decline with a reason. *}
+  <div class="panel">
+    <div class="panel-heading"><i class="icon-certificate"></i> {l s='Makers declared by intermediaries' d='Modules.Twizasolidarity.Admin'} <span class="badge">{$ts_makers_open|intval}</span></div>
+    <p class="ts-intro">{l s='A revendeur or an agrégateur names who makes a product and attaches the proof of provenance. Approving writes the maker on the offer, which then satisfies the rule that an intermediary offer names its producer.' d='Modules.Twizasolidarity.Admin'}</p>
+    {if $ts_makers}
+      <table class="table">
+        <thead><tr>
+          <th>{l s='Partner' d='Modules.Twizasolidarity.Admin'}</th>
+          <th>{l s='Offer' d='Modules.Twizasolidarity.Admin'}</th>
+          <th>{l s='Declared maker' d='Modules.Twizasolidarity.Admin'}</th>
+          <th>{l s='Proof' d='Modules.Twizasolidarity.Admin'}</th>
+          <th>{l s='Status' d='Modules.Twizasolidarity.Admin'}</th>
+          <th></th>
+        </tr></thead>
+        <tbody>
+          {foreach from=$ts_makers item=mk}
+            <tr>
+              <td>{$mk.partner_name|escape:'html':'UTF-8'} <span class="text-muted">{$mk.partner_code|escape:'html':'UTF-8'}</span></td>
+              <td>{$mk.product_name|escape:'html':'UTF-8'}<br><span class="text-muted">{$mk.offer_code|escape:'html':'UTF-8'}</span></td>
+              <td><strong dir="auto">{$mk.maker_name|escape:'html':'UTF-8'}</strong>{if $mk.maker_locality} — <span dir="auto">{$mk.maker_locality|escape:'html':'UTF-8'}</span>{/if}<br>{$mk.type_label|escape:'html':'UTF-8'}{if $mk.note}<br><small class="text-muted" dir="auto">{$mk.note|escape:'html':'UTF-8'}</small>{/if}</td>
+              <td><a href="{$mk.proof_url|escape:'html':'UTF-8'}">{$mk.proof_original_name|escape:'html':'UTF-8'}</a><br><span class="text-muted">{$mk.declared_at|escape:'html':'UTF-8'}</span></td>
+              <td>{$mk.status_label|escape:'html':'UTF-8'}{if $mk.review_reason}<br><small class="text-muted" dir="auto">{$mk.review_reason|escape:'html':'UTF-8'}</small>{/if}</td>
+              <td>
+                {if $ts_can_edit && $mk.status == 'submitted'}
+                  <form method="post" action="{$ts_form_action|escape:'html':'UTF-8'}" class="form-inline">
+                    <input type="hidden" name="ts_maker" value="{$mk.id_ts_offer_maker_declaration|intval}">
+                    <input type="hidden" name="ts_action" value="approve">
+                    <button type="submit" name="submitTsMaker" value="1" class="btn btn-primary btn-sm" onclick="this.form.ts_action.value='approve'">{l s='Record the maker' d='Modules.Twizasolidarity.Admin'}</button>
+                    <input type="text" name="ts_reason" class="form-control input-sm" maxlength="255" dir="auto" placeholder="{l s='Reason, if you decline' d='Modules.Twizasolidarity.Admin'}">
+                    <button type="submit" name="submitTsMaker" value="1" class="btn btn-default btn-sm" onclick="this.form.ts_action.value='reject'">{l s='Decline' d='Modules.Twizasolidarity.Admin'}</button>
+                  </form>
+                {/if}
+              </td>
+            </tr>
+          {/foreach}
+        </tbody>
+      </table>
+    {else}
+      <p class="text-muted">{l s='No maker has been declared yet.' d='Modules.Twizasolidarity.Admin'}</p>
+    {/if}
+  </div>
 </div>

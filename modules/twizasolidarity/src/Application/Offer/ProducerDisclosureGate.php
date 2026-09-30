@@ -58,7 +58,7 @@ final class ProducerDisclosureGate
      * offer because its producer is unnamed would trap the exact rows an
      * employee is trying to take down.
      */
-    public function refuseOfferStatus(int $idCooperative, string $targetStatus): string
+    public function refuseOfferStatus(int $idCooperative, string $targetStatus, int $idOffer = 0): string
     {
         if ($targetStatus !== OfferStatus::APPROVED) {
             return '';
@@ -84,6 +84,13 @@ final class ProducerDisclosureGate
                 . ' An offer can only be approved for a supplier.',
                 PartnerKind::label($kind)
             );
+        }
+
+        /* ADR-309 — the maker named on THIS offer, verified by an employee
+           from the intermediary's proof, answers « who made it » for this
+           product. The partner-level name (F1) still answers for the others. */
+        if ($idOffer > 0 && (new \Twiza\Solidarity\Infrastructure\Persistence\OfferMakerRepository($this->db))->verifiedMakerOf($idOffer) !== '') {
+            return '';
         }
 
         $enforcement = $this->rules->enforcementFor(

@@ -13716,6 +13716,110 @@
         <source>The producer has left this network.</source>
         <target>Le producteur a quitté ce réseau.</target>
       </trans-unit>
+      <trans-unit id="3a52247d5a880c9f9d7ac8271f374f0ef9914b20" resname="Made by hand">
+        <source>Made by hand</source>
+        <target>Fait à la main</target>
+      </trans-unit>
+      <trans-unit id="7e1b5ae5b84bfe70d703db0ca26c277fe593c5a3" resname="Partly made by hand">
+        <source>Partly made by hand</source>
+        <target>En partie fait à la main</target>
+      </trans-unit>
+      <trans-unit id="b1ad36cd8d3608895ff3b61748f9b5ef73287464" resname="Made by machine">
+        <source>Made by machine</source>
+        <target>Fait à la machine</target>
+      </trans-unit>
+      <trans-unit id="149fc7210f787636d457a7951397b071e0cb9f59" resname="Being checked by TWIZA">
+        <source>Being checked by TWIZA</source>
+        <target>En cours de vérification par TWIZA</target>
+      </trans-unit>
+      <trans-unit id="0d0fbdb984d084a1cf0a71ccee72209df6bfc592" resname="Checked and recorded by TWIZA">
+        <source>Checked and recorded by TWIZA</source>
+        <target>Vérifié et enregistré par TWIZA</target>
+      </trans-unit>
+      <trans-unit id="87b8908fccf30be3ab58e9b30a0d7c5532657588" resname="Choose one of your offers.">
+        <source>Choose one of your offers.</source>
+        <target>Choisissez l’une de vos offres.</target>
+      </trans-unit>
+      <trans-unit id="813e92bc16edf43bf483cdb1802e02b8f9854ed3" resname="Give the name of the workshop, artisan or producer that makes it (3 to 160 characters).">
+        <source>Give the name of the workshop, artisan or producer that makes it (3 to 160 characters).</source>
+        <target>Indiquez le nom de l’atelier, de l’artisan ou du producteur qui le fabrique (3 à 160 caractères).</target>
+      </trans-unit>
+      <trans-unit id="66ad69995152fe65a3c77d711c7880e5a0bdd733" resname="The place is too long.">
+        <source>The place is too long.</source>
+        <target>Le lieu est trop long.</target>
+      </trans-unit>
+      <trans-unit id="61b05917eebd205166a1465af2690ed83e9964cc" resname="Say how it is made.">
+        <source>Say how it is made.</source>
+        <target>Indiquez comment il est fabriqué.</target>
+      </trans-unit>
+      <trans-unit id="c7b4cb5f2a27b6d6d85a9f1eaeab60217981ee37" resname="Attach the proof of where it comes from: an invoice or a purchase note, as PDF, JPG or PNG, 10 MB at most.">
+        <source>Attach the proof of where it comes from: an invoice or a purchase note, as PDF, JPG or PNG, 10 MB at most.</source>
+        <target>Joignez la preuve de sa provenance : une facture ou un bon d’achat, en PDF, JPG ou PNG, 10 Mo au plus.</target>
+      </trans-unit>
+      <trans-unit id="f026ac81898e96825125a7cad0afd071235ea231" resname="Maker of a product declared">
+        <source>Maker of a product declared</source>
+        <target>Fabricant d’un produit déclaré</target>
+      </trans-unit>
+      <trans-unit id="b7a2efc1eb151666659781b8effddf060a17a85d" resname="Maker declaration refused">
+        <source>Maker declaration refused</source>
+        <target>Déclaration de fabricant refusée</target>
+      </trans-unit>
+      <trans-unit id="973bb489435224ca3c5d6dc54980904b194c1a8a" resname="Maker of a product recorded by TWIZA">
+        <source>Maker of a product recorded by TWIZA</source>
+        <target>Fabricant d’un produit enregistré par TWIZA</target>
+      </trans-unit>
+      <trans-unit id="d0ca45b3a56eeab14effd61084432f7f69c369b8" resname="Maker declaration declined by TWIZA">
+        <source>Maker declaration declined by TWIZA</source>
+        <target>Déclaration de fabricant refusée par TWIZA</target>
+      </trans-unit>
+      <trans-unit id="7563bb34bafbc45a177ba90d2512052981aca381" resname="Proof of provenance opened by TWIZA">
+        <source>Proof of provenance opened by TWIZA</source>
+        <target>Preuve de provenance ouverte par TWIZA</target>
+      </trans-unit>
+      <trans-unit id="1c1759d634f8a5e8fb2868553e5b4c8f13c4c2cf" resname="Makers declared by intermediaries">
+        <source>Makers declared by intermediaries</source>
+        <target>Fabricants déclarés par les intermédiaires</target>
+      </trans-unit>
+      <trans-unit id="5b2ba9c151c1cf24aa28a26e6365ac6a78844ef6" resname="A revendeur or an agrégateur names who makes a product and attaches the proof of provenance. Approving writes the maker on the offer, which then satisfies the rule that an intermediary offer names its producer.">
+        <source>A revendeur or an agrégateur names who makes a product and attaches the proof of provenance. Approving writes the maker on the offer, which then satisfies the rule that an intermediary offer names its producer.</source>
+        <target>Un revendeur ou un agrégateur nomme le fabricant d’un produit et joint la preuve de provenance. Approuver inscrit le fabricant sur l’offre, qui satisfait alors la règle voulant qu’une offre d’intermédiaire nomme son producteur.</target>
+      </trans-unit>
+      <trans-unit id="3a24b31b3071b1eee2967254e65197dc60ea9bf8" resname="Declared maker">
+        <source>Declared maker</source>
+        <target>Fabricant déclaré</target>
+      </trans-unit>
+      <trans-unit id="5f174de1cca9b7c2453793e2f986e006bc07ecce" resname="Proof">
+        <source>Proof</source>
+        <target>Preuve</target>
+      </trans-unit>
+      <trans-unit id="3db0501684a15768cd7a837f0f46d23e689a4c22" resname="Record the maker">
+        <source>Record the maker</source>
+        <target>Enregistrer le fabricant</target>
+      </trans-unit>
+      <trans-unit id="566978f19676100e596b7f51677523fd903c88ce" resname="Reason, if you decline">
+        <source>Reason, if you decline</source>
+        <target>Motif, si vous refusez</target>
+      </trans-unit>
+      <trans-unit id="af098a20938cdec6b07ff9a35afbb982d597a591" resname="No maker has been declared yet.">
+        <source>No maker has been declared yet.</source>
+        <target>Aucun fabricant n’a encore été déclaré.</target>
+      </trans-unit>
+      <trans-unit id="61fbfd8a7994600027dae0b2271e5a0f07f0b8b5" resname="That declaration does not exist.">
+        <source>That declaration does not exist.</source>
+        <target>Cette déclaration n’existe pas.</target>
+      </trans-unit>
+      <trans-unit id="217d6d2b05d8c59b80882b9382f689f9ae1387ee" resname="This declaration has already been decided.">
+        <source>This declaration has already been decided.</source>
+        <target>Cette déclaration a déjà été tranchée.</target>
+      </trans-unit>
+      <trans-unit id="bbb64bd5d185e8e79acea37a755f02dfa5960b3e" resname="Recorded: the offer now names its maker.">
+        <source>Recorded: the offer now names its maker.</source>
+        <target>Enregistré : l’offre nomme désormais son fabricant.</target>
+      </trans-unit>
+      <trans-unit id="df271d798018a6ccf4a5de977ac3b975be66e6e3" resname="Declined: the partner reads your reason in its space.">
+        <source>Declined: the partner reads your reason in its space.</source>
+        <target>Refusé : le partenaire lit votre motif dans son espace.</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>
