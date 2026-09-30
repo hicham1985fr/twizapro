@@ -7395,3 +7395,28 @@ leaving them external, which P17-E4 already flagged as a durability risk.
 - **What it does not do.** Sending a file creates no partner and records no
   referral; the bonus still accrues only when the linked partner is activated
   (ADR-292). No producer is contacted by the system.
+
+### ADR-306 — A supplier answers a supply request; an employee writes the answer onto the assignment
+
+- **Date.** 2026-09-30. **Status.** **accepted** — the owner, asked how to answer with
+  SSP-6 still closed: « ردّ يطبّقه موظّف ».
+- **Context.** Profils Twiza.xlsx binds the artisan and the production unit to
+  « accepter ou refuser rapidement les commandes ». `AssignmentStatus` has
+  declared `accepted` and `declined` since P17-D0 and nothing produced them;
+  SSP_AUTHORIZATION defers a partner's operational actions on orders to SSP-6,
+  whose gate (order-contract proof, a real order chain) is not cleared.
+- **Decision.** Schema 50, `ts_assignment_response`; `supply_response` is the
+  EIGHTH writable resource (VIEW, CREATE; no EDIT — a later answer replaces an
+  earlier one until applied). In « ما طلبت منكم تويزا توريده » a supplier answers
+  each request still `assigned`: I will supply it · by another date (after today,
+  within six months) · I cannot, and why (out of stock, no capacity, material
+  missing, terms no longer work, other + a word). The line is named by the
+  assignment's fingerprint. The order page's assignment panel shows the latest
+  answer, and ONE button records it: accepted, or declined — which releases
+  the line for another assignment. The partner reads « recorded by TWIZA ».
+- **What it does not do.** The partner never writes the assignment; SSP-6
+  stays closed. Nothing is sent. No reliability score is computed from the
+  answers; they are evidence for a person.
+- **Also (same day).** « What TWIZA found on receipt » in the dispatches section:
+  counts and findings of each committed receiving, in the supplier's words,
+  scoped by the shipment's owner, without internal notes (test 999).

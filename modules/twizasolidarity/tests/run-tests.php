@@ -20219,9 +20219,13 @@ function (TestRunner $r) {
             /* ADR-305 adds the SEVENTH: a producer's file from a référenceur —
                a document again, creating no partner and recording no referral
                until an employee has read it. VIEW, CREATE, WITHDRAW; no EDIT. */
-            $O::PARTNER_REFERRAL],
+            $O::PARTNER_REFERRAL,
+            /* ADR-306 adds the EIGHTH: a supplier's answer to a supply
+               request. A document: the assignment is written by the employee
+               who applies it, never by the partner (SSP-6 stays closed). */
+            $O::SUPPLY_RESPONSE],
         $P::writableResources(),
-        'exactly seven writable resources, all of them SSP\'s own'
+        'exactly eight writable resources, all of them SSP\'s own'
     );
 
     $F = \Twiza\Solidarity\Domain\Capability\ProfileFieldPolicy::class;
@@ -45649,5 +45653,41 @@ $r->test('999. A supplier reads what TWIZA counted and found in its own dispatch
             $r->assert(strpos($xlf, 'id="' . sha1($src) . '"') !== false, $loc . ' translates « ' . $src . ' »');
         }
     }
+});
+$r->test('1000. A supplier answers a supply request; only an employee writes the answer onto the assignment', function (TestRunner $r) use ($moduleDir) {
+    /* ADR-306 — « accepter ou refuser rapidement les commandes », with SSP-6
+       still closed on the order chain (owner decision, 2026-09-30). */
+    $R = \Twiza\Solidarity\Domain\Assignment\SupplyResponse::class;
+    $r->assertSame([], $R::refuse('accept', '', '', '', '2026-09-30'), '« I will supply it » needs nothing more');
+    $r->assert(in_array($R::REFUSED_DATE, $R::refuse('accept_later', '', '', '', '2026-09-30'), true), 'another date must be given');
+    $r->assert(in_array($R::REFUSED_DATE, $R::refuse('accept_later', '2026-09-30', '', '', '2026-09-30'), true), 'and be after today');
+    $r->assert(in_array($R::REFUSED_DATE, $R::refuse('accept_later', '2027-06-01', '', '', '2026-09-30'), true), 'and within six months');
+    $r->assertSame([], $R::refuse('accept_later', '2026-10-15', '', '', '2026-09-30'), 'a date two weeks on is fine');
+    $r->assert(in_array($R::REFUSED_REASON, $R::refuse('decline', '', '', '', '2026-09-30'), true), '« I cannot » says why');
+    $r->assert(in_array($R::REFUSED_NOTE, $R::refuse('decline', '', 'other', '', '2026-09-30'), true), '« another reason » is explained');
+
+    $matrix = \Twiza\Solidarity\Domain\Access\CooperativeAction::matrix()['supply_response'];
+    $r->assertSame(['view', 'create'], $matrix['operator'], 'whoever runs the workshop may answer');
+    $r->assertSame(['view', 'create'], $matrix['owner'], 'and nobody edits an answer: a later one replaces it');
+
+    $svc = strip_php_comments((string) file_get_contents($moduleDir . '/src/Application/Assignment/SupplyResponseService.php'));
+    $r->assert(strpos($svc, '$this->assignments->ownedByFingerprint($context->idCooperative(), $reference)') !== false, 'the line is found with the partner in the WHERE clause');
+    $r->assert(strpos($svc, "!== AssignmentStatus::ASSIGNED") !== false, 'only a request still waiting takes an answer');
+    foreach (['markAnswered', 'markCancelled', 'markSuperseded', '->update(', 'UPDATE '] as $write) {
+        $r->assert(stripos($svc, $write) === false, 'the partner side never writes the assignment (' . trim($write) . ')');
+    }
+    $rev = strip_php_comments((string) file_get_contents($moduleDir . '/src/Application/Assignment/SupplyResponseReviewService.php'));
+    $r->assert(strpos($rev, '$this->assignments->markAnswered($idAssignment, $status, $idEmployee)') !== false, 'the employee applies it');
+    $r->assert(strpos($rev, "if (\$answer['applied_outcome'] !== null)") !== false, 'once');
+    $repo = strip_php_comments((string) file_get_contents($moduleDir . '/src/Infrastructure/Persistence/OrderLineAssignmentRepository.php'));
+    $r->assert(strpos($repo, "(\$status === AssignmentStatus::DECLINED ? ' `active_line_key` = NULL") !== false, 'declining releases the line; accepting keeps it held');
+    $r->assert(strpos($repo, "AND `assignment_status` = \\'' . pSQL(AssignmentStatus::ASSIGNED)") !== false, 'and only from « assigned »');
+
+    $ctl = (string) file_get_contents($moduleDir . '/controllers/admin/AdminTsOrderOutcomesController.php');
+    $r->assert(strpos($ctl, "Tools::isSubmit('submitTsApplyAnswer')") !== false && strpos($ctl, "\$this->access('edit')") !== false, 'the admin action needs edit permission');
+    $tpl = (string) file_get_contents($moduleDir . '/views/templates/front/space/orders.tpl');
+    $r->assert(strpos($tpl, 'name="ts_supply_ref" value="{$line.answer_key') !== false, 'the page names a line by its fingerprint, never its id');
+    $r->assert(strpos($tpl, 'assignment_id') === false, 'the assignment id never reaches the page');
+    $r->assert(strpos((string) file_get_contents($moduleDir . '/docs/DECISIONS.md'), 'ADR-306') !== false, 'DECISIONS.md records ADR-306');
 });
 exit($r->summary());
