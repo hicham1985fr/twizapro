@@ -4118,3 +4118,67 @@ CREATE TABLE IF NOT EXISTS `PREFIX_ts_offer_maker_declaration` (
   KEY `idx_ts_offer_maker_offer` (`id_ts_cooperative_product_offer`, `declared_at`),
   KEY `idx_ts_offer_maker_status` (`status`, `declared_at`)
 ) ENGINE=ENGINE_TYPE DEFAULT CHARSET=utf8mb4;
+
+/* Schema 54 — ADR-310. A catalogue product put out to producers (the owner's
+   model, 2026-09-30): who was asked and why — frozen at the moment of asking —
+   and each producer's answer: price to TWIZA, lead time, capacity, the
+   quantity it can send and to which TWIZA facility. A producer sees its own
+   answer only. An accepted answer seeds a DRAFT offer, which then takes the
+   usual approval path; the fair allocator shares orders among the offers. */
+CREATE TABLE IF NOT EXISTS `PREFIX_ts_supply_call` (
+  `id_ts_supply_call` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `code` VARCHAR(32) NOT NULL,
+  `id_product` INT UNSIGNED NOT NULL,
+  `title` VARCHAR(160) NOT NULL,
+  `brief` TEXT NULL,
+  `quantity_wanted` INT UNSIGNED NULL DEFAULT NULL,
+  `closes_on` DATE NOT NULL,
+  `status` VARCHAR(16) NOT NULL DEFAULT 'open',
+  `opened_by_employee` INT UNSIGNED NOT NULL,
+  `opened_at` DATETIME NOT NULL,
+  `closed_by_employee` INT UNSIGNED NULL DEFAULT NULL,
+  `closed_at` DATETIME NULL DEFAULT NULL,
+  PRIMARY KEY (`id_ts_supply_call`),
+  UNIQUE KEY `uq_ts_supply_call_code` (`code`),
+  KEY `idx_ts_supply_call_status` (`status`, `closes_on`),
+  KEY `idx_ts_supply_call_product` (`id_product`)
+) ENGINE=ENGINE_TYPE DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS `PREFIX_ts_supply_call_recipient` (
+  `id_ts_supply_call_recipient` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `id_ts_supply_call` INT UNSIGNED NOT NULL,
+  `id_ts_cooperative` INT UNSIGNED NOT NULL,
+  `reason` VARCHAR(24) NOT NULL,
+  PRIMARY KEY (`id_ts_supply_call_recipient`),
+  UNIQUE KEY `uq_ts_supply_call_recipient` (`id_ts_supply_call`, `id_ts_cooperative`),
+  KEY `idx_ts_supply_call_recipient_partner` (`id_ts_cooperative`)
+) ENGINE=ENGINE_TYPE DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS `PREFIX_ts_supply_call_answer` (
+  `id_ts_supply_call_answer` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `id_ts_supply_call` INT UNSIGNED NOT NULL,
+  `id_ts_cooperative` INT UNSIGNED NOT NULL,
+  `status` VARCHAR(16) NOT NULL DEFAULT 'submitted',
+  `purchase_price` DECIMAL(20,6) NOT NULL,
+  `currency_iso` CHAR(3) NOT NULL DEFAULT 'MAD',
+  `preparation_days_min` INT UNSIGNED NOT NULL,
+  `preparation_days_max` INT UNSIGNED NOT NULL,
+  `capacity_quantity` INT UNSIGNED NULL DEFAULT NULL,
+  `capacity_period` VARCHAR(8) NULL DEFAULT NULL,
+  `quantity_offered` INT UNSIGNED NOT NULL,
+  `id_ts_sales_point` INT UNSIGNED NOT NULL,
+  `note` VARCHAR(1000) NULL DEFAULT NULL,
+  `answered_by_customer` INT UNSIGNED NOT NULL,
+  `answered_at` DATETIME NOT NULL,
+  `client_key` CHAR(40) NOT NULL,
+  `decided_by_employee` INT UNSIGNED NULL DEFAULT NULL,
+  `decided_at` DATETIME NULL DEFAULT NULL,
+  `decision_reason` VARCHAR(255) NULL DEFAULT NULL,
+  `resulting_id_offer` INT UNSIGNED NULL DEFAULT NULL,
+  `live_key` VARCHAR(24) GENERATED ALWAYS AS (IF(`status` IN ('submitted','accepted'), CONCAT(`id_ts_supply_call`, ':', `id_ts_cooperative`), NULL)) STORED,
+  PRIMARY KEY (`id_ts_supply_call_answer`),
+  UNIQUE KEY `uq_ts_supply_call_answer_client` (`client_key`),
+  UNIQUE KEY `uq_ts_supply_call_answer_live` (`live_key`),
+  KEY `idx_ts_supply_call_answer_call` (`id_ts_supply_call`, `status`),
+  KEY `idx_ts_supply_call_answer_partner` (`id_ts_cooperative`)
+) ENGINE=ENGINE_TYPE DEFAULT CHARSET=utf8mb4;

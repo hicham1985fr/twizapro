@@ -232,6 +232,11 @@ class SchemaInstaller
         /* v53 — who makes an intermediary's products, as declared with its
            proof (ADR-309). Evidence; outlives an uninstall. */
         'ts_offer_maker_declaration',
+        /* v54 — a product put out to producers (ADR-310): who was asked,
+           and what each answered. Evidence of the terms offered. */
+        'ts_supply_call',
+        'ts_supply_call_recipient',
+        'ts_supply_call_answer',
     ];
 
     /**
@@ -437,6 +442,11 @@ class SchemaInstaller
         /* v53 — who makes an intermediary's products, as declared with its
            proof (ADR-309). Evidence; outlives an uninstall. */
         'ts_offer_maker_declaration',
+        /* v54 — a product put out to producers (ADR-310): who was asked,
+           and what each answered. Evidence of the terms offered. */
+        'ts_supply_call',
+        'ts_supply_call_recipient',
+        'ts_supply_call_answer',
     ];
 
     /**
@@ -769,6 +779,13 @@ class SchemaInstaller
         /* Who makes an intermediary's products, with proof (ADR-309). */
         '53' => [
             'ts_offer_maker_declaration',
+        ],
+
+        /* A product put out to producers, and their answers (ADR-310). */
+        '54' => [
+            'ts_supply_call',
+            'ts_supply_call_recipient',
+            'ts_supply_call_answer',
         ],
     ];
 

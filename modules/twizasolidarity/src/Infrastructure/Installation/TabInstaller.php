@@ -99,6 +99,9 @@ class TabInstaller
     /* ADR-307 — shelf counts and restock requests from the showroom partners. */
     public const POINT_REPORTS_TAB_CLASS = 'AdminTsPointReports';
 
+    /* ADR-310 — a product put out to producers, and their answers. */
+    public const SUPPLY_CALLS_TAB_CLASS = 'AdminTsSupplyCalls';
+
     /* ── THREE GROUPS, AND NO CONTROLLER BEHIND ANY OF THEM ──
        `AdminParentOrders`, `AdminParentCustomer` and the rest of the
        core's groups have no file on disk either: a group tab is a row
@@ -178,6 +181,7 @@ class TabInstaller
             ['class' => self::DOCUMENTS_TAB_CLASS, 'parent' => self::PARTNERS_GROUP_CLASS, 'icon' => 'folder'],
             ['class' => self::REFERRALS_TAB_CLASS, 'parent' => self::PARTNERS_GROUP_CLASS, 'icon' => 'person_add'],
             ['class' => self::POINT_REPORTS_TAB_CLASS, 'parent' => self::PARTNERS_GROUP_CLASS, 'icon' => 'inventory'],
+            ['class' => self::SUPPLY_CALLS_TAB_CLASS, 'parent' => self::PARTNERS_GROUP_CLASS, 'icon' => 'campaign'],
             ['class' => self::REPLENISHMENT_TAB_CLASS, 'parent' => self::PARTNERS_GROUP_CLASS, 'icon' => 'autorenew'],
 
             /* ── الإعداد · set once, read rarely ── */
@@ -294,6 +298,11 @@ class TabInstaller
                 'fr' => 'Documents des partenaires',
                 'ar' => 'وثائق الشركاء',
                 'en' => 'Partner documents',
+            ],
+            self::SUPPLY_CALLS_TAB_CLASS => [
+                'fr' => 'Produits proposés aux producteurs',
+                'ar' => 'طرح المنتجات على المنتِجين',
+                'en' => 'Products put out to producers',
             ],
             self::POINT_REPORTS_TAB_CLASS => [
                 'fr' => 'Comptages et réassorts des points',
