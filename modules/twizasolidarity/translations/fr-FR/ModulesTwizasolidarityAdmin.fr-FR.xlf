@@ -14256,6 +14256,10 @@
         <source>Amount granted</source>
         <target>Montant accordé</target>
       </trans-unit>
+      <trans-unit id="cc104ca6bec4f82305de4eaf2ead45e0a09dde2b" resname="declined this line on %date%">
+        <source>declined this line on %date%</source>
+        <target>a refusé cette ligne le %date%</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

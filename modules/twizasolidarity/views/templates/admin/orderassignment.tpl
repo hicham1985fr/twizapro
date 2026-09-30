@@ -156,6 +156,9 @@
                   {if $c.capacity > 0}
                     · {l s='capacity' d='Modules.Twizasolidarity.Admin'} {$c.capacity|intval}
                   {/if}
+                  {if $c.declined_on}
+                    · {l s='declined this line on %date%' sprintf=['%date%' => $c.declined_on] d='Modules.Twizasolidarity.Admin'}
+                  {/if}
                 </option>
               {/foreach}
             </select>

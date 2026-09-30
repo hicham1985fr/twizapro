@@ -885,6 +885,19 @@ class TwizaSolidarity extends Module
             $active = $assignments->activeForLine($idLine);
 
             $candidates = [];
+            $history = $assignments->historyForLine($idLine);
+
+            /* ADR-313 — a supplier that already DECLINED this line (ADR-306)
+               stays a possible choice — the employee decides, as ADR-311 left
+               every manual assignment — but it is said beside its name and
+               listed last, so « I cannot » is not answered by asking again. */
+            $declinedOn = [];
+
+            foreach ($history as $h) {
+                if ((string) $h['assignment_status'] === \Twiza\Solidarity\Domain\Assignment\AssignmentStatus::DECLINED) {
+                    $declinedOn[(int) $h['id_ts_cooperative']] = substr((string) ($h['updated_at'] ?: $h['created_at']), 0, 10);
+                }
+            }
 
             /* Candidates are only fetched for a line that needs one. Listing
                alternatives beside a settled assignment invites reassignment
@@ -900,11 +913,16 @@ class TwizaSolidarity extends Module
                         'lead_min' => (int) ($candidate['preparation_days_min'] ?? 0),
                         'lead_max' => (int) ($candidate['preparation_days_max'] ?? 0),
                         'capacity' => (int) ($candidate['production_capacity_quantity'] ?? 0),
+                        'declined_on' => $declinedOn[(int) $candidate['id_ts_cooperative']] ?? '',
                     ];
                 }
-            }
 
-            $history = $assignments->historyForLine($idLine);
+                /* Stable: the eligibility order is kept within each group. */
+                $candidates = array_merge(
+                    array_values(array_filter($candidates, static function (array $c): bool { return $c['declined_on'] === ''; })),
+                    array_values(array_filter($candidates, static function (array $c): bool { return $c['declined_on'] !== ''; }))
+                );
+            }
 
             $rows[] = [
                 'id_order_detail' => $idLine,
