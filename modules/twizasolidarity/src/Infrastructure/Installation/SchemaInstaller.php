@@ -217,6 +217,9 @@ class SchemaInstaller
            and what TWIZA decided about it. Outlives an uninstall, because a
            referral bonus is paid on it. */
         'ts_referral_submission',
+        /* v50 — a supplier's answers to supply requests (ADR-306). Evidence of
+           what was said and when; outlives an uninstall. */
+        'ts_assignment_response',
     ];
 
     /**
@@ -407,6 +410,9 @@ class SchemaInstaller
            and what TWIZA decided about it. Outlives an uninstall, because a
            referral bonus is paid on it. */
         'ts_referral_submission',
+        /* v50 — a supplier's answers to supply requests (ADR-306). Evidence of
+           what was said and when; outlives an uninstall. */
+        'ts_assignment_response',
     ];
 
     /**
@@ -716,6 +722,11 @@ class SchemaInstaller
         /* A référenceur's producer files (ADR-305). */
         '49' => [
             'ts_referral_submission',
+        ],
+
+        /* A supplier's answers to supply requests (ADR-306). */
+        '50' => [
+            'ts_assignment_response',
         ],
     ];
 

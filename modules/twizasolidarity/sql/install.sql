@@ -3954,3 +3954,30 @@ CREATE TABLE IF NOT EXISTS `PREFIX_ts_referral_submission` (
   KEY `idx_ts_referral_phone` (`phone_normalised`),
   KEY `idx_ts_referral_place` (`place_key`)
 ) ENGINE=ENGINE_TYPE DEFAULT CHARSET=utf8mb4;
+
+/* Schema 50 — ADR-306. A supplier's answer to a supply request (Profils
+   Twiza.xlsx: « accepter ou refuser rapidement les commandes »). A DOCUMENT:
+   the assignment's own status is written by the employee who applies it,
+   never by the partner — SSP-6 keeps the order chain closed to partners.
+   Append-only: a later answer is a new row; the latest one not yet applied
+   is the current one. The line is named by the assignment's fingerprint on
+   the page, never by its id. */
+CREATE TABLE IF NOT EXISTS `PREFIX_ts_assignment_response` (
+  `id_ts_assignment_response` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `id_ts_order_line_assignment` INT UNSIGNED NOT NULL,
+  `id_ts_cooperative` INT UNSIGNED NOT NULL,
+  `response` VARCHAR(16) NOT NULL,
+  `ready_by` DATE NULL DEFAULT NULL,
+  `reason_code` VARCHAR(24) NULL DEFAULT NULL,
+  `note` VARCHAR(1000) NULL DEFAULT NULL,
+  `responded_by_customer` INT UNSIGNED NOT NULL,
+  `responded_at` DATETIME NOT NULL,
+  `client_key` CHAR(40) NOT NULL,
+  `applied_outcome` VARCHAR(16) NULL DEFAULT NULL,
+  `applied_by_employee` INT UNSIGNED NULL DEFAULT NULL,
+  `applied_at` DATETIME NULL DEFAULT NULL,
+  PRIMARY KEY (`id_ts_assignment_response`),
+  UNIQUE KEY `uq_ts_assignment_response_client` (`client_key`),
+  KEY `idx_ts_assignment_response_assignment` (`id_ts_order_line_assignment`, `responded_at`),
+  KEY `idx_ts_assignment_response_partner` (`id_ts_cooperative`, `responded_at`)
+) ENGINE=ENGINE_TYPE DEFAULT CHARSET=utf8mb4;

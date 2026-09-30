@@ -229,6 +229,48 @@ final class OrderLineAssignmentRepository
                 . '\'' . pSQL(AssignmentStatus::ACCEPTED) . '\')');
     }
 
+    /**
+     * ADR-306 — an employee applies a supplier's answer. Only from `assigned`:
+     * an assignment already accepted, moved or withdrawn is not re-decided
+     * underneath whoever changed it. Declining RELEASES the line (the active
+     * key goes), so it can be assigned again; accepting keeps it held.
+     */
+    public function markAnswered(int $idAssignment, string $status, int $idEmployee): bool
+    {
+        if (!in_array($status, [AssignmentStatus::ACCEPTED, AssignmentStatus::DECLINED], true)) {
+            return false;
+        }
+
+        $this->db->execute(
+            'UPDATE `' . $this->tableName() . '`
+                SET `assignment_status` = \'' . pSQL($status) . '\','
+                . ($status === AssignmentStatus::DECLINED ? ' `active_line_key` = NULL, `superseded_by_actor_id` = ' . (int) $idEmployee . ',' : '') . '
+                    `updated_at` = \'' . pSQL(date('Y-m-d H:i:s')) . '\'
+              WHERE `id_ts_order_line_assignment` = ' . (int) $idAssignment . '
+                AND `assignment_status` = \'' . pSQL(AssignmentStatus::ASSIGNED) . '\'');
+
+        return $this->db->Affected_Rows() === 1;
+    }
+
+    /** @return array<string,mixed>|null a partner's OWN assignment, named by its fingerprint */
+    public function ownedByFingerprint(int $idCooperative, string $fingerprint): ?array
+    {
+        $row = $this->db->getRow('SELECT * FROM `' . $this->tableName() . '`
+             WHERE `fingerprint` = \'' . pSQL($fingerprint) . '\'
+               AND `id_ts_cooperative` = ' . (int) $idCooperative);
+
+        return is_array($row) && $row !== [] ? $row : null;
+    }
+
+    /** @return array<string,mixed>|null */
+    public function find(int $idAssignment): ?array
+    {
+        $row = $this->db->getRow('SELECT * FROM `' . $this->tableName() . '`
+             WHERE `id_ts_order_line_assignment` = ' . (int) $idAssignment);
+
+        return is_array($row) && $row !== [] ? $row : null;
+    }
+
     public function hasFingerprint(string $fingerprint): bool
     {
         /* ADR-118: no explicit LIMIT — PrestaShop appends its own. */

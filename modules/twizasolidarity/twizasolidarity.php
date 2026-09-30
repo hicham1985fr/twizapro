@@ -60,7 +60,7 @@ class TwizaSolidarity extends Module
      * Kept deliberately separate from SCHEMA_VERSION: code can change without
      * the database changing, and vice versa.
      */
-    public const MODULE_VERSION = '1.55.0';
+    public const MODULE_VERSION = '1.56.0';
 
     /**
      * Schema version — the database structure revision.
@@ -68,7 +68,7 @@ class TwizaSolidarity extends Module
      * ts_schema_version (authoritative) and mirrored in TS_SCHEMA_VERSION
      * configuration (fallback). See ADR-022.
      */
-    public const SCHEMA_VERSION = '49';
+    public const SCHEMA_VERSION = '50';
 
     /** @var Installer|null */
     private $installer;
@@ -919,6 +919,10 @@ class TwizaSolidarity extends Module
                    which may have changed since. */
                 'terms' => $active === null ? null : $this->assignmentTermsForDisplay($active),
 
+                /* ADR-306 — the supplier's latest answer on the active assignment,
+                   in words, for the employee who applies it. */
+                'answer' => $active === null ? null : $this->supplyAnswerForDisplay((int) $active['id_ts_order_line_assignment']),
+
                 'candidates' => $candidates,
                 'history_count' => count($history),
                 'cooperative_names' => $this->cooperativeNames(),
@@ -954,6 +958,29 @@ class TwizaSolidarity extends Module
      *
      * @return array<string,mixed>
      */
+    /** @return array<string, string>|null */
+    private function supplyAnswerForDisplay(int $idAssignment): ?array
+    {
+        $answer = (new \Twiza\Solidarity\Infrastructure\Persistence\AssignmentResponseRepository())->latestFor([$idAssignment])[$idAssignment] ?? null;
+
+        if ($answer === null) {
+            return null;
+        }
+
+        $responses = \Twiza\Solidarity\Domain\Assignment\SupplyResponse::responseLabels();
+        $reasons = \Twiza\Solidarity\Domain\Assignment\SupplyResponse::reasonLabels();
+
+        return [
+            'id_assignment' => (string) $idAssignment,
+            'response' => $this->t($responses[(string) $answer['response']] ?? (string) $answer['response']),
+            'ready_by' => (string) ($answer['ready_by'] ?? ''),
+            'reason' => ($answer['reason_code'] ?? '') === '' ? '' : $this->t($reasons[(string) $answer['reason_code']] ?? ''),
+            'note' => (string) ($answer['note'] ?? ''),
+            'at' => (string) $answer['responded_at'],
+            'applied' => (string) ($answer['applied_outcome'] ?? ''),
+        ];
+    }
+
     private function assignmentTermsForDisplay(array $assignment): array
     {
         $capacityQuantity = $assignment['capacity_quantity_snapshot'] === null
