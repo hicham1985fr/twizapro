@@ -329,8 +329,9 @@ $r->test('6. Tab definition is deterministic', function (TestRunner $r) {
     /* TWENTY-FOUR since 1.51.0: « مراسلات الشركاء » in الشركاء (ADR-300). */
     /* TWENTY-SIX since 1.52.0: profiles to check and partner documents (ADR-301). */
     /* TWENTY-SEVEN since 1.55.0: « ملفات المُحيلين » in الشركاء (ADR-305). */
-    $r->assertSame(27, count(TabInstaller::tabs()),
-        'twenty-seven tabs: the root, three groups, and twenty-three screens');
+    /* TWENTY-EIGHT since 1.57.0: « جرد المرافق وطلبات تزويدها » (ADR-307). */
+    $r->assertSame(28, count(TabInstaller::tabs()),
+        'twenty-eight tabs: the root, three groups, and twenty-four screens');
     $r->assertSame(TabInstaller::tabs(), TabInstaller::tabs(), 'tabs() is deterministic');
     $r->assertSame(
         [
@@ -344,7 +345,7 @@ $r->test('6. Tab definition is deterministic', function (TestRunner $r) {
             'AdminTsOrderOutcomes',
             /* التعاونيات */
             'AdminTsCooperatives', 'AdminTsCooperativeOffers', 'AdminTsCooperativeUsers',
-            'AdminTsSettlements', 'AdminTsCommissions', 'AdminTsPartnerMessages', 'AdminTsPartnerProfiles', 'AdminTsPartnerDocuments', 'AdminTsReferrals', 'AdminTsReplenishment',
+            'AdminTsSettlements', 'AdminTsCommissions', 'AdminTsPartnerMessages', 'AdminTsPartnerProfiles', 'AdminTsPartnerDocuments', 'AdminTsReferrals', 'AdminTsPointReports', 'AdminTsReplenishment',
             /* الإعداد */
             'AdminTsSalesPoints', 'AdminTsGeography', 'AdminTsReceiving',
             'AdminTsBadges',
@@ -5613,8 +5614,8 @@ $r->test('123. The offers tab is labelled in French, Arabic and English', functi
         'the Arabic label is in Arabic script'
     );
 
-    $r->assertSame(27, count(TabInstaller::tabs()),
-        'twenty-seven tabs: twenty-three screens, three groups and the root (ADR-305 added the référenceurs\' files)');
+    $r->assertSame(28, count(TabInstaller::tabs()),
+        'twenty-eight tabs: twenty-four screens, three groups and the root (ADR-305 the référenceurs\' files, ADR-307 the point reports)');
     $r->assert(
         in_array('AdminTsCooperativeOffers', TabInstaller::tabClasses(), true),
         'and the offers tab is registered'
@@ -7203,8 +7204,8 @@ $r->test('161. The stock ledger tab is labelled in French, Arabic and English', 
         'the Arabic label is in Arabic script'
     );
 
-    $r->assertSame(27, count(TabInstaller::tabs()),
-        'twenty-seven tabs: twenty-three screens, three groups and the root (ADR-305 added the référenceurs\' files)');
+    $r->assertSame(28, count(TabInstaller::tabs()),
+        'twenty-eight tabs: twenty-four screens, three groups and the root (ADR-305 the référenceurs\' files, ADR-307 the point reports)');
     $r->assert(in_array('AdminTsStockLedger', TabInstaller::tabClasses(), true), 'and the ledger tab is registered');
     $r->assert(in_array('AdminTsReceiving', TabInstaller::tabClasses(), true), 'and so is the receiving tab');
     $r->assert(
@@ -18116,11 +18117,11 @@ $r->test('530. P14 changed no frozen rule, and P15 is unbuilt', function (TestRu
        and to 16 when POS-TERMINAL T1 added the terminal: different phases,
        different surfaces, and the point of this assertion is that NONE of them
        is P15's. */
-    $r->assertSame(27, count(TabInstaller::tabs()),
+    $r->assertSame(28, count(TabInstaller::tabs()),
         'P15 adds no tab; the last four screens belong to P17-B.1, P18, POS-CASH-4'
         . ' and POS-TERMINAL, the three groups to the 2026-09-24 regrouping, the'
         . ' twentieth to BADGE-1, the twenty-first to CPS §16-2 and the twenty-second'
-        . ' to the main tags, the twenty-third to commissions, the twenty-fourth to partner messages, the next two to partner profiles and documents, the last to the référenceurs\' files — and none of them to P15');
+        . ' to the main tags, the twenty-third to commissions, the twenty-fourth to partner messages, the next two to partner profiles and documents, then the référenceurs\' files and the point reports — and none of them to P15');
 
     /* Still exactly the three accepted hooks. P14 registers none: a hook on a
        stock update is how a coexistence phase becomes a synchronisation one by
@@ -20223,9 +20224,12 @@ function (TestRunner $r) {
             /* ADR-306 adds the EIGHTH: a supplier's answer to a supply
                request. A document: the assignment is written by the employee
                who applies it, never by the partner (SSP-6 stays closed). */
-            $O::SUPPLY_RESPONSE],
+            $O::SUPPLY_RESPONSE,
+            /* ADR-307 adds the NINTH: a showroom partner's shelf count or
+               restock request — documents; the ledger stays an employee's. */
+            $O::POINT_REPORT],
         $P::writableResources(),
-        'exactly eight writable resources, all of them SSP\'s own'
+        'exactly nine writable resources, all of them SSP\'s own'
     );
 
     $F = \Twiza\Solidarity\Domain\Capability\ProfileFieldPolicy::class;
@@ -40579,8 +40583,8 @@ function (TestRunner $r) {
        badge catalogue in الإعداد. The sum is checked rather than each door,
        because a screen that slipped out of every group is the defect — and
        part 1 above already proves none is loose. */
-    $r->assertSame(23, array_sum($byGroup),
-        'and all twenty-three screens are accounted for');
+    $r->assertSame(24, array_sum($byGroup),
+        'and all twenty-four screens are accounted for');
 
     /* ── 3. A GROUP IS CREATED BEFORE ANYTHING POINTS AT IT ──
        `installOne()` resolves the parent by class name, so a child listed
@@ -45689,5 +45693,41 @@ $r->test('1000. A supplier answers a supply request; only an employee writes the
     $r->assert(strpos($tpl, 'name="ts_supply_ref" value="{$line.answer_key') !== false, 'the page names a line by its fingerprint, never its id');
     $r->assert(strpos($tpl, 'assignment_id') === false, 'the assignment id never reaches the page');
     $r->assert(strpos((string) file_get_contents($moduleDir . '/docs/DECISIONS.md'), 'ADR-306') !== false, 'DECISIONS.md records ADR-306');
+});
+$r->test('1001. A showroom partner reads its sales, counts its shelves blind and asks for restock — no stock is written', function (TestRunner $r) use ($moduleDir) {
+    /* ADR-307 — Profils Twiza.xlsx: « communiquer les relevés de vente »,
+       « actualiser les stocks · participer aux inventaires », « assurer le réassort ». */
+    $R = \Twiza\Solidarity\Domain\SalesPoint\PointReportRules::class;
+    $count = $R::lines(['1253:0' => '17', '1347:0' => '0', '99:0' => ''], true);
+    $r->assertSame(2, count($count['lines']), 'a count keeps 0 (« none there ») and skips an empty line');
+    $restock = $R::lines(['1347:0' => '0', '1253:0' => '5'], false);
+    $r->assertSame(1, count($restock['lines']), 'a restock drops a 0: it asks for nothing');
+    $r->assertSame([$R::REFUSED_EMPTY], $R::lines([], true)['errors'], 'nothing entered is refused');
+    $r->assertSame([$R::REFUSED_QUANTITY], $R::lines(['1253:0' => '-3'], true)['errors'], 'a negative or odd quantity is refused');
+    $r->assertSame([$R::REFUSED_QUANTITY], $R::lines(['x' => '3'], true)['errors'], 'and a product key that is not one');
+
+    $svc = strip_php_comments((string) file_get_contents($moduleDir . '/src/Application/SalesPoint/PointReportService.php'));
+    $r->assert(strpos($svc, 'if (!in_array($idPoint, $runs, true))') !== false, 'only a point this partner runs');
+    $r->assert(strpos($svc, 'PartnerKind::runsAPlace(') !== false, 'only a vendeur exposant or an exploitant');
+    $r->assert(strpos($svc, "array_key_exists(\$line['id_product'] . ':' . \$line['id_product_attribute'], \$known)") !== false, 'only products the form offered');
+    foreach (['StockLedger', 'ts_stock_movement', 'ts_stock_batch', 'markAnswered', 'stock_available'] as $stock) {
+        $r->assert(stripos($svc, $stock) === false, 'the partner side writes no stock (' . $stock . ')');
+    }
+    $rev = strip_php_comments((string) file_get_contents($moduleDir . '/src/Application/SalesPoint/PointReportReviewService.php'));
+    foreach (['StockLedger', 'ts_stock_movement', 'ts_stock_batch', 'stock_available'] as $stock) {
+        $r->assert(stripos($rev, $stock) === false, 'checking a count writes no stock either (' . $stock . ')');
+    }
+    $r->assert(strpos($rev, 'if (!$this->reports->replenishmentExists($replenishmentCode))') !== false, 'a request is taken only into a replenishment that exists');
+
+    $sales = strip_php_comments((string) file_get_contents($moduleDir . '/src/Infrastructure/Persistence/PointSalesRepository.php'));
+    $r->assert(strpos($sales, "WHERE s.`id_ts_sales_point` = ' . (int) \$idPoint") !== false, 'the statement is the point\'s own till');
+    $r->assert(strpos($sales, "a.`id_ts_cooperative_snapshot` = ' . (int) \$idPartner") !== false, 'and the commission is this partner\'s, never another\'s');
+    foreach (['purchase_price', 'id_customer', 'firstname', 'email', 'reference'] as $private) {
+        $r->assert(stripos($sales, $private) === false, 'no ' . $private . ' in the sales statement');
+    }
+    $model = strip_php_comments((string) file_get_contents($moduleDir . '/src/Application/Access/CooperativeSpaceReadModel.php'));
+    $r->assert(strpos($model, "\$showMoney = \$context !== null && \$context->isOwner();") !== false, 'amounts and commission for owners only');
+    $r->assert(strpos($model, "return ['key' => \$p['key'], 'name' => \$p['name']];") !== false, 'the count is blind: the form never carries the ledger figure');
+    $r->assert(strpos((string) file_get_contents($moduleDir . '/docs/DECISIONS.md'), 'ADR-307') !== false, 'DECISIONS.md records ADR-307');
 });
 exit($r->summary());

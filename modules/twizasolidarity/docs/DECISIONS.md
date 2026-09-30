@@ -7420,3 +7420,29 @@ leaving them external, which P17-E4 already flagged as a durability risk.
 - **Also (same day).** « What TWIZA found on receipt » in the dispatches section:
   counts and findings of each committed receiving, in the supplier's words,
   scoped by the shipment's owner, without internal notes (test 999).
+
+### ADR-307 — A showroom partner reads its sales, counts its shelves and asks for restock; the ledger stays an employee's
+
+- **Date.** 2026-09-30. **Status.** **accepted** — the owner, on the proposed next
+  step for the vendeur exposant and the exploitant: « ok ».
+- **Context.** Profils Twiza.xlsx binds them to « enregistrer toutes les ventes ·
+  actualiser les stocks · participer aux / réaliser les inventaires », and TWIZA to
+  « communiquer les relevés de vente · assurer le réassort ». Their section showed
+  counts only, from before commission recording (ADR-292) and SSP-7 (ADR-302).
+- **Decision.**
+  - *Sales statement* (read): each sale and refund of the till sessions held at
+    the point over 30 days, with its products; for OWNERS the amount collected
+    and this partner's commission on it (accruals by order). No buyer, no order
+    number, no supplier, no purchase price. A sale whose order carries no lines
+    (POS test fixtures 90001–90003) says so rather than showing nothing.
+  - *Shelf count* (schema 51, `ts_point_count` + lines): BLIND — the form never
+    shows the ledger's figure; what the ledger held is frozen beside each count,
+    and the difference shown after. An employee marks it checked, with a note;
+    a real difference is corrected by the employee's own adjustment.
+  - *Restock request* (`ts_point_restock` + lines): products known at the point,
+    quantities, a word. An employee takes it into an existing replenishment
+    request (named by code) or declines it with a reason.
+  - `point_report` is the NINTH writable resource (VIEW, CREATE; no split).
+    Screen « جرد المرافق وطلبات تزويدها » (AdminTsPointReports).
+- **What it does not do.** No stock, ledger, replenishment or publication row is
+  written by the partner or by checking a count. Nothing is sent.
