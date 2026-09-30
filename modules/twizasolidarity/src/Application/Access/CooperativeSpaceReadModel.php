@@ -205,6 +205,7 @@ final class CooperativeSpaceReadModel
                « you make it » (2026-09-30). */
             'intermediary' => PartnerKind::suppliesWhatOthersMake($kind),
             'referrals' => ['rows' => [], 'files' => [], 'may_send' => false, 'kinds' => [], 'loaded' => false],
+            'network' => ['rows' => [], 'files' => [], 'may_send' => false, 'kinds' => [], 'loaded' => false],
             'place' => ['points' => [], 'show_money' => false, 'may_report' => false, 'counts' => [], 'restocks' => [], 'loaded' => false],
 
             /* ADR-300. The news is read on every page because the navigation
@@ -284,6 +285,21 @@ final class CooperativeSpaceReadModel
                 if ($this->news !== null) {
                     $view['agenda'] = $this->news->agenda($context, $kind, $openRequests) + ['loaded' => true];
                 }
+                break;
+
+            case SpaceSection::NETWORK:
+                /* ADR-308 — the agrégateur's producers, and its producer files. */
+                $files = $this->referralView($id, $idLang, $context);
+                $network = (new \Twiza\Solidarity\Infrastructure\Persistence\PartnerNetworkRepository())->networkOf($id, $idLang);
+
+                foreach ($network as &$row) {
+                    $row['kind_label'] = PartnerKind::label((string) $row['partner_kind']);
+                    $row['live'] = (int) $row['active'] === 1 && (int) $row['approved_offers'] > 0;
+                }
+                unset($row);
+
+                $view['network'] = ['rows' => $network, 'files' => $files['files'], 'may_send' => $files['may_send'],
+                    'kinds' => $files['kinds'], 'loaded' => true];
                 break;
 
             case SpaceSection::REFERRALS:

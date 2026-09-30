@@ -2879,6 +2879,42 @@
         <source>Products not recorded on this sale</source>
         <target>لم تُسجَّل منتجات هذا البيع</target>
       </trans-unit>
+      <trans-unit id="68fb00ac6cc23b615ee4e87af5a30a0614d10265" resname="Producer removed from the network by TWIZA">
+        <source>Producer removed from the network by TWIZA</source>
+        <target>أخرجت تويزا منتِجًا من الشبكة</target>
+      </trans-unit>
+      <trans-unit id="a34b5ffb5b05ded227132ba7ffe87e6385314074" resname="Producers in your network">
+        <source>Producers in your network</source>
+        <target>منتِجو شبكتكم</target>
+      </trans-unit>
+      <trans-unit id="7b7194967fd8d62aaf2d5f4d2364b080ecfdb949" resname="Producer">
+        <source>Producer</source>
+        <target>المنتِج</target>
+      </trans-unit>
+      <trans-unit id="67dad8510090fd166c4b1edf270f1ac2a8e7614c" resname="In your network since">
+        <source>In your network since</source>
+        <target>في شبكتكم منذ</target>
+      </trans-unit>
+      <trans-unit id="4d36c6e1709627e9c71a9f5a84b5de6aee5daf1a" resname="left the network">
+        <source>left the network</source>
+        <target>غادر الشبكة</target>
+      </trans-unit>
+      <trans-unit id="41975c39ba7185f8fee229e617ab8378db632916" resname="No producer is linked to your network yet. Send TWIZA a file for each producer you work with.">
+        <source>No producer is linked to your network yet. Send TWIZA a file for each producer you work with.</source>
+        <target>لا منتِج مرتبطًا بشبكتكم بعد. أرسلوا إلى تويزا ملفًا عن كل منتِج تعملون معه.</target>
+      </trans-unit>
+      <trans-unit id="a5309cbdd8a090be863a182540ce75d42b359749" resname="To remove or replace a producer, write to TWIZA: a producer leaves a network only with the validation of TWIZA.">
+        <source>To remove or replace a producer, write to TWIZA: a producer leaves a network only with the validation of TWIZA.</source>
+        <target>لإخراج منتِج أو استبداله، راسلوا تويزا: لا يغادر منتِجٌ الشبكة إلا بموافقة تويزا.</target>
+      </trans-unit>
+      <trans-unit id="9b3f96d228fb15a5329a88948193eea9dafe71aa" resname="Your producers">
+        <source>Your producers</source>
+        <target>شبكة منتِجيكم</target>
+      </trans-unit>
+      <trans-unit id="dda67d9e06eeecbf18386f72874e4b8560088f36" resname="The producers of your network that TWIZA verified, and the files you send to add one.">
+        <source>The producers of your network that TWIZA verified, and the files you send to add one.</source>
+        <target>منتِجو شبكتكم الذين تحقّقت منهم تويزا، والملفات التي ترسلونها لإضافة منتِج.</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

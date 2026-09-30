@@ -970,24 +970,33 @@ class TwizasolidarityCooperativespaceModuleFrontController extends ModuleFrontCo
             }
         }
 
-        /* ADR-305 — the files sent: status and kind in words, never codes. */
-        $refStatus = \Twiza\Solidarity\Domain\Referral\ReferralStatus::labels();
+        /* ADR-305 / ADR-308 — the files sent, for a référenceur's referrals and an
+           agrégateur's network alike: status and kind in words, never codes. */
+        foreach (['referrals', 'network'] as $refSection) {
+            $refStatus = \Twiza\Solidarity\Domain\Referral\ReferralStatus::labels();
 
-        foreach ($view['referrals']['files'] ?? [] as $i => $file) {
-            $view['referrals']['files'][$i]['status_label'] = $this->module->tShop($refStatus[(string) $file['status']] ?? 'Sent to TWIZA');
-            $view['referrals']['files'][$i]['kind_label'] = $this->module->l(\Twiza\Solidarity\Domain\Cooperative\PartnerKind::label((string) $file['producer_kind']), 'cooperativedirectoryservice');
-            $view['referrals']['files'][$i]['may_withdraw'] = \Twiza\Solidarity\Domain\Referral\ReferralStatus::mayWithdraw((string) $file['status']);
-            $view['referrals']['files'][$i]['is_open'] = \Twiza\Solidarity\Domain\Referral\ReferralStatus::isOpen((string) $file['status']);
+            foreach ($view[$refSection]['files'] ?? [] as $i => $file) {
+                $view[$refSection]['files'][$i]['status_label'] = $this->module->tShop($refStatus[(string) $file['status']] ?? 'Sent to TWIZA');
+                $view[$refSection]['files'][$i]['kind_label'] = $this->module->l(\Twiza\Solidarity\Domain\Cooperative\PartnerKind::label((string) $file['producer_kind']), 'cooperativedirectoryservice');
+                $view[$refSection]['files'][$i]['may_withdraw'] = \Twiza\Solidarity\Domain\Referral\ReferralStatus::mayWithdraw((string) $file['status']);
+                $view[$refSection]['files'][$i]['is_open'] = \Twiza\Solidarity\Domain\Referral\ReferralStatus::isOpen((string) $file['status']);
+            }
+
+            $kindOptions = [];
+
+            foreach ($view[$refSection]['kinds'] ?? [] as $k) {
+                $kindOptions[$k] = $this->module->l(\Twiza\Solidarity\Domain\Cooperative\PartnerKind::label($k), 'cooperativedirectoryservice');
+            }
+
+            $view[$refSection]['kind_options'] = $kindOptions;
+            $view[$refSection]['draft'] = $this->referralDraft;
         }
 
-        $kindOptions = [];
-
-        foreach ($view['referrals']['kinds'] ?? [] as $k) {
-            $kindOptions[$k] = $this->module->l(\Twiza\Solidarity\Domain\Cooperative\PartnerKind::label($k), 'cooperativedirectoryservice');
+        foreach ($view['network']['rows'] ?? [] as $i => $row) {
+            $view['network']['rows'][$i]['kind_label'] = $this->module->l((string) $row['kind_label'], 'cooperativedirectoryservice');
+            $view['network']['rows'][$i]['verification_label'] = $this->module->tShop(
+                ['verified' => 'verified', 'pending' => 'pending', 'rejected' => 'rejected', 'expired' => 'expired'][(string) $row['verification_status']] ?? 'not verified');
         }
-
-        $view['referrals']['kind_options'] = $kindOptions;
-        $view['referrals']['draft'] = $this->referralDraft;
 
         /* The news has been READ once it has been shown: the marker moves
            after the view is built, so the items still say « new » on the

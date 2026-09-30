@@ -61,6 +61,9 @@ final class SpaceSection
     /** The partners a référenceur brought (Profils Twiza.xlsx, 2026-09-27). */
     public const REFERRALS = 'referrals';
 
+    /** An agrégateur's producers, and the files it sends to add one (ADR-308). */
+    public const NETWORK = 'network';
+
     /** The sales point a vendeur exposant or an exploitant runs. */
     public const PLACE = 'place';
 
@@ -237,6 +240,15 @@ final class SpaceSection
                 'label' => 'Activity log',
                 'description' => 'What was done in this space, by whom and when.',
             ],
+            self::NETWORK => [
+                'available' => true,
+                'phase' => 'PARTNER-ROLES',
+                'capability' => null,
+                'paginated' => false,
+                'order' => 14,
+                'label' => 'Your producers',
+                'description' => 'The producers of your network that TWIZA verified, and the files you send to add one.',
+            ],
             self::REFERRALS => [
                 'available' => true,
                 'phase' => 'PARTNER-ROLES',
@@ -356,6 +368,9 @@ final class SpaceSection
             case self::AGREEMENT:
             case self::SETTLEMENTS:
                 return true;
+
+            case self::NETWORK:
+                return $kind === \Twiza\Solidarity\Domain\Cooperative\PartnerKind::AGGREGATOR;
 
             case self::REFERRALS:
                 return $kind === \Twiza\Solidarity\Domain\Cooperative\PartnerKind::REFERRER;
