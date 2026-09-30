@@ -128,6 +128,21 @@ class AdminTsOrderOutcomesController extends ModuleAdminController
             return $this->processAssignment();
         }
 
+        /* ADR-306 — record the supplier's answer on its assignment. */
+        if (Tools::isSubmit('submitTsApplyAnswer')) {
+            if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST' || !$this->viewAccess() || !$this->access('edit')) {
+                $this->errors[] = $this->module->t('You do not have permission to do that here.');
+
+                return false;
+            }
+
+            $result = (new \Twiza\Solidarity\Application\Assignment\SupplyResponseReviewService())->apply(
+                (int) $this->context->employee->id, (int) Tools::getValue('id_assignment'));
+            $result['ok'] ? $this->confirmations[] = $this->module->t($result['message']) : $this->errors[] = $this->module->t($result['message']);
+
+            return $result['ok'];
+        }
+
         if (!Tools::isSubmit('submitTsCaptureEvidence')) {
             return parent::postProcess();
         }

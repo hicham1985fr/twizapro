@@ -113,6 +113,21 @@
           {/if}
         </table>
 
+        {* ADR-306 — what the supplier answered, and the one button that
+           applies it. The partner never writes the assignment itself. *}
+        {if $row.answer}
+          <div class="alert {if $row.answer.applied}alert-info{else}alert-warning{/if}">
+            <strong>{l s='The supplier answered' d='Modules.Twizasolidarity.Admin'}:</strong> {$row.answer.response|escape:'html':'UTF-8'}{if $row.answer.ready_by} — {$row.answer.ready_by|escape:'html':'UTF-8'}{/if}{if $row.answer.reason} — {$row.answer.reason|escape:'html':'UTF-8'}{/if}{if $row.answer.note}: <span dir="auto">{$row.answer.note|escape:'html':'UTF-8'}</span>{/if}
+            <small class="text-muted">({$row.answer.at|escape:'html':'UTF-8'})</small>
+            {if !$row.answer.applied && $row.active.assignment_status == 'assigned'}
+              <form method="post" action="{$ts_assign_action|escape:'html':'UTF-8'}" style="margin-top:.4rem">
+                <input type="hidden" name="id_assignment" value="{$row.answer.id_assignment|intval}">
+                <button type="submit" name="submitTsApplyAnswer" value="1" class="btn btn-primary btn-sm">{l s='Record this answer on the assignment' d='Modules.Twizasolidarity.Admin'}</button>
+              </form>
+            {/if}
+          </div>
+        {/if}
+
         <form method="post" action="{$ts_assign_action|escape:'html':'UTF-8'}"
               onsubmit="return confirm('{l s='Release this line from its cooperative?' d='Modules.Twizasolidarity.Admin'}');">
           <input type="hidden" name="id_order_detail" value="{$row.id_order_detail|intval}">

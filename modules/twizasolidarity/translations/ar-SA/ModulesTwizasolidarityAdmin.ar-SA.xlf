@@ -13420,6 +13420,98 @@
         <source>Declined by TWIZA</source>
         <target>رفضته تويزا</target>
       </trans-unit>
+      <trans-unit id="84ede1a3e277f7daf42437159f813b2d6f8eb51d" resname="I will supply it">
+        <source>I will supply it</source>
+        <target>سأورّده</target>
+      </trans-unit>
+      <trans-unit id="b6b98a3d3a8e78d13261c9a36837339b088be4df" resname="I will supply it, by another date">
+        <source>I will supply it, by another date</source>
+        <target>سأورّده، في موعد آخر</target>
+      </trans-unit>
+      <trans-unit id="724ec553c9b0e65f95b04f9eef9bc8b99de2fdba" resname="I cannot supply it">
+        <source>I cannot supply it</source>
+        <target>لا أستطيع توريده</target>
+      </trans-unit>
+      <trans-unit id="8b78c7aec41533857c6c140cfc6aa2098d772612" resname="Out of stock">
+        <source>Out of stock</source>
+        <target>نفد المخزون</target>
+      </trans-unit>
+      <trans-unit id="2d338ac3f264459808ab515c11082b7aa0500076" resname="No production capacity for it now">
+        <source>No production capacity for it now</source>
+        <target>لا طاقة إنتاج له الآن</target>
+      </trans-unit>
+      <trans-unit id="84d62a06d8c41813ae1aef7baa78cf7fdc3992e5" resname="Raw material missing">
+        <source>Raw material missing</source>
+        <target>المادة الأولية ناقصة</target>
+      </trans-unit>
+      <trans-unit id="8dfa2576f2ff11f4e978909422e4f7b49c895240" resname="The agreed price or delay no longer works">
+        <source>The agreed price or delay no longer works</source>
+        <target>السعر أو الأجل المتّفق عليه لم يعد مناسبًا</target>
+      </trans-unit>
+      <trans-unit id="b73a5e79ab401d505c47e559f5d38d8f42f1b867" resname="Another reason">
+        <source>Another reason</source>
+        <target>سبب آخر</target>
+      </trans-unit>
+      <trans-unit id="9cf41ffc50fa61ecd873c73a8190393fe2ad3744" resname="Choose your answer.">
+        <source>Choose your answer.</source>
+        <target>اختاروا جوابكم.</target>
+      </trans-unit>
+      <trans-unit id="e1ef1071859ea088f870a26faa946c47dea35b11" resname="Give the date you can supply it by: after today, and within six months.">
+        <source>Give the date you can supply it by: after today, and within six months.</source>
+        <target>اذكروا التاريخ الذي تستطيعون التوريد فيه: بعد اليوم، وفي حدود ستة أشهر.</target>
+      </trans-unit>
+      <trans-unit id="7155af778edade7846aaeb22b8b22449d4c828bc" resname="Say why you cannot supply it.">
+        <source>Say why you cannot supply it.</source>
+        <target>اذكروا لماذا لا تستطيعون توريده.</target>
+      </trans-unit>
+      <trans-unit id="4b2c3dbc6319aeb03d3bd8299b6c8fdfb16eba5b" resname="Explain the reason in a few words (1000 characters at most).">
+        <source>Explain the reason in a few words (1000 characters at most).</source>
+        <target>اشرحوا السبب في كلمات (1000 حرف على الأكثر).</target>
+      </trans-unit>
+      <trans-unit id="b7a42fa9f3ad7b2a0ea15c6445d5cc4219d9494b" resname="Supply request answered">
+        <source>Supply request answered</source>
+        <target>أُجيب عن طلب توريد</target>
+      </trans-unit>
+      <trans-unit id="27d3a5f9a363b870753389c99e9a496e3c96f350" resname="Answer to a supply request refused">
+        <source>Answer to a supply request refused</source>
+        <target>رُفض جواب عن طلب توريد</target>
+      </trans-unit>
+      <trans-unit id="de63289eae4d27a05c299fd683e6e46ecc0feeb3" resname="Answer recorded by TWIZA">
+        <source>Answer recorded by TWIZA</source>
+        <target>سجّلت تويزا الجواب</target>
+      </trans-unit>
+      <trans-unit id="e9880281b7953d4f06398c321bd3259f9cd39ffb" resname="The supplier answered">
+        <source>The supplier answered</source>
+        <target>أجاب المورّد</target>
+      </trans-unit>
+      <trans-unit id="55efafcde3eca783f6711474482899597dc23ffd" resname="Record this answer on the assignment">
+        <source>Record this answer on the assignment</source>
+        <target>سجّلوا هذا الجواب على الإسناد</target>
+      </trans-unit>
+      <trans-unit id="1dd390663abdeefabb9247d75d2046ce6ced471e" resname="There is no answer to apply on this assignment.">
+        <source>There is no answer to apply on this assignment.</source>
+        <target>لا جواب لتسجيله على هذا الإسناد.</target>
+      </trans-unit>
+      <trans-unit id="bb7663f9610788fa734227e12265f7be377c4ff0" resname="This answer has already been applied.">
+        <source>This answer has already been applied.</source>
+        <target>سبق تسجيل هذا الجواب.</target>
+      </trans-unit>
+      <trans-unit id="22b49abfa866fef0648413367d998f09214b2df0" resname="The assignment is no longer waiting for an answer.">
+        <source>The assignment is no longer waiting for an answer.</source>
+        <target>لم يعد الإسناد ينتظر جوابًا.</target>
+      </trans-unit>
+      <trans-unit id="9b0a23c05bdb45be049aef0e6e49e35e8c88df17" resname="The assignment was changed by somebody else; reload and try again.">
+        <source>The assignment was changed by somebody else; reload and try again.</source>
+        <target>غيّر أحدٌ الإسناد؛ أعيدوا التحميل وحاولوا مجددًا.</target>
+      </trans-unit>
+      <trans-unit id="5c4650fe4ffa1d5e94e037ff6daf763e98167125" resname="Recorded as declined. The line is free: assign it to another supplier.">
+        <source>Recorded as declined. The line is free: assign it to another supplier.</source>
+        <target>سُجّل على أنه مرفوض. السطر حرّ: أسندوه إلى مورّد آخر.</target>
+      </trans-unit>
+      <trans-unit id="15b785a1e5655ee4808cb030cfff2ae14b08c3be" resname="Recorded as accepted by the supplier.">
+        <source>Recorded as accepted by the supplier.</source>
+        <target>سُجّل على أن المورّد قبله.</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>
