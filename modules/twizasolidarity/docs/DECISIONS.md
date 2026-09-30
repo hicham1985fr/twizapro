@@ -7542,3 +7542,43 @@ leaving them external, which P17-E4 already flagged as a durability risk.
   partner for a demo order is deliberate.
 - **Verified.** Re-run of the shadow: no demo partner selected in 40
   opportunities; the three real competitive ones unchanged. Test 1005.
+
+### ADR-312 — An artisan or a production unit asks for an advance; TWIZA pays by hand and deducts it
+
+- **Date.** 2026-09-30. **Status.** **accepted** — the owner: « نبدأ بالتسبق المالي »,
+  then answered: no ceiling programmed in the system; the artisan AND the
+  production unit may ask.
+- **Context.** Profils Twiza.xlsx, the artisan's pay: « Acompte possible pour une
+  commande personnalisée ou nécessitant l'achat de matières premières ». ADR-292
+  decision 4 already chose HOW an advance is counted — an `advance_paid`
+  adjustment on the next statement, never an advances table — but the producer
+  had no way to ask, and TWIZA no record of what it granted and paid.
+- **Decision.** Schema 55: `ts_advance_request`. `advance_request` is the TWELFTH
+  writable resource, OWNER-only to read and write (money, like the statements;
+  a member is told so). Section « العربون » (artisans and production units only;
+  an unclassified partner does not see it). The producer asks AGAINST something
+  TWIZA asked of it — an ACCEPTED answer to a product put out (ADR-310) or a live
+  supply request — for raw materials or a custom order, any amount above zero;
+  the order's worth is frozen beside it for the employee to weigh, and limits
+  nothing. One live request per basis, by a generated unique key. Screen
+  « عرابين المنتِجين » (AdminTsAdvances), four steps each guarded by the one
+  before: approve up to the amount asked (never more) or decline with a reason;
+  record the date and reference of the payment TWIZA made BY HAND; deduct it as
+  an `advance_paid` adjustment on one of the producer's statements not yet
+  approved, through `SettlementApprovalService::addAdjustment` — refused when the
+  statement is smaller than the advance, because a statement below zero is a
+  debt.
+- **Not a balance.** No column holds what is owed or left. « Paid, not yet
+  deducted » is a SUM over requests in status `paid`, read when shown
+  (SSP_BOUNDARIES §3 stands). No partial deduction: an advance larger than a
+  statement waits for a larger one.
+- **What it does not do.** Nothing is paid and nothing is sent: the producer
+  reads the decision in its space.
+- **Verified.** A demo request by DEMO-C03 (1 500 MAD against its accepted
+  answer, raw materials) from the browser; approved at 1 200, payment recorded;
+  more than asked, a payment before approval, a future payment date and a
+  decline after payment refused. The deduction ran once on a TEMPORARY draft
+  statement (no real statement is open): the adjustment was `advance_paid`
+  1 200, referenced to the request; a statement smaller than the advance and a
+  second deduction were refused; the fixture statement, its adjustment and that
+  audit row were then removed and the request returned to « paid ». Test 1006.

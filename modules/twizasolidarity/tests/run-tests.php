@@ -331,8 +331,9 @@ $r->test('6. Tab definition is deterministic', function (TestRunner $r) {
     /* TWENTY-SEVEN since 1.55.0: « ملفات المُحيلين » in الشركاء (ADR-305). */
     /* TWENTY-EIGHT since 1.57.0: « جرد المرافق وطلبات تزويدها » (ADR-307). */
     /* TWENTY-NINE since 1.60.0: « طرح المنتجات على المنتِجين » (ADR-310). */
-    $r->assertSame(29, count(TabInstaller::tabs()),
-        'twenty-nine tabs: the root, three groups, and twenty-five screens');
+    /* THIRTY since 1.61.0: « عرابين المنتِجين » (ADR-312). */
+    $r->assertSame(30, count(TabInstaller::tabs()),
+        'thirty tabs: the root, three groups, and twenty-six screens');
     $r->assertSame(TabInstaller::tabs(), TabInstaller::tabs(), 'tabs() is deterministic');
     $r->assertSame(
         [
@@ -346,7 +347,7 @@ $r->test('6. Tab definition is deterministic', function (TestRunner $r) {
             'AdminTsOrderOutcomes',
             /* التعاونيات */
             'AdminTsCooperatives', 'AdminTsCooperativeOffers', 'AdminTsCooperativeUsers',
-            'AdminTsSettlements', 'AdminTsCommissions', 'AdminTsPartnerMessages', 'AdminTsPartnerProfiles', 'AdminTsPartnerDocuments', 'AdminTsReferrals', 'AdminTsPointReports', 'AdminTsSupplyCalls', 'AdminTsReplenishment',
+            'AdminTsSettlements', 'AdminTsCommissions', 'AdminTsPartnerMessages', 'AdminTsPartnerProfiles', 'AdminTsPartnerDocuments', 'AdminTsReferrals', 'AdminTsPointReports', 'AdminTsSupplyCalls', 'AdminTsAdvances', 'AdminTsReplenishment',
             /* الإعداد */
             'AdminTsSalesPoints', 'AdminTsGeography', 'AdminTsReceiving',
             'AdminTsBadges',
@@ -5615,8 +5616,8 @@ $r->test('123. The offers tab is labelled in French, Arabic and English', functi
         'the Arabic label is in Arabic script'
     );
 
-    $r->assertSame(29, count(TabInstaller::tabs()),
-        'twenty-nine tabs: twenty-five screens, three groups and the root (ADR-305 the référenceurs\' files, ADR-307 the point reports, ADR-310 the product calls)');
+    $r->assertSame(30, count(TabInstaller::tabs()),
+        'thirty tabs: twenty-six screens, three groups and the root (ADR-305 the référenceurs\' files, ADR-307 the point reports, ADR-310 the product calls, ADR-312 the advances)');
     $r->assert(
         in_array('AdminTsCooperativeOffers', TabInstaller::tabClasses(), true),
         'and the offers tab is registered'
@@ -7205,8 +7206,8 @@ $r->test('161. The stock ledger tab is labelled in French, Arabic and English', 
         'the Arabic label is in Arabic script'
     );
 
-    $r->assertSame(29, count(TabInstaller::tabs()),
-        'twenty-nine tabs: twenty-five screens, three groups and the root (ADR-305 the référenceurs\' files, ADR-307 the point reports, ADR-310 the product calls)');
+    $r->assertSame(30, count(TabInstaller::tabs()),
+        'thirty tabs: twenty-six screens, three groups and the root (ADR-305 the référenceurs\' files, ADR-307 the point reports, ADR-310 the product calls, ADR-312 the advances)');
     $r->assert(in_array('AdminTsStockLedger', TabInstaller::tabClasses(), true), 'and the ledger tab is registered');
     $r->assert(in_array('AdminTsReceiving', TabInstaller::tabClasses(), true), 'and so is the receiving tab');
     $r->assert(
@@ -18118,11 +18119,11 @@ $r->test('530. P14 changed no frozen rule, and P15 is unbuilt', function (TestRu
        and to 16 when POS-TERMINAL T1 added the terminal: different phases,
        different surfaces, and the point of this assertion is that NONE of them
        is P15's. */
-    $r->assertSame(29, count(TabInstaller::tabs()),
+    $r->assertSame(30, count(TabInstaller::tabs()),
         'P15 adds no tab; the last four screens belong to P17-B.1, P18, POS-CASH-4'
         . ' and POS-TERMINAL, the three groups to the 2026-09-24 regrouping, the'
         . ' twentieth to BADGE-1, the twenty-first to CPS §16-2 and the twenty-second'
-        . ' to the main tags, the twenty-third to commissions, the twenty-fourth to partner messages, the next two to partner profiles and documents, then the référenceurs\' files, the point reports and the product calls — and none of them to P15');
+        . ' to the main tags, the twenty-third to commissions, the twenty-fourth to partner messages, the next two to partner profiles and documents, then the référenceurs\' files, the point reports, the product calls and the advances — and none of them to P15');
 
     /* Still exactly the three accepted hooks. P14 registers none: a hook on a
        stock update is how a coexistence phase becomes a synchronisation one by
@@ -20234,9 +20235,13 @@ function (TestRunner $r) {
             $O::OFFER_MAKER,
             /* ADR-310 adds the ELEVENTH: a producer's answer to a product TWIZA
                put out — owner-only; an accepted answer seeds a DRAFT offer. */
-            $O::SUPPLY_CALL_ANSWER],
+            $O::SUPPLY_CALL_ANSWER,
+            /* ADR-312 adds the TWELFTH: an artisan's or a production unit's
+               request for an advance — owner-only; TWIZA pays by hand and
+               deducts it on a statement. */
+            $O::ADVANCE_REQUEST],
         $P::writableResources(),
-        'exactly eleven writable resources, all of them SSP\'s own'
+        'exactly twelve writable resources, all of them SSP\'s own'
     );
 
     $F = \Twiza\Solidarity\Domain\Capability\ProfileFieldPolicy::class;
@@ -37514,13 +37519,16 @@ function (TestRunner $r) use ($moduleDir) {
        conversations with TWIZA, and a problem reported. */
     $r->assertSame(
         ['overview', 'network', 'referrals', 'place', 'notices', 'messages', 'reports',
-            'offers', 'calls', 'proposals', 'stock', 'dispatches', 'orders', 'agreement', 'settlements', 'profile', 'documents', 'team', 'activity'],
+            'offers', 'calls', 'proposals', 'stock', 'dispatches', 'orders', 'advances', 'agreement', 'settlements', 'profile', 'documents', 'team', 'activity'],
         $S::routable(), 'the routable sections, in display order');
     /* 1.49.0 — which partner sees which: the roles of Profils Twiza.xlsx. */
-    $r->assertSame(['overview', 'notices', 'messages', 'reports', 'offers', 'calls', 'proposals', 'stock', 'dispatches', 'orders', 'agreement', 'settlements', 'profile', 'documents', 'team', 'activity'],
+    $r->assertSame(['overview', 'notices', 'messages', 'reports', 'offers', 'calls', 'proposals', 'stock', 'dispatches', 'orders', 'advances', 'agreement', 'settlements', 'profile', 'documents', 'team', 'activity'],
         $S::routableFor('production_unit'), 'a producer sees the supplier space, and the three shared sections');
-    $r->assertSame($S::routableFor('production_unit'), $S::routableFor('unspecified'),
-        'and so does a partner nobody classified — an unknown is not a declaration');
+    /* ADR-312 — the advance is for an artisan or a production unit (owner,
+       2026-09-30): the one supplier section an unclassified partner lacks. */
+    $r->assertSame(array_values(array_diff($S::routableFor('production_unit'), ['advances'])), $S::routableFor('unspecified'),
+        'and so does a partner nobody classified — an unknown is not a declaration — except the advances');
+    $r->assertSame($S::routableFor('production_unit'), $S::routableFor('artisan'), 'an artisan sees what a production unit sees, advances included');
     $r->assertSame(['overview', 'referrals', 'notices', 'messages', 'reports', 'agreement', 'settlements', 'profile', 'documents', 'team', 'activity'], $S::routableFor('referrer'),
         'a référenceur sees the partners it brought, and no supplier section');
     $r->assertSame(['overview', 'place', 'notices', 'messages', 'reports', 'agreement', 'settlements', 'profile', 'documents', 'team', 'activity'], $S::routableFor('exhibitor'),
@@ -40590,8 +40598,8 @@ function (TestRunner $r) {
        badge catalogue in الإعداد. The sum is checked rather than each door,
        because a screen that slipped out of every group is the defect — and
        part 1 above already proves none is loose. */
-    $r->assertSame(25, array_sum($byGroup),
-        'and all twenty-five screens are accounted for');
+    $r->assertSame(26, array_sum($byGroup),
+        'and all twenty-six screens are accounted for');
 
     /* ── 3. A GROUP IS CREATED BEFORE ANYTHING POINTS AT IT ──
        `installOne()` resolves the parent by class name, so a child listed
@@ -45875,5 +45883,58 @@ $r->test('1005. A demonstration partner is never chosen automatically — neithe
     $assign = strip_php_comments((string) file_get_contents($moduleDir . '/src/Application/Assignment/OrderLineAssignmentService.php'));
     $r->assert(strpos($assign, 'notDemoSql') === false, 'a manual assignment remains the employee\'s choice');
     $r->assert(strpos((string) file_get_contents($moduleDir . '/docs/DECISIONS.md'), 'ADR-311') !== false, 'DECISIONS.md records ADR-311');
+});
+$r->test('1006. An artisan or a production unit asks for an advance; TWIZA decides, pays by hand and deducts it — never a balance', function (TestRunner $r) use ($moduleDir) {
+    /* ADR-312 — « Acompte possible … » (Profils Twiza.xlsx); the owner: no
+       ceiling programmed, artisan AND production unit. */
+    $R = \Twiza\Solidarity\Domain\Advance\AdvanceRules::class;
+    $r->assertSame(['artisan', 'production_unit'], $R::kinds(), 'the two kinds that may ask');
+    foreach (['reseller', 'aggregator', 'unspecified', 'referrer', 'exhibitor', 'operator'] as $kind) {
+        $r->assert(!$R::mayAsk($kind), $kind . ' does not ask for an advance');
+        $r->assert(!in_array('advances', \Twiza\Solidarity\Domain\Space\SpaceSection::routableFor($kind), true), 'nor sees the section (' . $kind . ')');
+    }
+    $r->assertSame('1500.50', $R::amount('1 500,50'), 'an amount in dirhams, with a comma or a space');
+    $r->assertSame('9999999', $R::amount('9999999'), 'and no ceiling');
+    foreach (['0', '-5', 'abc', '12.345', ''] as $bad) {
+        $r->assertSame('', $R::amount($bad), 'refused: « ' . $bad . ' »');
+    }
+    $ok = ['basis' => 'call_answer:1', 'purpose' => 'raw_materials', 'amount' => '1500', 'note' => ''];
+    $r->assertSame([], $R::refuseRequest($ok, ['call_answer:1']), 'a complete request passes');
+    $r->assertSame([$R::REFUSED_BASIS], $R::refuseRequest($ok, ['call_answer:2']), 'only against what TWIZA asked of THIS producer');
+    $r->assertSame([$R::REFUSED_PURPOSE], $R::refuseRequest(['purpose' => 'holiday'] + $ok, ['call_answer:1']), 'for raw materials or a custom order');
+    $r->assertSame(['withdrawn', 'approved', 'declined'], $R::nextFrom('submitted'), 'the producer withdraws, TWIZA decides');
+    $r->assertSame(['paid', 'declined'], $R::nextFrom('approved'), 'approved: paid, or declined while the money has not left');
+    $r->assertSame(['deducted'], $R::nextFrom('paid'), 'paid: only deducted');
+    $r->assertSame([], $R::nextFrom('deducted'), 'and deducted is final');
+
+    $matrix = \Twiza\Solidarity\Domain\Access\CooperativeAction::matrix()['advance_request'];
+    $r->assertSame(['owner'], array_keys($matrix), 'owner-only: a member neither reads nor writes an advance');
+    $r->assertSame(['view', 'create', 'withdraw'], $matrix['owner'], 'the owner asks and withdraws');
+
+    $sql = (string) file_get_contents($moduleDir . '/sql/install.sql');
+    $r->assert(strpos($sql, 'UNIQUE KEY `uq_ts_advance_request_live` (`live_key`)') !== false, 'one live request per basis, by the database');
+    preg_match('~CREATE TABLE IF NOT EXISTS `PREFIX_ts_advance_request` \((.*?)\) ENGINE~s', $sql, $m);
+    foreach (['balance', 'outstanding', 'remaining', 'owed'] as $col) {
+        $r->assert(isset($m[1]) && stripos($m[1], '`' . $col) === false, 'no stored « ' . $col . ' » — what is left is read');
+    }
+    $repo = strip_php_comments((string) file_get_contents($moduleDir . '/src/Infrastructure/Persistence/AdvanceRequestRepository.php'));
+    $r->assert(strpos($repo, "SELECT COALESCE(SUM(`amount_approved`), 0)") !== false, 'still to deduct is a SUM over paid requests');
+    $r->assert(strpos($repo, "WHERE r.`id_ts_cooperative` = ' . (int) \$idPartner") !== false, 'a producer reads its own requests only');
+
+    $review = strip_php_comments((string) file_get_contents($moduleDir . '/src/Application/Advance/AdvanceReviewService.php'));
+    $r->assert(strpos($review, "SettlementPolicy::compare(SettlementPolicy::normalise(\$granted), (string) \$request['amount_requested']) > 0") !== false,
+        'TWIZA grants up to the amount asked, never more');
+    $r->assert(strpos($review, '$this->settlements->addAdjustment($idStatement, AdjustmentType::ADVANCE_PAID,') !== false,
+        'the deduction is an advance_paid adjustment through the settlement service');
+    $r->assert(strpos($review, "SettlementPolicy::compare((string) \$statement['net_amount'], \$amount) < 0") !== false,
+        'refused when the statement is smaller than the advance — a statement below zero is a debt');
+    $r->assert(strpos($review, 'openStatementsOf((int) $request[\'id_ts_cooperative\'])') !== false, 'only on THIS producer\'s statements not yet approved');
+    foreach (['src/Application/Advance/AdvanceRequestService.php', 'src/Application/Advance/AdvanceReviewService.php'] as $f) {
+        $code = strip_php_comments((string) file_get_contents($moduleDir . '/' . $f));
+        foreach (['Mail::Send', 'mail(', 'curl_', 'ts_settlement_payment'] as $out) {
+            $r->assert(stripos($code, $out) === false, basename($f) . ' sends and pays nothing (' . $out . ')');
+        }
+    }
+    $r->assert(strpos((string) file_get_contents($moduleDir . '/docs/DECISIONS.md'), 'ADR-312') !== false, 'DECISIONS.md records ADR-312');
 });
 exit($r->summary());
