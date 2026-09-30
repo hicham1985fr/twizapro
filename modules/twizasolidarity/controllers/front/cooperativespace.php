@@ -224,6 +224,16 @@ class TwizasolidarityCooperativespaceModuleFrontController extends ModuleFrontCo
             return;
         }
 
+        /* ADR-315 — a revendeur asks for its selling link. */
+        if ($action === 'seller_link_create') {
+            $made = (new \Twiza\Solidarity\Application\SellerLink\SellerLinkService(null, null, null, $audit))->create($context);
+            $made['ok']
+                ? $this->success[] = $this->trans('Your selling link is ready. Share it: the orders it brings appear here.', [], 'Modules.Twizasolidarity.Shop')
+                : $this->errors[] = $this->trans('This could not be sent from your account.', [], 'Modules.Twizasolidarity.Shop');
+
+            return;
+        }
+
         /* ADR-314 — a production unit declares its workshop or a floor price. */
         if ($action === 'workshop_declare' || $action === 'workshop_withdraw' || $action === 'floor_propose' || $action === 'floor_withdraw') {
             $this->handleProductionUnit($action, $context, $audit);
@@ -1103,6 +1113,26 @@ class TwizasolidarityCooperativespaceModuleFrontController extends ModuleFrontCo
         foreach ($view['referrals']['rows'] ?? [] as $i => $ref) {
             $view['referrals']['rows'][$i]['kind_label'] =
                 $this->module->l((string) $ref['kind_label'], 'cooperativedirectoryservice');
+        }
+
+        /* ADR-315 — the link, the catalogue to share with it, and the orders as numbers. */
+        if (!empty($view['selling']['link'])) {
+            $code = (string) $view['selling']['link']['code'];
+            $view['selling']['home_url'] = \Twiza\Solidarity\Domain\SellerLink\SellerLinkRules::link($this->context->link->getPageLink('index', true), $code);
+
+            foreach ($view['selling']['kit'] ?? [] as $i => $p) {
+                $view['selling']['kit'][$i]['share_url'] = \Twiza\Solidarity\Domain\SellerLink\SellerLinkRules::link((string) $p['url'], $code);
+            }
+        }
+
+        foreach ($view['selling']['orders'] ?? [] as $i => $o) {
+            $view['selling']['orders'][$i]['value_text'] = $this->money((float) $o['value']);
+            $view['selling']['orders'][$i]['commission_text'] = (float) $o['commission'] == 0.0 ? '' : $this->money((float) $o['commission']);
+        }
+
+        if (!empty($view['selling']['totals'])) {
+            $view['selling']['totals']['value_text'] = $this->money((float) $view['selling']['totals']['value']);
+            $view['selling']['totals']['commission_text'] = $this->money((float) $view['selling']['totals']['commission']);
         }
 
         /* ADR-314 — the workshop and the floors, in words and in dirhams. */

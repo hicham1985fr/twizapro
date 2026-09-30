@@ -207,6 +207,7 @@ final class CooperativeSpaceReadModel
             'referrals' => ['rows' => [], 'files' => [], 'may_send' => false, 'kinds' => [], 'loaded' => false],
             'network' => ['rows' => [], 'files' => [], 'may_send' => false, 'kinds' => [], 'loaded' => false],
             'calls' => ['rows' => [], 'may_answer' => false, 'loaded' => false],
+            'selling' => ['may_view' => false, 'may_create' => false, 'link' => null, 'orders' => [], 'totals' => [], 'kit' => [], 'search' => '', 'loaded' => false],
             'workshop' => ['workshops' => [], 'verified' => null, 'floors' => [], 'may_declare' => false, 'may_floor' => false, 'may_view' => false, 'loaded' => false],
             'advances' => ['rows' => [], 'bases' => [], 'to_deduct' => '0', 'may_ask' => false, 'may_view' => false, 'loaded' => false],
             'place' => ['points' => [], 'show_money' => false, 'may_report' => false, 'counts' => [], 'restocks' => [], 'loaded' => false],
@@ -293,6 +294,12 @@ final class CooperativeSpaceReadModel
                 if ($this->news !== null) {
                     $view['agenda'] = $this->news->agenda($context, $kind, $openRequests) + ['loaded' => true];
                 }
+                break;
+
+            case SpaceSection::SELLING:
+                /* ADR-315 — its link, the catalogue to share, and its orders as numbers. */
+                $view['selling'] = (new \Twiza\Solidarity\Application\SellerLink\SellerLinkService())
+                    ->view($context, $idLang, (string) \Tools::getValue('q', '')) + ['loaded' => true];
                 break;
 
             case SpaceSection::WORKSHOP:

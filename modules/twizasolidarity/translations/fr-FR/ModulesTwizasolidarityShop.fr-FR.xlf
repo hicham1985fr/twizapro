@@ -3563,6 +3563,126 @@
         <source>A declaration is already waiting for TWIZA. Wait for its decision, or withdraw it.</source>
         <target>Une déclaration attend déjà TWIZA. Attendez sa décision, ou retirez-la.</target>
       </trans-unit>
+      <trans-unit id="261aad6cb92b6f49c40b4436d6364bac32dc71c3" resname="Selling link created">
+        <source>Selling link created</source>
+        <target>Lien de vente créé</target>
+      </trans-unit>
+      <trans-unit id="1191752da7ab1e21e4df70cb6060e236dfa7b399" resname="Selling link refused">
+        <source>Selling link refused</source>
+        <target>Lien de vente refusé</target>
+      </trans-unit>
+      <trans-unit id="ceaf441f230f0d807b5814a7884da15e67bbbe0f" resname="Selling link disabled by TWIZA">
+        <source>Selling link disabled by TWIZA</source>
+        <target>Lien de vente désactivé par TWIZA</target>
+      </trans-unit>
+      <trans-unit id="8e2da9438c499009b0945da48b087cd97375201a" resname="Selling for TWIZA">
+        <source>Selling for TWIZA</source>
+        <target>Vendre pour TWIZA</target>
+      </trans-unit>
+      <trans-unit id="96faf7b8a47bdb3858ecd5d84e3a2437f1297cc2" resname="Your selling link, TWIZA products ready to share, and the orders your link brought.">
+        <source>Your selling link, TWIZA products ready to share, and the orders your link brought.</source>
+        <target>Votre lien de vente, les produits TWIZA prêts à partager, et les commandes que votre lien a apportées.</target>
+      </trans-unit>
+      <trans-unit id="877cbdf6ba4eb2aae034c139cf4e4bb7b15e01c8" resname="Your selling link is ready. Share it: the orders it brings appear here.">
+        <source>Your selling link is ready. Share it: the orders it brings appear here.</source>
+        <target>Votre lien de vente est prêt. Partagez-le : les commandes qu’il apporte s’affichent ici.</target>
+      </trans-unit>
+      <trans-unit id="4bfc7c6750129a3b21c8c1f1812b49ecc1b03162" resname="Order through your link delivered">
+        <source>Order through your link delivered</source>
+        <target>Commande livrée via votre lien</target>
+      </trans-unit>
+      <trans-unit id="5afeb4afab0da60df5152251c8ef134b54bca8bc" resname="Order through your link cancelled or refunded">
+        <source>Order through your link cancelled or refunded</source>
+        <target>Commande via votre lien annulée ou remboursée</target>
+      </trans-unit>
+      <trans-unit id="8ce13c1d088e0afb8f9de27dbd9e1924ea9357ac" resname="Percentage of the online sales that came through the seller&apos;s link, once delivered">
+        <source>Percentage of the online sales that came through the seller&apos;s link, once delivered</source>
+        <target>Pourcentage des ventes en ligne venues par le lien du vendeur, une fois livrées</target>
+      </trans-unit>
+      <trans-unit id="536e07ebfa26a91098d4f4eb4026efaf0d88af24" resname="TWIZA buys at the wholesale price agreed on each of your approved offers; your margin is between what you paid and that price. As a seller, a commission on the online orders that come through your link, once delivered, when your agreement provides it. No aggregation commission unless you also act as an aggregator.">
+        <source>TWIZA buys at the wholesale price agreed on each of your approved offers; your margin is between what you paid and that price. As a seller, a commission on the online orders that come through your link, once delivered, when your agreement provides it. No aggregation commission unless you also act as an aggregator.</source>
+        <target>TWIZA achète au prix de gros convenu sur chacune de vos offres approuvées ; votre marge est entre ce que vous avez payé et ce prix. En tant que vendeur, une commission sur les commandes en ligne venues par votre lien, une fois livrées, quand votre accord le prévoit. Pas de commission d’agrégation, sauf si vous agissez aussi comme agrégateur.</target>
+      </trans-unit>
+      <trans-unit id="5291fcc1020caeaeba7cf11dae3f3e964ebc1f70" resname="Selling is handled by the owners of this space.">
+        <source>Selling is handled by the owners of this space.</source>
+        <target>La vente est gérée par les propriétaires de cet espace.</target>
+      </trans-unit>
+      <trans-unit id="ef69f1cdd6ef8a51db316bfa5d0593f2ec4a76e2" resname="Your selling link">
+        <source>Your selling link</source>
+        <target>Votre lien de vente</target>
+      </trans-unit>
+      <trans-unit id="a418a5c13480da746373cad42e36d64a6d05ab43" resname="TWIZA has disabled your link.">
+        <source>TWIZA has disabled your link.</source>
+        <target>TWIZA a désactivé votre lien.</target>
+      </trans-unit>
+      <trans-unit id="9d6e1c864ba16582ffb7cc91f28fed8b2ae28175" resname="Your code">
+        <source>Your code</source>
+        <target>Votre code</target>
+      </trans-unit>
+      <trans-unit id="c4303b3672996fb555a21fdd144e4479dd5a9156" resname="A link to the TWIZA shop">
+        <source>A link to the TWIZA shop</source>
+        <target>Un lien vers la boutique TWIZA</target>
+      </trans-unit>
+      <trans-unit id="a9560075f3a3542f298b8bf7614821d776af711c" resname="Add « ?tw=%code% » to any TWIZA page you share. An order placed within 30 days of following your link is counted as yours — not an order you place yourself.">
+        <source>Add « ?tw=%code% » to any TWIZA page you share. An order placed within 30 days of following your link is counted as yours — not an order you place yourself.</source>
+        <target>Ajoutez « ?tw=%code% » à toute page TWIZA que vous partagez. Une commande passée dans les 30 jours après avoir suivi votre lien vous est comptée — pas une commande que vous passez vous-même.</target>
+      </trans-unit>
+      <trans-unit id="887a7056695f39778af691452331a057245a68ec" resname="Ask for your selling link: a code that follows the customers you send to TWIZA. The commission on the orders it brings is set in your agreement.">
+        <source>Ask for your selling link: a code that follows the customers you send to TWIZA. The commission on the orders it brings is set in your agreement.</source>
+        <target>Demandez votre lien de vente : un code qui suit les clients que vous envoyez à TWIZA. La commission sur les commandes qu’il apporte est fixée dans votre accord.</target>
+      </trans-unit>
+      <trans-unit id="244b79a81a9a544a4b1487c61e685733e88a0f13" resname="Get my selling link">
+        <source>Get my selling link</source>
+        <target>Obtenir mon lien de vente</target>
+      </trans-unit>
+      <trans-unit id="f7e66ff8f7cbc761897d3374af8ecb8f5ff23c27" resname="Products to share">
+        <source>Products to share</source>
+        <target>Produits à partager</target>
+      </trans-unit>
+      <trans-unit id="bcaa2cedefa4ba388f116dca8758f48f1304cde1" resname="Find a product by name">
+        <source>Find a product by name</source>
+        <target>Chercher un produit par son nom</target>
+      </trans-unit>
+      <trans-unit id="ed943d386d8fc467c289f40d72d77f38d2285df0" resname="Link to share">
+        <source>Link to share</source>
+        <target>Lien à partager</target>
+      </trans-unit>
+      <trans-unit id="e4f0b58812dbf06e70e0c49da72e1d550bdd6513" resname="The picture">
+        <source>The picture</source>
+        <target>La photo</target>
+      </trans-unit>
+      <trans-unit id="d076df43e7d58050ba94e7b9c300b29599f062bd" resname="No product matches this name.">
+        <source>No product matches this name.</source>
+        <target>Aucun produit ne correspond à ce nom.</target>
+      </trans-unit>
+      <trans-unit id="b47b6e1df00ce92c112b2b76011303f3f4908833" resname="Orders your link brought">
+        <source>Orders your link brought</source>
+        <target>Commandes apportées par votre lien</target>
+      </trans-unit>
+      <trans-unit id="cded093321ddaa4c0eaf56ef36f84dd53a9527be" resname="Orders">
+        <source>Orders</source>
+        <target>Commandes</target>
+      </trans-unit>
+      <trans-unit id="8dce170de238b1feda2ecd9674ea3ca0d068fbcb" resname="Value">
+        <source>Value</source>
+        <target>Valeur</target>
+      </trans-unit>
+      <trans-unit id="503c36e231ec7e7e0f817c9726ba77c39fb1652a" resname="Commission recorded">
+        <source>Commission recorded</source>
+        <target>Commission enregistrée</target>
+      </trans-unit>
+      <trans-unit id="1d75774c0f96b6ee44eb6643c9fea71b50b90ea8" resname="Order">
+        <source>Order</source>
+        <target>Commande</target>
+      </trans-unit>
+      <trans-unit id="03907f31d7df76daca59ccec0828ea625a8dce07" resname="No order has come through your link yet.">
+        <source>No order has come through your link yet.</source>
+        <target>Aucune commande n’est encore venue par votre lien.</target>
+      </trans-unit>
+      <trans-unit id="ee9128438914cfcbf6fff847c049e07c94ebd466" resname="You see the numbers of these orders, never the customer. The commission is earned when an order is delivered, on its products after discounts, and cancelled if the order is later cancelled or refunded.">
+        <source>You see the numbers of these orders, never the customer. The commission is earned when an order is delivered, on its products after discounts, and cancelled if the order is later cancelled or refunded.</source>
+        <target>Vous voyez les chiffres de ces commandes, jamais le client. La commission est acquise à la livraison, sur les produits après remises, et annulée si la commande est ensuite annulée ou remboursée.</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

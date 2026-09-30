@@ -14464,6 +14464,82 @@
         <source>Not applied: the partner reads your reason in its space.</source>
         <target>Non appliqué : le partenaire lit votre motif dans son espace.</target>
       </trans-unit>
+      <trans-unit id="261aad6cb92b6f49c40b4436d6364bac32dc71c3" resname="Selling link created">
+        <source>Selling link created</source>
+        <target>Lien de vente créé</target>
+      </trans-unit>
+      <trans-unit id="1191752da7ab1e21e4df70cb6060e236dfa7b399" resname="Selling link refused">
+        <source>Selling link refused</source>
+        <target>Lien de vente refusé</target>
+      </trans-unit>
+      <trans-unit id="ceaf441f230f0d807b5814a7884da15e67bbbe0f" resname="Selling link disabled by TWIZA">
+        <source>Selling link disabled by TWIZA</source>
+        <target>Lien de vente désactivé par TWIZA</target>
+      </trans-unit>
+      <trans-unit id="8e2da9438c499009b0945da48b087cd97375201a" resname="Selling for TWIZA">
+        <source>Selling for TWIZA</source>
+        <target>Vendre pour TWIZA</target>
+      </trans-unit>
+      <trans-unit id="96faf7b8a47bdb3858ecd5d84e3a2437f1297cc2" resname="Your selling link, TWIZA products ready to share, and the orders your link brought.">
+        <source>Your selling link, TWIZA products ready to share, and the orders your link brought.</source>
+        <target>Votre lien de vente, les produits TWIZA prêts à partager, et les commandes que votre lien a apportées.</target>
+      </trans-unit>
+      <trans-unit id="877cbdf6ba4eb2aae034c139cf4e4bb7b15e01c8" resname="Your selling link is ready. Share it: the orders it brings appear here.">
+        <source>Your selling link is ready. Share it: the orders it brings appear here.</source>
+        <target>Votre lien de vente est prêt. Partagez-le : les commandes qu’il apporte s’affichent ici.</target>
+      </trans-unit>
+      <trans-unit id="4bfc7c6750129a3b21c8c1f1812b49ecc1b03162" resname="Order through your link delivered">
+        <source>Order through your link delivered</source>
+        <target>Commande livrée via votre lien</target>
+      </trans-unit>
+      <trans-unit id="5afeb4afab0da60df5152251c8ef134b54bca8bc" resname="Order through your link cancelled or refunded">
+        <source>Order through your link cancelled or refunded</source>
+        <target>Commande via votre lien annulée ou remboursée</target>
+      </trans-unit>
+      <trans-unit id="8ce13c1d088e0afb8f9de27dbd9e1924ea9357ac" resname="Percentage of the online sales that came through the seller&apos;s link, once delivered">
+        <source>Percentage of the online sales that came through the seller&apos;s link, once delivered</source>
+        <target>Pourcentage des ventes en ligne venues par le lien du vendeur, une fois livrées</target>
+      </trans-unit>
+      <trans-unit id="536e07ebfa26a91098d4f4eb4026efaf0d88af24" resname="TWIZA buys at the wholesale price agreed on each of your approved offers; your margin is between what you paid and that price. As a seller, a commission on the online orders that come through your link, once delivered, when your agreement provides it. No aggregation commission unless you also act as an aggregator.">
+        <source>TWIZA buys at the wholesale price agreed on each of your approved offers; your margin is between what you paid and that price. As a seller, a commission on the online orders that come through your link, once delivered, when your agreement provides it. No aggregation commission unless you also act as an aggregator.</source>
+        <target>TWIZA achète au prix de gros convenu sur chacune de vos offres approuvées ; votre marge est entre ce que vous avez payé et ce prix. En tant que vendeur, une commission sur les commandes en ligne venues par votre lien, une fois livrées, quand votre accord le prévoit. Pas de commission d’agrégation, sauf si vous agissez aussi comme agrégateur.</target>
+      </trans-unit>
+      <trans-unit id="4aaceed1f39bdbce9f8aa404e2ddca0ecd4cbbc6" resname="Resellers&apos; selling links">
+        <source>Resellers&apos; selling links</source>
+        <target>Liens de vente des revendeurs</target>
+      </trans-unit>
+      <trans-unit id="aa9d350faa70fa338e4350f1a90f3f34cc8c0215" resname="A revendeur asks for its link in its space. An order placed within 30 days of following it is kept with the link; the commission is set on the revendeur&apos;s agreement and recorded on delivery by the commission pass. A demonstration partner&apos;s link brings no order.">
+        <source>A revendeur asks for its link in its space. An order placed within 30 days of following it is kept with the link; the commission is set on the revendeur&apos;s agreement and recorded on delivery by the commission pass. A demonstration partner&apos;s link brings no order.</source>
+        <target>Un revendeur demande son lien dans son espace. Une commande passée dans les 30 jours après l’avoir suivi reste liée au lien ; la commission est fixée dans l’accord du revendeur et enregistrée à la livraison par le calcul des commissions. Le lien d’un partenaire de démonstration n’apporte aucune commande.</target>
+      </trans-unit>
+      <trans-unit id="cded093321ddaa4c0eaf56ef36f84dd53a9527be" resname="Orders">
+        <source>Orders</source>
+        <target>Commandes</target>
+      </trans-unit>
+      <trans-unit id="65b8e9874797708accb48ba16be0a0addd80e8e0" resname="demonstration — brings no order">
+        <source>demonstration — brings no order</source>
+        <target>démonstration — n’apporte aucune commande</target>
+      </trans-unit>
+      <trans-unit id="69d3bfa1bb0e3e884592d7892e99dc09aaa61063" resname="Reason the revendeur reads">
+        <source>Reason the revendeur reads</source>
+        <target>Motif lu par le revendeur</target>
+      </trans-unit>
+      <trans-unit id="e0162bc0ea9c138d63b7ae58332b0691b7e92305" resname="No revendeur has asked for its selling link yet.">
+        <source>No revendeur has asked for its selling link yet.</source>
+        <target>Aucun revendeur n’a encore demandé son lien de vente.</target>
+      </trans-unit>
+      <trans-unit id="f5ba1bebfd20ed3269416bb3475f7b9042557330" resname="Give the revendeur a reason (3 to 255 characters): it reads it in its space.">
+        <source>Give the revendeur a reason (3 to 255 characters): it reads it in its space.</source>
+        <target>Donnez un motif au revendeur (3 à 255 caractères) : il le lit dans son espace.</target>
+      </trans-unit>
+      <trans-unit id="77315581010aa3e4fb75932ec471d5023477dc94" resname="This link is already disabled.">
+        <source>This link is already disabled.</source>
+        <target>Ce lien est déjà désactivé.</target>
+      </trans-unit>
+      <trans-unit id="1bb3650691b2468d0de6ea93f61372c7c6665474" resname="Disabled: the link brings no more orders. The orders it already brought keep their commission.">
+        <source>Disabled: the link brings no more orders. The orders it already brought keep their commission.</source>
+        <target>Désactivé : le lien n’apporte plus de commandes. Les commandes déjà apportées gardent leur commission.</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

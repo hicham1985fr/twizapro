@@ -1062,3 +1062,30 @@
 .ts-space__details > summary::-webkit-details-marker {
   display: none;
 }
+
+/* ADR-315 — a product to share: its picture beside its name, summary and link. */
+.ts-space__card--kit {
+  display: grid;
+  grid-template-columns: 120px minmax(0, 1fr);
+  gap: 1rem;
+  align-items: start;
+}
+
+.ts-space__card--kit input[type="text"] {
+  width: 100%;
+  margin-block: .5rem;
+  font-size: .85rem;
+}
+
+.ts-space__kit-image {
+  width: 120px;
+  height: 120px;
+  object-fit: cover;
+  border-radius: 8px;
+}
+
+@media (max-width: 575px) {
+  .ts-space__card--kit {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

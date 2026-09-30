@@ -73,6 +73,9 @@ final class SpaceSection
     /** A production unit's workshop and its floor prices (ADR-314). */
     public const WORKSHOP = 'workshop';
 
+    /** A revendeur's selling link and what it brought (ADR-315). */
+    public const SELLING = 'selling';
+
     /** The sales point a vendeur exposant or an exploitant runs. */
     public const PLACE = 'place';
 
@@ -258,6 +261,15 @@ final class SpaceSection
                 'label' => 'Products put out to you',
                 'description' => 'Products TWIZA asks you to make: answer with your price, time, capacity and quantity.',
             ],
+            self::SELLING => [
+                'available' => true,
+                'phase' => 'PARTNER-ROLES',
+                'capability' => null,
+                'paginated' => false,
+                'order' => 28,
+                'label' => 'Selling for TWIZA',
+                'description' => 'Your selling link, TWIZA products ready to share, and the orders your link brought.',
+            ],
             self::WORKSHOP => [
                 'available' => true,
                 'phase' => 'PARTNER-ROLES',
@@ -410,6 +422,10 @@ final class SpaceSection
 
             /* ADR-312 — the owner: an artisan or a production unit asks. */
             /* ADR-314 — « Déclarer l'atelier… »: the production unit's. */
+            /* ADR-315 — the revendeur also sells (owner, 2026-09-30). */
+            case self::SELLING:
+                return \Twiza\Solidarity\Domain\SellerLink\SellerLinkRules::sells($kind);
+
             case self::WORKSHOP:
                 return \Twiza\Solidarity\Domain\ProductionUnit\ProductionUnitRules::declares($kind);
 
