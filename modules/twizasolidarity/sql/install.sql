@@ -4409,3 +4409,74 @@ CREATE TABLE IF NOT EXISTS `PREFIX_ts_point_hours_request` (
   UNIQUE KEY `uq_ts_point_hours_live` (`live_key`),
   KEY `idx_ts_point_hours_partner` (`id_ts_cooperative`, `status`)
 ) ENGINE=ENGINE_TYPE DEFAULT CHARSET=utf8mb4;
+
+/*
+ * v62 — a main tag inherited from a rayon, with manual exceptions (ADR-323).
+ *
+ * The owner, 2026-10-01: « موافق، ابدأ ببناء الوراثة مع الاستثناءات اليدوية ».
+ * Three tables, none ever deleted from: a rule or an exception is withdrawn
+ * (who, when), and the ledger lets a link go by switching its row off.
+ *
+ *   ts_tag_rule              a tag inherits from a category and its whole
+ *                            subtree (nleft/nright), so a sub-rayon added
+ *                            later is covered. One row per (tag, source):
+ *                            switching a rule back on reuses it.
+ *   ts_tag_product_override  a person's exception for one (product, tag):
+ *                            `include` — it carries the tag whatever its
+ *                            rayon; `exclude` — never, even inherited, and
+ *                            a written reason is required. One live row per
+ *                            pair, by the database.
+ *   ts_tag_inherited         the engine's ledger: the (product, tag) links
+ *                            that exist BECAUSE of a rule — written by it, or
+ *                            found already there and adopted. The engine
+ *                            removes only these, which is what makes it safe
+ *                            next to the ~980 links families-v2 wrote.
+ */
+CREATE TABLE IF NOT EXISTS `PREFIX_ts_tag_rule` (
+  `id_ts_tag_rule` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `id_category_tag` INT UNSIGNED NOT NULL,
+  `id_category_source` INT UNSIGNED NOT NULL,
+  `active` TINYINT(1) UNSIGNED NOT NULL DEFAULT 1,
+  `created_by_employee` INT UNSIGNED NOT NULL,
+  `created_at` DATETIME NOT NULL,
+  `withdrawn_by_employee` INT UNSIGNED NULL DEFAULT NULL,
+  `withdrawn_at` DATETIME NULL DEFAULT NULL,
+  `reactivated_by_employee` INT UNSIGNED NULL DEFAULT NULL,
+  `reactivated_at` DATETIME NULL DEFAULT NULL,
+  PRIMARY KEY (`id_ts_tag_rule`),
+  UNIQUE KEY `uq_ts_tag_rule` (`id_category_tag`, `id_category_source`),
+  KEY `idx_ts_tag_rule_active` (`active`, `id_category_tag`)
+) ENGINE=ENGINE_TYPE DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS `PREFIX_ts_tag_product_override` (
+  `id_ts_tag_product_override` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `id_product` INT UNSIGNED NOT NULL,
+  `id_category_tag` INT UNSIGNED NOT NULL,
+  `mode` VARCHAR(8) NOT NULL,
+  `reason` VARCHAR(255) NULL DEFAULT NULL,
+  `active` TINYINT(1) UNSIGNED NOT NULL DEFAULT 1,
+  `created_by_employee` INT UNSIGNED NOT NULL,
+  `created_at` DATETIME NOT NULL,
+  `withdrawn_by_employee` INT UNSIGNED NULL DEFAULT NULL,
+  `withdrawn_at` DATETIME NULL DEFAULT NULL,
+  `live_key` VARCHAR(24) GENERATED ALWAYS AS (IF(`active` = 1, CONCAT(`id_product`, ':', `id_category_tag`), NULL)) STORED,
+  PRIMARY KEY (`id_ts_tag_product_override`),
+  UNIQUE KEY `uq_ts_tag_override_live` (`live_key`),
+  KEY `idx_ts_tag_override_tag` (`id_category_tag`, `active`),
+  KEY `idx_ts_tag_override_product` (`id_product`, `active`)
+) ENGINE=ENGINE_TYPE DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS `PREFIX_ts_tag_inherited` (
+  `id_ts_tag_inherited` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `id_product` INT UNSIGNED NOT NULL,
+  `id_category_tag` INT UNSIGNED NOT NULL,
+  `id_category_source` INT UNSIGNED NOT NULL,
+  `origin` VARCHAR(8) NOT NULL,
+  `active` TINYINT(1) UNSIGNED NOT NULL DEFAULT 1,
+  `held_at` DATETIME NOT NULL,
+  `released_at` DATETIME NULL DEFAULT NULL,
+  `release_reason` VARCHAR(16) NULL DEFAULT NULL,
+  PRIMARY KEY (`id_ts_tag_inherited`),
+  UNIQUE KEY `uq_ts_tag_inherited` (`id_product`, `id_category_tag`),
+  KEY `idx_ts_tag_inherited_tag` (`id_category_tag`, `active`)
+) ENGINE=ENGINE_TYPE DEFAULT CHARSET=utf8mb4;

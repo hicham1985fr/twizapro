@@ -252,6 +252,10 @@ class SchemaInstaller
         'ts_speciality_declaration',
         /* v61 — a point's weekly hours, proposed then applied (ADR-322). */
         'ts_point_hours_request',
+        /* v62 — a main tag inherited from a rayon, with exceptions (ADR-323). */
+        'ts_tag_rule',
+        'ts_tag_product_override',
+        'ts_tag_inherited',
     ];
 
     /**
@@ -477,6 +481,10 @@ class SchemaInstaller
         'ts_speciality_declaration',
         /* v61 — a point's weekly hours, proposed then applied (ADR-322). */
         'ts_point_hours_request',
+        /* v62 — a main tag inherited from a rayon, with exceptions (ADR-323). */
+        'ts_tag_rule',
+        'ts_tag_product_override',
+        'ts_tag_inherited',
     ];
 
     /**
@@ -852,6 +860,13 @@ class SchemaInstaller
         /* A point's weekly hours, proposed by its partner (ADR-322). */
         '61' => [
             'ts_point_hours_request',
+        ],
+
+        /* A main tag inherited from a rayon, with manual exceptions (ADR-323). */
+        '62' => [
+            'ts_tag_rule',
+            'ts_tag_product_override',
+            'ts_tag_inherited',
         ],
     ];
 

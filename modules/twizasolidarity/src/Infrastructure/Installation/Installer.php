@@ -167,7 +167,18 @@ class Installer
                        query answers a page of badges instead of twelve.
                        Priming is an optimisation — a surface that never
                        reaches this hook shows exactly the same badges. */
-                    'actionProductSearchProviderRunQueryAfter'];
+                    'actionProductSearchProviderRunQueryAfter',
+
+                    /* ADR-323. A main tag inherited from a rayon follows the
+                       product when it is saved. These two fire AFTER the
+                       category associations are written — on the Symfony
+                       product page (the form handler's « after update ») and
+                       on the legacy controller (its « save after ») — whereas
+                       `actionProductUpdate` fires before them on the legacy
+                       path. Each reconciles one product and swallows its own
+                       errors: a tag must never break saving a product. */
+                    'actionAfterUpdateProductFormHandler',
+                    'actionAdminProductsControllerSaveAfter'];
                 $registered = [];
 
                 foreach ($wanted as $hook) {
