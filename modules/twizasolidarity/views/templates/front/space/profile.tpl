@@ -162,6 +162,26 @@
         {/foreach}
       </ul>
     {/if}
+    {if $sp.may_declare && $sp.suggested}
+      <h4 class="ts-space__subtitle-h">{l s='Suggested from your products' d='Modules.Twizasolidarity.Shop'}</h4>
+      <p class="ts-space__footnote">{l s='The categories of the products you already offer to TWIZA. Declare those that are really your craft; TWIZA approves them.' d='Modules.Twizasolidarity.Shop'}</p>
+      <ul class="ts-space__cards">
+        {foreach from=$sp.suggested item=g}
+          <li class="ts-space__card">
+            <form class="ts-space__form" method="post" action="{$ts_action_url|escape:'html':'UTF-8'}">
+              <input type="hidden" name="token" value="{$ts_token|escape:'html':'UTF-8'}">
+              <input type="hidden" name="section" value="profile">
+              <input type="hidden" name="ts_thread_key" value="{$ts_thread_key|escape:'html':'UTF-8'}">
+              <input type="hidden" name="ts_spec_action" value="add">
+              <input type="hidden" name="ts_spec_category" value="{$g.id|intval}">
+              <span dir="auto">{$g.label|escape:'html':'UTF-8'}</span>
+              <small class="ts-space__footnote">{l s='%count% of your products' sprintf=['%count%' => $g.products|intval] d='Modules.Twizasolidarity.Shop'}</small>
+              <button type="submit" name="ts_revision_action" value="speciality_declare" class="ts-space__button ts-space__button--quiet">{l s='Declare it' d='Modules.Twizasolidarity.Shop'}</button>
+            </form>
+          </li>
+        {/foreach}
+      </ul>
+    {/if}
     {if $sp.may_declare}
       <form class="ts-space__form ts-space__form--block" method="post" action="{$ts_action_url|escape:'html':'UTF-8'}">
         <input type="hidden" name="token" value="{$ts_token|escape:'html':'UTF-8'}">

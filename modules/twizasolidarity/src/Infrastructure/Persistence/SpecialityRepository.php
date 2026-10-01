@@ -67,6 +67,41 @@ final class SpecialityRepository
              WHERE `id_ts_cooperative` = ' . (int) $idPartner . ' ORDER BY `id_category`'), 'id_category'));
     }
 
+    /**
+     * ADR-319 — specialities SUGGESTED from what the partner already offers:
+     * the selectable categories its offered products sit in, that it does
+     * not hold and has no declaration waiting for, with how many of its
+     * products are in each. A suggestion only: the producer declares it,
+     * TWIZA approves it (ADR-318).
+     *
+     * @return array<int, array{id: int, products: int}>
+     */
+    public function suggestedFor(int $idPartner, int $idLang): array
+    {
+        $selectable = array_column($this->selectable($idLang), 'id');
+
+        if ($selectable === []) {
+            return [];
+        }
+
+        $rows = (array) $this->db->executeS('SELECT cp.`id_category` AS `id`, COUNT(DISTINCT o.`id_product`) AS `products`
+               FROM `' . _DB_PREFIX_ . 'ts_cooperative_product_offer` o
+               JOIN `' . _DB_PREFIX_ . 'category_product` cp ON cp.`id_product` = o.`id_product`
+              WHERE o.`id_ts_cooperative` = ' . (int) $idPartner . ' AND o.`status` <> \'archived\'
+                AND cp.`id_category` IN (' . implode(',', array_map('intval', $selectable)) . ')
+                AND NOT EXISTS (SELECT 1 FROM `' . _DB_PREFIX_ . self::HELD . '` h
+                                 WHERE h.`id_ts_cooperative` = o.`id_ts_cooperative` AND h.`id_category` = cp.`id_category`)
+                AND NOT EXISTS (SELECT 1 FROM `' . _DB_PREFIX_ . self::DECLARATIONS . '` d
+                                 WHERE d.`id_ts_cooperative` = o.`id_ts_cooperative` AND d.`id_category` = cp.`id_category`
+                                   AND d.`status` = \'' . R::SUBMITTED . '\')
+              GROUP BY cp.`id_category`
+              ORDER BY `products` DESC, cp.`id_category` ASC');
+
+        return array_map(static function (array $r): array {
+            return ['id' => (int) $r['id'], 'products' => (int) $r['products']];
+        }, $rows);
+    }
+
     /** @return int[] a product's categories */
     public function categoriesOfProduct(int $idProduct): array
     {

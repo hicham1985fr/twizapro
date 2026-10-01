@@ -128,7 +128,7 @@ final class SpecialityService
     public function view(CooperativeContext $context, int $idLang): array
     {
         if (!$this->allowed($context, CooperativeAction::VIEW)) {
-            return ['may_view' => false, 'may_declare' => false, 'held' => [], 'declarations' => [], 'selectable' => []];
+            return ['may_view' => false, 'may_declare' => false, 'held' => [], 'declarations' => [], 'selectable' => [], 'suggested' => []];
         }
 
         $id = $context->idCooperative();
@@ -139,6 +139,8 @@ final class SpecialityService
             'held' => $this->repo->heldBy($id),
             'declarations' => $this->repo->declarationsOf($id, $idLang),
             'selectable' => $this->repo->selectable($idLang),
+            /* ADR-319 — from what it already offers; declared in one click. */
+            'suggested' => $this->repo->suggestedFor($id, $idLang),
         ];
     }
 

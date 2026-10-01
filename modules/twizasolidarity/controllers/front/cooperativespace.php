@@ -1168,6 +1168,10 @@ class TwizasolidarityCooperativespaceModuleFrontController extends ModuleFrontCo
             }
 
             $view['profile']['specialities']['groups'] = $groups;
+
+            foreach ($view['profile']['specialities']['suggested'] as $i => $g) {
+                $view['profile']['specialities']['suggested'][$i]['label'] = $names[(int) $g['id']] ?? ('#' . (int) $g['id']);
+            }
         }
 
         /* ADR-315 — the link, the catalogue to share with it, and the orders as numbers.

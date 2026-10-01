@@ -3751,6 +3751,22 @@
         <source>Remove</source>
         <target>Retirer</target>
       </trans-unit>
+      <trans-unit id="3eac27a246a55d6596e0dadaacac9469972bec4e" resname="Suggested from your products">
+        <source>Suggested from your products</source>
+        <target>Suggérées d’après vos produits</target>
+      </trans-unit>
+      <trans-unit id="3b27d96d5d95a14f290ae2b14c8aaf02551415c6" resname="The categories of the products you already offer to TWIZA. Declare those that are really your craft; TWIZA approves them.">
+        <source>The categories of the products you already offer to TWIZA. Declare those that are really your craft; TWIZA approves them.</source>
+        <target>Les catégories des produits que vous proposez déjà à TWIZA. Déclarez celles qui sont vraiment votre métier ; TWIZA les approuve.</target>
+      </trans-unit>
+      <trans-unit id="d7898aad3490fbfce036202ce52cc4a2dc1df356" resname="%count% of your products">
+        <source>%count% of your products</source>
+        <target>%count% de vos produits</target>
+      </trans-unit>
+      <trans-unit id="fcef8dc69462e14eb9799cc10823388c7aa77b42" resname="Declare it">
+        <source>Declare it</source>
+        <target>La déclarer</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>
