@@ -7774,3 +7774,27 @@ leaving them external, which P17-E4 already flagged as a durability risk.
   suggestion's.
 - **Verified.** DEMO-C01 declared « Art du Tapis » from its suggestion; it left
   the list and waits for TWIZA. Test 1014.
+
+### ADR-320 — An employee records the answer a producer gave by telephone
+
+- **Date.** 2026-10-01. **Status.** **accepted** — the owner: « نعم، ابنِ تسجيل الجواب نيابة عن المنتِج ».
+- **Context.** The eight producers asked about argan oil (CALL-20260930-2EF003)
+  have never signed in: their accounts were made by the migration of
+  2026-09-04 with placeholder addresses (`…@cooperatives.twiza.invalid`) and
+  no password they know; the two telephone numbers on file look like
+  placeholders too. TWIZA will reach them by its own means, and their answers
+  will come by telephone or WhatsApp before any account is opened — and only
+  the space could record an answer.
+- **Decision.** Schema 59: `recorded_by_employee`, `received_via` (telephone,
+  WhatsApp, email, visit, other) and `received_on` on `ts_supply_call_answer`.
+  On the call's screen, an employee records an answer for a producer that was
+  asked and has no live answer, with the SAME rules as the producer's own
+  (asked, the call open, one live answer, the same terms, a facility that
+  receives stock) plus how and when it was received — a date between the
+  call's opening and today. `answered_by_customer` is 0. The producer reads it
+  in its space, « recorded by TWIZA from what you told it on DATE », and may
+  withdraw it like its own. Audited as the employee's act.
+- **Verified.** On the demo call: a producer not asked, one not retained, a
+  future date and an unknown channel refused; DEMO-C01's answer recorded « by
+  telephone »; a second refused while it waits; DEMO-C01 reads it marked as
+  recorded by TWIZA. Test 1015.

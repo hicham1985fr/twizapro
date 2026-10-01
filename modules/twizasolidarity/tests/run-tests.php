@@ -46134,4 +46134,22 @@ $r->test('1014. Specialities are suggested from what a producer already offers â
         'the one click is the owner\'s ordinary declaration');
     $r->assert(strpos((string) file_get_contents($moduleDir . '/docs/DECISIONS.md'), 'ADR-319') !== false, 'DECISIONS.md records ADR-319');
 });
+$r->test('1015. An employee records a producer\'s answer given by telephone â€” under the producer\'s own rules', function (TestRunner $r) use ($moduleDir) {
+    /* ADR-320. */
+    $R = \Twiza\Solidarity\Domain\SupplyCall\SupplyCallRules::class;
+    $r->assertSame([], $R::refuseReceived('phone', '2026-10-01', '2026-09-30', '2026-10-01'), 'a known channel and a date between opening and today');
+    $r->assertSame([$R::REFUSED_RECEIVED], $R::refuseReceived('phone', '2026-10-02', '2026-09-30', '2026-10-01'), 'never a future date');
+    $r->assertSame([$R::REFUSED_RECEIVED], $R::refuseReceived('phone', '2026-09-29', '2026-09-30', '2026-10-01'), 'never before the call opened');
+    $r->assertSame([$R::REFUSED_VIA], $R::refuseReceived('pigeon', '2026-10-01', '2026-09-30', '2026-10-01'), 'only a known channel');
+    $svc = strip_php_comments((string) file_get_contents($moduleDir . '/src/Application/SupplyCall/SupplyCallAnswerService.php'));
+    preg_match('~function recordFor.*?\n    }~s', $svc, $m);
+    $body = $m[0] ?? '';
+    $r->assert(strpos($body, '$this->calls->mayAnswer($idPartner, $idCall)') !== false, 'only for a producer asked, while the call is open, not one already not retained');
+    $r->assert(strpos($body, 'SupplyCallRules::refuseAnswer($a,') !== false, 'with the same terms as the producer\'s own answer');
+    $r->assert(strpos($body, "'customer' => 0") !== false && strpos($body, "'recorded_by_employee' => \$idEmployee") !== false, 'marked as the employee\'s, not the producer\'s');
+    $r->assert(strpos($body, 'recordEmployeeAct(SspAuditAction::SUPPLY_CALL_ANSWERED') !== false, 'and audited as the employee\'s act');
+    $tpl = (string) file_get_contents($moduleDir . '/views/templates/front/space/calls.tpl');
+    $r->assert(strpos($tpl, "{if \$c.received_via}") !== false, 'the producer reads that TWIZA recorded it');
+    $r->assert(strpos((string) file_get_contents($moduleDir . '/docs/DECISIONS.md'), 'ADR-320') !== false, 'DECISIONS.md records ADR-320');
+});
 exit($r->summary());
