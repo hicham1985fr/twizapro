@@ -165,6 +165,7 @@ final class RoleFunctionsStep implements DemoStep
             'floor-refused' => 'DEMO-C01 — a floor of 2 500 on its rug, not applied',
             'floor-waiting' => 'DEMO-C01 — a floor of 2 500 on its argan oil, waiting',
             'link-c08' => 'DEMO-C08 — asks for its selling link',
+            'speciality-c03' => 'DEMO-C03 — declares « Art du Métal » as its speciality; TWIZA approves',
         ];
     }
 
@@ -420,6 +421,16 @@ final class RoleFunctionsStep implements DemoStep
             $r['ok'] ? $w[] = $item . ' — ' . $then : $x[] = $item . ' — ' . $r['message'];
         }
 
+        /* 7 · the artisan's speciality (ADR-318), named by its category, never its id */
+        if (!$there['speciality-c03']) {
+            $metal = (int) \Db::getInstance()->getValue('SELECT `id_category` FROM `' . _DB_PREFIX_ . 'category_lang`
+                 WHERE `name` = \'Art du Métal\' ORDER BY `id_category` ASC');
+            $sp = new \Twiza\Solidarity\Application\Speciality\SpecialityService();
+            $d = $sp->declare($this->as('DEMO-C03', $ids['DEMO-C03']), 1, 'add', $metal, 'كؤوس وصواني من النحاس المطروق', self::keyOf('speciality-c03'));
+            $ok = $d['status'] === \Twiza\Solidarity\Application\Speciality\SpecialityService::OK && $sp->approve(self::EMPLOYEE, (int) $d['id'])['ok'];
+            $ok ? $w[] = 'speciality-c03 — approved' : $x[] = 'speciality-c03 — ' . $d['status'] . ' ' . implode(',', $d['errors']);
+        }
+
         /* 6 · the revendeur's selling link */
         if (!$there['link-c08']) {
             $l = (new \Twiza\Solidarity\Application\SellerLink\SellerLinkService())->create($c08);
@@ -467,6 +478,7 @@ final class RoleFunctionsStep implements DemoStep
             'floor-applied' => $byKey('ts_offer_floor_declaration', 'floor-applied'),
             'floor-refused' => $byKey('ts_offer_floor_declaration', 'floor-refused'),
             'floor-waiting' => $byKey('ts_offer_floor_declaration', 'floor-waiting'),
+            'speciality-c03' => $byKey('ts_speciality_declaration', 'speciality-c03'),
             /* One link per partner: known by its partner, not a key. */
             'link-c08' => (int) $db->getValue('SELECT COUNT(*) FROM `' . _DB_PREFIX_ . 'ts_seller_link` l
                  JOIN `' . _DB_PREFIX_ . 'ts_cooperative` c ON c.`id_ts_cooperative` = l.`id_ts_cooperative`
