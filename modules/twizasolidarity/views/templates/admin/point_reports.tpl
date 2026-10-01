@@ -93,4 +93,43 @@
       <p class="text-muted">{l s='No restock request has been sent yet.' d='Modules.Twizasolidarity.Admin'}</p>
     {/if}
   </div>
+  <div class="panel">
+    <div class="panel-heading"><i class="icon-time"></i> {l s='Opening hours proposed by the points' d='Modules.Twizasolidarity.Admin'}</div>
+    {if $ts_hours}
+      <table class="table">
+        <thead><tr>
+          <th>{l s='Point' d='Modules.Twizasolidarity.Admin'}</th>
+          {foreach from=$ts_days item=dn}<th>{$dn|escape:'html':'UTF-8'}</th>{/foreach}
+          <th>{l s='Status' d='Modules.Twizasolidarity.Admin'}</th>
+          <th></th>
+        </tr></thead>
+        <tbody>
+          {foreach from=$ts_hours item=h}
+            <tr>
+              <td><bdi>{$h.point_code|escape:'html':'UTF-8'}</bdi><br><small class="text-muted">{$h.partner_name|escape:'html':'UTF-8'} · <bdi>{$h.requested_at|escape:'html':'UTF-8'}</bdi></small>{if $h.note}<br><small dir="auto">{$h.note|escape:'html':'UTF-8'}</small>{/if}</td>
+              {foreach from=$ts_days key=d item=dn}
+                <td><bdi>{if isset($h.week[$d])}{if $h.week[$d].is_closed}—{else}{$h.week[$d].opens_at|truncate:5:''|escape:'html':'UTF-8'}–{$h.week[$d].closes_at|truncate:5:''|escape:'html':'UTF-8'}{/if}{/if}</bdi>
+                  {if isset($h.now[$d])}<br><small class="text-muted"><bdi>{if $h.now[$d].is_closed}—{else}{$h.now[$d].opens_at|truncate:5:''|escape:'html':'UTF-8'}–{$h.now[$d].closes_at|truncate:5:''|escape:'html':'UTF-8'}{/if}</bdi></small>{/if}</td>
+              {/foreach}
+              <td>{$h.status_label|escape:'html':'UTF-8'}{if $h.decision_reason}<br><small dir="auto">{$h.decision_reason|escape:'html':'UTF-8'}</small>{/if}</td>
+              <td>
+                {if $ts_can_edit && $h.status == 'submitted'}
+                  <form method="post" action="{$ts_form_action|escape:'html':'UTF-8'}" class="form-inline">
+                    <input type="hidden" name="ts_report" value="{$h.id_ts_point_hours_request|intval}">
+                    <input type="hidden" name="submitTsPointReport" value="1">
+                    <button type="submit" name="ts_action" value="apply_hours" class="btn btn-primary btn-sm">{l s='Apply' d='Modules.Twizasolidarity.Admin'}</button>
+                    <input type="text" name="ts_note" class="form-control input-sm" maxlength="255" dir="auto" placeholder="{l s='Reason, if not applied' d='Modules.Twizasolidarity.Admin'}">
+                    <button type="submit" name="ts_action" value="decline_hours" class="btn btn-default btn-sm">{l s='Not applied' d='Modules.Twizasolidarity.Admin'}</button>
+                  </form>
+                {/if}
+              </td>
+            </tr>
+          {/foreach}
+        </tbody>
+      </table>
+      <p class="text-muted">{l s='Under each proposed day, in grey: the hours in force.' d='Modules.Twizasolidarity.Admin'}</p>
+    {else}
+      <p class="text-muted">{l s='No point has proposed opening hours yet.' d='Modules.Twizasolidarity.Admin'}</p>
+    {/if}
+  </div>
 </div>

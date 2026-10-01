@@ -1307,6 +1307,9 @@ final class CooperativeSpaceReadModel
                 /* A BLIND count: the form never shows what the ledger holds. */
                 return ['key' => $p['key'], 'name' => $p['name']];
             }, $sales->productsAt((int) $point['id'], $idLang, $availability->sellableTotals((int) $point['id'])));
+            /* ADR-322 — the week in force, and the latest proposal for it. */
+            $point['hours'] = (new \Twiza\Solidarity\Infrastructure\Persistence\SalesPointRepository())->hours((int) $point['id']);
+            $point['hours_request'] = (new \Twiza\Solidarity\Infrastructure\Persistence\PointReportRepository())->latestHours((int) $point['id']);
         }
         unset($point);
 

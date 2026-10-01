@@ -60,7 +60,29 @@ class AdminTsPointReportsController extends ModuleAdminController
             $restocks[$i]['status_label'] = $this->module->t($restockWords[(string) $r['status']] ?? (string) $r['status']);
         }
 
+        /* ADR-322 — proposed weeks of opening hours, with the week in force. */
+        $hours = $repo->hoursQueue();
+        $points = new \Twiza\Solidarity\Infrastructure\Persistence\SalesPointRepository();
+        $days = [];
+
+        foreach (\Twiza\Solidarity\Domain\SalesPoint\OpeningHours::labels() as $day => $label) {
+            $days[(int) $day] = $this->module->t($label);
+        }
+
+        foreach ($hours as $i => $h) {
+            $hours[$i]['status_label'] = $this->module->t(PointReportRules::hoursLabels()[(string) $h['status']] ?? (string) $h['status']);
+            $hours[$i]['week'] = [];
+
+            foreach ((array) json_decode((string) $h['hours_json'], true) as $row) {
+                $hours[$i]['week'][(int) $row['weekday']] = $row;
+            }
+
+            $hours[$i]['now'] = $points->hours((int) $h['id_ts_sales_point']);
+        }
+
         $this->context->smarty->assign([
+            'ts_hours' => $hours,
+            'ts_days' => $days,
             'ts_counts' => $counts,
             'ts_restocks' => $restocks,
             'ts_open_counts' => $repo->openCount(PointReportRepository::COUNTS),
@@ -97,6 +119,12 @@ class AdminTsPointReportsController extends ModuleAdminController
                 break;
             case 'take':
                 $result = $service->takeRestock($employee, $id, (string) Tools::getValue('ts_replenishment'));
+                break;
+            case 'apply_hours':
+                $result = $service->applyHours($employee, $id);
+                break;
+            case 'decline_hours':
+                $result = $service->declineHours($employee, $id, (string) Tools::getValue('ts_note'));
                 break;
             case 'decline':
                 $result = $service->declineRestock($employee, $id, (string) Tools::getValue('ts_note'));

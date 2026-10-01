@@ -211,6 +211,10 @@ final class SspAuditAction
     public const SPECIALITY_APPROVED = 'speciality.approved';
     public const SPECIALITY_REJECTED = 'speciality.rejected';
 
+    /* ADR-322 — a point's weekly hours. */
+    public const POINT_HOURS_REQUESTED = 'point.hours_requested';
+    public const POINT_HOURS_DECIDED = 'point.hours_decided';
+
     public const UNKNOWN = 'unknown';
 
     /** @return string[] */
@@ -312,6 +316,8 @@ final class SspAuditAction
             self::SPECIALITY_REFUSED,
             self::SPECIALITY_APPROVED,
             self::SPECIALITY_REJECTED,
+            self::POINT_HOURS_REQUESTED,
+            self::POINT_HOURS_DECIDED,
             self::UNKNOWN,
         ];
     }
@@ -445,6 +451,8 @@ final class SspAuditAction
             self::SPECIALITY_REFUSED => 'Speciality declaration refused',
             self::SPECIALITY_APPROVED => 'Speciality approved by TWIZA',
             self::SPECIALITY_REJECTED => 'Speciality not accepted by TWIZA',
+            self::POINT_HOURS_REQUESTED => 'Opening hours proposed',
+            self::POINT_HOURS_DECIDED => 'Opening hours decided by TWIZA',
             self::UNKNOWN => 'Unknown',
         ];
     }

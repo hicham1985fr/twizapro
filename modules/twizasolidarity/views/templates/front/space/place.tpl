@@ -107,6 +107,45 @@
           <button type="submit" name="ts_revision_action" value="point_restock" class="ts-space__button">{l s='Send the request' d='Modules.Twizasolidarity.Shop'}</button>
         </form>
       {/if}
+
+      {* ADR-322 — opening hours: the week in force, and a proposal TWIZA applies. *}
+      <h4 class="ts-space__subtitle-h">{l s='Opening hours' d='Modules.Twizasolidarity.Shop'}</h4>
+      {if $pt.hours}
+        <ul class="ts-space__proposal-list">
+          {foreach from=$ts_view.place.weekdays key=day item=dayName}
+            <li>{$dayName|escape:'html':'UTF-8'}: {if isset($pt.hours[$day])}{if $pt.hours[$day].is_closed}{l s='closed' d='Modules.Twizasolidarity.Shop'}{else}<bdi>{$pt.hours[$day].opens_at|truncate:5:''|escape:'html':'UTF-8'} – {$pt.hours[$day].closes_at|truncate:5:''|escape:'html':'UTF-8'}</bdi>{/if}{else}—{/if}</li>
+          {/foreach}
+        </ul>
+      {else}
+        <p class="ts-space__empty">{l s='No opening hours recorded for this point yet.' d='Modules.Twizasolidarity.Shop'}</p>
+      {/if}
+      {if $pt.hours_request}
+        <p class="ts-space__card-text">{l s='Your last proposal' d='Modules.Twizasolidarity.Shop'}: <span class="ts-space__state{if $pt.hours_request.status == 'submitted'} ts-space__state--open{elseif $pt.hours_request.status == 'applied'} ts-space__state--done{/if}">{$pt.hours_request.status_label|escape:'html':'UTF-8'}</span>{if $pt.hours_request.decision_reason} — <span dir="auto">{$pt.hours_request.decision_reason|escape:'html':'UTF-8'}</span>{/if}</p>
+      {/if}
+      {if $ts_view.place.may_report && (!$pt.hours_request || $pt.hours_request.status != 'submitted')}
+        <form class="ts-space__form ts-space__form--block" method="post" action="{$ts_action_url|escape:'html':'UTF-8'}">
+          <p class="ts-space__hint">{l s='Propose the week of opening hours. TWIZA applies it; until then the hours above stay.' d='Modules.Twizasolidarity.Shop'}</p>
+          <input type="hidden" name="token" value="{$ts_token|escape:'html':'UTF-8'}">
+          <input type="hidden" name="section" value="place">
+          <input type="hidden" name="ts_point" value="{$pt.id|intval}">
+          <input type="hidden" name="ts_thread_key" value="{$ts_thread_key|escape:'html':'UTF-8'}">
+          {foreach from=$ts_view.place.weekdays key=day item=dayName}
+            <div class="ts-space__field ts-space__field--pair">
+              <span class="ts-space__field-legend">{$dayName|escape:'html':'UTF-8'}</span>
+              <label class="ts-space__sublabel" for="ts_h_{$pt.id|intval}_{$day|intval}_o">{l s='from' d='Modules.Twizasolidarity.Shop'}</label>
+              <input id="ts_h_{$pt.id|intval}_{$day|intval}_o" name="ts_hours[{$day|intval}][opens]" type="time" value="{if isset($pt.hours[$day]) && !$pt.hours[$day].is_closed}{$pt.hours[$day].opens_at|truncate:5:''|escape:'html':'UTF-8'}{/if}">
+              <label class="ts-space__sublabel" for="ts_h_{$pt.id|intval}_{$day|intval}_c">{l s='to' d='Modules.Twizasolidarity.Shop'}</label>
+              <input id="ts_h_{$pt.id|intval}_{$day|intval}_c" name="ts_hours[{$day|intval}][closes]" type="time" value="{if isset($pt.hours[$day]) && !$pt.hours[$day].is_closed}{$pt.hours[$day].closes_at|truncate:5:''|escape:'html':'UTF-8'}{/if}">
+              <label class="ts-profile__choice"><input type="checkbox" name="ts_hours[{$day|intval}][closed]" value="1"{if isset($pt.hours[$day]) && $pt.hours[$day].is_closed} checked{/if}> {l s='closed' d='Modules.Twizasolidarity.Shop'}</label>
+            </div>
+          {/foreach}
+          <div class="ts-space__field">
+            <label for="ts_hours_note_{$pt.id|intval}">{l s='A word for TWIZA (optional)' d='Modules.Twizasolidarity.Shop'}</label>
+            <textarea id="ts_hours_note_{$pt.id|intval}" name="ts_point_note" rows="2" maxlength="1000" dir="auto"></textarea>
+          </div>
+          <button type="submit" name="ts_revision_action" value="point_hours" class="ts-space__button">{l s='Propose these hours' d='Modules.Twizasolidarity.Shop'}</button>
+        </form>
+      {/if}
     </div>
   {/foreach}
 {else}

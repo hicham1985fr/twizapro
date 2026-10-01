@@ -33,6 +33,12 @@ final class PointReportRules
     public const RESTOCK_TAKEN = 'taken';
     public const RESTOCK_DECLINED = 'declined';
 
+    /* ADR-322 — a proposed week of opening hours. */
+    public const HOURS_SUBMITTED = 'submitted';
+    public const HOURS_APPLIED = 'applied';
+    public const HOURS_DECLINED = 'declined';
+    public const REFUSED_HOURS = 'hours';
+
     public const MAX_LINES = 100;
     public const MAX_QUANTITY = 10000;
     public const NOTE_MAX = 1000;
@@ -92,10 +98,48 @@ final class PointReportRules
     public static function refusalLabels(): array
     {
         return [
+            self::REFUSED_HOURS => 'Give every day either both times (opening before closing) or « closed ».',
             self::REFUSED_POINT => 'That sales point is not one you run.',
             self::REFUSED_EMPTY => 'Enter at least one quantity.',
             self::REFUSED_QUANTITY => 'Quantities are whole numbers from 0 to 10000.',
             self::REFUSED_NOTE => 'The note is too long (1000 characters at most).',
+        ];
+    }
+
+    /** @return array<string, string> */
+    /**
+     * ADR-322 — the posted week, as OpeningHours expects it: all seven days,
+     * each closed or with both times. « ts_hours[1][opens] » …
+     *
+     * @param array<int|string, mixed> $raw
+     *
+     * @return array<int, array{weekday: int, opens_at: ?string, closes_at: ?string, is_closed: bool}>
+     */
+    public static function week(array $raw): array
+    {
+        $week = [];
+
+        foreach (\Twiza\Solidarity\Domain\SalesPoint\OpeningHours::weekdays() as $day) {
+            $row = is_array($raw[$day] ?? null) ? $raw[$day] : [];
+            $closed = !empty($row['closed']);
+            $week[] = [
+                'weekday' => (int) $day,
+                'opens_at' => $closed ? null : (trim((string) ($row['opens'] ?? '')) === '' ? null : trim((string) $row['opens'])),
+                'closes_at' => $closed ? null : (trim((string) ($row['closes'] ?? '')) === '' ? null : trim((string) $row['closes'])),
+                'is_closed' => $closed,
+            ];
+        }
+
+        return $week;
+    }
+
+    /** @return array<string, string> */
+    public static function hoursLabels(): array
+    {
+        return [
+            self::HOURS_SUBMITTED => 'Sent to TWIZA',
+            self::HOURS_APPLIED => 'Applied by TWIZA',
+            self::HOURS_DECLINED => 'Not applied',
         ];
     }
 

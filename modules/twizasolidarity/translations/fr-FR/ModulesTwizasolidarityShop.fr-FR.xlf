@@ -3811,6 +3811,78 @@
         <source>TWIZA records who makes each product it buys from you. Name the workshop, artisan or producer, say how it is made, and attach the proof of where it comes from.</source>
         <target>TWIZA enregistre qui fabrique chaque produit qu’elle vous achète. Nommez l’atelier, l’artisan ou le producteur, dites comment c’est fabriqué, et joignez la preuve de sa provenance.</target>
       </trans-unit>
+      <trans-unit id="0d38e2b4a2e2e23e70b2ab1997996ef4c10dea55" resname="Applied by TWIZA">
+        <source>Applied by TWIZA</source>
+        <target>Appliquées par TWIZA</target>
+      </trans-unit>
+      <trans-unit id="db26a90512ac3bb9e640419212f1c303f7d4d019" resname="Give every day either both times (opening before closing) or « closed ».">
+        <source>Give every day either both times (opening before closing) or « closed ».</source>
+        <target>Indiquez pour chaque jour les deux heures (ouverture avant fermeture) ou « fermé ».</target>
+      </trans-unit>
+      <trans-unit id="d940a64ae901b4fa31022f70776bed92db176d90" resname="Opening hours proposed">
+        <source>Opening hours proposed</source>
+        <target>Horaires d’ouverture proposés</target>
+      </trans-unit>
+      <trans-unit id="c40ef99fd6b6db4be40111aa76bdd7eff73f86d0" resname="Opening hours decided by TWIZA">
+        <source>Opening hours decided by TWIZA</source>
+        <target>Horaires d’ouverture tranchés par TWIZA</target>
+      </trans-unit>
+      <trans-unit id="6117e11816da6e41cebc1a37590e54497fa194c5" resname="Opening hours">
+        <source>Opening hours</source>
+        <target>Horaires d’ouverture</target>
+      </trans-unit>
+      <trans-unit id="ea88fbaa99b73225752e2ef67593f775848160ad" resname="closed">
+        <source>closed</source>
+        <target>fermé</target>
+      </trans-unit>
+      <trans-unit id="d4d506e6af8b1bf31e2902221c5f551aa153b9e3" resname="No opening hours recorded for this point yet.">
+        <source>No opening hours recorded for this point yet.</source>
+        <target>Aucun horaire d’ouverture enregistré pour ce point.</target>
+      </trans-unit>
+      <trans-unit id="a623f489bb3eca8e7de06489f619016c4b01f7c5" resname="Propose the week of opening hours. TWIZA applies it; until then the hours above stay.">
+        <source>Propose the week of opening hours. TWIZA applies it; until then the hours above stay.</source>
+        <target>Proposez les horaires de la semaine. TWIZA les applique ; jusque-là, les horaires ci-dessus restent.</target>
+      </trans-unit>
+      <trans-unit id="c26cb6fa16a24704a46dae9b2c509791a2ac05d0" resname="Propose these hours">
+        <source>Propose these hours</source>
+        <target>Proposer ces horaires</target>
+      </trans-unit>
+      <trans-unit id="932eeb1076c85e522f02e15441fa371e3fd000ac" resname="Monday">
+        <source>Monday</source>
+        <target>Lundi</target>
+      </trans-unit>
+      <trans-unit id="42e43b612a5dfae57ddf5929f0fb945ae83cbf61" resname="Tuesday">
+        <source>Tuesday</source>
+        <target>Mardi</target>
+      </trans-unit>
+      <trans-unit id="5656b9b79b0316fc611a9c30d2ffac25228b8371" resname="Wednesday">
+        <source>Wednesday</source>
+        <target>Mercredi</target>
+      </trans-unit>
+      <trans-unit id="76031ddf92450ba52c1e3945097079807a9065c2" resname="Thursday">
+        <source>Thursday</source>
+        <target>Jeudi</target>
+      </trans-unit>
+      <trans-unit id="d166e844a3f3f87149cc4f866eb998e9a751c72a" resname="Friday">
+        <source>Friday</source>
+        <target>Vendredi</target>
+      </trans-unit>
+      <trans-unit id="17063c506b81a46c2eb7716af50cf19d4ed5a6c6" resname="Saturday">
+        <source>Saturday</source>
+        <target>Samedi</target>
+      </trans-unit>
+      <trans-unit id="bc5dd045b8623ddfc4bd0bce98ca5fda42accf88" resname="Sunday">
+        <source>Sunday</source>
+        <target>Dimanche</target>
+      </trans-unit>
+      <trans-unit id="24be0fe91d8471332bfe3811283fcc3d71ca3131" resname="Your opening hours have been sent to TWIZA. They apply once TWIZA agrees.">
+        <source>Your opening hours have been sent to TWIZA. They apply once TWIZA agrees.</source>
+        <target>Vos horaires sont envoyés à TWIZA. Ils s’appliquent dès que TWIZA est d’accord.</target>
+      </trans-unit>
+      <trans-unit id="48de8911b387f6cdc0da03b1330abbf90746c8b9" resname="A proposal is already waiting for TWIZA for this point.">
+        <source>A proposal is already waiting for TWIZA for this point.</source>
+        <target>Une proposition attend déjà TWIZA pour ce point.</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

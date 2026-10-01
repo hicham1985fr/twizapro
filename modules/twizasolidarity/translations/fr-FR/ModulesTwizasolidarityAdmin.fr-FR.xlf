@@ -14740,6 +14740,50 @@
         <source>This producer is no longer in the agrégateur&apos;s network. Decline the declaration with that reason.</source>
         <target>Ce producteur n’est plus dans le réseau de l’agrégateur. Refusez la déclaration avec ce motif.</target>
       </trans-unit>
+      <trans-unit id="0d38e2b4a2e2e23e70b2ab1997996ef4c10dea55" resname="Applied by TWIZA">
+        <source>Applied by TWIZA</source>
+        <target>Appliquées par TWIZA</target>
+      </trans-unit>
+      <trans-unit id="db26a90512ac3bb9e640419212f1c303f7d4d019" resname="Give every day either both times (opening before closing) or « closed ».">
+        <source>Give every day either both times (opening before closing) or « closed ».</source>
+        <target>Indiquez pour chaque jour les deux heures (ouverture avant fermeture) ou « fermé ».</target>
+      </trans-unit>
+      <trans-unit id="d940a64ae901b4fa31022f70776bed92db176d90" resname="Opening hours proposed">
+        <source>Opening hours proposed</source>
+        <target>Horaires d’ouverture proposés</target>
+      </trans-unit>
+      <trans-unit id="c40ef99fd6b6db4be40111aa76bdd7eff73f86d0" resname="Opening hours decided by TWIZA">
+        <source>Opening hours decided by TWIZA</source>
+        <target>Horaires d’ouverture tranchés par TWIZA</target>
+      </trans-unit>
+      <trans-unit id="7ba0b7630e0ee5a6c500962eca09c23410f6e782" resname="Opening hours proposed by the points">
+        <source>Opening hours proposed by the points</source>
+        <target>Horaires proposés par les points</target>
+      </trans-unit>
+      <trans-unit id="f79a28423ed1ae0232efb54ad41227d0955084f3" resname="Point">
+        <source>Point</source>
+        <target>Point</target>
+      </trans-unit>
+      <trans-unit id="399f003eeee51591414f1fd2fc5817ecba8b4ac6" resname="Reason, if not applied">
+        <source>Reason, if not applied</source>
+        <target>Motif, si non appliqués</target>
+      </trans-unit>
+      <trans-unit id="07d863e79444b93893fa82dbb88662c198e57c6e" resname="Under each proposed day, in grey: the hours in force.">
+        <source>Under each proposed day, in grey: the hours in force.</source>
+        <target>Sous chaque jour proposé, en gris : les horaires en vigueur.</target>
+      </trans-unit>
+      <trans-unit id="82da04b3c0ce38d00fbe84f1cb3fae3b91bcf535" resname="No point has proposed opening hours yet.">
+        <source>No point has proposed opening hours yet.</source>
+        <target>Aucun point n’a encore proposé d’horaires.</target>
+      </trans-unit>
+      <trans-unit id="ec5e74ec280f011e577b0d76765d48ba6c077a33" resname="That proposal does not exist.">
+        <source>That proposal does not exist.</source>
+        <target>Cette proposition n’existe pas.</target>
+      </trans-unit>
+      <trans-unit id="6e714cceb00602ec54c0829e31bfef7cdf9105dc" resname="Applied: the point&apos;s opening hours are now these.">
+        <source>Applied: the point&apos;s opening hours are now these.</source>
+        <target>Appliqués : ce sont désormais les horaires du point.</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

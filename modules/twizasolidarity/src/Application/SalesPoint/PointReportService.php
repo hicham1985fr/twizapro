@@ -47,6 +47,7 @@ final class PointReportService
     public const REFUSED_INVALID = 'invalid';
     public const REFUSED_KEY = 'bad_key';
     public const REFUSED_WRITE = 'write_failed';
+    public const REFUSED_WAITING = 'already_waiting';
 
     /** @var PointReportRepository */
     private $reports;
@@ -121,6 +122,61 @@ final class PointReportService
      *
      * @return array{status: string, id: int, errors: string[]}
      */
+    /**
+     * ADR-322 — the partner that runs a point proposes its weekly hours.
+     * TWIZA applies them; nothing is written to the point here.
+     *
+     * @param array<int|string, mixed> $raw « weekday » => opens, closes, closed
+     *
+     * @return array{status: string, id: int, errors: string[]}
+     */
+    public function requestHours(CooperativeContext $context, int $idPoint, array $raw, string $note, string $clientKey): array
+    {
+        if (!$this->allowed($context, CooperativeAction::CREATE)) {
+            return $this->refuse($context, self::REFUSED_NOT_PERMITTED);
+        }
+
+        if (!MessageRules::isClientKey($clientKey)) {
+            return $this->refuse($context, self::REFUSED_KEY);
+        }
+
+        if ($this->reports->hoursKeyUsed($clientKey)) {
+            return ['status' => self::ALREADY_SENT, 'id' => 0, 'errors' => []];
+        }
+
+        $runs = array_map('intval', array_column($this->roles->pointsRunBy($context->idCooperative(), 1), 'id'));
+
+        if (!in_array($idPoint, $runs, true)) {
+            return $this->refuse($context, self::REFUSED_INVALID, [PointReportRules::REFUSED_POINT]);
+        }
+
+        $week = PointReportRules::week($raw);
+        $note = MessageRules::clean($note);
+        $errors = \Twiza\Solidarity\Domain\SalesPoint\OpeningHours::validateWeek($week) === [] ? [] : [PointReportRules::REFUSED_HOURS];
+
+        if (mb_strlen($note) > PointReportRules::NOTE_MAX) {
+            $errors[] = PointReportRules::REFUSED_NOTE;
+        }
+
+        if ($errors !== []) {
+            return $this->refuse($context, self::REFUSED_INVALID, $errors);
+        }
+
+        $id = $this->reports->createHours($context->idCooperative(), $idPoint, $week, $note, $context->idCustomer(), $clientKey);
+
+        if ($id === -1) {
+            return $this->refuse($context, self::REFUSED_WAITING);
+        }
+
+        if ($id < 1) {
+            return $this->refuse($context, self::REFUSED_WRITE);
+        }
+
+        $this->audit->recordPartnerAct(SspAuditAction::POINT_HOURS_REQUESTED, $context, OwnedResource::POINT_REPORT, $id);
+
+        return ['status' => self::OK, 'id' => $id, 'errors' => []];
+    }
+
     private function write(CooperativeContext $context, int $idPoint, array $quantities, string $note, string $clientKey, bool $isCount): array
     {
         if (!$this->allowed($context, CooperativeAction::CREATE)) {

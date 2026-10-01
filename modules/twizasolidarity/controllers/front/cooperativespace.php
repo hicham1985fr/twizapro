@@ -186,7 +186,7 @@ class TwizasolidarityCooperativespaceModuleFrontController extends ModuleFrontCo
 
         /* ADR-307 — a showroom partner's shelf count or restock request. Not a
            supplier's act; the service refuses every kind but those that run a place. */
-        if ($action === 'point_count' || $action === 'point_restock') {
+        if ($action === 'point_count' || $action === 'point_restock' || $action === 'point_hours') {
             $this->handlePointReport($action, $context, $audit);
 
             return;
@@ -728,12 +728,18 @@ class TwizasolidarityCooperativespaceModuleFrontController extends ModuleFrontCo
         $quantities = Tools::getValue('ts_qty');
         $quantities = is_array($quantities) ? $quantities : [];
         $args = [$context, (int) Tools::getValue('ts_point'), $quantities, (string) Tools::getValue('ts_point_note'), (string) Tools::getValue('ts_thread_key')];
-        $result = $action === 'point_count' ? $service->recordCount(...$args) : $service->requestRestock(...$args);
+        /* ADR-322 — the week of opening hours, posted as « ts_hours[weekday][opens|closes|closed] ». */
+        $hours = Tools::getValue('ts_hours');
+        $result = $action === 'point_hours'
+            ? $service->requestHours($context, (int) Tools::getValue('ts_point'), is_array($hours) ? $hours : [], (string) Tools::getValue('ts_point_note'), (string) Tools::getValue('ts_thread_key'))
+            : ($action === 'point_count' ? $service->recordCount(...$args) : $service->requestRestock(...$args));
 
         if ($result['status'] === $S::OK || $result['status'] === $S::ALREADY_SENT) {
             $this->success[] = $action === 'point_count'
                 ? $this->trans('Your count has been sent to TWIZA. The difference with the ledger appears below.', [], 'Modules.Twizasolidarity.Shop')
-                : $this->trans('Your restock request has been sent to TWIZA. Its answer will appear here.', [], 'Modules.Twizasolidarity.Shop');
+                : ($action === 'point_hours'
+                    ? $this->trans('Your opening hours have been sent to TWIZA. They apply once TWIZA agrees.', [], 'Modules.Twizasolidarity.Shop')
+                    : $this->trans('Your restock request has been sent to TWIZA. Its answer will appear here.', [], 'Modules.Twizasolidarity.Shop'));
 
             return;
         }
@@ -748,7 +754,9 @@ class TwizasolidarityCooperativespaceModuleFrontController extends ModuleFrontCo
             return;
         }
 
-        $this->errors[] = $this->trans('This could not be sent from your account.', [], 'Modules.Twizasolidarity.Shop');
+        $this->errors[] = $result['status'] === $S::REFUSED_WAITING
+            ? $this->trans('A proposal is already waiting for TWIZA for this point.', [], 'Modules.Twizasolidarity.Shop')
+            : $this->trans('This could not be sent from your account.', [], 'Modules.Twizasolidarity.Shop');
     }
 
     private function handleSupplyResponse(CooperativeContext $context, SspAuditService $audit): void
@@ -1172,6 +1180,20 @@ class TwizasolidarityCooperativespaceModuleFrontController extends ModuleFrontCo
 
             foreach ($view['profile']['specialities']['suggested'] as $i => $g) {
                 $view['profile']['specialities']['suggested'][$i]['label'] = $names[(int) $g['id']] ?? ('#' . (int) $g['id']);
+            }
+        }
+
+        /* ADR-322 — weekday names, and the latest hours proposal in words. */
+        $view['place']['weekdays'] = [];
+
+        foreach (\Twiza\Solidarity\Domain\SalesPoint\OpeningHours::labels() as $day => $label) {
+            $view['place']['weekdays'][(int) $day] = $this->module->tShop($label);
+        }
+
+        foreach ($view['place']['points'] ?? [] as $i => $pt) {
+            if (!empty($pt['hours_request'])) {
+                $view['place']['points'][$i]['hours_request']['status_label'] = $this->module->tShop(
+                    \Twiza\Solidarity\Domain\SalesPoint\PointReportRules::hoursLabels()[(string) $pt['hours_request']['status']] ?? 'Sent to TWIZA');
             }
         }
 
