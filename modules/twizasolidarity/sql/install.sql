@@ -4339,3 +4339,32 @@ CREATE TABLE IF NOT EXISTS `PREFIX_ts_order_attribution` (
   PRIMARY KEY (`id_order`),
   KEY `idx_ts_order_attribution_partner` (`id_ts_cooperative`, `attributed_at`)
 ) ENGINE=ENGINE_TYPE DEFAULT CHARSET=utf8mb4;
+
+/*
+ * v58 — a producer's speciality, declared then checked (ADR-318).
+ *
+ * The producer proposes to ADD or REMOVE a catalogue category; an employee
+ * approves it into `ts_cooperative_category` — the only list that counts —
+ * or not, with a reason. One waiting declaration per partner and category.
+ */
+CREATE TABLE IF NOT EXISTS `PREFIX_ts_speciality_declaration` (
+  `id_ts_speciality_declaration` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `code` VARCHAR(24) NOT NULL,
+  `id_ts_cooperative` INT UNSIGNED NOT NULL,
+  `id_category` INT UNSIGNED NOT NULL,
+  `action` VARCHAR(8) NOT NULL,
+  `status` VARCHAR(16) NOT NULL DEFAULT 'submitted',
+  `note` VARCHAR(500) NULL DEFAULT NULL,
+  `declared_by_customer` INT UNSIGNED NOT NULL,
+  `declared_at` DATETIME NOT NULL,
+  `client_key` CHAR(40) NOT NULL,
+  `reviewed_by_employee` INT UNSIGNED NULL DEFAULT NULL,
+  `reviewed_at` DATETIME NULL DEFAULT NULL,
+  `review_reason` VARCHAR(255) NULL DEFAULT NULL,
+  `live_key` VARCHAR(24) GENERATED ALWAYS AS (IF(`status` = 'submitted', CONCAT(`id_ts_cooperative`, ':', `id_category`), NULL)) STORED,
+  PRIMARY KEY (`id_ts_speciality_declaration`),
+  UNIQUE KEY `uq_ts_speciality_code` (`code`),
+  UNIQUE KEY `uq_ts_speciality_client` (`client_key`),
+  UNIQUE KEY `uq_ts_speciality_live` (`live_key`),
+  KEY `idx_ts_speciality_partner` (`id_ts_cooperative`, `status`)
+) ENGINE=ENGINE_TYPE DEFAULT CHARSET=utf8mb4;

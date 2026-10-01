@@ -248,6 +248,8 @@ class SchemaInstaller
            (ADR-315). Evidence of what a commission was earned on. */
         'ts_seller_link',
         'ts_order_attribution',
+        /* v58 — a producer's speciality, declared then checked (ADR-318). */
+        'ts_speciality_declaration',
     ];
 
     /**
@@ -469,6 +471,8 @@ class SchemaInstaller
            (ADR-315). Evidence of what a commission was earned on. */
         'ts_seller_link',
         'ts_order_attribution',
+        /* v58 — a producer's speciality, declared then checked (ADR-318). */
+        'ts_speciality_declaration',
     ];
 
     /**
@@ -825,6 +829,11 @@ class SchemaInstaller
         '57' => [
             'ts_seller_link',
             'ts_order_attribution',
+        ],
+
+        /* A producer's speciality, declared then checked (ADR-318). */
+        '58' => [
+            'ts_speciality_declaration',
         ],
     ];
 
