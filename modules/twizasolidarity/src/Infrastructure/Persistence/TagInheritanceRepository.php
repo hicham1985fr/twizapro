@@ -514,6 +514,32 @@ final class TagInheritanceRepository
         return $out;
     }
 
+    /**
+     * Product names, for the preview of what a run would take back.
+     *
+     * @param int[] $productIds
+     *
+     * @return array<int, string>
+     */
+    public function productNames(array $productIds, int $idLang): array
+    {
+        if ($productIds === []) {
+            return [];
+        }
+
+        $rows = $this->db->executeS(
+            'SELECT pl.`id_product`, pl.`name` FROM `' . _DB_PREFIX_ . 'product_lang` pl
+              WHERE pl.`id_lang` = ' . (int) $idLang . ' AND pl.`id_shop` = ' . (int) \Context::getContext()->shop->id
+                . $this->productClause('pl', $productIds));
+        $out = [];
+
+        foreach (is_array($rows) ? $rows : [] as $row) {
+            $out[(int) $row['id_product']] = (string) $row['name'];
+        }
+
+        return $out;
+    }
+
     /** @param int[]|null $productIds */
     private function productClause(string $alias, ?array $productIds): string
     {

@@ -6,6 +6,10 @@
  * univers) arrives already labelled from TagContext::kindOf(), and the count a
  * tag holds in a place is TagRepository::countWithin() — the same numbers the
  * storefront uses to decide whether to draw the door.
+ *
+ * Inheritance (ADR-323): the rules, exceptions, the dry run of the next apply
+ * and each product's « why » arrive computed from TagInheritance — the
+ * template only prints them. No price is shown, nor read.
  *}
 
 <div class="ts-admin ts-tags">
@@ -157,7 +161,133 @@
       {/if}
     </div>
 
-    {* ── 4 · what it holds ── *}
+    {* ── 4 · what it inherits (ADR-323) ── *}
+    <div class="panel ts-tag-rules">
+      <div class="panel-heading">
+        <i class="icon-sitemap"></i> {l s='Inherited from categories' d='Modules.Twizasolidarity.Admin'}
+        <span class="badge">{$ts_rules|@count|intval}</span>
+      </div>
+      <p class="ts-note">
+        {l s='Every active product of a category listed here carries this tag, and so does every product of its sub-categories, even one added later. A product that leaves the category loses the tag, unless an exception keeps it. Links that were already there and that no category feeds are never touched.' d='Modules.Twizasolidarity.Admin'}
+      </p>
+
+      {if $ts_rules}
+        <table class="table">
+          <thead>
+            <tr>
+              <th>{l s='Category' d='Modules.Twizasolidarity.Admin'}</th>
+              <th class="text-center">{l s='Products it covers' d='Modules.Twizasolidarity.Admin'}</th>
+              <th>{l s='Recorded' d='Modules.Twizasolidarity.Admin'}</th>
+              <th class="text-center">{l s='In force' d='Modules.Twizasolidarity.Admin'}</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            {foreach from=$ts_rules item=rule}
+              <tr{if !$rule.active} class="text-muted"{/if}>
+                <td><strong>{$rule.source_name|escape:'html':'UTF-8'}</strong><br /><small class="text-muted">{$rule.source_path|escape:'html':'UTF-8'}</small></td>
+                <td class="text-center">{$rule.covers|intval}</td>
+                <td><small>{$rule.created_at|escape:'html':'UTF-8'} — {$rule.created_by_name|default:''|escape:'html':'UTF-8'}{if !$rule.active && $rule.withdrawn_at}<br />{l s='Withdrawn' d='Modules.Twizasolidarity.Admin'} {$rule.withdrawn_at|escape:'html':'UTF-8'} — {$rule.withdrawn_by_name|default:''|escape:'html':'UTF-8'}{/if}</small></td>
+                <td class="text-center">{if $rule.active}<i class="icon-check text-success"></i>{else}<span class="badge">{l s='withdrawn' d='Modules.Twizasolidarity.Admin'}</span>{/if}</td>
+                <td class="text-right">
+                  {if $ts_can_edit && $rule.active}
+                    <form method="post" action="{$ts_form_action|escape:'html':'UTF-8'}&amp;ts_tag={$ts_selected|intval}" style="display:inline">
+                      <input type="hidden" name="ts_action" value="withdraw_rule" />
+                      <input type="hidden" name="ts_tag" value="{$ts_selected|intval}" />
+                      <input type="hidden" name="ts_rule" value="{$rule.id_ts_tag_rule|intval}" />
+                      <button type="submit" name="submitTsTagAction" class="btn btn-default btn-xs"
+                              onclick="return confirm('{l s='Stop inheriting from this category? Its products lose the tag, except those an exception keeps.' d='Modules.Twizasolidarity.Admin' js=1}');">{l s='Stop inheriting' d='Modules.Twizasolidarity.Admin'}</button>
+                    </form>
+                  {/if}
+                </td>
+              </tr>
+            {/foreach}
+          </tbody>
+        </table>
+      {else}
+        <p class="ts-note">{l s='This tag inherits from no category: only the products put on it by hand carry it.' d='Modules.Twizasolidarity.Admin'}</p>
+      {/if}
+
+      <p class="ts-preview">
+        <strong>{l s='Applying will add %add%, remove %remove%.' d='Modules.Twizasolidarity.Admin' sprintf=['%add%' => $ts_preview.add, '%remove%' => $ts_preview.remove]}</strong>
+        {l s='%adopt% product(s) already carry it and will be kept by the rule.' d='Modules.Twizasolidarity.Admin' sprintf=['%adopt%' => $ts_preview.adopt]}
+        {if $ts_preview.kept_default}{l s='%kept% kept because the tag is their default category.' d='Modules.Twizasolidarity.Admin' sprintf=['%kept%' => $ts_preview.kept_default]}{/if}
+      </p>
+      {if $ts_preview.losing}
+        <p class="ts-note">{l s='These products would lose the tag:' d='Modules.Twizasolidarity.Admin'}
+          {foreach from=$ts_preview.losing item=lp name=losing}{$lp.name|escape:'html':'UTF-8'} <small class="text-muted">#{$lp.id_product|intval}</small>{if !$smarty.foreach.losing.last} · {/if}{/foreach}
+        </p>
+      {/if}
+
+      {if $ts_can_edit}
+        <form method="post" action="{$ts_form_action|escape:'html':'UTF-8'}&amp;ts_tag={$ts_selected|intval}" class="form-inline">
+          <input type="hidden" name="ts_action" value="add_rule" />
+          <input type="hidden" name="ts_tag" value="{$ts_selected|intval}" />
+          <select name="ts_source" class="form-control">
+            {foreach from=$ts_sources item=src}
+              <option value="{$src.id_category|intval}">{$src.path|escape:'html':'UTF-8'}</option>
+            {/foreach}
+          </select>
+          <button type="submit" name="submitTsTagAction" class="btn btn-primary">{l s='Add a category' d='Modules.Twizasolidarity.Admin'}</button>
+        </form>
+        <form method="post" action="{$ts_form_action|escape:'html':'UTF-8'}&amp;ts_tag={$ts_selected|intval}" class="form-inline" style="margin-top:8px">
+          <input type="hidden" name="ts_action" value="apply_inheritance" />
+          <input type="hidden" name="ts_tag" value="{$ts_selected|intval}" />
+          <button type="submit" name="submitTsTagAction" class="btn btn-default">{l s='Apply inheritance now' d='Modules.Twizasolidarity.Admin'}</button>
+          <span class="help-block" style="display:inline">{l s='Every change above is applied at once; this button catches up products changed elsewhere, such as by an import.' d='Modules.Twizasolidarity.Admin'}</span>
+        </form>
+      {/if}
+    </div>
+
+    {* ── 5 · manual exceptions (ADR-323) ── *}
+    <div class="panel ts-tag-overrides">
+      <div class="panel-heading">
+        <i class="icon-hand-o-up"></i> {l s='Manual exceptions' d='Modules.Twizasolidarity.Admin'}
+        <span class="badge">{$ts_overrides|@count|intval}</span>
+      </div>
+      <p class="ts-note">
+        {l s='An exception beats every category: « always carries it » puts the tag on a product whatever its category; « never carries it » keeps it off, even inherited. Exceptions are made from the product list below and withdrawn here; nothing is deleted.' d='Modules.Twizasolidarity.Admin'}
+      </p>
+      {if $ts_overrides}
+        <table class="table">
+          <thead>
+            <tr>
+              <th>{l s='Product' d='Modules.Twizasolidarity.Admin'}</th>
+              <th>{l s='Exception' d='Modules.Twizasolidarity.Admin'}</th>
+              <th>{l s='Reason' d='Modules.Twizasolidarity.Admin'}</th>
+              <th>{l s='Recorded' d='Modules.Twizasolidarity.Admin'}</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            {foreach from=$ts_overrides item=ov}
+              <tr{if !$ov.active} class="text-muted"{/if}>
+                <td>{$ov.product_name|default:''|escape:'html':'UTF-8'} <small class="text-muted">#{$ov.id_product|intval}</small></td>
+                <td>{$ov.mode_label|escape:'html':'UTF-8'}</td>
+                <td>{$ov.reason|default:''|escape:'html':'UTF-8'}</td>
+                <td><small>{$ov.created_at|escape:'html':'UTF-8'} — {$ov.created_by_name|default:''|escape:'html':'UTF-8'}{if !$ov.active && $ov.withdrawn_at}<br />{l s='Withdrawn' d='Modules.Twizasolidarity.Admin'} {$ov.withdrawn_at|escape:'html':'UTF-8'} — {$ov.withdrawn_by_name|default:''|escape:'html':'UTF-8'}{/if}</small></td>
+                <td class="text-right">
+                  {if $ts_can_edit && $ov.active}
+                    <form method="post" action="{$ts_form_action|escape:'html':'UTF-8'}&amp;ts_tag={$ts_selected|intval}" style="display:inline">
+                      <input type="hidden" name="ts_action" value="withdraw_override" />
+                      <input type="hidden" name="ts_tag" value="{$ts_selected|intval}" />
+                      <input type="hidden" name="ts_override" value="{$ov.id_ts_tag_product_override|intval}" />
+                      <button type="submit" name="submitTsTagAction" class="btn btn-default btn-xs">{l s='Withdraw' d='Modules.Twizasolidarity.Admin'}</button>
+                    </form>
+                  {elseif !$ov.active}
+                    <span class="badge">{l s='withdrawn' d='Modules.Twizasolidarity.Admin'}</span>
+                  {/if}
+                </td>
+              </tr>
+            {/foreach}
+          </tbody>
+        </table>
+      {else}
+        <p class="ts-note">{l s='No exception for this tag.' d='Modules.Twizasolidarity.Admin'}</p>
+      {/if}
+    </div>
+
+    {* ── 6 · what it holds ── *}
     <div class="panel">
       <div class="panel-heading">
         <i class="icon-archive"></i> {l s='Products carrying this tag' d='Modules.Twizasolidarity.Admin'}
@@ -186,6 +316,7 @@
                 <th><input type="checkbox" onclick="document.querySelectorAll('.ts-pick').forEach(function(c){ c.checked = this.checked; }, this)" /></th>
                 <th>{l s='Product' d='Modules.Twizasolidarity.Admin'}</th>
                 <th class="text-center">{l s='Carries it' d='Modules.Twizasolidarity.Admin'}</th>
+                <th>{l s='Why it carries the tag' d='Modules.Twizasolidarity.Admin'}</th>
               </tr>
             </thead>
             <tbody>
@@ -194,11 +325,18 @@
                   <td><input type="checkbox" class="ts-pick" name="ts_products[]" value="{$p.id_product|intval}" /></td>
                   <td>{$p.name|escape:'html':'UTF-8'} <small class="text-muted">#{$p.id_product|intval}</small></td>
                   <td class="text-center">{if $p.tagged}<i class="icon-check text-success"></i>{/if}</td>
+                  <td>{if $p.why_label|default:''}<small>{$p.why_label|escape:'html':'UTF-8'}</small>{/if}</td>
                 </tr>
               {/foreach}
             </tbody>
           </table>
           {if $ts_can_edit}
+            <div class="form-group">
+              <label for="ts-reason">{l s='Reason' d='Modules.Twizasolidarity.Admin'}</label>
+              <input type="text" id="ts-reason" class="form-control" name="ts_reason" maxlength="{$ts_reason_max|intval}"
+                     placeholder="{l s='Required to remove the tag from a product that inherits it' d='Modules.Twizasolidarity.Admin'}" />
+              <p class="help-block">{l s='Adding records that the product always carries the tag. Removing it from a product its category feeds records that it never carries it, with this reason; from any other product it simply removes the link.' d='Modules.Twizasolidarity.Admin'}</p>
+            </div>
             <button type="submit" name="submitTsTagAction" value="1" class="btn btn-primary"
                     onclick="this.form.ts_action.value='tag_products'">{l s='Add the tag to the selected products' d='Modules.Twizasolidarity.Admin'}</button>
             <button type="submit" name="submitTsTagAction" value="1" class="btn btn-default"

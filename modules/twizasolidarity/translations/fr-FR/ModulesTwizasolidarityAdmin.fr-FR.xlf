@@ -14784,6 +14784,194 @@
         <source>Applied: the point&apos;s opening hours are now these.</source>
         <target>Appliqués : ce sont désormais les horaires du point.</target>
       </trans-unit>
+      <trans-unit id="e11a4a6d29bcf9274a86108c163ee96990e5c175" resname="Inherited from categories">
+        <source>Inherited from categories</source>
+        <target>Hérité des catégories</target>
+      </trans-unit>
+      <trans-unit id="34e43b204d8c16c1e12b32d9caedd7b924d7569f" resname="Every active product of a category listed here carries this tag, and so does every product of its sub-categories, even one added later. A product that leaves the category loses the tag, unless an exception keeps it. Links that were already there and that no category feeds are never touched.">
+        <source>Every active product of a category listed here carries this tag, and so does every product of its sub-categories, even one added later. A product that leaves the category loses the tag, unless an exception keeps it. Links that were already there and that no category feeds are never touched.</source>
+        <target>Tout produit actif d’une catégorie listée ici porte ce tag, de même que tout produit de ses sous-catégories, même ajoutée plus tard. Un produit qui quitte la catégorie perd le tag, sauf si une exception le garde. Les liens déjà présents qu’aucune catégorie n’alimente ne sont jamais touchés.</target>
+      </trans-unit>
+      <trans-unit id="cdfe003f67d1406346fe8f609355e77d4e5a9bed" resname="Products it covers">
+        <source>Products it covers</source>
+        <target>Produits couverts</target>
+      </trans-unit>
+      <trans-unit id="377013e33aa692ea0c0257dc9b5906cab3b0837e" resname="In force">
+        <source>In force</source>
+        <target>En vigueur</target>
+      </trans-unit>
+      <trans-unit id="02499f03f937aaecbae067ceef49c84753a7d2e2" resname="withdrawn">
+        <source>withdrawn</source>
+        <target>retirée</target>
+      </trans-unit>
+      <trans-unit id="9c9968b7806bcc5de3628f0ac16d5ea0cfaad4ef" resname="Stop inheriting from this category? Its products lose the tag, except those an exception keeps.">
+        <source>Stop inheriting from this category? Its products lose the tag, except those an exception keeps.</source>
+        <target>Ne plus hériter de cette catégorie ? Ses produits perdent le tag, sauf ceux qu’une exception garde.</target>
+      </trans-unit>
+      <trans-unit id="e8596aee765f0d0385bccdc00b22a80219701850" resname="This tag inherits from no category: only the products put on it by hand carry it.">
+        <source>This tag inherits from no category: only the products put on it by hand carry it.</source>
+        <target>Ce tag n’hérite d’aucune catégorie : seuls les produits qu’on y a mis à la main le portent.</target>
+      </trans-unit>
+      <trans-unit id="5c7092b263d54f5dcd18001c2d802b14bd6dd8e8" resname="Applying will add %add%, remove %remove%.">
+        <source>Applying will add %add%, remove %remove%.</source>
+        <target>Appliquer ajoutera %add%, retirera %remove%.</target>
+      </trans-unit>
+      <trans-unit id="907f611b8365f723db70eadfe3cb553b849997dc" resname="%adopt% product(s) already carry it and will be kept by the rule.">
+        <source>%adopt% product(s) already carry it and will be kept by the rule.</source>
+        <target>%adopt% produit(s) le portent déjà et seront gardés par la règle.</target>
+      </trans-unit>
+      <trans-unit id="42393430203a45cf3a9d203887d0172cdfc16807" resname="%kept% kept because the tag is their default category.">
+        <source>%kept% kept because the tag is their default category.</source>
+        <target>%kept% gardé(s) parce que le tag est leur catégorie par défaut.</target>
+      </trans-unit>
+      <trans-unit id="e171520726559a6c351c5772dbe51aec4505498d" resname="These products would lose the tag:">
+        <source>These products would lose the tag:</source>
+        <target>Ces produits perdraient le tag :</target>
+      </trans-unit>
+      <trans-unit id="545cfb3cff323378b33f363f2c66432bb3cfe6ae" resname="Add a category">
+        <source>Add a category</source>
+        <target>Ajouter une catégorie</target>
+      </trans-unit>
+      <trans-unit id="3a86582107b453c182a480ad74733d94ec05c037" resname="Apply inheritance now">
+        <source>Apply inheritance now</source>
+        <target>Appliquer l’héritage maintenant</target>
+      </trans-unit>
+      <trans-unit id="4c98bbe938b078ccce0671645b3dacfc367e4c6f" resname="Every change above is applied at once; this button catches up products changed elsewhere, such as by an import.">
+        <source>Every change above is applied at once; this button catches up products changed elsewhere, such as by an import.</source>
+        <target>Chaque changement ci-dessus s’applique aussitôt ; ce bouton rattrape les produits modifiés ailleurs, par exemple par un import.</target>
+      </trans-unit>
+      <trans-unit id="f73b4e65c238774ac93a7fb3506852eb0d0d44b8" resname="Manual exceptions">
+        <source>Manual exceptions</source>
+        <target>Exceptions manuelles</target>
+      </trans-unit>
+      <trans-unit id="a4a70758f2146ba1bf438cd54ba094bf8382d770" resname="An exception beats every category: « always carries it » puts the tag on a product whatever its category; « never carries it » keeps it off, even inherited. Exceptions are made from the product list below and withdrawn here; nothing is deleted.">
+        <source>An exception beats every category: « always carries it » puts the tag on a product whatever its category; « never carries it » keeps it off, even inherited. Exceptions are made from the product list below and withdrawn here; nothing is deleted.</source>
+        <target>Une exception l’emporte sur toute catégorie : « le porte toujours » met le tag sur un produit quelle que soit sa catégorie ; « ne le porte jamais » l’en écarte, même hérité. Les exceptions se font depuis la liste de produits ci-dessous et se retirent ici ; rien n’est supprimé.</target>
+      </trans-unit>
+      <trans-unit id="20049bc069b0a04404c23d571b5e0b56f0660c02" resname="Exception">
+        <source>Exception</source>
+        <target>Exception</target>
+      </trans-unit>
+      <trans-unit id="299b1ffa516995ffc07b8dd58604acf816e3752f" resname="No exception for this tag.">
+        <source>No exception for this tag.</source>
+        <target>Aucune exception pour ce tag.</target>
+      </trans-unit>
+      <trans-unit id="52a416adbc7eb844e9de700dc9bd991bc44a3ed4" resname="Why it carries the tag">
+        <source>Why it carries the tag</source>
+        <target>Pourquoi il porte le tag</target>
+      </trans-unit>
+      <trans-unit id="ba2bdd488cb7b18ff60ab22216acbce5d6931e63" resname="Required to remove the tag from a product that inherits it">
+        <source>Required to remove the tag from a product that inherits it</source>
+        <target>Obligatoire pour retirer le tag d’un produit qui en hérite</target>
+      </trans-unit>
+      <trans-unit id="075f228f3cfbaa84cd41e1bd98025757bcaca902" resname="Adding records that the product always carries the tag. Removing it from a product its category feeds records that it never carries it, with this reason; from any other product it simply removes the link.">
+        <source>Adding records that the product always carries the tag. Removing it from a product its category feeds records that it never carries it, with this reason; from any other product it simply removes the link.</source>
+        <target>Ajouter enregistre que le produit porte toujours le tag. Le retirer d’un produit que sa catégorie alimente enregistre qu’il ne le porte jamais, avec ce motif ; pour tout autre produit, cela retire simplement le lien.</target>
+      </trans-unit>
+      <trans-unit id="1659ef723bae704ecf0945bdeaaa5637200a930f" resname="%count% link(s) could not be written. Apply again; nothing else was lost.">
+        <source>%count% link(s) could not be written. Apply again; nothing else was lost.</source>
+        <target>%count% lien(s) n’ont pas pu être écrits. Appliquez de nouveau ; rien d’autre n’a été perdu.</target>
+      </trans-unit>
+      <trans-unit id="9c844d355017b7e4da0cf8b48b066e9efb697df0" resname="Inheritance applied: %add% product(s) added, %adopt% already carrying it, %remove% removed.">
+        <source>Inheritance applied: %add% product(s) added, %adopt% already carrying it, %remove% removed.</source>
+        <target>Héritage appliqué : %add% produit(s) ajouté(s), %adopt% le portaient déjà, %remove% retiré(s).</target>
+      </trans-unit>
+      <trans-unit id="cd55341412003ea3084a6531f5a5c963ae0e9d4a" resname="Never carries it">
+        <source>Never carries it</source>
+        <target>Ne le porte jamais</target>
+      </trans-unit>
+      <trans-unit id="9e8e2eca613287e752706df0ce13295300c6b0fa" resname="Always carries it">
+        <source>Always carries it</source>
+        <target>Le porte toujours</target>
+      </trans-unit>
+      <trans-unit id="305292be88570a21ed231c076b2ef2d306e50f78" resname="Inherited from %category%">
+        <source>Inherited from %category%</source>
+        <target>Hérité de %category%</target>
+      </trans-unit>
+      <trans-unit id="60c789461f0beb3625c2b5791cfce1b783f696f6" resname="a category no longer feeding it">
+        <source>a category no longer feeding it</source>
+        <target>une catégorie qui ne l’alimente plus</target>
+      </trans-unit>
+      <trans-unit id="f39dc4805437ad04298864e5b4157a581eb11bb7" resname="Added by hand">
+        <source>Added by hand</source>
+        <target>Ajouté à la main</target>
+      </trans-unit>
+      <trans-unit id="0e8dd822684c435c3d36be31af725ef281ed24e1" resname="Already there (not managed)">
+        <source>Already there (not managed)</source>
+        <target>Déjà présent (non géré)</target>
+      </trans-unit>
+      <trans-unit id="b4c0a29f839c897d63f2c570b40a0609d4fd4217" resname="This category already feeds this tag.">
+        <source>This category already feeds this tag.</source>
+        <target>Cette catégorie alimente déjà ce tag.</target>
+      </trans-unit>
+      <trans-unit id="614c2a695a4655e07d973c4f6406bb1bc7628042" resname="The rule could not be saved.">
+        <source>The rule could not be saved.</source>
+        <target>La règle n’a pas pu être enregistrée.</target>
+      </trans-unit>
+      <trans-unit id="38c55046f7e7cd90246a066518e7ae9b3a46c9ab" resname="The tag now inherits from this category: %add% product(s) added, %adopt% already carrying it, %remove% removed.">
+        <source>The tag now inherits from this category: %add% product(s) added, %adopt% already carrying it, %remove% removed.</source>
+        <target>Le tag hérite désormais de cette catégorie : %add% produit(s) ajouté(s), %adopt% le portaient déjà, %remove% retiré(s).</target>
+      </trans-unit>
+      <trans-unit id="3eb3ec4d6110b59f7680ae5d10ec66b523c58a14" resname="That rule is not in force.">
+        <source>That rule is not in force.</source>
+        <target>Cette règle n’est pas en vigueur.</target>
+      </trans-unit>
+      <trans-unit id="0d38b2dd17b48e54655d8bd2a4a92debe4c87e8a" resname="The tag no longer inherits from this category: %remove% product(s) lost it.">
+        <source>The tag no longer inherits from this category: %remove% product(s) lost it.</source>
+        <target>Le tag n’hérite plus de cette catégorie : %remove% produit(s) l’ont perdu.</target>
+      </trans-unit>
+      <trans-unit id="32fcb67e301933227fa7a06890844e1cf2543394" resname="%count% product(s) now carry the tag by hand; %add% link(s) written.">
+        <source>%count% product(s) now carry the tag by hand; %add% link(s) written.</source>
+        <target>%count% produit(s) portent désormais le tag à la main ; %add% lien(s) écrit(s).</target>
+      </trans-unit>
+      <trans-unit id="ba23d9abe8591cbfdedb102dce7d72bc69b30a9e" resname="%refused% product(s) inherit this tag from their category: write a reason to exclude them. %excluded% excluded, %removed% removed.">
+        <source>%refused% product(s) inherit this tag from their category: write a reason to exclude them. %excluded% excluded, %removed% removed.</source>
+        <target>%refused% produit(s) héritent ce tag de leur catégorie : écrivez un motif pour les exclure. %excluded% exclu(s), %removed% retiré(s).</target>
+      </trans-unit>
+      <trans-unit id="9538a3bb053e3a3085f3a345e99807f55b584a2b" resname="%excluded% product(s) excluded from the tag, %removed% link(s) removed.">
+        <source>%excluded% product(s) excluded from the tag, %removed% link(s) removed.</source>
+        <target>%excluded% produit(s) exclu(s) du tag, %removed% lien(s) retiré(s).</target>
+      </trans-unit>
+      <trans-unit id="499ec9c988bf5288b938d14e94430a0edebf7ec8" resname="That exception is not in force.">
+        <source>That exception is not in force.</source>
+        <target>Cette exception n’est pas en vigueur.</target>
+      </trans-unit>
+      <trans-unit id="2e6888ba7d5fc09109b1352d5da13201af6fd857" resname="The exception could not be saved.">
+        <source>The exception could not be saved.</source>
+        <target>L’exception n’a pas pu être enregistrée.</target>
+      </trans-unit>
+      <trans-unit id="d77ac6e47eef93ac7860f65ba96f9fb555ac7763" resname="Exception withdrawn: the product follows its category again.">
+        <source>Exception withdrawn: the product follows its category again.</source>
+        <target>Exception retirée : le produit suit de nouveau sa catégorie.</target>
+      </trans-unit>
+      <trans-unit id="642187a31f86421eb45d8b578a1b3ffedef07d87" resname="Exception withdrawn. The product keeps the tag as an ordinary link until somebody removes it.">
+        <source>Exception withdrawn. The product keeps the tag as an ordinary link until somebody removes it.</source>
+        <target>Exception retirée. Le produit garde le tag comme un lien ordinaire jusqu’à ce que quelqu’un le retire.</target>
+      </trans-unit>
+      <trans-unit id="bb0114621946f4513a3d929ef02edd36872accd5" resname="Choose whether the product carries the tag or never carries it.">
+        <source>Choose whether the product carries the tag or never carries it.</source>
+        <target>Choisissez si le produit porte le tag ou ne le porte jamais.</target>
+      </trans-unit>
+      <trans-unit id="046ed51a392c589110d9461ad4ecf67150061b7a" resname="Write why this product must never carry the tag.">
+        <source>Write why this product must never carry the tag.</source>
+        <target>Écrivez pourquoi ce produit ne doit jamais porter le tag.</target>
+      </trans-unit>
+      <trans-unit id="6fbc012b85f2141cd716d6afee43c748046f5ade" resname="The reason is too long: 255 characters at most.">
+        <source>The reason is too long: 255 characters at most.</source>
+        <target>Le motif est trop long : 255 caractères au plus.</target>
+      </trans-unit>
+      <trans-unit id="1ae9839f0c8d94aaa85c9a178ee90f5ce53ae03e" resname="Choose a category.">
+        <source>Choose a category.</source>
+        <target>Choisissez une catégorie.</target>
+      </trans-unit>
+      <trans-unit id="f19c64e56539c8107c8740538cda326dfaad7aec" resname="A tag cannot inherit from itself.">
+        <source>A tag cannot inherit from itself.</source>
+        <target>Un tag ne peut pas hériter de lui-même.</target>
+      </trans-unit>
+      <trans-unit id="4c071488920c5294129ac88b77203c8bdd62be61" resname="A tag inherits from a category of products, not from a commercial family or a univers.">
+        <source>A tag inherits from a category of products, not from a commercial family or a univers.</source>
+        <target>Un tag hérite d’une catégorie de produits, pas d’une famille commerciale ni d’un univers.</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>
