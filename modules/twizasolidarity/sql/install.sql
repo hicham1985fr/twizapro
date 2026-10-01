@@ -4169,6 +4169,12 @@ CREATE TABLE IF NOT EXISTS `PREFIX_ts_supply_call_answer` (
   `id_ts_sales_point` INT UNSIGNED NOT NULL,
   `note` VARCHAR(1000) NULL DEFAULT NULL,
   `answered_by_customer` INT UNSIGNED NOT NULL,
+  /* Schema 59 (ADR-320) — an answer the producer gave TWIZA by telephone,
+     WhatsApp, a visit…, recorded by an employee: who, through what, when
+     it was received. `answered_by_customer` is then 0. */
+  `recorded_by_employee` INT UNSIGNED NULL DEFAULT NULL,
+  `received_via` VARCHAR(16) NULL DEFAULT NULL,
+  `received_on` DATE NULL DEFAULT NULL,
   `answered_at` DATETIME NOT NULL,
   `client_key` CHAR(40) NOT NULL,
   `decided_by_employee` INT UNSIGNED NULL DEFAULT NULL,

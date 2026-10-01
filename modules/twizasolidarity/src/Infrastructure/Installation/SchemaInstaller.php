@@ -835,6 +835,10 @@ class SchemaInstaller
         '58' => [
             'ts_speciality_declaration',
         ],
+
+        /* Schema 59 — no table: three columns on ts_supply_call_answer, an
+           answer an employee recorded for a producer (ADR-320). */
+        '59' => [],
     ];
 
     /** @var \Db */
