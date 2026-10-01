@@ -14572,6 +14572,10 @@
         <source>Name the replenishment request of THIS point that this became (its code, REQ-…).</source>
         <target>اذكروا طلب التزويد الخاص بهذا المرفق الذي صار إليه الطلب (رمزه REQ-…).</target>
       </trans-unit>
+      <trans-unit id="2e2c4b5417e0c5e2a64190afc8d0e1bf37632e2d" resname="This call was cancelled: none of its answers can be accepted.">
+        <source>This call was cancelled: none of its answers can be accepted.</source>
+        <target>أُلغي هذا الطرح، فلا يمكن قبول أيّ جواب عنه.</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

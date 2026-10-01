@@ -126,6 +126,12 @@ final class SupplyCallService
             return ['ok' => false, 'message' => 'This answer has already been decided.', 'id_offer' => 0];
         }
 
+        /* A CANCELLED call sources nothing: TWIZA decided not to. A closed one
+           still decides its answers (found in review, 2026-10-01). */
+        if ((string) $call['status'] === SupplyCallRules::CANCELLED) {
+            return ['ok' => false, 'message' => 'This call was cancelled: none of its answers can be accepted.', 'id_offer' => 0];
+        }
+
         $existing = (new ProductProposalRepository())->existingOfferFor((int) $answer['id_ts_cooperative'], (int) $call['id_product']);
 
         if ($existing !== null) {
