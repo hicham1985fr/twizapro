@@ -7844,3 +7844,61 @@ leaving them external, which P17-E4 already flagged as a durability risk.
   closed, from the browser; a decline without a reason and a second apply were
   refused; applied, the point shows the week. A day with an opening and no
   closing, and a point not run by the partner, were refused. Test 1017.
+
+### ADR-323 — A main tag inherits from a rayon, with manual exceptions
+
+- **Date.** 2026-10-01. **Status.** **accepted** — the owner: « موافق، ابدأ ببناء
+  الوراثة مع الاستثناءات اليدوية ».
+- **Context.** A main tag (وسم, a category under « Familles commerciales ») was
+  put on products by hand or by `bin/taxonomy/families-v2.php` (~980 links,
+  tracked by nobody). A new product in « Terroir » did not get « Produits du
+  terroir » until somebody remembered, and nothing said why a product carried
+  a tag.
+- **Decision.** Schema 62, three tables, none ever deleted from.
+  `ts_tag_rule`: a tag inherits from a category and its whole subtree
+  (nleft/nright), one row per (tag, source), withdrawn with who and when and
+  reused when switched back on. `ts_tag_product_override`: `include` (the
+  product carries the tag whatever its rayon) or `exclude` (never, even
+  inherited — a written reason is required), one live row per (product, tag)
+  by a generated key. `ts_tag_inherited`: the engine's ledger of the links
+  that exist BECAUSE of a rule. The engine, `TagInheritance::plan()`, is a
+  pure function: expected = include OR (covered AND NOT exclude). A covered
+  link already there is ADOPTED into the ledger, not written twice; a ledger
+  link no longer covered is taken back unless an include holds it; an
+  exclusion removes; a link no rule holds and nobody excluded is never
+  touched, and a product never loses its default category. Only active
+  products are read, as `bin/taxonomy/inherit.php` reads them: an inactive
+  product is left exactly as it is until it is switched on and saved.
+  Links are written by `Product::addToCategories()` / `deleteCategory()`.
+- **When it runs.** At once after a rule or an exception changes, for that
+  tag or those products; on a product's save, through
+  `actionAfterUpdateProductFormHandler` (the Symfony product page, in use:
+  `FormHandler::handleFormUpdate()` fires it after every command of the form,
+  `SetAssociatedProductCategoriesCommand` included) and
+  `actionAdminProductsControllerSaveAfter` (the legacy page: fired after
+  `processSave()`, inside which `updateCategories()` runs). Not
+  `actionProductUpdate`: on the legacy path it fires before the categories
+  are written. The hook catches every error and is never re-entered. And
+  `cli/tag-inheritance.php`: a dry run unless `--apply`, `--tag`, `--product`,
+  and `--suppose=SOURCE:TAG` to plan a rule without recording it.
+- **Screen.** Catalogue ▸ Main tags, for the selected tag: « Hérité des
+  catégories » (path, products covered, recorded by, stop inheriting; the dry
+  run « Applying will add N, remove M » and the products that would lose it;
+  « Apply inheritance now »), « Exceptions manuelles » (reason, employee,
+  date, withdraw), and on the product list why each product carries the tag.
+  Adding a tag by hand records an include; removing it from a product a rule
+  covers records an exclude and needs a reason — otherwise the next save
+  would bring it back. Withdrawing an include leaves the link as an ordinary
+  one; withdrawing an exclude hands the product back to its rayon.
+- **Consequence the owner should know.** A rule ADOPTS the links
+  families-v2 wrote for its rayon. Withdrawing that rule later takes those
+  adopted links back too (they are the rule's now); `origin = adopted` in the
+  ledger names each one.
+- **Not done.** No rule is recorded: which rayon feeds which tag is the
+  owner's decision. Gifts and « Pièces Signature » stay manual.
+- **Verified.** Schema 62 and 1.70.0 by `cli/upgrade.php`; both hooks
+  dispatched as PrestaShop dispatches them, with a rule inside a rolled-back
+  transaction — one product added, one adopted, nothing left behind. Dry run
+  of three supposed rules (Terroir → Produits du terroir; Beauté & Soin →
+  Beauté & Soin; Habillement traditionnel + Cuir + Bijoux → Mode &
+  Accessoires): 24 added, 711 adopted, 0 removed. Test 1018.

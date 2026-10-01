@@ -811,7 +811,9 @@ $r->test('13. P1 contains no business behaviour', function (TestRunner $r) use (
            the operator capture panel, and it is what made the surface
            shippable without modifying PrestaShop core or the third-party
            workflow module. It renders a panel and blocks nothing. */
-        ['hookActionOrderStatusPostUpdate', 'hookActionPresentProduct',
+        [/* ADR-323: tag inheritance follows a saved product, sorted first. */
+            'hookActionAdminProductsControllerSaveAfter', 'hookActionAfterUpdateProductFormHandler',
+            'hookActionOrderStatusPostUpdate', 'hookActionPresentProduct',
             'hookActionPresentProductListing',
             /* BADGE-1 adds the seventh, and it was argued for: a listing hook
                that fires once per product would read badges one card at a
@@ -1787,7 +1789,9 @@ $r->test('36. No P6 entity, hook or front-office output has appeared', function 
            the operator capture panel, and it is what made the surface
            shippable without modifying PrestaShop core or the third-party
            workflow module. It renders a panel and blocks nothing. */
-        ['hookActionOrderStatusPostUpdate', 'hookActionPresentProduct',
+        [/* ADR-323: tag inheritance follows a saved product, sorted first. */
+            'hookActionAdminProductsControllerSaveAfter', 'hookActionAfterUpdateProductFormHandler',
+            'hookActionOrderStatusPostUpdate', 'hookActionPresentProduct',
             'hookActionPresentProductListing',
             /* BADGE-1 adds the seventh, and it was argued for: a listing hook
                that fires once per product would read badges one card at a
@@ -1952,7 +1956,14 @@ function p85_declared_hooks(): array
         /* BADGE-1. A PREFETCH, not a display hook: it fires with a whole
            result set before any product is presented, so one query answers
            a page of badges instead of one per card. It reads. */
-        'actionProductSearchProviderRunQueryAfter'];
+        'actionProductSearchProviderRunQueryAfter',
+
+        /* ADR-323. A main tag inherited from a rayon follows a saved product.
+           Both fire AFTER the category associations are written — the Symfony
+           product page's form handler and the legacy controller's save — and
+           each reconciles that one product inside a try/catch. */
+        'actionAfterUpdateProductFormHandler',
+        'actionAdminProductsControllerSaveAfter'];
 }
 
 function p85_registers_only_declared_hooks(string $path, string $code): bool
@@ -2284,6 +2295,13 @@ function hooks_accepted_before_p17b(): array
 function accepted_module_hooks(): array
 {
     return [
+        /* ADR-323. The two product-save hooks of tag inheritance, sorted
+           first. Each fires after a product's categories are saved and
+           reconciles that product's inherited main tags; it moves no stock
+           and touches no order. */
+        'actionAdminProductsControllerSaveAfter',
+        'actionAfterUpdateProductFormHandler',
+
         /* P17-B. Observational: it fills an outcome timestamp on a record the
            shop already produced. It moves no stock, posts no movement and
            triggers no sale — which is the invariant topic 585 still enforces,
@@ -13919,7 +13937,9 @@ $r->test('361. P10 stays inside its boundaries', function (TestRunner $r) use ($
     preg_match_all('/public function hook([A-Za-z]+)/', $main, $h);
     $handled = array_values(array_unique($h[1]));
     sort($handled);
-    $r->assertSame(['ActionOrderStatusPostUpdate', 'ActionPresentProduct',
+    $r->assertSame([/* ADR-323: tag inheritance follows a saved product. */
+            'ActionAdminProductsControllerSaveAfter', 'ActionAfterUpdateProductFormHandler',
+            'ActionOrderStatusPostUpdate', 'ActionPresentProduct',
             'ActionPresentProductListing',
             /* BADGE-1: the prefetch, sorted into place. */
             'ActionProductSearchProviderRunQueryAfter',
@@ -20605,7 +20625,9 @@ function (TestRunner $r) use ($moduleDir) {
     preg_match_all('/public function hook([A-Z][A-Za-z]*)/', $main, $matches);
     sort($matches[1]);
     $r->assertSame(
-        ['ActionOrderStatusPostUpdate', 'ActionPresentProduct',
+        [/* ADR-323: tag inheritance follows a saved product. */
+            'ActionAdminProductsControllerSaveAfter', 'ActionAfterUpdateProductFormHandler',
+            'ActionOrderStatusPostUpdate', 'ActionPresentProduct',
             'ActionPresentProductListing',
             /* BADGE-1: the prefetch, sorted into place. */
             'ActionProductSearchProviderRunQueryAfter',
@@ -46185,5 +46207,170 @@ $r->test('1017. A point\'s partner proposes its weekly opening hours, and TWIZA 
     $sql = (string) file_get_contents($moduleDir . '/sql/install.sql');
     $r->assert(strpos($sql, 'UNIQUE KEY `uq_ts_point_hours_live` (`live_key`)') !== false, 'one waiting proposal per point, by the database');
     $r->assert(strpos((string) file_get_contents($moduleDir . '/docs/DECISIONS.md'), 'ADR-322') !== false, 'DECISIONS.md records ADR-322');
+});
+$r->test('1018. A main tag inherits from a rayon, with manual exceptions — and takes back only what it holds', function (TestRunner $r) use ($moduleDir) {
+    /* ADR-323. The engine is pure: every case below is arrays in, actions out. */
+    $T = \Twiza\Solidarity\Domain\Tag\TagInheritance::class;
+    $tag = 215;
+
+    /* Apply a plan to the four sets, as the service does — to prove a
+       second run finds nothing to do. */
+    $apply = static function (array $in, array $plan): array {
+        foreach ($plan['remove'] as $p => $why) { unset($in['carried'][$p]); }
+        foreach ($plan['add'] as $p => $why) { $in['carried'][$p] = true; }
+        foreach ($plan['ledger_drop'] as $p => $why) { unset($in['ledger'][$p]); }
+        foreach ($plan['ledger_add'] as $p => $row) { $in['ledger'][$p] = true; }
+
+        return $in;
+    };
+    $empty = ['add' => [], 'remove' => [], 'adopt' => [], 'ledger_add' => [], 'ledger_drop' => [], 'kept_default' => []];
+
+    /* ── a rule adds what is missing, and ADOPTS what is already there ── */
+    $in = ['covered' => [1 => 192, 2 => 192], 'carried' => [2 => true], 'ledger' => [], 'overrides' => [], 'defaults' => [1 => 186, 2 => 186]];
+    $plan = $T::plan($tag, $in);
+    $r->assertSame([1 => 'inherited'], $plan['add'], 'a covered product without the tag gets it');
+    $r->assertSame([2 => 192], $plan['adopt'], 'a covered product already carrying it is adopted');
+    $r->assertSame(['source' => 192, 'origin' => 'adopted'], $plan['ledger_add'][2] ?? [], 'adopted: held by the rule, written as found');
+    $r->assertSame(['source' => 192, 'origin' => 'added'], $plan['ledger_add'][1] ?? [], 'added: held, written as the engine\'s own');
+    $r->assert(!isset($plan['add'][2]), 'and an adopted link is never written twice');
+    $r->assertSame($empty, $T::plan($tag, $apply($in, $plan)), 'a second run finds nothing to do');
+
+    /* ── a product moved out of the rayon loses the link the rule held ── */
+    $in = ['covered' => [], 'carried' => [3 => true], 'ledger' => [3 => true], 'overrides' => [], 'defaults' => [3 => 186]];
+    $plan = $T::plan($tag, $in);
+    $r->assertSame([3 => 'not_covered'], $plan['remove'], 'moved out: the held link is removed');
+    $r->assertSame([3 => 'not_covered'], $plan['ledger_drop'], 'and the ledger lets it go');
+    $r->assertSame($empty, $T::plan($tag, $apply($in, $plan)), 'and then nothing more');
+
+    /* ── an exclusion beats the rule ── */
+    $plan = $T::plan($tag, ['covered' => [4 => 192, 5 => 192], 'carried' => [4 => true], 'ledger' => [4 => true],
+        'overrides' => [4 => 'exclude', 5 => 'exclude'], 'defaults' => [4 => 186, 5 => 186]]);
+    $r->assertSame([4 => 'excluded'], $plan['remove'], 'an excluded product loses the tag although its rayon feeds it');
+    $r->assertSame([4 => 'excluded'], $plan['ledger_drop'], 'and leaves the ledger');
+    $r->assert(!isset($plan['add'][5]) && !isset($plan['ledger_add'][5]), 'an excluded product never gets it');
+
+    /* ── an include survives the rule's withdrawal ── */
+    $plan = $T::plan($tag, ['covered' => [], 'carried' => [6 => true], 'ledger' => [6 => true],
+        'overrides' => [6 => 'include'], 'defaults' => [6 => 186]]);
+    $r->assertSame([], $plan['remove'], 'the rule is gone, the include keeps the link');
+    $r->assertSame([6 => 'not_covered'], $plan['ledger_drop'], 'which is no longer the rule\'s to hold');
+    $plan = $T::plan($tag, ['covered' => [], 'carried' => [], 'ledger' => [], 'overrides' => [7 => 'include'], 'defaults' => [7 => 186]]);
+    $r->assertSame([7 => 'included'], $plan['add'], 'an include puts the tag on whatever the rayon');
+    $r->assertSame([], $plan['ledger_add'], 'and is not the ledger\'s: no rule holds it');
+
+    /* ── the default category is never removed ── */
+    $plan = $T::plan($tag, ['covered' => [], 'carried' => [8 => true, 9 => true], 'ledger' => [8 => true],
+        'overrides' => [9 => 'exclude'], 'defaults' => [8 => $tag, 9 => $tag]]);
+    $r->assertSame([], $plan['remove'], 'neither a rule\'s withdrawal nor an exclusion removes a default category');
+    $r->assertSame([8, 9], $plan['kept_default'], 'both are reported as kept');
+
+    /* ── a tag with no rule is left alone, but for its exceptions ── */
+    $plan = $T::plan($tag, ['covered' => [], 'carried' => [10 => true, 11 => true, 12 => true], 'ledger' => [], 'overrides' => [], 'defaults' => []]);
+    $r->assertSame($empty, $plan, 'no rule, no exception: no link is touched — families-v2 and hand links stay');
+    $plan = $T::plan($tag, ['covered' => [13 => 192], 'carried' => [14 => true], 'ledger' => [], 'overrides' => [], 'defaults' => []]);
+    $r->assert(!isset($plan['remove'][14]) && !isset($plan['ledger_drop'][14]), 'a link no rule holds is never taken back, even beside a rule');
+
+    /* ── only active products, only the scope ── */
+    $plan = $T::plan($tag, ['covered' => [15 => 192, 16 => 192], 'carried' => [], 'ledger' => [], 'overrides' => [],
+        'defaults' => [], 'active' => [16 => true]]);
+    $r->assertSame([16 => 'inherited'], $plan['add'], 'an inactive product is left exactly as it is');
+    $plan = $T::plan($tag, ['covered' => [17 => 192, 18 => 192], 'carried' => [], 'ledger' => [], 'overrides' => [], 'defaults' => [], 'scope' => [18]]);
+    $r->assertSame([18 => 'inherited'], $plan['add'], 'a run scoped to products touches only those');
+
+    /* ── why a product carries the tag ── */
+    $r->assertSame('inherited', $T::why(true, '', true, false), 'carried and covered: inherited');
+    $r->assertSame('included', $T::why(true, 'include', false, false), 'carried by an include: added by hand');
+    $r->assertSame('unmanaged', $T::why(true, '', false, false), 'carried, covered by nothing: already there, not managed');
+    $r->assertSame('excluded', $T::why(false, 'exclude', true, false), 'excluded');
+    $r->assertSame('none', $T::why(false, '', false, false), 'not carried');
+
+    /* ── what cannot be recorded ── */
+    $r->assert($T::refuseOverride('exclude', '  ') !== '', 'an exclusion needs a written reason');
+    $r->assertSame('', $T::refuseOverride('include', ''), 'an include may have no note');
+    $r->assert($T::refuseOverride('exclude', str_repeat('x', 256)) !== '', 'a reason is 255 characters at most');
+    $r->assert($T::refuseOverride('maybe', 'x') !== '', 'only include or exclude');
+    $r->assert($T::refuseSource(215, 215, false, true, false) !== '', 'a tag never inherits from itself');
+    $r->assert($T::refuseSource(215, 205, false, true, false) !== '', 'nor from a commercial family');
+    $r->assert($T::refuseSource(215, 195, false, false, true) !== '', 'nor from a univers');
+    $r->assert($T::refuseSource(215, 2, true, false, false) !== '', 'nor from the home page');
+    $r->assertSame('', $T::refuseSource(215, 192, false, false, false), 'a rayon may feed it');
+
+    /* ── the writes go through PrestaShop, and never read a price ── */
+    $svc = strip_php_comments((string) file_get_contents($moduleDir . '/src/Application/Tag/TagInheritanceService.php'));
+    $r->assert(strpos($svc, '->addToCategories([$idTag])') !== false && strpos($svc, '->deleteCategory($idTag)') !== false,
+        'links are written by addToCategories and removed by deleteCategory');
+    $r->assert(strpos($svc, 'category_product') === false, 'never by writing category_product');
+    $r->assert(preg_match('~new \\\\Product\(\);\s*\$product->id = \$idProduct;~', $svc) === 1, 'on a Product handle that is never loaded');
+    $r->assert(strpos($svc, "if (\$apply && \$suppose !== []) {") !== false, 'a supposed rule is never applied');
+    $r->assert(strpos($svc, 'if ($apply && self::$running) {') !== false && strpos($svc, 'self::$running = false;') !== false,
+        'a run under way is never re-entered');
+    $repo = strip_php_comments((string) file_get_contents($moduleDir . '/src/Infrastructure/Persistence/TagInheritanceRepository.php'));
+    $r->assert(stripos($repo, 'DELETE') === false && strpos($repo, '->delete(') === false, 'no rule, exception or ledger row is ever deleted');
+    $r->assert(preg_match("~insert\('category_product'|INSERT INTO `' \. _DB_PREFIX_ \. 'category_product~", $repo) !== 1,
+        'the repository reads category_product and never writes it');
+    $r->assert(strpos($repo, 'c.`nleft` >= s.`nleft` AND c.`nright` <= s.`nright`') !== false, 'a rule covers its source\'s whole subtree');
+    $r->assert(substr_count($repo, 'p.`active` = 1') >= 2, 'only active products are covered');
+    $ctrl = strip_php_comments((string) file_get_contents($moduleDir . '/controllers/admin/AdminTsTagsController.php'));
+    foreach ([$svc, $repo, $ctrl] as $code) {
+        $r->assert(stripos($code, 'price') === false, 'nothing of tag inheritance reads a price');
+    }
+    foreach (['add_rule', 'withdraw_rule', 'apply_inheritance', 'withdraw_override'] as $action) {
+        $r->assert(strpos($ctrl, "'" . $action . "' => 'edit'") !== false, $action . ' needs the screen\'s edit permission');
+    }
+
+    /* ── a product's save: after its categories, and never broken by a tag ── */
+    $main = strip_php_comments((string) file_get_contents($moduleDir . '/twizasolidarity.php'));
+    $r->assert(strpos($main, 'public function hookActionAfterUpdateProductFormHandler($params)') !== false
+        && strpos($main, 'public function hookActionAdminProductsControllerSaveAfter($params)') !== false,
+        'the Symfony and the legacy product page each reconcile the saved product');
+    preg_match('~private function reconcileProductTags.*?\n    }~s', $main, $m);
+    $r->assert(strpos($m[0] ?? '', 'try {') !== false && strpos($m[0] ?? '', 'catch (\Throwable $e)') !== false,
+        'every error stops in the hook: a tag never breaks saving a product');
+    $r->assert(strpos($m[0] ?? '', 'TagInheritanceService::isRunning()') !== false, 'and a run under way is not re-entered');
+    $installer = (string) file_get_contents($moduleDir . '/src/Infrastructure/Installation/Installer.php');
+    $mig = (string) file_get_contents($moduleDir . '/upgrade/upgrade-1.70.0.php');
+    foreach (['actionAfterUpdateProductFormHandler', 'actionAdminProductsControllerSaveAfter'] as $hook) {
+        $r->assert(strpos($installer, "'" . $hook . "'") !== false && strpos($mig, "'" . $hook . "'") !== false,
+            $hook . ' is registered on install and by the upgrade');
+    }
+    $r->assert(stripos($mig, 'INSERT') === false && strpos($mig, '->insert(') === false,
+        'the upgrade records no rule, no exception and no link: the owner decides');
+
+    /* ── the schema ── */
+    $sql = (string) file_get_contents($moduleDir . '/sql/install.sql');
+    $r->assert(strpos($sql, 'UNIQUE KEY `uq_ts_tag_rule` (`id_category_tag`, `id_category_source`)') !== false, 'one rule row per (tag, source)');
+    $r->assert(strpos($sql, 'UNIQUE KEY `uq_ts_tag_override_live` (`live_key`)') !== false, 'one live exception per (product, tag), by the database');
+    $r->assert(strpos($sql, 'UNIQUE KEY `uq_ts_tag_inherited` (`id_product`, `id_category_tag`)') !== false, 'one ledger row per link');
+    $r->assertSame(['ts_tag_rule', 'ts_tag_product_override', 'ts_tag_inherited'],
+        \Twiza\Solidarity\Infrastructure\Installation\SchemaInstaller::TABLES_BY_SCHEMA_VERSION['62'] ?? [], 'schema 62 owns the three tables');
+
+    /* ── the CLI is a dry run unless told otherwise ── */
+    $cli = (string) file_get_contents($moduleDir . '/cli/tag-inheritance.php');
+    $r->assert(strpos($cli, '$apply = false;') !== false && strpos($cli, "if (\$arg === '--apply')") !== false, 'the CLI writes only with --apply');
+    $r->assert(strpos($cli, "PHP_SAPI !== 'cli'") !== false, 'and runs only from the command line');
+
+    /* ── every new word has FR and AR ── */
+    $sources = [];
+    $tpl = (string) file_get_contents($moduleDir . '/views/templates/admin/tags.tpl');
+    preg_match_all("~\\{l s='((?:[^'\\\\]|\\\\.)*)'[^}]*d='Modules\\.Twizasolidarity\\.Admin'~", $tpl, $mm);
+    foreach ($mm[1] as $s) { $sources[stripslashes($s)] = true; }
+    foreach ([$svc, $ctrl] as $code) {
+        preg_match_all("~(?:->t\\(|'message' => )'((?:[^'\\\\]|\\\\.)*)'~", $code, $mm);
+        foreach ($mm[1] as $s) { $sources[stripslashes($s)] = true; }
+    }
+    foreach ((new \ReflectionClass($T))->getConstants() as $name => $value) {
+        if (strpos($name, 'REFUSED_') === 0) { $sources[$value] = true; }
+    }
+    $missing = [];
+    foreach (['fr-FR', 'ar-SA'] as $loc) {
+        $xlf = (string) file_get_contents($moduleDir . '/translations/' . $loc . '/ModulesTwizasolidarityAdmin.' . $loc . '.xlf');
+        foreach (array_keys($sources) as $s) {
+            if (strpos($xlf, 'id="' . sha1($s) . '"') === false) { $missing[] = $loc . ': ' . $s; }
+        }
+    }
+    $r->assert(count($sources) > 60, 'the inheritance panels\' strings are read');
+    $r->assertSame([], $missing, 'and every one has a unit in French and in Arabic');
+
+    $r->assert(strpos((string) file_get_contents($moduleDir . '/docs/DECISIONS.md'), 'ADR-323') !== false, 'DECISIONS.md records ADR-323');
 });
 exit($r->summary());
