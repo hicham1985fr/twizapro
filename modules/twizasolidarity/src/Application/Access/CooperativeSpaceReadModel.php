@@ -262,6 +262,11 @@ final class CooperativeSpaceReadModel
                 $makers = new \Twiza\Solidarity\Application\Offer\OfferMakerService();
                 $view['offers']['makers'] = $makers->offersOf($context, $idLang);
                 $view['offers']['may_declare_maker'] = $makers->mayDeclare($context);
+                /* ADR-321 — an agrégateur chooses the maker among ITS network's producers. */
+                $view['offers']['network'] = $kind === PartnerKind::AGGREGATOR
+                    ? array_values(array_filter((new \Twiza\Solidarity\Infrastructure\Persistence\PartnerNetworkRepository())->networkOf($id, $idLang),
+                        static function (array $n): bool { return (string) $n['status'] === 'active'; }))
+                    : [];
                 break;
 
             case SpaceSection::PROPOSALS:
@@ -1185,7 +1190,7 @@ final class CooperativeSpaceReadModel
             'identity' => [],
             'membership' => [],
             'offers' => ['total' => 0, 'by_status' => [], 'supply_ready' => 0,
-                'pending_revisions' => 0, 'lines' => [], 'makers' => [], 'may_declare_maker' => false, 'loaded' => false],
+                'pending_revisions' => 0, 'lines' => [], 'makers' => [], 'may_declare_maker' => false, 'network' => [], 'loaded' => false],
             'stock' => ['units' => 0, 'batches' => 0, 'locations' => 0],
             'team' => ['total' => 0, 'owners' => 0, 'operators' => 0],
             'proposals' => ['total' => 0, 'open' => 0, 'lines' => [], 'may_create' => false, 'loaded' => false],

@@ -14724,6 +14724,22 @@
         <source>Recorded for the producer. It reads it in its space, marked as recorded by TWIZA.</source>
         <target>سُجّل عن المنتِج، ويقرؤه في مساحته موسومًا بأن تويزا سجّلته.</target>
       </trans-unit>
+      <trans-unit id="90bcddcb05f4bb9981ac0eafe2d2e6fade37319f" resname="Choose the producer among those of your network that TWIZA verified.">
+        <source>Choose the producer among those of your network that TWIZA verified.</source>
+        <target>اختاروا المنتِج من منتِجي شبكتكم الذين تحقّقت منهم تويزا.</target>
+      </trans-unit>
+      <trans-unit id="d3efe917a0f606d9fe506759dc270ac21d55ab4e" resname="Network producer">
+        <source>Network producer</source>
+        <target>منتِج من الشبكة</target>
+      </trans-unit>
+      <trans-unit id="345414e4bca5fce66156133a693d297a021a9584" resname="No proof — a producer of the network">
+        <source>No proof — a producer of the network</source>
+        <target>بلا إثبات — منتِج من الشبكة</target>
+      </trans-unit>
+      <trans-unit id="6b171498288c285f83a1dacdaa7833917550ea77" resname="This producer is no longer in the agrégateur&apos;s network. Decline the declaration with that reason.">
+        <source>This producer is no longer in the agrégateur&apos;s network. Decline the declaration with that reason.</source>
+        <target>هذا المنتِج لم يعد في شبكة المُجمِّع. ارفضوا التصريح بهذا السبب.</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

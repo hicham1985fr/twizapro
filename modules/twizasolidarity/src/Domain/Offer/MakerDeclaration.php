@@ -47,6 +47,9 @@ final class MakerDeclaration
     public const REFUSED_PROOF = 'proof';
     public const REFUSED_NOTE = 'note';
 
+    /* ADR-321 — an agrégateur names a producer of its network, never a free name. */
+    public const REFUSED_NETWORK = 'network';
+
     /** @return string[] */
     public static function productionTypes(): array
     {
@@ -107,6 +110,7 @@ final class MakerDeclaration
             self::REFUSED_LOCALITY => 'The place is too long.',
             self::REFUSED_TYPE => 'Say how it is made.',
             self::REFUSED_PROOF => 'Attach the proof of where it comes from: an invoice or a purchase note, as PDF, JPG or PNG, 10 MB at most.',
+            self::REFUSED_NETWORK => 'Choose the producer among those of your network that TWIZA verified.',
             self::REFUSED_NOTE => 'The note is too long (1000 characters at most).',
         ];
     }

@@ -14724,6 +14724,22 @@
         <source>Recorded for the producer. It reads it in its space, marked as recorded by TWIZA.</source>
         <target>Enregistrée pour le producteur. Il la lit dans son espace, marquée comme enregistrée par TWIZA.</target>
       </trans-unit>
+      <trans-unit id="90bcddcb05f4bb9981ac0eafe2d2e6fade37319f" resname="Choose the producer among those of your network that TWIZA verified.">
+        <source>Choose the producer among those of your network that TWIZA verified.</source>
+        <target>Choisissez le producteur parmi ceux de votre réseau que TWIZA a vérifiés.</target>
+      </trans-unit>
+      <trans-unit id="d3efe917a0f606d9fe506759dc270ac21d55ab4e" resname="Network producer">
+        <source>Network producer</source>
+        <target>Producteur du réseau</target>
+      </trans-unit>
+      <trans-unit id="345414e4bca5fce66156133a693d297a021a9584" resname="No proof — a producer of the network">
+        <source>No proof — a producer of the network</source>
+        <target>Pas de preuve — un producteur du réseau</target>
+      </trans-unit>
+      <trans-unit id="6b171498288c285f83a1dacdaa7833917550ea77" resname="This producer is no longer in the agrégateur&apos;s network. Decline the declaration with that reason.">
+        <source>This producer is no longer in the agrégateur&apos;s network. Decline the declaration with that reason.</source>
+        <target>Ce producteur n’est plus dans le réseau de l’agrégateur. Refusez la déclaration avec ce motif.</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

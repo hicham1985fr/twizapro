@@ -93,6 +93,24 @@ final class OfferMakerService
 
         $idOffer = (int) ($fields['id_offer'] ?? 0);
         $name = MessageRules::clean((string) ($fields['maker_name'] ?? ''), true);
+
+        /* ADR-321 — an agrégateur names a producer of ITS NETWORK, verified by
+           TWIZA (ADR-308): « référencer individuellement chaque producteur ».
+           The name is the producer's own; no invoice is needed for it. */
+        $isAggregator = $this->roles->kindOf($context->idCooperative()) === PartnerKind::AGGREGATOR;
+        $idMaker = 0;
+
+        if ($isAggregator) {
+            $idMaker = (int) ($fields['maker_partner'] ?? 0);
+            $network = new \Twiza\Solidarity\Infrastructure\Persistence\PartnerNetworkRepository();
+
+            if ($idMaker < 1 || !$network->isLinked($context->idCooperative(), $idMaker)) {
+                return $this->refuse($context, self::REFUSED_INVALID, [MakerDeclaration::REFUSED_NETWORK]);
+            }
+
+            $name = (string) \Db::getInstance()->getValue('SELECT COALESCE(NULLIF(TRIM(`display_name_fallback`), \'\'), `legal_name`)
+                 FROM `' . _DB_PREFIX_ . 'ts_cooperative` WHERE `id_ts_cooperative` = ' . $idMaker);
+        }
         $locality = MessageRules::clean((string) ($fields['maker_locality'] ?? ''), true);
         $type = (string) ($fields['production_type'] ?? '');
         $note = MessageRules::clean((string) ($fields['note'] ?? ''));
@@ -107,8 +125,11 @@ final class OfferMakerService
         $mime = is_file($proofPath) ? (string) (new \finfo(FILEINFO_MIME_TYPE))->file($proofPath) : '';
         $bytes = is_file($proofPath) ? (int) filesize($proofPath) : 0;
 
-        if (!in_array($extension, MakerDeclaration::PROOF_TYPES, true)
-            || PartnerDocumentRules::refuseFile($proofName, $mime, $bytes) !== '') {
+        $hasProof = $proofPath !== '' && is_file($proofPath);
+
+        /* The proof is required of a revendeur; optional for a network producer. */
+        if (($hasProof || !$isAggregator) && (!in_array($extension, MakerDeclaration::PROOF_TYPES, true)
+            || PartnerDocumentRules::refuseFile($proofName, $mime, $bytes) !== '')) {
             $errors[] = MakerDeclaration::REFUSED_PROOF;
         }
 
@@ -116,24 +137,30 @@ final class OfferMakerService
             return $this->refuse($context, self::REFUSED_INVALID, $errors);
         }
 
-        $stored = 'prov-' . bin2hex(random_bytes(20)) . '.' . $extension;
-        $directory = PartnerDocumentRepository::storageDirectory();
+        $stored = '';
 
-        if ((!is_dir($directory) && !@mkdir($directory, 0750, true))
-            || !@copy($proofPath, PartnerDocumentRepository::pathOf($stored))) {
-            return $this->refuse($context, self::REFUSED_WRITE);
+        if ($hasProof) {
+            $stored = 'prov-' . bin2hex(random_bytes(20)) . '.' . $extension;
+            $directory = PartnerDocumentRepository::storageDirectory();
+
+            if ((!is_dir($directory) && !@mkdir($directory, 0750, true))
+                || !@copy($proofPath, PartnerDocumentRepository::pathOf($stored))) {
+                return $this->refuse($context, self::REFUSED_WRITE);
+            }
         }
 
         $id = $this->makers->create([
             'id_ts_cooperative' => $context->idCooperative(), 'id_offer' => $idOffer,
-            'maker_name' => $name, 'maker_locality' => $locality, 'production_type' => $type, 'note' => $note,
-            'proof_stored_name' => $stored, 'proof_original_name' => basename($proofName), 'proof_mime_type' => $mime,
-            'proof_size_bytes' => $bytes, 'proof_sha256' => (string) hash_file('sha256', PartnerDocumentRepository::pathOf($stored)),
+            'maker_name' => $name, 'maker_locality' => $locality, 'production_type' => $type, 'note' => $note, 'maker_partner_id' => $idMaker,
+            'proof_stored_name' => $stored, 'proof_original_name' => $stored === '' ? '' : basename($proofName), 'proof_mime_type' => $stored === '' ? '' : $mime,
+            'proof_size_bytes' => $stored === '' ? 0 : $bytes, 'proof_sha256' => $stored === '' ? '' : (string) hash_file('sha256', PartnerDocumentRepository::pathOf($stored)),
             'customer' => $context->idCustomer(), 'client_key' => $clientKey,
         ]);
 
         if ($id < 1) {
-            @unlink(PartnerDocumentRepository::pathOf($stored));
+            if ($stored !== '') {
+                @unlink(PartnerDocumentRepository::pathOf($stored));
+            }
 
             return $this->refuse($context, self::REFUSED_WRITE);
         }

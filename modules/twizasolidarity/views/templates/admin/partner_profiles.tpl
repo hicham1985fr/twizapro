@@ -90,8 +90,8 @@
             <tr>
               <td>{$mk.partner_name|escape:'html':'UTF-8'} <span class="text-muted">{$mk.partner_code|escape:'html':'UTF-8'}</span></td>
               <td>{$mk.product_name|escape:'html':'UTF-8'}<br><span class="text-muted">{$mk.offer_code|escape:'html':'UTF-8'}</span></td>
-              <td><strong dir="auto">{$mk.maker_name|escape:'html':'UTF-8'}</strong>{if $mk.maker_locality} — <span dir="auto">{$mk.maker_locality|escape:'html':'UTF-8'}</span>{/if}<br>{$mk.type_label|escape:'html':'UTF-8'}{if $mk.note}<br><small class="text-muted" dir="auto">{$mk.note|escape:'html':'UTF-8'}</small>{/if}</td>
-              <td><a href="{$mk.proof_url|escape:'html':'UTF-8'}">{$mk.proof_original_name|escape:'html':'UTF-8'}</a><br><span class="text-muted">{$mk.declared_at|escape:'html':'UTF-8'}</span></td>
+              <td><strong dir="auto">{$mk.maker_name|escape:'html':'UTF-8'}</strong>{if $mk.maker_partner_code} <span class="label label-info">{l s='Network producer' d='Modules.Twizasolidarity.Admin'} {$mk.maker_partner_code|escape:'html':'UTF-8'}</span>{/if}{if $mk.maker_locality} — <span dir="auto">{$mk.maker_locality|escape:'html':'UTF-8'}</span>{/if}<br>{$mk.type_label|escape:'html':'UTF-8'}{if $mk.note}<br><small class="text-muted" dir="auto">{$mk.note|escape:'html':'UTF-8'}</small>{/if}</td>
+              <td>{if $mk.proof_original_name}<a href="{$mk.proof_url|escape:'html':'UTF-8'}">{$mk.proof_original_name|escape:'html':'UTF-8'}</a>{else}<span class="text-muted">{l s='No proof — a producer of the network' d='Modules.Twizasolidarity.Admin'}</span>{/if}<br><span class="text-muted">{$mk.declared_at|escape:'html':'UTF-8'}</span></td>
               <td>{$mk.status_label|escape:'html':'UTF-8'}{if $mk.review_reason}<br><small class="text-muted" dir="auto">{$mk.review_reason|escape:'html':'UTF-8'}</small>{/if}</td>
               <td>
                 {if $ts_can_edit && $mk.status == 'submitted'}

@@ -48,16 +48,18 @@ final class OfferMakerRepository
                 'code' => pSQL('MKR-' . date('Ymd') . '-' . strtoupper(bin2hex(random_bytes(3)))),
                 'id_ts_cooperative' => (int) $row['id_ts_cooperative'],
                 'id_ts_cooperative_product_offer' => (int) $row['id_offer'],
+                'maker_partner_id' => empty($row['maker_partner_id']) ? null : (int) $row['maker_partner_id'],
                 'status' => MakerDeclaration::SUBMITTED,
                 'maker_name' => pSQL((string) $row['maker_name']),
                 'maker_locality' => $row['maker_locality'] === '' ? null : pSQL((string) $row['maker_locality']),
                 'production_type' => pSQL((string) $row['production_type']),
                 'note' => $row['note'] === '' ? null : pSQL((string) $row['note']),
-                'proof_stored_name' => pSQL((string) $row['proof_stored_name']),
-                'proof_original_name' => pSQL((string) $row['proof_original_name']),
-                'proof_mime_type' => pSQL((string) $row['proof_mime_type']),
-                'proof_size_bytes' => (int) $row['proof_size_bytes'],
-                'proof_sha256' => pSQL((string) $row['proof_sha256']),
+                /* No proof for a network producer (ADR-321): NULL, not empty. */
+                'proof_stored_name' => (string) $row['proof_stored_name'] === '' ? null : pSQL((string) $row['proof_stored_name']),
+                'proof_original_name' => (string) $row['proof_original_name'] === '' ? null : pSQL((string) $row['proof_original_name']),
+                'proof_mime_type' => (string) $row['proof_mime_type'] === '' ? null : pSQL((string) $row['proof_mime_type']),
+                'proof_size_bytes' => (string) $row['proof_stored_name'] === '' ? null : (int) $row['proof_size_bytes'],
+                'proof_sha256' => (string) $row['proof_sha256'] === '' ? null : pSQL((string) $row['proof_sha256']),
                 'declared_by_customer' => (int) $row['customer'],
                 'declared_at' => date('Y-m-d H:i:s'),
                 'client_key' => pSQL((string) $row['client_key']),
@@ -78,7 +80,7 @@ final class OfferMakerRepository
     public function offersOf(int $idPartner, int $idLang): array
     {
         return $this->rows('SELECT o.`id_ts_cooperative_product_offer` AS `id_offer`, o.`code`, o.`status`,
-                    o.`maker_name`, o.`production_type`, o.`maker_verified_at`,
+                    o.`maker_name`, o.`maker_partner_id`, o.`production_type`, o.`maker_verified_at`,
                     COALESCE(pl.`name`, CONCAT(\'#\', o.`id_product`)) AS `product_name`,
                     d.`code` AS `declaration_code`, d.`status` AS `declaration_status`, d.`maker_name` AS `declared_maker`,
                     d.`production_type` AS `declared_type`, d.`declared_at`, d.`review_reason`
@@ -106,6 +108,7 @@ final class OfferMakerRepository
     public function queue(int $idLang, int $limit = 200): array
     {
         return $this->rows('SELECT d.*, o.`code` AS `offer_code`, o.`maker_name` AS `current_maker`,
+                    (SELECT m.`code` FROM `' . _DB_PREFIX_ . 'ts_cooperative` m WHERE m.`id_ts_cooperative` = d.`maker_partner_id`) AS `maker_partner_code`,
                     COALESCE(pl.`name`, CONCAT(\'#\', o.`id_product`)) AS `product_name`,
                     c.`code` AS `partner_code`, c.`partner_kind`,
                     COALESCE(NULLIF(TRIM(c.`display_name_fallback`), \'\'), c.`legal_name`) AS `partner_name`
@@ -157,10 +160,11 @@ final class OfferMakerRepository
         $ok = $this->db->update('ts_cooperative_product_offer', [
             'maker_name' => pSQL((string) $declaration['maker_name']),
             'production_type' => pSQL((string) $declaration['production_type']),
+            'maker_partner_id' => empty($declaration['maker_partner_id']) ? null : (int) $declaration['maker_partner_id'],
             'maker_verified_at' => $now,
             'updated_at' => $now,
         ], '`id_ts_cooperative_product_offer` = ' . (int) $declaration['id_ts_cooperative_product_offer']
-            . ' AND `id_ts_cooperative` = ' . (int) $declaration['id_ts_cooperative'], 1);
+            . ' AND `id_ts_cooperative` = ' . (int) $declaration['id_ts_cooperative'], 1, true);
 
         $this->db->execute($ok ? 'COMMIT' : 'ROLLBACK');
 

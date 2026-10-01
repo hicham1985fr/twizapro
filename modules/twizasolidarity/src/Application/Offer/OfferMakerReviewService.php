@@ -48,6 +48,12 @@ final class OfferMakerReviewService
             return ['ok' => false, 'message' => 'That declaration does not exist.'];
         }
 
+        /* ADR-321 — a network producer must still be in the network when TWIZA records it. */
+        if (!empty($row['maker_partner_id']) && !(new \Twiza\Solidarity\Infrastructure\Persistence\PartnerNetworkRepository())
+                ->isLinked((int) $row['id_ts_cooperative'], (int) $row['maker_partner_id'])) {
+            return ['ok' => false, 'message' => 'This producer is no longer in the agrégateur\'s network. Decline the declaration with that reason.'];
+        }
+
         if (!$this->makers->approve($id, $idEmployee)) {
             return ['ok' => false, 'message' => 'This declaration has already been decided.'];
         }
@@ -86,7 +92,7 @@ final class OfferMakerReviewService
     public function proof(int $idEmployee, int $id): array
     {
         $row = $this->makers->find($id);
-        $path = $row === null ? '' : PartnerDocumentRepository::pathOf((string) $row['proof_stored_name']);
+        $path = $row === null || (string) $row['proof_stored_name'] === '' ? '' : PartnerDocumentRepository::pathOf((string) $row['proof_stored_name']);
 
         if ($idEmployee < 1 || $row === null || !is_file($path)) {
             return ['ok' => false, 'path' => '', 'name' => '', 'mime' => ''];

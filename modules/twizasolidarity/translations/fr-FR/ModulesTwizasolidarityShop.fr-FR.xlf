@@ -3799,6 +3799,18 @@
         <source>Recorded by TWIZA from what you told it on %date%</source>
         <target>Enregistrée par TWIZA d’après ce que vous lui avez dit le %date%</target>
       </trans-unit>
+      <trans-unit id="90bcddcb05f4bb9981ac0eafe2d2e6fade37319f" resname="Choose the producer among those of your network that TWIZA verified.">
+        <source>Choose the producer among those of your network that TWIZA verified.</source>
+        <target>Choisissez le producteur parmi ceux de votre réseau que TWIZA a vérifiés.</target>
+      </trans-unit>
+      <trans-unit id="cacf6eda1a38f6b7ea1a6e41dee78ce7031da773" resname="TWIZA records which producer of your network makes each product. Choose it, say how it is made; a proof is optional.">
+        <source>TWIZA records which producer of your network makes each product. Choose it, say how it is made; a proof is optional.</source>
+        <target>TWIZA enregistre quel producteur de votre réseau fabrique chaque produit. Choisissez-le, dites comment c’est fabriqué ; une preuve est facultative.</target>
+      </trans-unit>
+      <trans-unit id="e8c2185181471a91449ea2403b02e16378564907" resname="TWIZA records who makes each product it buys from you. Name the workshop, artisan or producer, say how it is made, and attach the proof of where it comes from.">
+        <source>TWIZA records who makes each product it buys from you. Name the workshop, artisan or producer, say how it is made, and attach the proof of where it comes from.</source>
+        <target>TWIZA enregistre qui fabrique chaque produit qu’elle vous achète. Nommez l’atelier, l’artisan ou le producteur, dites comment c’est fabriqué, et joignez la preuve de sa provenance.</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

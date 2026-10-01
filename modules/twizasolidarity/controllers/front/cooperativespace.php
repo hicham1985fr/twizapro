@@ -696,6 +696,7 @@ class TwizasolidarityCooperativespaceModuleFrontController extends ModuleFrontCo
         $result = (new \Twiza\Solidarity\Application\Offer\OfferMakerService(null, null, null, $audit))->declare($context, [
             'id_offer' => (string) Tools::getValue('ts_maker_offer'),
             'maker_name' => (string) Tools::getValue('ts_maker_name'),
+            'maker_partner' => (string) Tools::getValue('ts_maker_partner'),
             'maker_locality' => (string) Tools::getValue('ts_maker_locality'),
             'production_type' => (string) Tools::getValue('ts_maker_type'),
             'note' => (string) Tools::getValue('ts_maker_note'),
