@@ -7823,3 +7823,24 @@ leaving them external, which P17-E4 already flagged as a durability risk.
   named DEMO-C01 of its network without a proof; TWIZA recorded it. A producer
   outside its network and one whose link ended were refused; the revendeur
   still needs a name and a proof. Test 1016.
+
+### ADR-322 — A point's partner proposes its weekly opening hours; TWIZA applies them
+
+- **Date.** 2026-10-01. **Status.** **accepted** — the owner: « أوكي » to closing
+  the programmable gaps of the seven roles.
+- **Context.** Profils Twiza.xlsx, Exploitant: « assurer l'ouverture, l'accueil
+  et le conseil ». `ts_sales_point_hours` existed and the admin could fill it,
+  but no point had any hours, and the partner running the point had no way to
+  say them.
+- **Decision.** Schema 61: `ts_point_hours_request` — the week an exposant or
+  exploitant proposes for a point it runs (each day both times or closed,
+  checked by `OpeningHours::validateWeek`, as the admin screen does), one
+  waiting per point. Under the existing `point_report` resource (whoever holds
+  the shelf may propose). An employee applies it — the proposal is closed
+  first, then the week written; a failed write returns it to waiting — or
+  declines it with a reason. The point is TWIZA's; its hours are TWIZA's
+  decision.
+- **Verified.** DEMO-C06 proposed 10:00–20:00 Monday to Saturday, Sunday
+  closed, from the browser; a decline without a reason and a second apply were
+  refused; applied, the point shows the week. A day with an opening and no
+  closing, and a point not run by the partner, were refused. Test 1017.

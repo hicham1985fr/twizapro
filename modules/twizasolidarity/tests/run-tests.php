@@ -46167,4 +46167,23 @@ $r->test('1016. An agrégateur names the producer of its network that makes each
     $r->assert(strpos($tpl, 'Customers are told who made what they buy') === false, 'the form no longer promises the maker on the product page');
     $r->assert(strpos((string) file_get_contents($moduleDir . '/docs/DECISIONS.md'), 'ADR-321') !== false, 'DECISIONS.md records ADR-321');
 });
+$r->test('1017. A point\'s partner proposes its weekly opening hours, and TWIZA applies them', function (TestRunner $r) use ($moduleDir) {
+    /* ADR-322. */
+    $R = \Twiza\Solidarity\Domain\SalesPoint\PointReportRules::class;
+    $week = $R::week([1 => ['opens' => '10:00', 'closes' => '20:00'], 7 => ['closed' => '1']]);
+    $r->assertSame(7, count($week), 'every day of the week is proposed');
+    $r->assert($week[6]['is_closed'] === true && $week[0]['opens_at'] === '10:00', 'a day closed, a day with its times');
+    $r->assert(\Twiza\Solidarity\Domain\SalesPoint\OpeningHours::validateWeek($week) !== [], 'a day with neither times nor « closed » is refused by the same rule as the admin screen');
+    $svc = strip_php_comments((string) file_get_contents($moduleDir . '/src/Application/SalesPoint/PointReportService.php'));
+    preg_match('~function requestHours.*?\n    }~s', $svc, $m);
+    $r->assert(strpos($m[0] ?? '', '$this->roles->pointsRunBy($context->idCooperative(), 1)') !== false, 'only for a point the partner runs');
+    $r->assert(strpos($m[0] ?? '', 'saveHours') === false, 'and the partner writes no hours itself');
+    $rev = strip_php_comments((string) file_get_contents($moduleDir . '/src/Application/SalesPoint/PointReportReviewService.php'));
+    $r->assert(strpos($rev, '->saveHours((int) $row[\'id_ts_sales_point\'], $week)') !== false
+        && strpos($rev, 'PointReportRules::HOURS_APPLIED, PointReportRules::HOURS_SUBMITTED, 0, \'\'') !== false,
+        'TWIZA applies them, and a failed write leaves the proposal waiting');
+    $sql = (string) file_get_contents($moduleDir . '/sql/install.sql');
+    $r->assert(strpos($sql, 'UNIQUE KEY `uq_ts_point_hours_live` (`live_key`)') !== false, 'one waiting proposal per point, by the database');
+    $r->assert(strpos((string) file_get_contents($moduleDir . '/docs/DECISIONS.md'), 'ADR-322') !== false, 'DECISIONS.md records ADR-322');
+});
 exit($r->summary());
