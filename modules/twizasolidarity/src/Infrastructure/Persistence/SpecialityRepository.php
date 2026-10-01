@@ -190,12 +190,12 @@ final class SpecialityRepository
 
             $partner = (int) $d['id_ts_cooperative'];
             $category = (int) $d['id_category'];
+            /* The one writer of the held list (VendorProfileRepository), on the
+               same connection, inside this transaction. */
+            $held = new VendorProfileRepository($this->db);
             $ok = (string) $d['action'] === R::ADD
-                ? (bool) $this->db->execute('INSERT IGNORE INTO `' . _DB_PREFIX_ . self::HELD . '`
-                    (`id_ts_cooperative`, `id_category`, `declared_by_customer`, `declared_by_employee`, `created_at`)
-                    VALUES (' . $partner . ', ' . $category . ', ' . (int) $d['declared_by_customer'] . ', ' . (int) $idEmployee . ', \'' . date('Y-m-d H:i:s') . '\')')
-                : (bool) $this->db->execute('DELETE FROM `' . _DB_PREFIX_ . self::HELD . '`
-                    WHERE `id_ts_cooperative` = ' . $partner . ' AND `id_category` = ' . $category);
+                ? $held->addCategory($partner, $category, (int) $d['declared_by_customer'], (int) $idEmployee)['ok']
+                : $held->removeCategory($partner, $category)['ok'];
 
             $this->db->execute($ok ? 'COMMIT' : 'ROLLBACK');
 
