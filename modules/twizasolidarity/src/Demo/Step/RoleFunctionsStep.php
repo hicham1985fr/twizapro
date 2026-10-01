@@ -159,6 +159,7 @@ final class RoleFunctionsStep implements DemoStep
             'call' => 'TWIZA — puts the hammered copper cup out to DEMO-C01, C03 and C08',
             'answer-c03' => 'DEMO-C03 — answers the call; accepted into a draft offer',
             'answer-c08' => 'DEMO-C08 — answers the call; not retained, with a reason',
+            'answer-c01-recorded' => 'DEMO-C01 — answers by telephone; TWIZA records it for it (ADR-320)',
             'advance-c03' => 'DEMO-C03 — asks an advance on its accepted answer; approved and paid',
             'workshop-c01' => 'DEMO-C01 — declares its workshop; TWIZA checks it',
             'floor-applied' => 'DEMO-C01 — a floor of 16 on its argan oil, applied',
@@ -369,6 +370,13 @@ final class RoleFunctionsStep implements DemoStep
             $d['ok'] ? $w[] = $item . ' — ' . $then : $x[] = $item . ' — ' . $d['message'];
         }
 
+        if (!$there['answer-c01-recorded'] && $idCall > 0) {
+            $r = $answers->recordFor(self::EMPLOYEE, $idCall, $ids['DEMO-C01'], ['price' => '90', 'lead_min' => '8', 'lead_max' => '14',
+                'capacity_quantity' => '10', 'capacity_period' => 'week', 'quantity' => '30', 'id_point' => (string) $c06Point,
+                'note' => 'ديمو: أجاب بالهاتف، يصنع الكأس بالقالب ثم يطرقه يدويًا.'], [$c05Point, $c06Point], 'phone', date('Y-m-d'));
+            $r['ok'] ? $w[] = 'answer-c01-recorded — by telephone' : $x[] = 'answer-c01-recorded — ' . $r['message'] . implode(',', $r['errors']);
+        }
+
         if (!$this->presence()['advance-c03']) {
             $c03 = $this->as('DEMO-C03', $ids['DEMO-C03']);
             $answer = (int) \Db::getInstance()->getValue('SELECT `id_ts_supply_call_answer` FROM `' . _DB_PREFIX_ . 'ts_supply_call_answer`
@@ -473,6 +481,10 @@ final class RoleFunctionsStep implements DemoStep
             'call' => $this->callId() > 0,
             'answer-c03' => $byKey('ts_supply_call_answer', 'answer-c03'),
             'answer-c08' => $byKey('ts_supply_call_answer', 'answer-c08'),
+            /* Recorded by an employee: no client key of the producer's — known by how it came. */
+            'answer-c01-recorded' => (int) $db->getValue('SELECT COUNT(*) FROM `' . _DB_PREFIX_ . 'ts_supply_call_answer` a
+                 JOIN `' . _DB_PREFIX_ . 'ts_cooperative` c ON c.`id_ts_cooperative` = a.`id_ts_cooperative`
+                 WHERE c.`code` = \'DEMO-C01\' AND a.`received_via` IS NOT NULL') > 0,
             'advance-c03' => $byKey('ts_advance_request', 'advance-c03'),
             'workshop-c01' => $byKey('ts_partner_workplace_declaration', 'workshop-c01'),
             'floor-applied' => $byKey('ts_offer_floor_declaration', 'floor-applied'),
