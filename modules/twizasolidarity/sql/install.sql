@@ -4379,3 +4379,33 @@ CREATE TABLE IF NOT EXISTS `PREFIX_ts_speciality_declaration` (
   UNIQUE KEY `uq_ts_speciality_live` (`live_key`),
   KEY `idx_ts_speciality_partner` (`id_ts_cooperative`, `status`)
 ) ENGINE=ENGINE_TYPE DEFAULT CHARSET=utf8mb4;
+
+/*
+ * v61 — the weekly opening hours a point's partner proposes (ADR-322).
+ *
+ * « Assurer l'ouverture, l'accueil » (Profils Twiza.xlsx, Exploitant). The
+ * exposant or exploitant proposes the week; an employee applies it to
+ * `ts_sales_point_hours` — the point is TWIZA's, its hours are TWIZA's
+ * decision — or declines it with a reason. One waiting proposal per point.
+ */
+CREATE TABLE IF NOT EXISTS `PREFIX_ts_point_hours_request` (
+  `id_ts_point_hours_request` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `code` VARCHAR(24) NOT NULL,
+  `id_ts_cooperative` INT UNSIGNED NOT NULL,
+  `id_ts_sales_point` INT UNSIGNED NOT NULL,
+  `status` VARCHAR(16) NOT NULL DEFAULT 'submitted',
+  `hours_json` TEXT NOT NULL,
+  `note` VARCHAR(1000) NULL DEFAULT NULL,
+  `requested_by_customer` INT UNSIGNED NOT NULL,
+  `requested_at` DATETIME NOT NULL,
+  `client_key` CHAR(40) NOT NULL,
+  `decided_by_employee` INT UNSIGNED NULL DEFAULT NULL,
+  `decided_at` DATETIME NULL DEFAULT NULL,
+  `decision_reason` VARCHAR(255) NULL DEFAULT NULL,
+  `live_key` INT UNSIGNED GENERATED ALWAYS AS (IF(`status` = 'submitted', `id_ts_sales_point`, NULL)) STORED,
+  PRIMARY KEY (`id_ts_point_hours_request`),
+  UNIQUE KEY `uq_ts_point_hours_code` (`code`),
+  UNIQUE KEY `uq_ts_point_hours_client` (`client_key`),
+  UNIQUE KEY `uq_ts_point_hours_live` (`live_key`),
+  KEY `idx_ts_point_hours_partner` (`id_ts_cooperative`, `status`)
+) ENGINE=ENGINE_TYPE DEFAULT CHARSET=utf8mb4;

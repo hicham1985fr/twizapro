@@ -250,6 +250,8 @@ class SchemaInstaller
         'ts_order_attribution',
         /* v58 — a producer's speciality, declared then checked (ADR-318). */
         'ts_speciality_declaration',
+        /* v61 — a point's weekly hours, proposed then applied (ADR-322). */
+        'ts_point_hours_request',
     ];
 
     /**
@@ -473,6 +475,8 @@ class SchemaInstaller
         'ts_order_attribution',
         /* v58 — a producer's speciality, declared then checked (ADR-318). */
         'ts_speciality_declaration',
+        /* v61 — a point's weekly hours, proposed then applied (ADR-322). */
+        'ts_point_hours_request',
     ];
 
     /**
@@ -844,6 +848,11 @@ class SchemaInstaller
            network (maker_partner_id on the declaration and the offer), and
            the proof becomes optional for it (ADR-321). */
         '60' => [],
+
+        /* A point's weekly hours, proposed by its partner (ADR-322). */
+        '61' => [
+            'ts_point_hours_request',
+        ],
     ];
 
     /** @var \Db */
