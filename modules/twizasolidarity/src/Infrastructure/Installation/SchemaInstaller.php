@@ -839,6 +839,11 @@ class SchemaInstaller
         /* Schema 59 — no table: three columns on ts_supply_call_answer, an
            answer an employee recorded for a producer (ADR-320). */
         '59' => [],
+
+        /* Schema 60 — no table: an agrégateur's offer names a producer of its
+           network (maker_partner_id on the declaration and the offer), and
+           the proof becomes optional for it (ADR-321). */
+        '60' => [],
     ];
 
     /** @var \Db */

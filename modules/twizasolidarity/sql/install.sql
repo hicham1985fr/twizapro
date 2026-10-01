@@ -357,6 +357,8 @@ CREATE TABLE IF NOT EXISTS `PREFIX_ts_cooperative_product_offer` (
      intermediary's declaration and proof. Empty for a partner that makes
      what it supplies. */
   `maker_name` VARCHAR(160) NULL DEFAULT NULL,
+  /* Schema 60 (ADR-321) — the network producer, when an agrégateur named one. */
+  `maker_partner_id` INT UNSIGNED NULL DEFAULT NULL,
   `production_type` VARCHAR(16) NULL DEFAULT NULL,
   `maker_verified_at` DATETIME NULL DEFAULT NULL,
   `created_at` DATETIME NOT NULL,
@@ -4095,16 +4097,19 @@ CREATE TABLE IF NOT EXISTS `PREFIX_ts_offer_maker_declaration` (
   `code` VARCHAR(32) NOT NULL,
   `id_ts_cooperative` INT UNSIGNED NOT NULL,
   `id_ts_cooperative_product_offer` INT UNSIGNED NOT NULL,
+  /* Schema 60 (ADR-321) — an agrégateur names a producer of ITS NETWORK,
+     verified by TWIZA, instead of a free name; the proof is then optional. */
+  `maker_partner_id` INT UNSIGNED NULL DEFAULT NULL,
   `status` VARCHAR(16) NOT NULL DEFAULT 'submitted',
   `maker_name` VARCHAR(160) NOT NULL,
   `maker_locality` VARCHAR(120) NULL DEFAULT NULL,
   `production_type` VARCHAR(16) NOT NULL,
   `note` VARCHAR(1000) NULL DEFAULT NULL,
-  `proof_stored_name` VARCHAR(64) NOT NULL,
-  `proof_original_name` VARCHAR(255) NOT NULL,
-  `proof_mime_type` VARCHAR(100) NOT NULL,
-  `proof_size_bytes` INT UNSIGNED NOT NULL,
-  `proof_sha256` CHAR(64) NOT NULL,
+  `proof_stored_name` VARCHAR(64) NULL DEFAULT NULL,
+  `proof_original_name` VARCHAR(255) NULL DEFAULT NULL,
+  `proof_mime_type` VARCHAR(100) NULL DEFAULT NULL,
+  `proof_size_bytes` INT UNSIGNED NULL DEFAULT NULL,
+  `proof_sha256` CHAR(64) NULL DEFAULT NULL,
   `declared_by_customer` INT UNSIGNED NOT NULL,
   `declared_at` DATETIME NOT NULL,
   `client_key` CHAR(40) NOT NULL,
