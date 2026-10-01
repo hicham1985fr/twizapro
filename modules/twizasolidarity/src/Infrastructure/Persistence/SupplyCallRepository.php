@@ -334,7 +334,13 @@ final class SupplyCallRepository
             return stripos($e->getMessage(), 'uq_ts_supply_call_answer_live') !== false ? -1 : 0;
         }
 
-        return $ok ? (int) $this->db->Insert_ID() : 0;
+        if (!$ok) {
+            /* Db::insert() may answer false without throwing: the duplicate is
+               then only in the message (found in review, 2026-10-01). */
+            return stripos((string) $this->db->getMsgError(), 'uq_ts_supply_call_answer_live') !== false ? -1 : 0;
+        }
+
+        return (int) $this->db->Insert_ID();
     }
 
     public function withdraw(int $idAnswer, int $idPartner): bool
