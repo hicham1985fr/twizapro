@@ -11,6 +11,10 @@
  * │    DEMO-C03  artisan               DEMO-C07  agrégateur                │
  * │    DEMO-C04  référenceur           DEMO-C08  revendeur                 │
  * │                                                                        │
+ * │  DEMO-C09 (partenaire TWIZA) and DEMO-C10 (association), added on      │
+ * │  2026-10-01 with a sign-in, are not seeded here: their space opens     │
+ * │  empty, as a new partner's does.                                       │
+ * │                                                                        │
  * │  Each gets a message and a report (some answered by TWIZA, one closed), │
  * │  a conflict-of-interest declaration, TWIZA's documents for its role    │
  * │  and its own contract; some propose bank details, approved, refused    │

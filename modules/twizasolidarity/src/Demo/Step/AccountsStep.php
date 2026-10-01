@@ -113,6 +113,13 @@ final class AccountsStep implements DemoStep
             ['cooperative' => 'DEMO-C08', 'email' => 'demo-c08@twiza.invalid',
              'firstname' => 'Omar', 'lastname' => 'Revendeur Démo',
              'role' => CooperativeRole::OWNER],
+            /* 2026-10-01 — the two kinds that had no sign-in. */
+            ['cooperative' => 'DEMO-C09', 'email' => 'demo-c09@twiza.invalid',
+             'firstname' => 'Rachid', 'lastname' => 'Partenaire Démo',
+             'role' => CooperativeRole::OWNER],
+            ['cooperative' => 'DEMO-C10', 'email' => 'demo-c10@twiza.invalid',
+             'firstname' => 'Zineb', 'lastname' => 'Association Démo',
+             'role' => CooperativeRole::OWNER],
             /* 2026-09-30 (ADR-303) — a second person, NOT an owner, on two
                partners: the team section lists two names, and what an
                owner alone may do (the bank details, the statements) can be

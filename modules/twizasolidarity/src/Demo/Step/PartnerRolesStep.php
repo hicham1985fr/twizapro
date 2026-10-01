@@ -5,12 +5,15 @@
  * ┌────────────────────────────────────────────────────────────────────────┐
  * │  EVERY NEW FEATURE OF 1.49.0 AND 1.50.0, EXERCISED ON DEMO ROWS ONLY.  │
  * │                                                                        │
- * │  Five demo partners, marked `TWIZA-DEMO-2026` like the other three:    │
+ * │  Seven demo partners, marked `TWIZA-DEMO-2026` like the other three:   │
  * │    DEMO-C04  Référenceur       — referred DEMO-C01, C02 and C03        │
  * │    DEMO-C05  Vendeur exposant  — runs the Marrakech showroom           │
  * │    DEMO-C06  Exploitant        — runs the Casablanca showroom          │
  * │    DEMO-C07  Agrégateur        — commission on what is accepted        │
  * │    DEMO-C08  Revendeur         — buys and sells on, names the maker    │
+ * │  and, since 2026-10-01, the last two kinds, each with a sign-in:       │
+ * │    DEMO-C09  Partenaire TWIZA  — its role not yet stated               │
+ * │    DEMO-C10  Association       — its members make what it supplies     │
  * │  and one signed agreement per rule, plus a digital-channel agreement   │
  * │  that must accrue NOTHING (owner decision 3). Then the pass runs.      │
  * │                                                                        │
@@ -98,6 +101,17 @@ final class PartnerRolesStep implements DemoStep
              'legal_name' => 'Dar Tijara Fès — revendeur (démo)', 'ar' => 'دار التجارة فاس — معيد بيع (ديمو)',
              'fr_desc' => 'Revendeur de démonstration : achète et revend, en nommant chaque fois le producteur.',
              'ar_desc' => 'معيد بيع تجريبي: يشتري ويبيع، ويسمّي المنتِج في كل مرة.', 'email' => 'demo-c08@twiza.invalid'],
+            /* 2026-10-01 — the last two kinds of the list, so that every
+               kind has a space to sign in to. Created already active: like
+               the others, the demo marker keeps them off the storefront. */
+            ['external_id' => 9, 'code' => 'DEMO-C09', 'kind' => PartnerKind::UNSPECIFIED, 'active' => 1, 'geo' => [2, 146, 2918], /* Oujda */
+             'legal_name' => 'Partenaire TWIZA de l\'Oriental (démo)', 'ar' => 'شريك تويزا من الشرق (ديمو)',
+             'fr_desc' => 'Partenaire de démonstration dont le rôle n\'est pas encore renseigné.',
+             'ar_desc' => 'شريك تجريبي لم يُحدَّد دوره بعد.', 'email' => 'demo-c09@twiza.invalid'],
+            ['external_id' => 10, 'code' => 'DEMO-C10', 'kind' => PartnerKind::ASSOCIATION, 'active' => 1, 'geo' => [5, 99, 2165], /* Beni Mellal */
+             'legal_name' => 'Association Femmes du Tadla (démo)', 'ar' => 'جمعية نساء تادلة (ديمو)',
+             'fr_desc' => 'Association partenaire de démonstration : ses membres fabriquent ce qu\'elle fournit.',
+             'ar_desc' => 'جمعية شريكة تجريبية: يصنع أعضاؤها ما تورّده.', 'email' => 'demo-c10@twiza.invalid'],
         ];
     }
 
