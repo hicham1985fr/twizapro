@@ -45746,7 +45746,8 @@ $r->test('1001. A showroom partner reads its sales, counts its shelves blind and
     foreach (['StockLedger', 'ts_stock_movement', 'ts_stock_batch', 'stock_available'] as $stock) {
         $r->assert(stripos($rev, $stock) === false, 'checking a count writes no stock either (' . $stock . ')');
     }
-    $r->assert(strpos($rev, 'if (!$this->reports->replenishmentExists($replenishmentCode))') !== false, 'a request is taken only into a replenishment that exists');
+    /* ADR-317 — and only one of the same point. */
+    $r->assert(strpos($rev, 'if (!$this->reports->replenishmentExists($replenishmentCode, (int) ($restock[\'id_ts_sales_point\'] ?? 0)))') !== false, 'a request is taken only into a replenishment that exists, at its own point');
 
     $sales = strip_php_comments((string) file_get_contents($moduleDir . '/src/Infrastructure/Persistence/PointSalesRepository.php'));
     $r->assert(strpos($sales, "WHERE s.`id_ts_sales_point` = ' . (int) \$idPoint") !== false, 'the statement is the point\'s own till');
@@ -46076,5 +46077,25 @@ $r->test('1011. The order states that earn and undo a revendeur\'s commission ar
     $r->assert(strpos($admin, "if (\$delivered === []) {") !== false && strpos($admin, '$R::overlap($delivered, $undone) !== []') !== false,
         'an employee cannot empty « delivered » nor put a state in both');
     $r->assert(strpos((string) file_get_contents($moduleDir . '/docs/DECISIONS.md'), 'ADR-316') !== false, 'DECISIONS.md records ADR-316');
+});
+$r->test('1012. What the review of 2026-10-01 fixed: the cookie, the point, the transaction, the duplicate, the cancelled call, the seeder', function (TestRunner $r) use ($moduleDir) {
+    /* ADR-317. */
+    $up = strip_php_comments((string) file_get_contents($moduleDir . '/upgrade/upgrade-1.65.0.php'));
+    $r->assert(strpos($up, '$wanted = SellerLinkRules::WINDOW_DAYS * 24;') !== false && strpos($up, 'if ($before < $wanted) {') !== false,
+        'the front cookie is raised to the link window, never lowered');
+    $r->assert(strpos($up, 'PS_COOKIE_LIFETIME_BO') === false, 'and the back-office cookie is not touched');
+    $repo = strip_php_comments((string) file_get_contents($moduleDir . '/src/Infrastructure/Persistence/PointReportRepository.php'));
+    $r->assert(strpos($repo, "AND `id_ts_sales_point` = ' . (int) \$idPoint") !== false, 'a restock is taken only into its own point\'s request');
+    $apply = strip_php_comments((string) file_get_contents($moduleDir . '/src/Application/Assignment/SupplyResponseReviewService.php'));
+    $r->assert(strpos($apply, "\$db->execute('START TRANSACTION');") !== false && substr_count($apply, "\$db->execute('ROLLBACK');") === 2
+        && strpos($apply, "\$db->execute('COMMIT');") !== false, 'an answer is applied with its assignment, or not at all');
+    $calls = strip_php_comments((string) file_get_contents($moduleDir . '/src/Infrastructure/Persistence/SupplyCallRepository.php'));
+    $r->assert(strpos($calls, "stripos((string) \$this->db->getMsgError(), 'uq_ts_supply_call_answer_live')") !== false, 'a duplicate answer is recognised when insert() returns false');
+    $svc = strip_php_comments((string) file_get_contents($moduleDir . '/src/Application/SupplyCall/SupplyCallService.php'));
+    $r->assert(strpos($svc, "if ((string) \$call['status'] === SupplyCallRules::CANCELLED) {") !== false, 'a cancelled call\'s answers cannot be accepted');
+    $step = strip_php_comments((string) file_get_contents($moduleDir . '/src/Demo/Step/RoleFunctionsStep.php'));
+    $r->assert(preg_match('~\b27[34]\b~', $step) !== 1, 'the demo step names no point id');
+    $r->assert(strpos($step, '`closes_on` >= CURDATE()') !== false, 'and answers only a call still open');
+    $r->assert(strpos((string) file_get_contents($moduleDir . '/docs/DECISIONS.md'), 'ADR-317') !== false, 'DECISIONS.md records ADR-317');
 });
 exit($r->summary());

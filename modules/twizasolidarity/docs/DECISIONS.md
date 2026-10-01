@@ -7700,3 +7700,30 @@ leaving them external, which P17-E4 already flagged as a durability risk.
 - **Verified.** The upgrade wrote exactly 5,31 and 6,7,15,16,17,21,22,23. In a
   rolled-back transaction, an attributed delivered order earned 50.00 on 500.00
   and an « Annulée - Raison Valable » (17) afterwards reversed −50.00. Test 1011.
+
+### ADR-317 — What the review of ADR-304 … ADR-316 found, and the shop cookie at 30 days
+
+- **Date.** 2026-10-01. **Status.** **accepted** — the owner: « أصلح السبعة مع
+  إطالة الحفظ إلى 30 يوماً ».
+- **The cookie.** A revendeur is promised 30 days, but the code lived in the
+  front-office cookie, `PS_COOKIE_LIFETIME_FO` = 480 h (20 days): an order on
+  days 21–30 was never attributed. The owner chose to lengthen the cookie, not
+  shorten the promise. 1.65.0 RAISES it to `WINDOW_DAYS × 24` = 720 h (never
+  lowers it; the back-office cookie is untouched). Measured afterwards: the
+  storefront cookie carries Max-Age=2591999. It also keeps a shopper signed in
+  longer — the owner's choice, stated here.
+- **Fixed.**
+  1. A restock is taken only into a replenishment request of ITS point.
+  2. Applying a supplier's answer writes the assignment and the answer in one
+     transaction.
+  3. A second live answer to a call is « already answered » even when
+     `Db::insert()` returns false instead of throwing.
+  4. An answer to a CANCELLED call cannot be accepted (a closed call still
+     decides its answers).
+  5. The role-functions demo step names no point id, takes products the point
+     has, and reopens a fresh demo call when the old one has closed.
+- **Not fixed (left as they are).** A refusal message in the supply-call
+  screen is built with sprintf and stays English; the selling search loads its
+  section twice; two demo steps share copied helpers.
+- **Verified.** Both restocks deleted and reseeded: C06's taken into a request
+  of point 274, C05's declined. Test 1012.
