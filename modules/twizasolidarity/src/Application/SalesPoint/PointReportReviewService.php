@@ -69,9 +69,10 @@ final class PointReportReviewService
     public function takeRestock(int $idEmployee, int $id, string $replenishmentCode): array
     {
         $replenishmentCode = strtoupper(trim($replenishmentCode));
+        $restock = $this->reports->find(PointReportRepository::RESTOCKS, $id);
 
-        if (!$this->reports->replenishmentExists($replenishmentCode)) {
-            return ['ok' => false, 'message' => 'Name the replenishment request this became (its code, REQ-…).'];
+        if (!$this->reports->replenishmentExists($replenishmentCode, (int) ($restock['id_ts_sales_point'] ?? 0))) {
+            return ['ok' => false, 'message' => 'Name the replenishment request of THIS point that this became (its code, REQ-…).'];
         }
 
         return $this->decide($idEmployee, $id, PointReportRules::RESTOCK_TAKEN, '', $replenishmentCode);

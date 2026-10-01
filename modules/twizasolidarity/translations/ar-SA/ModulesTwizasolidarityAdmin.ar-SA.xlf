@@ -14568,6 +14568,10 @@
         <source>Saved. The next commission pass reads these states; commissions already recorded are not rewritten.</source>
         <target>حُفظ. يقرأ الحساب التالي للعمولات هذه الحالات، ولا تُعاد كتابة العمولات المسجّلة من قبل.</target>
       </trans-unit>
+      <trans-unit id="2077f5c991c282b046740903ebe343357af5c13d" resname="Name the replenishment request of THIS point that this became (its code, REQ-…).">
+        <source>Name the replenishment request of THIS point that this became (its code, REQ-…).</source>
+        <target>اذكروا طلب التزويد الخاص بهذا المرفق الذي صار إليه الطلب (رمزه REQ-…).</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

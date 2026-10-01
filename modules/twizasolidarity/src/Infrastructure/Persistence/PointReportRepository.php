@@ -155,11 +155,15 @@ final class PointReportRepository
         return is_array($row) && $row !== [] ? $row : null;
     }
 
-    /** Does this replenishment request exist (the reference an employee typed)? */
-    public function replenishmentExists(string $code): bool
+    /**
+     * Does this replenishment request exist FOR THIS POINT? A restock taken
+     * into another point's request would read « taken » while nothing comes
+     * to the shelf that asked (found in review, 2026-10-01).
+     */
+    public function replenishmentExists(string $code, int $idPoint): bool
     {
-        return $code !== '' && (int) $this->db->getValue('SELECT COUNT(*) FROM `' . _DB_PREFIX_ . 'ts_replenishment_request`
-             WHERE `code` = \'' . pSQL($code) . '\'') > 0;
+        return $code !== '' && $idPoint > 0 && (int) $this->db->getValue('SELECT COUNT(*) FROM `' . _DB_PREFIX_ . 'ts_replenishment_request`
+             WHERE `code` = \'' . pSQL($code) . '\' AND `id_ts_sales_point` = ' . (int) $idPoint) > 0;
     }
 
     /**

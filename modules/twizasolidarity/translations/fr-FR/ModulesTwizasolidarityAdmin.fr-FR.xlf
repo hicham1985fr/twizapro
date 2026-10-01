@@ -14568,6 +14568,10 @@
         <source>Saved. The next commission pass reads these states; commissions already recorded are not rewritten.</source>
         <target>Enregistré. Le prochain calcul des commissions lit ces états ; les commissions déjà enregistrées ne sont pas réécrites.</target>
       </trans-unit>
+      <trans-unit id="2077f5c991c282b046740903ebe343357af5c13d" resname="Name the replenishment request of THIS point that this became (its code, REQ-…).">
+        <source>Name the replenishment request of THIS point that this became (its code, REQ-…).</source>
+        <target>Indiquez la demande de réassort de CE point qu’elle est devenue (son code, REQ-…).</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>
