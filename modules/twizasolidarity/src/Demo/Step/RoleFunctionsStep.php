@@ -167,6 +167,8 @@ final class RoleFunctionsStep implements DemoStep
             'floor-waiting' => 'DEMO-C01 — a floor of 2 500 on its argan oil, waiting',
             'link-c08' => 'DEMO-C08 — asks for its selling link',
             'speciality-c03' => 'DEMO-C03 — declares « Art du Métal » as its speciality; TWIZA approves',
+            'proposal-c07' => 'DEMO-C07 — proposes an Azilal rug, made into a draft offer',
+            'maker-c07' => 'DEMO-C07 — names DEMO-C01, of its network, as the maker; TWIZA records it (ADR-321)',
         ];
     }
 
@@ -439,6 +441,33 @@ final class RoleFunctionsStep implements DemoStep
             $ok ? $w[] = 'speciality-c03 — approved' : $x[] = 'speciality-c03 — ' . $d['status'] . ' ' . implode(',', $d['errors']);
         }
 
+        /* 8 · the agrégateur: an offer, and its maker named from its network (ADR-321) */
+        $c07 = $this->as('DEMO-C07', $ids['DEMO-C07']);
+        $rugProduct = (int) \Db::getInstance()->getValue('SELECT `id_product` FROM `' . _DB_PREFIX_ . 'ts_cooperative_product_offer`
+             WHERE `id_ts_cooperative_product_offer` = ' . $this->offerOf($ids['DEMO-C01'], 'DEMO-O-03'));
+
+        if (!$there['proposal-c07'] && $rugProduct > 0) {
+            $d = $proposals->createDraft($c07, ['proposed_name' => 'زربية أزيلال من شبكتنا (ديمو)', 'proposed_category_hint' => 'زرابي',
+                'proposed_description' => 'زربية أزيلال من صنع تعاونية في شبكتنا. (ديمو)', 'proposed_maker_name' => 'Coopérative Azilal (démo)',
+                'cooperative_reference' => 'AG-AZL-01', 'requested_purchase_price' => '1900', 'currency_iso' => 'MAD',
+                'preparation_days_min' => '10', 'preparation_days_max' => '20', 'default_supply_mode' => 'purchased']);
+            $id = (int) ($d['id'] ?? 0);
+            $ok = $id > 0 && !empty($proposals->submit($c07, $id)['ok'])
+                && $proposalReview->beginReview($id, self::EMPLOYEE)['outcome'] === ProductProposalReviewService::OUTCOME_RECORDED
+                && $proposalReview->approve($id, self::EMPLOYEE, 'ديمو')['outcome'] === ProductProposalReviewService::OUTCOME_RECORDED
+                && $proposalReview->materialize($id, self::EMPLOYEE, $rugProduct)['outcome'] === ProductProposalReviewService::OUTCOME_RECORDED;
+            $ok ? $w[] = 'proposal-c07 — made into a draft offer' : $x[] = 'proposal-c07 — ' . json_encode($d);
+        }
+
+        if (!$this->presence()['maker-c07']) {
+            $offer = (int) \Db::getInstance()->getValue('SELECT `id_ts_cooperative_product_offer` FROM `' . _DB_PREFIX_ . 'ts_cooperative_product_offer`
+                 WHERE `id_ts_cooperative` = ' . $ids['DEMO-C07'] . ' AND `id_product` = ' . $rugProduct);
+            $m = (new OfferMakerService())->declare($c07, ['id_offer' => (string) $offer, 'maker_partner' => (string) $ids['DEMO-C01'],
+                'maker_locality' => 'أزيلال', 'production_type' => 'handmade', 'note' => ''], '', '', self::keyOf('maker-c07'));
+            $ok = $m['status'] === OfferMakerService::OK && (new OfferMakerReviewService())->approve(self::EMPLOYEE, (int) $m['id'])['ok'];
+            $ok ? $w[] = 'maker-c07 — DEMO-C01 recorded on the offer' : $x[] = 'maker-c07 — ' . $m['status'] . ' ' . implode(',', $m['errors'] ?? []);
+        }
+
         /* 6 · the revendeur's selling link */
         if (!$there['link-c08']) {
             $l = (new \Twiza\Solidarity\Application\SellerLink\SellerLinkService())->create($c08);
@@ -491,6 +520,8 @@ final class RoleFunctionsStep implements DemoStep
             'floor-refused' => $byKey('ts_offer_floor_declaration', 'floor-refused'),
             'floor-waiting' => $byKey('ts_offer_floor_declaration', 'floor-waiting'),
             'speciality-c03' => $byKey('ts_speciality_declaration', 'speciality-c03'),
+            'proposal-c07' => $proposal('زربية أزيلال من شبكتنا (ديمو)'),
+            'maker-c07' => $byKey('ts_offer_maker_declaration', 'maker-c07'),
             /* One link per partner: known by its partner, not a key. */
             'link-c08' => (int) $db->getValue('SELECT COUNT(*) FROM `' . _DB_PREFIX_ . 'ts_seller_link` l
                  JOIN `' . _DB_PREFIX_ . 'ts_cooperative` c ON c.`id_ts_cooperative` = l.`id_ts_cooperative`
