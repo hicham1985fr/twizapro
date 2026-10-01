@@ -147,23 +147,27 @@ final class SellerLinkRepository
 
     /**
      * What the accrual pass reads: every attributed order, when it first
-     * reached delivered, and when it was first cancelled or refunded after
-     * that.
+     * reached one of the DELIVERED states, and when it first reached one of
+     * the UNDONE states after that (ADR-316).
+     *
+     * @param int[] $delivered
+     * @param int[] $undone
      *
      * @return array<int, array<string, mixed>>
      */
-    public function forAccrual(int $delivered, array $undone): array
+    public function forAccrual(array $delivered, array $undone): array
     {
+        $deliveredIn = implode(',', array_map('intval', $delivered ?: [0]));
         $undoneIn = implode(',', array_map('intval', $undone ?: [0]));
 
         return $this->rows('SELECT a.`id_order`, a.`id_ts_cooperative`,
                 GREATEST(o.`total_products_wt` - o.`total_discounts_tax_incl`, 0) AS `basis`,
                 (SELECT MIN(h.`date_add`) FROM `' . _DB_PREFIX_ . 'order_history` h
-                  WHERE h.`id_order` = a.`id_order` AND h.`id_order_state` = ' . (int) $delivered . ') AS `delivered_at`,
+                  WHERE h.`id_order` = a.`id_order` AND h.`id_order_state` IN (' . $deliveredIn . ')) AS `delivered_at`,
                 (SELECT MIN(h2.`date_add`) FROM `' . _DB_PREFIX_ . 'order_history` h2
                   WHERE h2.`id_order` = a.`id_order` AND h2.`id_order_state` IN (' . $undoneIn . ')
                     AND h2.`date_add` >= (SELECT MIN(h3.`date_add`) FROM `' . _DB_PREFIX_ . 'order_history` h3
-                                            WHERE h3.`id_order` = a.`id_order` AND h3.`id_order_state` = ' . (int) $delivered . ')) AS `undone_at`
+                                            WHERE h3.`id_order` = a.`id_order` AND h3.`id_order_state` IN (' . $deliveredIn . '))) AS `undone_at`
              FROM `' . _DB_PREFIX_ . self::ATTRIBUTIONS . '` a
              JOIN `' . _DB_PREFIX_ . 'orders` o ON o.`id_order` = a.`id_order`
              ORDER BY a.`id_order` ASC');

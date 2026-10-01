@@ -14540,6 +14540,34 @@
         <source>Disabled: the link brings no more orders. The orders it already brought keep their commission.</source>
         <target>عُطِّل: لم يعد الرابط يأتي بطلبيات، وتحتفظ الطلبيات التي جاء بها بعمولتها.</target>
       </trans-unit>
+      <trans-unit id="6de2b594e4e856490e86ed8f3db7b83851af6137" resname="Order states that earn and undo the commission">
+        <source>Order states that earn and undo the commission</source>
+        <target>حالات الطلبية التي تُستحقّ بها العمولة وتُلغى</target>
+      </trans-unit>
+      <trans-unit id="f798d961c9b0fc75d1c4e52a181c11d890bcfbad" resname="The commission is earned the first time an order reaches a « delivered » state, and reversed if it reaches a « cancelled » state after that. Commissions already recorded are not rewritten.">
+        <source>The commission is earned the first time an order reaches a « delivered » state, and reversed if it reaches a « cancelled » state after that. Commissions already recorded are not rewritten.</source>
+        <target>تُستحقّ العمولة أول مرة تصل فيها الطلبية إلى حالة «مسلَّمة»، وتُلغى إن وصلت بعدها إلى حالة «ملغاة». ولا تُعاد كتابة العمولات المسجّلة من قبل.</target>
+      </trans-unit>
+      <trans-unit id="7a15683a274ca887f0690ee2060dca57dd2a3e30" resname="Order state">
+        <source>Order state</source>
+        <target>حالة الطلبية</target>
+      </trans-unit>
+      <trans-unit id="0ab3cd873bc717de3637998f455e5b8205c02714" resname="Cancelled or refunded">
+        <source>Cancelled or refunded</source>
+        <target>ملغاة أو مسترجَعة</target>
+      </trans-unit>
+      <trans-unit id="0cd461bc8a3aaa7dbeb04abff67bfff9a4b7e01f" resname="Choose at least one state that means delivered.">
+        <source>Choose at least one state that means delivered.</source>
+        <target>اختاروا حالة واحدة على الأقل تعني أن الطلبية سُلِّمت.</target>
+      </trans-unit>
+      <trans-unit id="73e4a879be90800a22a3d243ddc580effcedd6f4" resname="A state cannot mean both delivered and cancelled.">
+        <source>A state cannot mean both delivered and cancelled.</source>
+        <target>لا يمكن أن تعني حالة واحدة التسليم والإلغاء معًا.</target>
+      </trans-unit>
+      <trans-unit id="72907bb17cd31b542e2874dc8b4ba2b0c708687e" resname="Saved. The next commission pass reads these states; commissions already recorded are not rewritten.">
+        <source>Saved. The next commission pass reads these states; commissions already recorded are not rewritten.</source>
+        <target>حُفظ. يقرأ الحساب التالي للعمولات هذه الحالات، ولا تُعاد كتابة العمولات المسجّلة من قبل.</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

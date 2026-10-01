@@ -40,4 +40,28 @@
       <p class="text-muted">{l s='No revendeur has asked for its selling link yet.' d='Modules.Twizasolidarity.Admin'}</p>
     {/if}
   </div>
+
+  <div class="panel">
+    <div class="panel-heading"><i class="icon-cogs"></i> {l s='Order states that earn and undo the commission' d='Modules.Twizasolidarity.Admin'}</div>
+    <p class="text-muted">{l s='The commission is earned the first time an order reaches a « delivered » state, and reversed if it reaches a « cancelled » state after that. Commissions already recorded are not rewritten.' d='Modules.Twizasolidarity.Admin'}</p>
+    <form method="post" action="{$ts_form_action|escape:'html':'UTF-8'}">
+      <table class="table">
+        <thead><tr>
+          <th>{l s='Order state' d='Modules.Twizasolidarity.Admin'}</th>
+          <th class="text-center">{l s='Delivered' d='Modules.Twizasolidarity.Admin'}</th>
+          <th class="text-center">{l s='Cancelled or refunded' d='Modules.Twizasolidarity.Admin'}</th>
+        </tr></thead>
+        <tbody>
+          {foreach from=$ts_states item=s}
+            <tr>
+              <td><span class="label" style="background:{$s.color|escape:'html':'UTF-8'}">&nbsp;</span> {$s.name|escape:'html':'UTF-8'} <small class="text-muted">#{$s.id_order_state|intval}</small></td>
+              <td class="text-center"><input type="checkbox" name="ts_delivered[]" value="{$s.id_order_state|intval}"{if in_array($s.id_order_state, $ts_delivered)} checked{/if}{if !$ts_can_edit} disabled{/if}></td>
+              <td class="text-center"><input type="checkbox" name="ts_undone[]" value="{$s.id_order_state|intval}"{if in_array($s.id_order_state, $ts_undone)} checked{/if}{if !$ts_can_edit} disabled{/if}></td>
+            </tr>
+          {/foreach}
+        </tbody>
+      </table>
+      {if $ts_can_edit}<button type="submit" name="submitTsAttributionStates" value="1" class="btn btn-primary">{l s='Save' d='Modules.Twizasolidarity.Admin'}</button>{/if}
+    </form>
+  </div>
 </div>

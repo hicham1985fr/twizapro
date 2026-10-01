@@ -283,9 +283,13 @@ final class CommissionAccrualPass
             return;
         }
 
-        $rows = (new \Twiza\Solidarity\Infrastructure\Persistence\SellerLinkRepository($this->db))->forAccrual(
-            (int) \Configuration::get('PS_OS_DELIVERED'),
-            [(int) \Configuration::get('PS_OS_CANCELED'), (int) \Configuration::get('PS_OS_REFUND')]);
+        /* ADR-316 — the states an employee chose; the shop's standard ones
+           when nothing was chosen. */
+        $R = \Twiza\Solidarity\Domain\SellerLink\SellerLinkRules::class;
+        $delivered = $R::stateIds((string) \Configuration::get($R::CONFIG_DELIVERED)) ?: [(int) \Configuration::get('PS_OS_DELIVERED')];
+        $undone = $R::stateIds((string) \Configuration::get($R::CONFIG_UNDONE))
+            ?: [(int) \Configuration::get('PS_OS_CANCELED'), (int) \Configuration::get('PS_OS_REFUND')];
+        $rows = (new \Twiza\Solidarity\Infrastructure\Persistence\SellerLinkRepository($this->db))->forAccrual($delivered, $undone);
 
         foreach ($rows as $row) {
             if ($row['delivered_at'] === null) {

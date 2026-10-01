@@ -45,6 +45,38 @@ final class SellerLinkRules
     /** How long a followed link counts. */
     public const WINDOW_DAYS = 30;
 
+    /**
+     * ADR-316 — which order states mean « delivered » and « undone » for a
+     * commission. The owner (2026-10-01): delivered is « Delivered » or the
+     * shop's « Términée »; undone is every cancellation and refund state,
+     * including the « Annulée » family. Lists of ids an employee edits — the
+     * shop's own states are not this module's to hard-code.
+     */
+    public const CONFIG_DELIVERED = 'TS_ATTRIBUTION_DELIVERED_STATES';
+    public const CONFIG_UNDONE = 'TS_ATTRIBUTION_UNDONE_STATES';
+
+    /** « 5,31 » → [5, 31]; anything else is dropped. */
+    public static function stateIds(string $list): array
+    {
+        $ids = [];
+
+        foreach (explode(',', $list) as $part) {
+            $part = trim($part);
+
+            if (ctype_digit($part) && (int) $part > 0) {
+                $ids[(int) $part] = (int) $part;
+            }
+        }
+
+        return array_values($ids);
+    }
+
+    /** A state cannot be both: a list that holds one in each is refused. */
+    public static function overlap(array $delivered, array $undone): array
+    {
+        return array_values(array_intersect($delivered, $undone));
+    }
+
     /** A code: « r- » and eight lowercase letters or digits. */
     public const PATTERN = '/^r-[a-z0-9]{8}$/';
 

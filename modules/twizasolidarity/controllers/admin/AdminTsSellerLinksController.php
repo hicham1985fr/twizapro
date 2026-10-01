@@ -38,7 +38,13 @@ class AdminTsSellerLinksController extends ModuleAdminController
     {
         $this->handleActions();
 
+        $R = \Twiza\Solidarity\Domain\SellerLink\SellerLinkRules::class;
+
         $this->context->smarty->assign([
+            /* ADR-316 — the order states that earn and undo the commission. */
+            'ts_states' => OrderState::getOrderStates((int) $this->context->language->id),
+            'ts_delivered' => $R::stateIds((string) Configuration::get($R::CONFIG_DELIVERED)),
+            'ts_undone' => $R::stateIds((string) Configuration::get($R::CONFIG_UNDONE)),
             'ts_links' => (new SellerLinkRepository())->all(),
             'ts_can_edit' => $this->access('edit'),
             'ts_form_action' => self::$currentIndex . '&token=' . $this->token,
@@ -52,6 +58,12 @@ class AdminTsSellerLinksController extends ModuleAdminController
 
     private function handleActions(): void
     {
+        if (Tools::isSubmit('submitTsAttributionStates') && $_SERVER['REQUEST_METHOD'] === 'POST') {
+            $this->saveStates();
+
+            return;
+        }
+
         if (!Tools::isSubmit('submitTsSellerLink') || $_SERVER['REQUEST_METHOD'] !== 'POST') {
             return;
         }
@@ -88,5 +100,45 @@ class AdminTsSellerLinksController extends ModuleAdminController
         (new \Twiza\Solidarity\Application\Access\SspAuditService())->recordEmployeeAct(SspAuditAction::SELLER_LINK_DISABLED,
             (int) $link['id_ts_cooperative'], OwnedResource::SELLER_LINK, $id, (int) $this->context->employee->id, 'disabled');
         $this->confirmations[] = $this->module->t('Disabled: the link brings no more orders. The orders it already brought keep their commission.');
+    }
+
+    /**
+     * ADR-316 — which order states earn and undo a revendeur's commission.
+     * Only states the shop has; never one state in both lists; never an
+     * empty « delivered » (nothing would ever be earned).
+     */
+    private function saveStates(): void
+    {
+        if (!$this->access('edit')) {
+            $this->errors[] = $this->module->t('You do not have permission to do that here.');
+
+            return;
+        }
+
+        $R = \Twiza\Solidarity\Domain\SellerLink\SellerLinkRules::class;
+        $known = array_map('intval', array_column(OrderState::getOrderStates((int) $this->context->language->id), 'id_order_state'));
+        $pick = static function (string $field) use ($known): array {
+            return array_values(array_intersect(array_map('intval', (array) Tools::getValue($field, [])), $known));
+        };
+        $delivered = $pick('ts_delivered');
+        $undone = $pick('ts_undone');
+
+        if ($delivered === []) {
+            $this->errors[] = $this->module->t('Choose at least one state that means delivered.');
+
+            return;
+        }
+
+        if ($R::overlap($delivered, $undone) !== []) {
+            $this->errors[] = $this->module->t('A state cannot mean both delivered and cancelled.');
+
+            return;
+        }
+
+        sort($delivered);
+        sort($undone);
+        Configuration::updateValue($R::CONFIG_DELIVERED, implode(',', $delivered));
+        Configuration::updateValue($R::CONFIG_UNDONE, implode(',', $undone));
+        $this->confirmations[] = $this->module->t('Saved. The next commission pass reads these states; commissions already recorded are not rewritten.');
     }
 }
