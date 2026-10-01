@@ -110,7 +110,7 @@
           <tbody>
             {foreach from=$ts_answers item=a}
               <tr{if $a.status == 'withdrawn'} class="text-muted"{/if}>
-                <td>{$a.partner_name|escape:'html':'UTF-8'} <span class="text-muted">{$a.partner_code|escape:'html':'UTF-8'}</span>{if $a.note}<br><small dir="auto">{$a.note|escape:'html':'UTF-8'}</small>{/if}</td>
+                <td>{$a.partner_name|escape:'html':'UTF-8'} <span class="text-muted">{$a.partner_code|escape:'html':'UTF-8'}</span>{if $a.via_label}<br><span class="label label-info">{l s='Recorded by TWIZA' d='Modules.Twizasolidarity.Admin'} — {$a.via_label|escape:'html':'UTF-8'}, <bdi>{$a.received_on|escape:'html':'UTF-8'}</bdi></span>{/if}{if $a.note}<br><small dir="auto">{$a.note|escape:'html':'UTF-8'}</small>{/if}</td>
                 <td><strong>{$a.purchase_price|string_format:"%.2f"} {$a.currency_iso|escape:'html':'UTF-8'}</strong></td>
                 <td>{$a.preparation_days_min|intval}–{$a.preparation_days_max|intval}</td>
                 <td>{if $a.capacity_quantity}{$a.capacity_quantity|intval} / {$a.capacity_period|escape:'html':'UTF-8'}{else}—{/if}</td>
@@ -133,6 +133,73 @@
         </table>
       {else}
         <p class="text-muted">{l s='No answer yet.' d='Modules.Twizasolidarity.Admin'}</p>
+      {/if}
+
+      {if $ts_can_edit && $ts_may_record}
+        <hr>
+        <h4>{l s='Record an answer given by telephone, WhatsApp or a visit' d='Modules.Twizasolidarity.Admin'}</h4>
+        <p class="text-muted">{l s='For a producer that answered you outside its space. The same rules apply as to its own answer; it reads it in its space, marked as recorded by TWIZA.' d='Modules.Twizasolidarity.Admin'}</p>
+        <form method="post" action="{$ts_form_action|escape:'html':'UTF-8'}&amp;ts_view={$ts_call.id_ts_supply_call|intval}">
+          <input type="hidden" name="ts_call" value="{$ts_call.id_ts_supply_call|intval}">
+          <input type="hidden" name="ts_action" value="record">
+          <div class="row">
+            <div class="form-group col-sm-4">
+              <label>{l s='Producer' d='Modules.Twizasolidarity.Admin'}</label>
+              <select name="ts_partner" class="form-control" required>
+                {foreach from=$ts_may_record item=r}<option value="{$r.id_ts_cooperative|intval}">{$r.name|escape:'html':'UTF-8'} — {$r.code|escape:'html':'UTF-8'}</option>{/foreach}
+              </select>
+            </div>
+            <div class="form-group col-sm-4">
+              <label>{l s='Received' d='Modules.Twizasolidarity.Admin'}</label>
+              <select name="ts_via" class="form-control" required>
+                {foreach from=$ts_channels key=k item=label}<option value="{$k|escape:'html':'UTF-8'}">{$label|escape:'html':'UTF-8'}</option>{/foreach}
+              </select>
+            </div>
+            <div class="form-group col-sm-4">
+              <label>{l s='On' d='Modules.Twizasolidarity.Admin'}</label>
+              <input type="date" name="ts_received_on" class="form-control" required max="{$ts_today|escape:'html':'UTF-8'}" value="{$ts_today|escape:'html':'UTF-8'}">
+            </div>
+          </div>
+          <div class="row">
+            <div class="form-group col-sm-3">
+              <label>{l s='Price to TWIZA' d='Modules.Twizasolidarity.Admin'}</label>
+              <input type="text" name="ts_price" class="form-control" inputmode="decimal" dir="ltr" required>
+            </div>
+            <div class="form-group col-sm-3">
+              <label>{l s='Time (days)' d='Modules.Twizasolidarity.Admin'}</label>
+              <div class="form-inline">
+                <input type="number" name="ts_lead_min" class="form-control input-sm" min="0" max="365" required style="width:5em">
+                –
+                <input type="number" name="ts_lead_max" class="form-control input-sm" min="0" max="365" required style="width:5em">
+              </div>
+            </div>
+            <div class="form-group col-sm-3">
+              <label>{l s='Capacity' d='Modules.Twizasolidarity.Admin'}</label>
+              <div class="form-inline">
+                <input type="number" name="ts_capacity" class="form-control input-sm" min="1" style="width:6em">
+                <select name="ts_period" class="form-control input-sm">
+                  <option value="day">{l s='per day' d='Modules.Twizasolidarity.Admin'}</option>
+                  <option value="week" selected>{l s='per week' d='Modules.Twizasolidarity.Admin'}</option>
+                  <option value="month">{l s='per month' d='Modules.Twizasolidarity.Admin'}</option>
+                </select>
+              </div>
+            </div>
+            <div class="form-group col-sm-3">
+              <label>{l s='Quantity → facility' d='Modules.Twizasolidarity.Admin'}</label>
+              <div class="form-inline">
+                <input type="number" name="ts_quantity" class="form-control input-sm" min="1" required style="width:6em">
+                <select name="ts_point" class="form-control input-sm" required>
+                  {foreach from=$ts_points item=pt}<option value="{$pt.id_ts_sales_point|intval}">{$pt.code|escape:'html':'UTF-8'}</option>{/foreach}
+                </select>
+              </div>
+            </div>
+          </div>
+          <div class="form-group">
+            <label>{l s='What the producer said (optional)' d='Modules.Twizasolidarity.Admin'}</label>
+            <textarea name="ts_note" class="form-control" rows="2" maxlength="1000" dir="auto"></textarea>
+          </div>
+          <button type="submit" name="submitTsCall" value="1" class="btn btn-primary">{l s='Record the answer' d='Modules.Twizasolidarity.Admin'}</button>
+        </form>
       {/if}
     </div>
   {/if}

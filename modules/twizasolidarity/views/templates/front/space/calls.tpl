@@ -31,6 +31,7 @@
             {l s='%min% to %max% days' sprintf=['%min%' => $c.preparation_days_min|intval, '%max%' => $c.preparation_days_max|intval] d='Modules.Twizasolidarity.Shop'} ·
             {l s='Quantity' d='Modules.Twizasolidarity.Shop'} {$c.quantity_offered|intval}{if $c.point_code} → {$c.point_code|escape:'html':'UTF-8'}{/if}
             <br><span class="ts-space__state{if $c.answer_status == 'submitted'} ts-space__state--open{elseif $c.answer_status == 'accepted'} ts-space__state--done{/if}">{$c.answer_label|escape:'html':'UTF-8'}</span>
+            {if $c.received_via}<br><small>{l s='Recorded by TWIZA from what you told it on %date%' sprintf=['%date%' => $c.received_on] d='Modules.Twizasolidarity.Shop'}</small>{/if}
             {if $c.decision_reason}<br><span dir="auto">{$c.decision_reason|escape:'html':'UTF-8'}</span>{/if}
           </p>
           {if $c.may_withdraw}

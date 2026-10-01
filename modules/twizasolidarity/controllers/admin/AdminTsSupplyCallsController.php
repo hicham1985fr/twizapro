@@ -63,8 +63,39 @@ class AdminTsSupplyCallsController extends ModuleAdminController
         $answers = $idCall > 0 ? $repo->answersTo($idCall, $idLang) : [];
         $answerWords = SupplyCallRules::answerLabels();
 
+        $viaWords = SupplyCallRules::channelLabels();
+
         foreach ($answers as $i => $a) {
             $answers[$i]['status_label'] = $this->module->t($answerWords[(string) $a['status']] ?? (string) $a['status']);
+            /* ADR-320 — an answer TWIZA recorded for the producer says so. */
+            $answers[$i]['via_label'] = (string) ($a['received_via'] ?? '') === '' ? ''
+                : $this->module->t($viaWords[(string) $a['received_via']] ?? (string) $a['received_via']);
+        }
+
+        /* ADR-320 — the producers an employee may still record an answer for. */
+        $mayRecord = [];
+
+        if ($idCall > 0) {
+            /* Not one whose answer is already live (waiting or accepted). */
+            $live = [];
+
+            foreach ($answers as $a) {
+                if (in_array((string) $a['status'], [SupplyCallRules::ANSWER_SUBMITTED, SupplyCallRules::ANSWER_ACCEPTED], true)) {
+                    $live[(int) $a['id_ts_cooperative']] = true;
+                }
+            }
+
+            foreach ($repo->recipientsOf($idCall, $idLang) as $r) {
+                if (!isset($live[(int) $r['id_ts_cooperative']]) && $repo->mayAnswer((int) $r['id_ts_cooperative'], $idCall)) {
+                    $mayRecord[] = $r;
+                }
+            }
+        }
+
+        $channels = [];
+
+        foreach ($viaWords as $value => $label) {
+            $channels[$value] = $this->module->t($label);
         }
 
         $suppliers = (new PartnerRoleRepository())->partnersOfKinds(
@@ -97,6 +128,10 @@ class AdminTsSupplyCallsController extends ModuleAdminController
             'ts_form_action' => self::$currentIndex . '&token=' . $this->token,
             'ts_token' => $this->token,
             'ts_default_close' => date('Y-m-d', strtotime('+14 days')),
+            'ts_may_record' => $mayRecord,
+            'ts_channels' => $channels,
+            'ts_points' => $idCall > 0 ? (new \Twiza\Solidarity\Application\Shipment\CooperativeDispatchService())->eligibleDestinations() : [],
+            'ts_today' => date('Y-m-d'),
         ]);
 
         $this->content .= $this->context->smarty->fetch(
@@ -154,6 +189,27 @@ class AdminTsSupplyCallsController extends ModuleAdminController
                 break;
             case 'accept':
                 $result = $service->accept($employee, (int) Tools::getValue('ts_answer'));
+                break;
+            case 'record':
+                /* ADR-320 — an answer the producer gave by telephone, WhatsApp, a visit. */
+                $points = array_map('intval', array_column((new \Twiza\Solidarity\Application\Shipment\CooperativeDispatchService())->eligibleDestinations(), 'id_ts_sales_point'));
+                $recorded = (new \Twiza\Solidarity\Application\SupplyCall\SupplyCallAnswerService())->recordFor($employee,
+                    (int) Tools::getValue('ts_call'), (int) Tools::getValue('ts_partner'), [
+                        'price' => (string) Tools::getValue('ts_price'), 'lead_min' => (string) Tools::getValue('ts_lead_min'),
+                        'lead_max' => (string) Tools::getValue('ts_lead_max'), 'capacity_quantity' => (string) Tools::getValue('ts_capacity'),
+                        'capacity_period' => (string) Tools::getValue('ts_period'), 'quantity' => (string) Tools::getValue('ts_quantity'),
+                        'id_point' => (string) Tools::getValue('ts_point'), 'note' => (string) Tools::getValue('ts_note'),
+                    ], $points, (string) Tools::getValue('ts_via'), (string) Tools::getValue('ts_received_on'));
+
+                if ($recorded['errors'] !== []) {
+                    foreach ($recorded['errors'] as $code) {
+                        $this->errors[] = $this->module->t(SupplyCallRules::refusalLabels()[$code] ?? 'Give your price to TWIZA, above zero (for example 120 or 120.50).');
+                    }
+
+                    return;
+                }
+
+                $result = ['ok' => $recorded['ok'], 'message' => $recorded['message']];
                 break;
             case 'decline':
                 $result = $service->decline($employee, (int) Tools::getValue('ts_answer'), (string) Tools::getValue('ts_reason'));

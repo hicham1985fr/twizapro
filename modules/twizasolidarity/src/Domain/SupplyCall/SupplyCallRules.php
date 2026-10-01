@@ -40,8 +40,20 @@ final class SupplyCallRules
     public const BY_OFFERS = 'offers_in_category';
     public const BY_INVITATION = 'invited';
 
-    public const MAX_QUANTITY = 100000;
-    public const NOTE_MAX = 1000;
+    /**
+     * ADR-320 — how a producer gave TWIZA its answer when an employee
+     * records it: the producer could not, or did not, write it itself.
+     */
+    public const VIA_PHONE = 'phone';
+    public const VIA_WHATSAPP = 'whatsapp';
+    public const VIA_EMAIL = 'email';
+    public const VIA_VISIT = 'visit';
+    public const VIA_OTHER = 'other';
+
+    public const REFUSED_VIA = 'via';
+    public const REFUSED_RECEIVED = 'received_on';
+
+    public const MAX_QUANTITY = 100000;    public const NOTE_MAX = 1000;
     public const TITLE_MAX = 160;
 
     public const REFUSED_PRICE = 'price';
@@ -100,6 +112,47 @@ final class SupplyCallRules
         return $out;
     }
 
+    /** @return string[] */
+    public static function channels(): array
+    {
+        return [self::VIA_PHONE, self::VIA_WHATSAPP, self::VIA_EMAIL, self::VIA_VISIT, self::VIA_OTHER];
+    }
+
+    /**
+     * Why an answer recorded for a producer cannot be, [] when it can: a
+     * known channel, and a real date between the call's opening and today.
+     *
+     * @return string[]
+     */
+    public static function refuseReceived(string $via, string $receivedOn, string $openedOn, string $today): array
+    {
+        $out = [];
+
+        if (!in_array($via, self::channels(), true)) {
+            $out[] = self::REFUSED_VIA;
+        }
+
+        $date = \DateTimeImmutable::createFromFormat('!Y-m-d', $receivedOn);
+
+        if ($date === false || $date->format('Y-m-d') !== $receivedOn || $receivedOn > $today || $receivedOn < $openedOn) {
+            $out[] = self::REFUSED_RECEIVED;
+        }
+
+        return $out;
+    }
+
+    /** @return array<string, string> */
+    public static function channelLabels(): array
+    {
+        return [
+            self::VIA_PHONE => 'By telephone',
+            self::VIA_WHATSAPP => 'By WhatsApp',
+            self::VIA_EMAIL => 'By email',
+            self::VIA_VISIT => 'During a visit',
+            self::VIA_OTHER => 'Another way',
+        ];
+    }
+
     /** @return array<string, string> */
     public static function answerLabels(): array
     {
@@ -141,6 +194,8 @@ final class SupplyCallRules
             self::REFUSED_QUANTITY => 'Give the quantity you can produce and send (a whole number).',
             self::REFUSED_POINT => 'Choose the TWIZA facility you would send to.',
             self::REFUSED_NOTE => 'The note is too long (1000 characters at most).',
+            self::REFUSED_VIA => 'Say how the producer gave its answer.',
+            self::REFUSED_RECEIVED => 'Give the date the answer was received, between the call\'s opening and today.',
         ];
     }
 }

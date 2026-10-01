@@ -275,6 +275,7 @@ final class SupplyCallRepository
                     a.`id_ts_supply_call_answer` AS `answer_id`, a.`status` AS `answer_status`, a.`purchase_price`, a.`currency_iso`,
                     a.`preparation_days_min`, a.`preparation_days_max`, a.`capacity_quantity`, a.`capacity_period`,
                     a.`quantity_offered`, a.`note` AS `answer_note`, a.`answered_at`, a.`decision_reason`,
+                    a.`received_via`, a.`received_on`,
                     sp.`code` AS `point_code`
                FROM `' . _DB_PREFIX_ . self::RECIPIENTS . '` r
                JOIN `' . _DB_PREFIX_ . self::CALLS . '` k ON k.`id_ts_supply_call` = r.`id_ts_supply_call`
@@ -327,6 +328,10 @@ final class SupplyCallRepository
                 'id_ts_sales_point' => (int) $row['id_point'],
                 'note' => $row['note'] === '' ? null : pSQL((string) $row['note']),
                 'answered_by_customer' => (int) $row['customer'],
+                /* ADR-320 — set only when an employee recorded it for the producer. */
+                'recorded_by_employee' => empty($row['recorded_by_employee']) ? null : (int) $row['recorded_by_employee'],
+                'received_via' => empty($row['received_via']) ? null : pSQL((string) $row['received_via']),
+                'received_on' => empty($row['received_on']) ? null : pSQL((string) $row['received_on']),
                 'answered_at' => date('Y-m-d H:i:s'),
                 'client_key' => pSQL((string) $row['client_key']),
             ], true);

@@ -119,6 +119,57 @@ final class SupplyCallAnswerService
         return ['status' => self::OK, 'id' => $id, 'errors' => []];
     }
 
+    /**
+     * ADR-320 — an employee records the answer a producer gave by telephone,
+     * WhatsApp, a visit…: the same rules as the producer's own — asked, the
+     * call open, one live answer, the same terms — plus how and when it was
+     * received. The producer reads it in its space, marked as recorded by
+     * TWIZA, and may withdraw it like its own.
+     *
+     * @param array<string, string> $a price, lead_min, lead_max, capacity_quantity, capacity_period, quantity, id_point, note
+     * @param int[] $points
+     *
+     * @return array{ok: bool, message: string, errors: string[]}
+     */
+    public function recordFor(int $idEmployee, int $idCall, int $idPartner, array $a, array $points, string $via, string $receivedOn): array
+    {
+        $call = $this->calls->findCall($idCall);
+
+        if ($idEmployee < 1 || $call === null || $idPartner < 1) {
+            return ['ok' => false, 'message' => 'Choose a producer this call was put out to.', 'errors' => []];
+        }
+
+        if (!$this->calls->mayAnswer($idPartner, $idCall)) {
+            return ['ok' => false, 'message' => 'This producer was not asked, the call is closed, or its answer was not retained.', 'errors' => []];
+        }
+
+        $a['note'] = MessageRules::clean((string) ($a['note'] ?? ''));
+        $a['price'] = str_replace(',', '.', trim((string) ($a['price'] ?? '')));
+        $errors = array_merge(SupplyCallRules::refuseAnswer($a, array_map('intval', $points)),
+            SupplyCallRules::refuseReceived($via, $receivedOn, substr((string) $call['opened_at'], 0, 10), date('Y-m-d')));
+
+        if ($errors !== []) {
+            return ['ok' => false, 'message' => '', 'errors' => $errors];
+        }
+
+        $id = $this->calls->answer($a + ['id_call' => $idCall, 'id_ts_cooperative' => $idPartner, 'customer' => 0,
+            'client_key' => sha1(random_bytes(20)), 'recorded_by_employee' => $idEmployee,
+            'received_via' => $via, 'received_on' => $receivedOn]);
+
+        if ($id === -1) {
+            return ['ok' => false, 'message' => 'This producer already has an answer waiting: decide it, or the producer withdraws it.', 'errors' => []];
+        }
+
+        if ($id < 1) {
+            return ['ok' => false, 'message' => 'The answer could not be written.', 'errors' => []];
+        }
+
+        $this->audit->recordEmployeeAct(SspAuditAction::SUPPLY_CALL_ANSWERED, $idPartner, OwnedResource::SUPPLY_CALL_ANSWER, $id,
+            $idEmployee, 'recorded:' . $via);
+
+        return ['ok' => true, 'message' => 'Recorded for the producer. It reads it in its space, marked as recorded by TWIZA.', 'errors' => []];
+    }
+
     /** @return array{status: string, id: int, errors: string[]} */
     public function withdraw(CooperativeContext $context, int $idAnswer): array
     {

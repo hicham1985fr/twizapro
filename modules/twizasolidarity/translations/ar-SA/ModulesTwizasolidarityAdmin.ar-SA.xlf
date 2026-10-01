@@ -14644,6 +14644,86 @@
         <source>A producer outside its approved specialities may still be asked: you decide. Producers declare their specialities in their space, and you approve them under « Partner profiles ».</source>
         <target>يمكن مع ذلك طرح المنتج على منتِج خارج تخصّصاته المعتمدة: القرار لكم. يصرّح المنتِجون بتخصّصاتهم في مساحاتهم، وتعتمدونها في «ملفات الشركاء».</target>
       </trans-unit>
+      <trans-unit id="4c09cc9b073ee9ed123a42aa59841bf50ab43bf5" resname="By telephone">
+        <source>By telephone</source>
+        <target>بالهاتف</target>
+      </trans-unit>
+      <trans-unit id="c1619a6bb6d20b062913f89a249fd19e8fed4238" resname="By WhatsApp">
+        <source>By WhatsApp</source>
+        <target>عبر واتساب</target>
+      </trans-unit>
+      <trans-unit id="1fe270d0c4e285d0a4be02a3b82ec97110709e84" resname="By email">
+        <source>By email</source>
+        <target>بالبريد الإلكتروني</target>
+      </trans-unit>
+      <trans-unit id="4618c232eebd2a1515bd576f811a6c41a54ea449" resname="During a visit">
+        <source>During a visit</source>
+        <target>خلال زيارة</target>
+      </trans-unit>
+      <trans-unit id="adf1cd5349ada0bb1dd46ea5093b07ea8b87f464" resname="Another way">
+        <source>Another way</source>
+        <target>بطريقة أخرى</target>
+      </trans-unit>
+      <trans-unit id="d31566b324c3973e80d56f853c86eeb2d8ba5cb7" resname="Say how the producer gave its answer.">
+        <source>Say how the producer gave its answer.</source>
+        <target>اذكروا كيف أعطى المنتِج جوابه.</target>
+      </trans-unit>
+      <trans-unit id="22bbb8c343f874e4dc909f4133cb28619bb60c9f" resname="Give the date the answer was received, between the call&apos;s opening and today.">
+        <source>Give the date the answer was received, between the call&apos;s opening and today.</source>
+        <target>اذكروا تاريخ تلقّي الجواب، بين فتح الطرح واليوم.</target>
+      </trans-unit>
+      <trans-unit id="c38caa443ced68e86e5696fc946ccb5ef4c3b607" resname="Recorded by TWIZA">
+        <source>Recorded by TWIZA</source>
+        <target>سجّلته تويزا</target>
+      </trans-unit>
+      <trans-unit id="ceb2050aab0fc1d19eecea4c9bae55b7ade975ab" resname="Record an answer given by telephone, WhatsApp or a visit">
+        <source>Record an answer given by telephone, WhatsApp or a visit</source>
+        <target>سجّلوا جوابًا أُعطي بالهاتف أو واتساب أو في زيارة</target>
+      </trans-unit>
+      <trans-unit id="622e9bb0a860ddecedbd59fb70001f783f3502a3" resname="For a producer that answered you outside its space. The same rules apply as to its own answer; it reads it in its space, marked as recorded by TWIZA.">
+        <source>For a producer that answered you outside its space. The same rules apply as to its own answer; it reads it in its space, marked as recorded by TWIZA.</source>
+        <target>لمنتِج أجابكم خارج مساحته. تسري القواعد نفسها كجوابه هو، ويقرؤه في مساحته موسومًا بأن تويزا سجّلته.</target>
+      </trans-unit>
+      <trans-unit id="f5170787e872c133853b01f5ca645a8a80061887" resname="per day">
+        <source>per day</source>
+        <target>في اليوم</target>
+      </trans-unit>
+      <trans-unit id="64dfbcb78066b2fb2d43b74b6d92ad9ac0dc9d5c" resname="per week">
+        <source>per week</source>
+        <target>في الأسبوع</target>
+      </trans-unit>
+      <trans-unit id="d0e619b2aa5ddef32561c34c8ea4850328662fb1" resname="per month">
+        <source>per month</source>
+        <target>في الشهر</target>
+      </trans-unit>
+      <trans-unit id="fce936336404491c414d4b659ee10dce6ba399ca" resname="What the producer said (optional)">
+        <source>What the producer said (optional)</source>
+        <target>ما قاله المنتِج (اختياري)</target>
+      </trans-unit>
+      <trans-unit id="e79f34ddb3cdd4031d7e2a287c8f1b9b7f9f48a6" resname="Record the answer">
+        <source>Record the answer</source>
+        <target>سجّلوا الجواب</target>
+      </trans-unit>
+      <trans-unit id="76d636a0aa60ce6e636d21bfe307097b60ecf049" resname="Choose a producer this call was put out to.">
+        <source>Choose a producer this call was put out to.</source>
+        <target>اختاروا منتِجًا طُرح عليه هذا المنتج.</target>
+      </trans-unit>
+      <trans-unit id="cb31fc1027fd006329317b2341fbc5816ccd12a7" resname="This producer was not asked, the call is closed, or its answer was not retained.">
+        <source>This producer was not asked, the call is closed, or its answer was not retained.</source>
+        <target>لم يُطرح المنتج على هذا المنتِج، أو أُغلق الطرح، أو لم يُعتمد جوابه.</target>
+      </trans-unit>
+      <trans-unit id="f8dd6894df763e7ff8b0810873db30657e96adbf" resname="This producer already has an answer waiting: decide it, or the producer withdraws it.">
+        <source>This producer already has an answer waiting: decide it, or the producer withdraws it.</source>
+        <target>لهذا المنتِج جواب ينتظر: بتّوا فيه، أو يسحبه المنتِج.</target>
+      </trans-unit>
+      <trans-unit id="4a34d68a650fb1d65f3f45d21a094526026f5374" resname="The answer could not be written.">
+        <source>The answer could not be written.</source>
+        <target>تعذّر تسجيل الجواب.</target>
+      </trans-unit>
+      <trans-unit id="ab15c230dc479f8322795fc4f95d1c1676a8c9c1" resname="Recorded for the producer. It reads it in its space, marked as recorded by TWIZA.">
+        <source>Recorded for the producer. It reads it in its space, marked as recorded by TWIZA.</source>
+        <target>سُجّل عن المنتِج، ويقرؤه في مساحته موسومًا بأن تويزا سجّلته.</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

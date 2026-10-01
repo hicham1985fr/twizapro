@@ -3767,6 +3767,38 @@
         <source>Declare it</source>
         <target>صرّحوا بها</target>
       </trans-unit>
+      <trans-unit id="4c09cc9b073ee9ed123a42aa59841bf50ab43bf5" resname="By telephone">
+        <source>By telephone</source>
+        <target>بالهاتف</target>
+      </trans-unit>
+      <trans-unit id="c1619a6bb6d20b062913f89a249fd19e8fed4238" resname="By WhatsApp">
+        <source>By WhatsApp</source>
+        <target>عبر واتساب</target>
+      </trans-unit>
+      <trans-unit id="1fe270d0c4e285d0a4be02a3b82ec97110709e84" resname="By email">
+        <source>By email</source>
+        <target>بالبريد الإلكتروني</target>
+      </trans-unit>
+      <trans-unit id="4618c232eebd2a1515bd576f811a6c41a54ea449" resname="During a visit">
+        <source>During a visit</source>
+        <target>خلال زيارة</target>
+      </trans-unit>
+      <trans-unit id="adf1cd5349ada0bb1dd46ea5093b07ea8b87f464" resname="Another way">
+        <source>Another way</source>
+        <target>بطريقة أخرى</target>
+      </trans-unit>
+      <trans-unit id="d31566b324c3973e80d56f853c86eeb2d8ba5cb7" resname="Say how the producer gave its answer.">
+        <source>Say how the producer gave its answer.</source>
+        <target>اذكروا كيف أعطى المنتِج جوابه.</target>
+      </trans-unit>
+      <trans-unit id="22bbb8c343f874e4dc909f4133cb28619bb60c9f" resname="Give the date the answer was received, between the call&apos;s opening and today.">
+        <source>Give the date the answer was received, between the call&apos;s opening and today.</source>
+        <target>اذكروا تاريخ تلقّي الجواب، بين فتح الطرح واليوم.</target>
+      </trans-unit>
+      <trans-unit id="4e529c043ba09496be132c510aa09aed39cff1d0" resname="Recorded by TWIZA from what you told it on %date%">
+        <source>Recorded by TWIZA from what you told it on %date%</source>
+        <target>سجّلته تويزا ممّا أخبرتموها به يوم %date%</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>
