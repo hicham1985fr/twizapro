@@ -14576,6 +14576,74 @@
         <source>This call was cancelled: none of its answers can be accepted.</source>
         <target>Cet appel a été annulé : aucune de ses réponses ne peut être acceptée.</target>
       </trans-unit>
+      <trans-unit id="6cb508613e7249f61078d2add3ca9f6fcab83ff1" resname="Choose one of the categories listed.">
+        <source>Choose one of the categories listed.</source>
+        <target>Choisissez une des catégories proposées.</target>
+      </trans-unit>
+      <trans-unit id="37a738c8a5c08ff00b569be7679a30fe205f2319" resname="Choose whether to add or to remove the speciality.">
+        <source>Choose whether to add or to remove the speciality.</source>
+        <target>Indiquez s’il faut ajouter ou retirer la spécialité.</target>
+      </trans-unit>
+      <trans-unit id="5025a7738408e414b967387fb5aa0873d8bc74f6" resname="That would change nothing: add a speciality you do not have, or remove one you have.">
+        <source>That would change nothing: add a speciality you do not have, or remove one you have.</source>
+        <target>Cela ne changerait rien : ajoutez une spécialité que vous n’avez pas, ou retirez une que vous avez.</target>
+      </trans-unit>
+      <trans-unit id="97eff9b8692f514e08ab6bfe7d54bb0809f03c2a" resname="Speciality declared">
+        <source>Speciality declared</source>
+        <target>Spécialité déclarée</target>
+      </trans-unit>
+      <trans-unit id="0ef6ddcf181c448b424a555b74cf8be56fa41683" resname="Speciality declaration withdrawn">
+        <source>Speciality declaration withdrawn</source>
+        <target>Déclaration de spécialité retirée</target>
+      </trans-unit>
+      <trans-unit id="c997ec6dcaff344e3730f5ef8af7feb23e132ebd" resname="Speciality declaration refused">
+        <source>Speciality declaration refused</source>
+        <target>Déclaration de spécialité refusée</target>
+      </trans-unit>
+      <trans-unit id="9036f3a4c9cb35f217c20b2421850d511e5a5b60" resname="Speciality approved by TWIZA">
+        <source>Speciality approved by TWIZA</source>
+        <target>Spécialité approuvée par TWIZA</target>
+      </trans-unit>
+      <trans-unit id="c5c761f544d03bdb5073197b4953b9a699b7e3d2" resname="Speciality not accepted by TWIZA">
+        <source>Speciality not accepted by TWIZA</source>
+        <target>Spécialité non acceptée par TWIZA</target>
+      </trans-unit>
+      <trans-unit id="7feacc6ed8b460449b2069223a520ee1bd55e7b9" resname="Specialities declared by producers">
+        <source>Specialities declared by producers</source>
+        <target>Spécialités déclarées par les producteurs</target>
+      </trans-unit>
+      <trans-unit id="165299aa5af09450cf739fa6b2b44e6ddd1dc20b" resname="A product is put out to the producers whose approved specialities cover its category. Approve only what the producer really makes.">
+        <source>A product is put out to the producers whose approved specialities cover its category. Approve only what the producer really makes.</source>
+        <target>Un produit est proposé aux producteurs dont les spécialités approuvées couvrent sa catégorie. N’approuvez que ce que le producteur fabrique vraiment.</target>
+      </trans-unit>
+      <trans-unit id="d375c839e01c4495fdc06706ab18355bcb6ec7ff" resname="Reason, if not accepted">
+        <source>Reason, if not accepted</source>
+        <target>Motif, si non acceptée</target>
+      </trans-unit>
+      <trans-unit id="2343fc37b23a816e584aa4b79a45883b9b045b8d" resname="No producer has declared a speciality yet.">
+        <source>No producer has declared a speciality yet.</source>
+        <target>Aucun producteur n’a encore déclaré de spécialité.</target>
+      </trans-unit>
+      <trans-unit id="61cc55aa0453184734c3fa0b621eda6fa874bd83" resname="Add">
+        <source>Add</source>
+        <target>Ajouter</target>
+      </trans-unit>
+      <trans-unit id="2a584bc497758f766c800e257ac07a1ea1a0a187" resname="Approved: the producer&apos;s specialities now say so.">
+        <source>Approved: the producer&apos;s specialities now say so.</source>
+        <target>Approuvée : les spécialités du producteur l’indiquent désormais.</target>
+      </trans-unit>
+      <trans-unit id="1b543886bb5cad126f01d6671f08dd8df36b6958" resname="%d producer(s) were asked outside their approved specialities.">
+        <source>%d producer(s) were asked outside their approved specialities.</source>
+        <target>%d producteur(s) ont été sollicités hors de leurs spécialités approuvées.</target>
+      </trans-unit>
+      <trans-unit id="2d6fad243cddb5bc7f77caaed0b4e7cf87a6ced9" resname="outside its approved specialities">
+        <source>outside its approved specialities</source>
+        <target>hors de ses spécialités approuvées</target>
+      </trans-unit>
+      <trans-unit id="8612e02301c5620ef7bf5d74b36560a19d3fab9f" resname="A producer outside its approved specialities may still be asked: you decide. Producers declare their specialities in their space, and you approve them under « Partner profiles ».">
+        <source>A producer outside its approved specialities may still be asked: you decide. Producers declare their specialities in their space, and you approve them under « Partner profiles ».</source>
+        <target>Un producteur hors de ses spécialités approuvées peut quand même être sollicité : vous décidez. Les producteurs déclarent leurs spécialités dans leur espace, et vous les approuvez sous « Profils des partenaires ».</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

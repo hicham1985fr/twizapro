@@ -36,15 +36,16 @@
         <h4>{l s='Suggested producers' d='Modules.Twizasolidarity.Admin'}</h4>
         {if $ts_candidates}
           {foreach from=$ts_candidates item=c}
-            <div class="checkbox"><label><input type="checkbox" name="ts_suggested[{$c.id|intval}]" value="{$c.reason|escape:'html':'UTF-8'}" checked> {$c.name|escape:'html':'UTF-8'} <span class="text-muted">{$c.code|escape:'html':'UTF-8'} · {$c.kind_label|escape:'html':'UTF-8'} · {$c.reason_label|escape:'html':'UTF-8'}</span></label></div>
+            <div class="checkbox"><label><input type="checkbox" name="ts_suggested[{$c.id|intval}]" value="{$c.reason|escape:'html':'UTF-8'}" checked> {$c.name|escape:'html':'UTF-8'} <span class="text-muted">{$c.code|escape:'html':'UTF-8'} · {$c.kind_label|escape:'html':'UTF-8'} · {$c.reason_label|escape:'html':'UTF-8'}</span>{if $c.outside} <span class="label label-warning">{l s='outside its approved specialities' d='Modules.Twizasolidarity.Admin'}</span>{/if}</label></div>
           {/foreach}
         {else}
           <p class="text-muted">{l s='No supplier declared this speciality or supplies this category yet. Invite producers below.' d='Modules.Twizasolidarity.Admin'}</p>
         {/if}
+        <p class="text-muted">{l s='A producer outside its approved specialities may still be asked: you decide. Producers declare their specialities in their space, and you approve them under « Partner profiles ».' d='Modules.Twizasolidarity.Admin'}</p>
         <div class="form-group">
           <label>{l s='Invite other producers' d='Modules.Twizasolidarity.Admin'}</label>
           <select name="ts_invite[]" class="form-control" multiple size="8">
-            {foreach from=$ts_suppliers item=s}<option value="{$s.id|intval}">{$s.name|escape:'html':'UTF-8'}</option>{/foreach}
+            {foreach from=$ts_suppliers item=s}<option value="{$s.id|intval}">{$s.name|escape:'html':'UTF-8'}{if $s.outside} — {l s='outside its approved specialities' d='Modules.Twizasolidarity.Admin'}{/if}</option>{/foreach}
           </select>
         </div>
         {if $ts_can_edit}<button type="submit" name="submitTsCall" value="1" class="btn btn-primary">{l s='Put the product out' d='Modules.Twizasolidarity.Admin'}</button>{/if}

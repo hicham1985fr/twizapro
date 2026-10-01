@@ -223,7 +223,7 @@ final class CooperativeSpaceReadModel
             'agenda' => ['yours' => [], 'twiza' => [], 'loaded' => false],
             'turns' => (new \Twiza\Solidarity\Infrastructure\Persistence\PartnerThreadRepository())->turnsOf($id),
             'threads' => $this->emptyThreads(),
-            'profile' => ['data' => null, 'declarations' => [], 'loaded' => false],
+            'profile' => ['data' => null, 'declarations' => [], 'specialities' => null, 'loaded' => false],
             'documents' => ['rows' => [], 'loaded' => false],
             'activity' => ['rows' => [], 'loaded' => false],
             'members' => [],
@@ -364,6 +364,8 @@ final class CooperativeSpaceReadModel
                         ? ($this->shared['profile']->view($context, $idLang)['profile'] ?? null) : null,
                     'declarations' => isset($this->shared['declarations'])
                         ? $this->shared['declarations']->history($context) : [],
+                    /* ADR-318 — what this producer makes, as TWIZA approved it. */
+                    'specialities' => (new \Twiza\Solidarity\Application\Speciality\SpecialityService())->view($context, $idLang),
                     'loaded' => true,
                 ];
                 break;

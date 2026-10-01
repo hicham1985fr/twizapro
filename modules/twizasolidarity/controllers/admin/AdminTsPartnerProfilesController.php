@@ -49,6 +49,7 @@ class AdminTsPartnerProfilesController extends ModuleAdminController
 
         $this->handleActions();
         $this->handleMakerActions();
+        $this->handleSpecialityActions();
 
         $idLang = (int) $this->context->language->id;
         $queue = (new VendorProfileRepository())->pendingQueue($idLang);
@@ -65,6 +66,9 @@ class AdminTsPartnerProfilesController extends ModuleAdminController
             'ts_declarations' => (new PartnerDeclarationRepository())->recent($idLang),
             'ts_makers' => $this->makerRows($idLang),
             'ts_makers_open' => (new \Twiza\Solidarity\Infrastructure\Persistence\OfferMakerRepository())->openCount(),
+            /* ADR-318 — specialities declared by producers. */
+            'ts_specialities' => $this->specialityRows($idLang),
+            'ts_specialities_open' => (new \Twiza\Solidarity\Infrastructure\Persistence\SpecialityRepository())->openCount(),
             'ts_can_edit' => $this->access('edit'),
             'ts_form_action' => self::$currentIndex . '&token=' . $this->token,
         ]);
@@ -129,6 +133,43 @@ class AdminTsPartnerProfilesController extends ModuleAdminController
         }
 
         return $rows;
+    }
+
+    /** @return array<int, array<string, mixed>> */
+    private function specialityRows(int $idLang): array
+    {
+        $rows = (new \Twiza\Solidarity\Infrastructure\Persistence\SpecialityRepository())->queue($idLang);
+        $status = \Twiza\Solidarity\Domain\Speciality\SpecialityRules::statusLabels();
+        $action = \Twiza\Solidarity\Domain\Speciality\SpecialityRules::actionLabels();
+
+        foreach ($rows as $i => $r) {
+            $rows[$i]['status_label'] = $this->module->t($status[(string) $r['status']] ?? (string) $r['status']);
+            $rows[$i]['action_label'] = $this->module->t($action[(string) $r['action']] ?? (string) $r['action']);
+        }
+
+        return $rows;
+    }
+
+    private function handleSpecialityActions(): void
+    {
+        if (!Tools::isSubmit('submitTsSpeciality') || $_SERVER['REQUEST_METHOD'] !== 'POST') {
+            return;
+        }
+
+        if (!$this->access('edit')) {
+            $this->errors[] = $this->module->t('You do not have permission to do that here.');
+
+            return;
+        }
+
+        $service = new \Twiza\Solidarity\Application\Speciality\SpecialityService();
+        $employee = (int) $this->context->employee->id;
+        $id = (int) Tools::getValue('ts_speciality');
+        $result = (string) Tools::getValue('ts_action') === 'approve'
+            ? $service->approve($employee, $id)
+            : $service->reject($employee, $id, (string) Tools::getValue('ts_reason'));
+
+        $result['ok'] ? $this->confirmations[] = $this->module->t($result['message']) : $this->errors[] = $this->module->t($result['message']);
     }
 
     private function handleMakerActions(): void

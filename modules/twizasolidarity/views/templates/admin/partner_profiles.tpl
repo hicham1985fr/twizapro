@@ -112,4 +112,40 @@
       <p class="text-muted">{l s='No maker has been declared yet.' d='Modules.Twizasolidarity.Admin'}</p>
     {/if}
   </div>
+  <div class="panel">
+    <div class="panel-heading"><i class="icon-tags"></i> {l s='Specialities declared by producers' d='Modules.Twizasolidarity.Admin'} <span class="badge">{$ts_specialities_open|intval}</span></div>
+    <p class="text-muted">{l s='A product is put out to the producers whose approved specialities cover its category. Approve only what the producer really makes.' d='Modules.Twizasolidarity.Admin'}</p>
+    {if $ts_specialities}
+      <table class="table">
+        <thead><tr>
+          <th>{l s='Partner' d='Modules.Twizasolidarity.Admin'}</th>
+          <th>{l s='Declaration' d='Modules.Twizasolidarity.Admin'}</th>
+          <th>{l s='Status' d='Modules.Twizasolidarity.Admin'}</th>
+          <th>{l s='Decision' d='Modules.Twizasolidarity.Admin'}</th>
+        </tr></thead>
+        <tbody>
+          {foreach from=$ts_specialities item=sp}
+            <tr>
+              <td>{$sp.partner_name|escape:'html':'UTF-8'}<br><small class="text-muted">{$sp.partner_code|escape:'html':'UTF-8'} · <bdi>{$sp.declared_at|escape:'html':'UTF-8'}</bdi></small></td>
+              <td><strong>{$sp.action_label|escape:'html':'UTF-8'}</strong> — {$sp.category_name|escape:'html':'UTF-8'}{if $sp.note}<br><small dir="auto">{$sp.note|escape:'html':'UTF-8'}</small>{/if}</td>
+              <td>{$sp.status_label|escape:'html':'UTF-8'}{if $sp.review_reason}<br><small dir="auto">{$sp.review_reason|escape:'html':'UTF-8'}</small>{/if}</td>
+              <td>
+                {if $ts_can_edit && $sp.status == 'submitted'}
+                  <form method="post" action="{$ts_form_action|escape:'html':'UTF-8'}" class="form-inline">
+                    <input type="hidden" name="ts_speciality" value="{$sp.id_ts_speciality_declaration|intval}">
+                    <input type="hidden" name="submitTsSpeciality" value="1">
+                    <button type="submit" name="ts_action" value="approve" class="btn btn-primary btn-sm">{l s='Approve' d='Modules.Twizasolidarity.Admin'}</button>
+                    <input type="text" name="ts_reason" class="form-control input-sm" maxlength="255" dir="auto" placeholder="{l s='Reason, if not accepted' d='Modules.Twizasolidarity.Admin'}">
+                    <button type="submit" name="ts_action" value="reject" class="btn btn-default btn-sm">{l s='Not accepted' d='Modules.Twizasolidarity.Admin'}</button>
+                  </form>
+                {/if}
+              </td>
+            </tr>
+          {/foreach}
+        </tbody>
+      </table>
+    {else}
+      <p class="text-muted">{l s='No producer has declared a speciality yet.' d='Modules.Twizasolidarity.Admin'}</p>
+    {/if}
+  </div>
 </div>

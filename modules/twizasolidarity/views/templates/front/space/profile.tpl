@@ -131,4 +131,65 @@
       </ul>
     {/if}
   </form>
+
+  {* ─────────── Specialities (ADR-318): declared, then approved by TWIZA ─────────── *}
+  {assign var=sp value=$ts_view.profile.specialities}
+  {if $sp && $sp.may_view}
+    <h3 class="ts-space__subtitle-h">{l s='Your specialities' d='Modules.Twizasolidarity.Shop'}</h3>
+    <p class="ts-space__footnote">{l s='TWIZA puts a product out to the producers whose specialities cover it. A speciality counts once TWIZA has approved it.' d='Modules.Twizasolidarity.Shop'}</p>
+    {if $sp.held_names}
+      <ul class="ts-space__proposal-list">
+        {foreach from=$sp.held_names item=n}<li dir="auto">{$n|escape:'html':'UTF-8'}</li>{/foreach}
+      </ul>
+    {else}
+      <p class="ts-space__empty">{l s='No speciality approved yet.' d='Modules.Twizasolidarity.Shop'}</p>
+    {/if}
+    {if $sp.declarations}
+      <ul class="ts-space__cards">
+        {foreach from=$sp.declarations item=d}
+          <li class="ts-space__card">
+            <p class="ts-space__card-text"><strong>{$d.action_label|escape:'html':'UTF-8'}</strong> — <span dir="auto">{$d.category_label|escape:'html':'UTF-8'}</span> · <span class="ts-space__state{if $d.status == 'submitted'} ts-space__state--open{elseif $d.status == 'approved'} ts-space__state--done{/if}">{$d.status_label|escape:'html':'UTF-8'}</span></p>
+            {if $d.review_reason}<p class="ts-space__card-text" dir="auto"><strong>{l s='TWIZA' d='Modules.Twizasolidarity.Shop'}:</strong> {$d.review_reason|escape:'html':'UTF-8'}</p>{/if}
+            {if $d.status == 'submitted' && $sp.may_declare}
+              <form class="ts-space__form" method="post" action="{$ts_action_url|escape:'html':'UTF-8'}">
+                <input type="hidden" name="token" value="{$ts_token|escape:'html':'UTF-8'}">
+                <input type="hidden" name="section" value="profile">
+                <input type="hidden" name="ts_declaration" value="{$d.id_ts_speciality_declaration|intval}">
+                <button type="submit" name="ts_revision_action" value="speciality_withdraw" class="ts-space__button ts-space__button--quiet">{l s='Withdraw this declaration' d='Modules.Twizasolidarity.Shop'}</button>
+              </form>
+            {/if}
+          </li>
+        {/foreach}
+      </ul>
+    {/if}
+    {if $sp.may_declare}
+      <form class="ts-space__form ts-space__form--block" method="post" action="{$ts_action_url|escape:'html':'UTF-8'}">
+        <input type="hidden" name="token" value="{$ts_token|escape:'html':'UTF-8'}">
+        <input type="hidden" name="section" value="profile">
+        <input type="hidden" name="ts_thread_key" value="{$ts_thread_key|escape:'html':'UTF-8'}">
+        <div class="ts-space__field">
+          <label for="ts_spec_action">{l s='Add or remove' d='Modules.Twizasolidarity.Shop'}</label>
+          <select id="ts_spec_action" name="ts_spec_action">
+            <option value="add">{l s='Add a speciality' d='Modules.Twizasolidarity.Shop'}</option>
+            <option value="remove">{l s='Remove a speciality' d='Modules.Twizasolidarity.Shop'}</option>
+          </select>
+        </div>
+        <div class="ts-space__field">
+          <label for="ts_spec_category">{l s='Category' d='Modules.Twizasolidarity.Shop'}</label>
+          <select id="ts_spec_category" name="ts_spec_category" required>
+            {foreach from=$sp.groups key=parent item=cats}
+              <optgroup label="{$parent|escape:'html':'UTF-8'}">
+                {foreach from=$cats item=c}<option value="{$c.id|intval}">{$c.name|escape:'html':'UTF-8'}</option>{/foreach}
+              </optgroup>
+            {/foreach}
+          </select>
+        </div>
+        <div class="ts-space__field">
+          <label for="ts_spec_note">{l s='What you make in it (optional)' d='Modules.Twizasolidarity.Shop'}</label>
+          <input id="ts_spec_note" name="ts_spec_note" type="text" maxlength="500" dir="auto">
+        </div>
+        <button type="submit" name="ts_revision_action" value="speciality_declare" class="ts-space__button">{l s='Send the declaration' d='Modules.Twizasolidarity.Shop'}</button>
+      </form>
+    {/if}
+  {/if}
 {/if}

@@ -224,6 +224,32 @@ class TwizasolidarityCooperativespaceModuleFrontController extends ModuleFrontCo
             return;
         }
 
+        /* ADR-318 — a supplier declares a speciality, or withdraws one waiting. */
+        if ($action === 'speciality_declare' || $action === 'speciality_withdraw') {
+            $sp = new \Twiza\Solidarity\Application\Speciality\SpecialityService(null, null, null, $audit);
+            $S = \Twiza\Solidarity\Application\Speciality\SpecialityService::class;
+            $result = $action === 'speciality_withdraw'
+                ? $sp->withdraw($context, (int) Tools::getValue('ts_declaration'))
+                : $sp->declare($context, (int) $this->context->language->id, (string) Tools::getValue('ts_spec_action'),
+                    (int) Tools::getValue('ts_spec_category'), (string) Tools::getValue('ts_spec_note'), (string) Tools::getValue('ts_thread_key'));
+
+            if ($result['status'] === $S::OK || $result['status'] === $S::ALREADY_SENT) {
+                $this->success[] = $action === 'speciality_withdraw'
+                    ? $this->trans('Your declaration is withdrawn.', [], 'Modules.Twizasolidarity.Shop')
+                    : $this->trans('Your declaration has been sent to TWIZA. Its decision appears here.', [], 'Modules.Twizasolidarity.Shop');
+            } elseif ($result['errors'] !== []) {
+                foreach ($result['errors'] as $code) {
+                    $this->errors[] = $this->module->tShop(\Twiza\Solidarity\Domain\Speciality\SpecialityRules::refusalLabels()[$code] ?? 'Choose one of the categories listed.');
+                }
+            } else {
+                $this->errors[] = $result['status'] === $S::REFUSED_LIVE
+                    ? $this->trans('A declaration is already waiting for TWIZA. Wait for its decision, or withdraw it.', [], 'Modules.Twizasolidarity.Shop')
+                    : $this->trans('This could not be sent from your account.', [], 'Modules.Twizasolidarity.Shop');
+            }
+
+            return;
+        }
+
         /* ADR-315 — a revendeur asks for its selling link. */
         if ($action === 'seller_link_create') {
             $made = (new \Twiza\Solidarity\Application\SellerLink\SellerLinkService(null, null, null, $audit))->create($context);
@@ -1113,6 +1139,35 @@ class TwizasolidarityCooperativespaceModuleFrontController extends ModuleFrontCo
         foreach ($view['referrals']['rows'] ?? [] as $i => $ref) {
             $view['referrals']['rows'][$i]['kind_label'] =
                 $this->module->l((string) $ref['kind_label'], 'cooperativedirectoryservice');
+        }
+
+        /* ADR-318 — specialities by name, and declarations in words. */
+        if (!empty($view['profile']['specialities']['may_view'])) {
+            $names = [];
+
+            foreach ($view['profile']['specialities']['selectable'] as $c) {
+                $names[(int) $c['id']] = ($c['parent'] !== '' ? $c['parent'] . ' › ' : '') . $c['name'];
+            }
+
+            $view['profile']['specialities']['held_names'] = array_map(static function (int $id) use ($names): string {
+                return $names[$id] ?? ('#' . $id);
+            }, $view['profile']['specialities']['held']);
+            $spStatus = \Twiza\Solidarity\Domain\Speciality\SpecialityRules::statusLabels();
+            $spAction = \Twiza\Solidarity\Domain\Speciality\SpecialityRules::actionLabels();
+
+            foreach ($view['profile']['specialities']['declarations'] as $i => $d) {
+                $view['profile']['specialities']['declarations'][$i]['status_label'] = $this->module->tShop($spStatus[(string) $d['status']] ?? 'Withdrawn');
+                $view['profile']['specialities']['declarations'][$i]['action_label'] = $this->module->tShop($spAction[(string) $d['action']] ?? 'Add');
+                $view['profile']['specialities']['declarations'][$i]['category_label'] = $names[(int) $d['id_category']] ?? (string) $d['category_name'];
+            }
+
+            $groups = [];
+
+            foreach ($view['profile']['specialities']['selectable'] as $c) {
+                $groups[$c['parent']][] = $c;
+            }
+
+            $view['profile']['specialities']['groups'] = $groups;
         }
 
         /* ADR-315 — the link, the catalogue to share with it, and the orders as numbers.

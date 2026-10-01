@@ -70,6 +70,19 @@ class AdminTsSupplyCallsController extends ModuleAdminController
         $suppliers = (new PartnerRoleRepository())->partnersOfKinds(
             array_values(array_filter(PartnerKind::all(), [PartnerKind::class, 'supplies'])), $idLang);
 
+        /* ADR-318 — who is asked outside its approved specialities: said, not
+           refused (owner, 2026-10-01). */
+        $outside = $idProduct > 0 ? (new \Twiza\Solidarity\Infrastructure\Persistence\SpecialityRepository())->outside($idProduct,
+            array_merge(array_column($candidates, 'id'), array_column($suppliers, 'id'))) : [];
+
+        foreach ($candidates as $i => $c) {
+            $candidates[$i]['outside'] = in_array((int) $c['id'], $outside, true);
+        }
+
+        foreach ($suppliers as $i => $s) {
+            $suppliers[$i]['outside'] = in_array((int) $s['id'], $outside, true);
+        }
+
         $this->context->smarty->assign([
             'ts_product' => $idProduct,
             'ts_product_name' => $idProduct > 0 ? (string) Product::getProductName($idProduct, null, $idLang) : '',
@@ -123,6 +136,17 @@ class AdminTsSupplyCallsController extends ModuleAdminController
                 $result = $service->open($employee, (int) Tools::getValue('ts_product'), (string) Tools::getValue('ts_title'),
                     (string) Tools::getValue('ts_brief'), $quantity === '' ? null : (int) $quantity,
                     (string) Tools::getValue('ts_closes_on'), $recipients);
+
+                /* ADR-318 — said after the fact too: how many were asked outside
+                   their approved specialities. */
+                if ($result['ok']) {
+                    $outside = count((new \Twiza\Solidarity\Infrastructure\Persistence\SpecialityRepository())
+                        ->outside((int) Tools::getValue('ts_product'), array_keys($recipients)));
+
+                    if ($outside > 0) {
+                        $this->warnings[] = sprintf($this->module->t('%d producer(s) were asked outside their approved specialities.'), $outside);
+                    }
+                }
                 break;
             case 'close':
             case 'cancel':

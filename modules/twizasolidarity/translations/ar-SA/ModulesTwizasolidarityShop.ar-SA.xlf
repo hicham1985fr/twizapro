@@ -3683,6 +3683,74 @@
         <source>You see the numbers of these orders, never the customer. The commission is earned when an order is delivered, on its products after discounts, and cancelled if the order is later cancelled or refunded.</source>
         <target>ترون أرقام هذه الطلبيات، لا الزبون. تُستحقّ العمولة عند التسليم، على المنتجات بعد التخفيضات، وتُلغى إن أُلغيت الطلبية بعدها أو استُرجع مبلغها.</target>
       </trans-unit>
+      <trans-unit id="6cb508613e7249f61078d2add3ca9f6fcab83ff1" resname="Choose one of the categories listed.">
+        <source>Choose one of the categories listed.</source>
+        <target>اختاروا إحدى الفئات المعروضة.</target>
+      </trans-unit>
+      <trans-unit id="37a738c8a5c08ff00b569be7679a30fe205f2319" resname="Choose whether to add or to remove the speciality.">
+        <source>Choose whether to add or to remove the speciality.</source>
+        <target>اختاروا إضافة التخصّص أو حذفه.</target>
+      </trans-unit>
+      <trans-unit id="5025a7738408e414b967387fb5aa0873d8bc74f6" resname="That would change nothing: add a speciality you do not have, or remove one you have.">
+        <source>That would change nothing: add a speciality you do not have, or remove one you have.</source>
+        <target>لن يغيّر هذا شيئًا: أضيفوا تخصّصًا ليس لكم، أو احذفوا تخصّصًا لكم.</target>
+      </trans-unit>
+      <trans-unit id="97eff9b8692f514e08ab6bfe7d54bb0809f03c2a" resname="Speciality declared">
+        <source>Speciality declared</source>
+        <target>صُرّح بتخصّص</target>
+      </trans-unit>
+      <trans-unit id="0ef6ddcf181c448b424a555b74cf8be56fa41683" resname="Speciality declaration withdrawn">
+        <source>Speciality declaration withdrawn</source>
+        <target>سُحب تصريح تخصّص</target>
+      </trans-unit>
+      <trans-unit id="c997ec6dcaff344e3730f5ef8af7feb23e132ebd" resname="Speciality declaration refused">
+        <source>Speciality declaration refused</source>
+        <target>رُفض تصريح تخصّص</target>
+      </trans-unit>
+      <trans-unit id="9036f3a4c9cb35f217c20b2421850d511e5a5b60" resname="Speciality approved by TWIZA">
+        <source>Speciality approved by TWIZA</source>
+        <target>اعتمدت تويزا التخصّص</target>
+      </trans-unit>
+      <trans-unit id="c5c761f544d03bdb5073197b4953b9a699b7e3d2" resname="Speciality not accepted by TWIZA">
+        <source>Speciality not accepted by TWIZA</source>
+        <target>لم تقبل تويزا التخصّص</target>
+      </trans-unit>
+      <trans-unit id="ce9e44afde860f05d30aa66b2457f450220f0e9f" resname="Your specialities">
+        <source>Your specialities</source>
+        <target>تخصّصاتكم</target>
+      </trans-unit>
+      <trans-unit id="52af999c7d5e1fc965f47a6a2dcb5ae99c141f07" resname="TWIZA puts a product out to the producers whose specialities cover it. A speciality counts once TWIZA has approved it.">
+        <source>TWIZA puts a product out to the producers whose specialities cover it. A speciality counts once TWIZA has approved it.</source>
+        <target>تطرح تويزا المنتج على المنتِجين الذين تشمله تخصّصاتهم. ولا يُعتدّ بالتخصّص إلا بعد أن تعتمده تويزا.</target>
+      </trans-unit>
+      <trans-unit id="b6b5da444e1da2785fec0ea991f284c008edae38" resname="No speciality approved yet.">
+        <source>No speciality approved yet.</source>
+        <target>لا تخصّص معتمدًا بعد.</target>
+      </trans-unit>
+      <trans-unit id="09cd6cf4464587ea954468125de93189c43f115f" resname="Add or remove">
+        <source>Add or remove</source>
+        <target>إضافة أو حذف</target>
+      </trans-unit>
+      <trans-unit id="37137064f8621d3a6e310b7566d16536f9dba2d3" resname="Add a speciality">
+        <source>Add a speciality</source>
+        <target>إضافة تخصّص</target>
+      </trans-unit>
+      <trans-unit id="d36cf2d2a4ac94ca3753a5ed6c521cad0f848d79" resname="Remove a speciality">
+        <source>Remove a speciality</source>
+        <target>حذف تخصّص</target>
+      </trans-unit>
+      <trans-unit id="a3c686e711e4720f99b4562bb3dbaae7ab658cf2" resname="Category">
+        <source>Category</source>
+        <target>الفئة</target>
+      </trans-unit>
+      <trans-unit id="c17a3e0a501b52f3de1c7e647b0e54f62b7d5259" resname="What you make in it (optional)">
+        <source>What you make in it (optional)</source>
+        <target>ما تصنعونه فيها (اختياري)</target>
+      </trans-unit>
+      <trans-unit id="e963907dac5cd5c017869b4c96c18021c9bd058b" resname="Remove">
+        <source>Remove</source>
+        <target>حذف</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>
