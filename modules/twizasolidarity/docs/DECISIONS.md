@@ -7756,3 +7756,21 @@ leaving them external, which P17-E4 already flagged as a durability risk.
   approval it was still outside the copper cup; it declared « Art du Métal »,
   which once approved took it off the warning. A référenceur does not see the
   block. Test 1013.
+
+### ADR-319 — Specialities suggested from what a producer already offers
+
+- **Date.** 2026-10-01. **Status.** **accepted** — the owner: « نعم، ابدأ بالتخصّصات المقترَحة ».
+- **Context.** After ADR-318, 0 of 153 producers held a speciality; 152 have a
+  sign-in and 151 have offers. Declaring from nothing would take weeks.
+- **Decision.** In « ملفّكم », a producer sees the selectable categories its
+  offered products (any status but archived) sit in — not held, not already
+  waiting — with how many of its products are in each, and declares one in a
+  click. It stays a DECLARATION that TWIZA approves (ADR-318); nothing is
+  approved for it. No schema. Measured: 437 suggestions over 151 producers,
+  2.9 each.
+- **What it shows.** A product sits in two or three of the catalogue's trees,
+  so one product suggests several categories — DEMO-C01's three products give
+  eight, « Beauty & Care » twice. That is the catalogue's shape, not the
+  suggestion's.
+- **Verified.** DEMO-C01 declared « Art du Tapis » from its suggestion; it left
+  the list and waits for TWIZA. Test 1014.

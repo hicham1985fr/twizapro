@@ -46120,4 +46120,18 @@ $r->test('1013. A producer\'s specialities: declared, approved by TWIZA, and a p
     $r->assert(strpos($svc, 'Speciality') === false, 'and the call itself refuses nobody for it');
     $r->assert(strpos((string) file_get_contents($moduleDir . '/docs/DECISIONS.md'), 'ADR-318') !== false, 'DECISIONS.md records ADR-318');
 });
+$r->test('1014. Specialities are suggested from what a producer already offers — and still declared, and still approved', function (TestRunner $r) use ($moduleDir) {
+    /* ADR-319. */
+    $repo = strip_php_comments((string) file_get_contents($moduleDir . '/src/Infrastructure/Persistence/SpecialityRepository.php'));
+    preg_match('~function suggestedFor.*?\n    }~s', $repo, $m);
+    $body = $m[0] ?? '';
+    $r->assert(strpos($body, "o.`status` <> \\'archived\\'") !== false, 'from the products of its offers, archived ones aside');
+    $r->assert(strpos($body, 'cp.`id_category` IN (') !== false && strpos($body, '$this->selectable($idLang)') !== false, 'only categories a speciality may name');
+    $r->assert(substr_count($body, 'AND NOT EXISTS') === 2, 'never one it holds, never one already waiting');
+    $r->assert(preg_match('~->(insert|update|execute)\(~', $body) !== 1, 'and it writes nothing: a suggestion is not a declaration');
+    $tpl = (string) file_get_contents($moduleDir . '/views/templates/front/space/profile.tpl');
+    $r->assert(strpos($tpl, 'value="speciality_declare"') !== false && strpos($tpl, '{if $sp.may_declare && $sp.suggested}') !== false,
+        'the one click is the owner\'s ordinary declaration');
+    $r->assert(strpos((string) file_get_contents($moduleDir . '/docs/DECISIONS.md'), 'ADR-319') !== false, 'DECISIONS.md records ADR-319');
+});
 exit($r->summary());
