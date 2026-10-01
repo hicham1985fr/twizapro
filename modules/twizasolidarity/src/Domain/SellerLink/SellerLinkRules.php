@@ -42,7 +42,11 @@ final class SellerLinkRules
     /** The shop cookie field that remembers it. */
     public const COOKIE_FIELD = 'ts_seller';
 
-    /** How long a followed link counts. */
+    /**
+     * How long a followed link counts. The shop's front-office cookie must
+     * live at least this long — 1.65.0 raised PS_COOKIE_LIFETIME_FO to it
+     * (ADR-317): it was 20 days, and a promise of 30 broke on day 21.
+     */
     public const WINDOW_DAYS = 30;
 
     /**
