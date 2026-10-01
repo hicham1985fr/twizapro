@@ -256,28 +256,32 @@ final class RoleFunctionsStep implements DemoStep
         /* 2 · the points: a count, two restock requests */
         $points = new PointReportService();
         $pointReview = new PointReportReviewService();
+        /* The points the two showroom partners run — never an id written here. */
+        $c05Point = $this->pointOf($ids['DEMO-C05']);
+        $c06Point = $this->pointOf($ids['DEMO-C06']);
 
         if (!$there['count-c06']) {
-            $c = $points->recordCount($this->as('DEMO-C06', $ids['DEMO-C06']), $this->pointOf($ids['DEMO-C06']),
-                ['1253:0' => '17', '1347:0' => '18'], '', self::keyOf('count-c06'));
+            $c = $points->recordCount($this->as('DEMO-C06', $ids['DEMO-C06']), $c06Point,
+                $this->onShelf($c06Point, ['1253:0' => '17', '1347:0' => '18']), '', self::keyOf('count-c06'));
             $ok = $c['status'] === PointReportService::OK
                 && $pointReview->reviewCount(self::EMPLOYEE, (int) $c['id'], 'على الأرجح سوار مباع لم يُسجَّل في الشبّاك؛ نتحقّق منه قبل أي تسوية.')['ok'];
             $ok ? $w[] = 'count-c06 — count ' . $c['id'] . ' checked' : $x[] = 'count-c06 — ' . $c['status'];
         }
 
         if (!$there['restock-c06']) {
-            $c = $points->requestRestock($this->as('DEMO-C06', $ids['DEMO-C06']), $this->pointOf($ids['DEMO-C06']),
-                ['1347:0' => '12'], '', self::keyOf('restock-c06'));
+            $c = $points->requestRestock($this->as('DEMO-C06', $ids['DEMO-C06']), $c06Point,
+                $this->onShelf($c06Point, ['1347:0' => '12']), '', self::keyOf('restock-c06'));
             $req = (string) \Db::getInstance()->getValue('SELECT `code` FROM `' . _DB_PREFIX_ . 'ts_replenishment_request`
-                 WHERE `notes_internal` LIKE \'' . pSQL(DemoSeedGuard::TOKEN) . '%\' ORDER BY `id_ts_replenishment_request` ASC');
+                 WHERE `notes_internal` LIKE \'' . pSQL(DemoSeedGuard::TOKEN) . '%\' AND `id_ts_sales_point` = ' . $c06Point . '
+                 ORDER BY `id_ts_replenishment_request` ASC');
             $ok = $c['status'] === PointReportService::OK && $req !== ''
                 && $pointReview->takeRestock(self::EMPLOYEE, (int) $c['id'], $req)['ok'];
             $ok ? $w[] = 'restock-c06 — taken into ' . $req : $x[] = 'restock-c06 — ' . $c['status'] . ($req === '' ? ', no demo replenishment' : '');
         }
 
         if (!$there['restock-c05']) {
-            $c = $points->requestRestock($this->as('DEMO-C05', $ids['DEMO-C05']), $this->pointOf($ids['DEMO-C05']),
-                ['1831:0' => '10', '1776:0' => '4'], 'نفدت الجلابيات الزرقاء قبل العيد.', self::keyOf('restock-c05'));
+            $c = $points->requestRestock($this->as('DEMO-C05', $ids['DEMO-C05']), $c05Point,
+                $this->onShelf($c05Point, ['1831:0' => '10', '1776:0' => '4']), 'نفدت الجلابيات الزرقاء قبل العيد.', self::keyOf('restock-c05'));
             $ok = $c['status'] === PointReportService::OK && $pointReview->declineRestock(self::EMPLOYEE, (int) $c['id'],
                 'عطر «Sauvage» لم يعد في الكتالوج؛ الجلابيات تصل مع الشحنة القادمة.')['ok'];
             $ok ? $w[] = 'restock-c05 — declined' : $x[] = 'restock-c05 — ' . $c['status'];
@@ -326,21 +330,25 @@ final class RoleFunctionsStep implements DemoStep
         /* 4 · a product put out, two answers, and an advance on the accepted one */
         $calls = new SupplyCallService();
         $answers = new SupplyCallAnswerService();
-        $idCall = $this->callId();
+        $idCall = $this->callId(true);
+        $c05Point = $this->pointOf($ids['DEMO-C05']);
+        $c06Point = $this->pointOf($ids['DEMO-C06']);
 
-        if ($idCall === 0) {
+        /* A missing answer needs a call still OPEN to answers: the demo call
+           closes after two weeks, so a later reseed opens a fresh one. */
+        if ($idCall === 0 && (!$there['call'] || !$there['answer-c03'] || !$there['answer-c08'])) {
             $o = $calls->open(self::EMPLOYEE, self::CALL_PRODUCT, self::CALL_TITLE,
                 "نبحث عن صنّاع لكأس نحاسي مطروق يدويًا، سعته 25 سل، بتشطيب عتيق.\nالتغليف فردي في ورق كرافت. (ديمو)", 60,
                 date('Y-m-d', strtotime('+14 days')), [$ids['DEMO-C01'] => 'invited', $ids['DEMO-C03'] => 'invited', $ids['DEMO-C08'] => 'invited']);
-            $idCall = $o['ok'] ? $this->callId() : 0;
+            $idCall = $o['ok'] ? $this->callId(true) : 0;
             $o['ok'] ? $w[] = 'call — opened' : $x[] = 'call — ' . $o['message'];
         }
 
         $givenAnswers = [
             'answer-c03' => ['DEMO-C03', ['price' => '85.50', 'lead_min' => '7', 'lead_max' => '12', 'capacity_quantity' => '15', 'capacity_period' => 'week',
-                'quantity' => '40', 'id_point' => '274', 'note' => 'نطرق النحاس يدويًا في شفشاون، ونستطيع التسليم على دفعتين.'], 'accept'],
+                'quantity' => '40', 'id_point' => (string) $c06Point, 'note' => 'نطرق النحاس يدويًا في شفشاون، ونستطيع التسليم على دفعتين.'], 'accept'],
             'answer-c08' => ['DEMO-C08', ['price' => '95', 'lead_min' => '10', 'lead_max' => '15', 'capacity_quantity' => '30', 'capacity_period' => 'week',
-                'quantity' => '60', 'id_point' => '273', 'note' => 'نشتريه من ورشة الصفّارين بفاس.'], 'decline'],
+                'quantity' => '60', 'id_point' => (string) $c05Point, 'note' => 'نشتريه من ورشة الصفّارين بفاس.'], 'decline'],
         ];
 
         foreach ($givenAnswers as $item => [$code, $answer, $then]) {
@@ -348,7 +356,7 @@ final class RoleFunctionsStep implements DemoStep
                 continue;
             }
 
-            $a = $answers->answer($this->as($code, $ids[$code]), $idCall, $answer, [273, 274], self::keyOf($item));
+            $a = $answers->answer($this->as($code, $ids[$code]), $idCall, $answer, [$c05Point, $c06Point], self::keyOf($item));
 
             if ($a['status'] !== SupplyCallAnswerService::OK) {
                 $x[] = $item . ' — ' . $a['status'] . ' ' . implode(',', $a['errors']);
@@ -466,10 +474,37 @@ final class RoleFunctionsStep implements DemoStep
         ];
     }
 
-    private function callId(): int
+    /** The demo call — or, `$answerable`, the latest one still open to answers today. */
+    private function callId(bool $answerable = false): int
     {
         return (int) \Db::getInstance()->getValue('SELECT `id_ts_supply_call` FROM `' . _DB_PREFIX_ . 'ts_supply_call`
-             WHERE `title` = \'' . pSQL(self::CALL_TITLE) . '\' ORDER BY `id_ts_supply_call` ASC');
+             WHERE `title` = \'' . pSQL(self::CALL_TITLE) . '\''
+            . ($answerable ? ' AND `status` = \'open\' AND `closes_on` >= CURDATE()' : '') . '
+             ORDER BY `id_ts_supply_call` ' . ($answerable ? 'DESC' : 'ASC'));
+    }
+
+    /**
+     * The products to count or ask for: those wanted when the point has
+     * them, else the first ones it has — the same quantities, in order.
+     *
+     * @param array<string, string> $wanted « id:attribute » => quantity
+     *
+     * @return array<string, string>
+     */
+    private function onShelf(int $idPoint, array $wanted): array
+    {
+        $balances = (new \Twiza\Solidarity\Application\Availability\AvailabilityService())->sellableTotals($idPoint);
+        $known = array_keys(array_column((new \Twiza\Solidarity\Infrastructure\Persistence\PointSalesRepository())
+            ->productsAt($idPoint, 1, $balances), 'physical', 'key'));
+        $present = array_intersect_key($wanted, array_flip($known));
+
+        if ($present !== []) {
+            return $present;
+        }
+
+        $n = min(count($known), count($wanted));
+
+        return $n === 0 ? [] : array_combine(array_slice($known, 0, $n), array_slice(array_values($wanted), 0, $n));
     }
 
     private function pointOf(int $idPartner): int
