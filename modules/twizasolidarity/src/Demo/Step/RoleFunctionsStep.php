@@ -153,6 +153,7 @@ final class RoleFunctionsStep implements DemoStep
             'count-c06' => 'DEMO-C06 — a blind shelf count at its point, checked by TWIZA',
             'restock-c06' => 'DEMO-C06 — a restock request, taken into the demo replenishment',
             'restock-c05' => 'DEMO-C05 — a restock request, declined with a reason',
+            'hours-c06' => 'DEMO-C06 — proposes its point\'s weekly hours; TWIZA applies them (ADR-322)',
             'proposal-tray' => 'DEMO-C08 — proposes a copper tray, naming the maker',
             'proposal-teapot' => 'DEMO-C08 — proposes a copper teapot, made into a draft offer',
             'maker-c08' => 'DEMO-C08 — proves the maker of the teapot offer; TWIZA records it',
@@ -289,6 +290,19 @@ final class RoleFunctionsStep implements DemoStep
             $ok = $c['status'] === PointReportService::OK && $pointReview->declineRestock(self::EMPLOYEE, (int) $c['id'],
                 'عطر «Sauvage» لم يعد في الكتالوج؛ الجلابيات تصل مع الشحنة القادمة.')['ok'];
             $ok ? $w[] = 'restock-c05 — declined' : $x[] = 'restock-c05 — ' . $c['status'];
+        }
+
+        if (!$there['hours-c06']) {
+            $week = [];
+
+            foreach (range(1, 7) as $day) {
+                $week[$day] = $day === 7 ? ['closed' => '1'] : ['opens' => '10:00', 'closes' => '20:00'];
+            }
+
+            $h = $points->requestHours($this->as('DEMO-C06', $ids['DEMO-C06']), $c06Point, $week,
+                'ديمو: نقترح الفتح من العاشرة إلى الثامنة، والأحد مغلق.', self::keyOf('hours-c06'));
+            $ok = $h['status'] === PointReportService::OK && $pointReview->applyHours(self::EMPLOYEE, (int) $h['id'])['ok'];
+            $ok ? $w[] = 'hours-c06 — applied' : $x[] = 'hours-c06 — ' . $h['status'];
         }
 
         /* 3 · the revendeur: two proposals naming the maker, one made an offer, its maker proved */
@@ -504,6 +518,7 @@ final class RoleFunctionsStep implements DemoStep
             'count-c06' => $byKey('ts_point_count', 'count-c06'),
             'restock-c06' => $byKey('ts_point_restock', 'restock-c06'),
             'restock-c05' => $byKey('ts_point_restock', 'restock-c05'),
+            'hours-c06' => $byKey('ts_point_hours_request', 'hours-c06'),
             'proposal-tray' => $proposal('صينية نحاس منقوشة — فاس'),
             'proposal-teapot' => $proposal('إبريق شاي نحاسي مطروق — فاس'),
             'maker-c08' => $byKey('ts_offer_maker_declaration', 'maker-c08'),
