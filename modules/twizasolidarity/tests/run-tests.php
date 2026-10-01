@@ -46060,4 +46060,21 @@ $r->test('1010. A revendeur\'s selling link: remembered on a visit, kept by the 
     $r->assert(strpos($pass, 'AccrualEvent::ATTRIBUTED_REVERSED') !== false, 'reversed on a later cancellation or refund');
     $r->assert(strpos((string) file_get_contents($moduleDir . '/docs/DECISIONS.md'), 'ADR-315') !== false, 'DECISIONS.md records ADR-315');
 });
+$r->test('1011. The order states that earn and undo a revendeur\'s commission are a list an employee edits, filled by name', function (TestRunner $r) use ($moduleDir) {
+    /* ADR-316 — « Delivered » or « Términée »; every cancellation and refund. */
+    $L = \Twiza\Solidarity\Domain\SellerLink\SellerLinkRules::class;
+    $r->assertSame([5, 31], $L::stateIds('5, 31,5,x,-2,0'), 'a list of state ids, cleaned');
+    $r->assertSame([31], $L::overlap([5, 31], [6, 31]), 'a state in both lists is found');
+    $pass = strip_php_comments((string) file_get_contents($moduleDir . '/src/Application/Commission/CommissionAccrualPass.php'));
+    $r->assert(strpos($pass, '$R::stateIds((string) \Configuration::get($R::CONFIG_DELIVERED))') !== false
+        && strpos($pass, '$R::stateIds((string) \Configuration::get($R::CONFIG_UNDONE))') !== false, 'the pass reads the two lists');
+    $upgrade = strip_php_comments((string) file_get_contents($moduleDir . '/upgrade/upgrade-1.64.0.php'));
+    $r->assert(strpos($upgrade, "TRIM(l.name) = 'Términée'") !== false && strpos($upgrade, "l.name LIKE '%Annulée%'") !== false,
+        'the upgrade fills them by name');
+    $r->assert(preg_match('~\b(30|31|15|16|17|21|22|23)\b\s*[,\]]~', $upgrade) !== 1, 'and writes no state number of its own');
+    $admin = strip_php_comments((string) file_get_contents($moduleDir . '/controllers/admin/AdminTsSellerLinksController.php'));
+    $r->assert(strpos($admin, "if (\$delivered === []) {") !== false && strpos($admin, '$R::overlap($delivered, $undone) !== []') !== false,
+        'an employee cannot empty « delivered » nor put a state in both');
+    $r->assert(strpos((string) file_get_contents($moduleDir . '/docs/DECISIONS.md'), 'ADR-316') !== false, 'DECISIONS.md records ADR-316');
+});
 exit($r->summary());

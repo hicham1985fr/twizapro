@@ -7679,3 +7679,24 @@ leaving them external, which P17-E4 already flagged as a durability risk.
   wrote nothing; a refund afterwards reversed −50.00; the revendeur's read
   carried no customer field. Nothing of it remained. DEMO-C08 asked for its
   link from the browser and searched the catalogue. Test 1010.
+
+### ADR-316 — Which order states earn and undo a revendeur's commission
+
+- **Date.** 2026-10-01. **Status.** **accepted** — the owner: delivered is
+  « Delivered » or « Términée »; undone is every cancellation and refund state.
+- **Context.** ADR-315 read only the shop's standard states. Measured the same
+  day: 602 orders end in the shop's own « Términée » (31) against 495 in
+  « Delivered » (5), and about 475 were cancelled in the « Annulée … » family
+  against 12 in « Canceled » — the commission would have missed most of them.
+- **Decision.** Two configuration lists, `TS_ATTRIBUTION_DELIVERED_STATES` and
+  `TS_ATTRIBUTION_UNDONE_STATES`, read by the accrual pass (the standard states
+  when a list is empty). The 1.64.0 upgrade filled them once by NAME, never by
+  a number in code: PS_OS_DELIVERED + « Términée » → 5,31; PS_OS_CANCELED +
+  PS_OS_REFUND + every « Annulée » → 6,7,15,16,17,21,22,23. An employee edits
+  them on « روابط بيع معيدي البيع »: only states the shop has, never one state
+  in both lists, never an empty « delivered ». A change applies to the next
+  pass; a commission already recorded is not rewritten. « Payée » (30) is
+  neither — the owner chose not to count it as delivered.
+- **Verified.** The upgrade wrote exactly 5,31 and 6,7,15,16,17,21,22,23. In a
+  rolled-back transaction, an attributed delivered order earned 50.00 on 500.00
+  and an « Annulée - Raison Valable » (17) afterwards reversed −50.00. Test 1011.
