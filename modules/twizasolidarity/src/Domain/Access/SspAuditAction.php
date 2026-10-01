@@ -204,6 +204,13 @@ final class SspAuditAction
     public const SELLER_LINK_REFUSED = 'seller_link.refused';
     public const SELLER_LINK_DISABLED = 'seller_link.disabled';
 
+    /* ADR-318 — a producer's speciality. */
+    public const SPECIALITY_DECLARED = 'speciality.declared';
+    public const SPECIALITY_WITHDRAWN = 'speciality.withdrawn';
+    public const SPECIALITY_REFUSED = 'speciality.refused';
+    public const SPECIALITY_APPROVED = 'speciality.approved';
+    public const SPECIALITY_REJECTED = 'speciality.rejected';
+
     public const UNKNOWN = 'unknown';
 
     /** @return string[] */
@@ -300,6 +307,11 @@ final class SspAuditAction
             self::SELLER_LINK_CREATED,
             self::SELLER_LINK_REFUSED,
             self::SELLER_LINK_DISABLED,
+            self::SPECIALITY_DECLARED,
+            self::SPECIALITY_WITHDRAWN,
+            self::SPECIALITY_REFUSED,
+            self::SPECIALITY_APPROVED,
+            self::SPECIALITY_REJECTED,
             self::UNKNOWN,
         ];
     }
@@ -428,6 +440,11 @@ final class SspAuditAction
             self::SELLER_LINK_CREATED => 'Selling link created',
             self::SELLER_LINK_REFUSED => 'Selling link refused',
             self::SELLER_LINK_DISABLED => 'Selling link disabled by TWIZA',
+            self::SPECIALITY_DECLARED => 'Speciality declared',
+            self::SPECIALITY_WITHDRAWN => 'Speciality declaration withdrawn',
+            self::SPECIALITY_REFUSED => 'Speciality declaration refused',
+            self::SPECIALITY_APPROVED => 'Speciality approved by TWIZA',
+            self::SPECIALITY_REJECTED => 'Speciality not accepted by TWIZA',
             self::UNKNOWN => 'Unknown',
         ];
     }

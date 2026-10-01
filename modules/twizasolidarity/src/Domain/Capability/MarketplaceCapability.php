@@ -103,6 +103,11 @@ final class MarketplaceCapability
     public const SELLER_LINK_VIEW = 'seller_link:view';
     public const SELLER_LINK_CREATE = 'seller_link:create';
 
+    /* ADR-318 — a producer declares its specialities. */
+    public const PARTNER_SPECIALITY_VIEW = 'partner_speciality:view';
+    public const PARTNER_SPECIALITY_CREATE = 'partner_speciality:create';
+    public const PARTNER_SPECIALITY_WITHDRAW = 'partner_speciality:withdraw';
+
     /**
      * ADMINISTRATIVE AUTHORITY. Named so it can be REFUSED, never granted.
      *
@@ -188,6 +193,9 @@ final class MarketplaceCapability
             self::OFFER_FLOOR_WITHDRAW => true,
             self::SELLER_LINK_VIEW => true,
             self::SELLER_LINK_CREATE => true,
+            self::PARTNER_SPECIALITY_VIEW => true,
+            self::PARTNER_SPECIALITY_CREATE => true,
+            self::PARTNER_SPECIALITY_WITHDRAW => true,
 
             /* Administrative. FALSE, and also non-delegable — the default is
                belt, the delegability rule is braces, and both are needed

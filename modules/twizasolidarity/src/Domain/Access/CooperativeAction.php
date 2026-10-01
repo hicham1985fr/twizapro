@@ -247,6 +247,13 @@ final class CooperativeAction
             OwnedResource::SELLER_LINK => [
                 CooperativeRole::OWNER => [self::VIEW, self::CREATE],
             ],
+
+            /* ADR-318 — OWNER-ONLY to declare, like a workshop: « this is what
+               we make » speaks for the business. A member reads it. */
+            OwnedResource::PARTNER_SPECIALITY => [
+                CooperativeRole::OPERATOR => [self::VIEW],
+                CooperativeRole::OWNER => [self::VIEW, self::CREATE, self::WITHDRAW],
+            ],
         ];
     }
 

@@ -116,6 +116,9 @@ final class OwnedResource
     /* ADR-315. A revendeur's selling link. */
     public const SELLER_LINK = 'seller_link';
 
+    /* ADR-318. A producer's speciality, by catalogue category. */
+    public const PARTNER_SPECIALITY = 'partner_speciality';
+
     /**
      * The matrix.
      *
@@ -232,6 +235,11 @@ final class OwnedResource
                 'class' => self::CLASS_OWNED,
                 'owner_column' => 'id_ts_cooperative',
                 'note' => 'ADR-315. A revendeur\'s selling code. Writable from SSP (asked once); the orders it brings are read, never written, by the partner.',
+            ],
+            self::PARTNER_SPECIALITY => [
+                'class' => self::CLASS_OWNED,
+                'owner_column' => 'id_ts_cooperative',
+                'note' => 'ADR-318. A speciality added or removed. Writable from SSP; an employee approves it into ts_cooperative_category.',
             ],
             self::STOCK_BATCH => [
                 'class' => self::CLASS_OWNED,

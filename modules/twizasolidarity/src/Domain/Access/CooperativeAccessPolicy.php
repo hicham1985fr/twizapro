@@ -158,6 +158,11 @@ final class CooperativeAccessPolicy
                FIFTEENTH entry, and the only one no employee applies — a code
                commits nothing; the commission needs a signed agreement. */
             OwnedResource::SELLER_LINK,
+
+            /* ADR-318. A producer's speciality — a catalogue category it adds
+               or removes. The SIXTEENTH entry: a declaration an employee
+               approves before it counts. */
+            OwnedResource::PARTNER_SPECIALITY,
         ];
     }
 
