@@ -20249,9 +20249,12 @@ function (TestRunner $r) {
             $O::OFFER_FLOOR,
             /* ADR-315 adds the FIFTEENTH: a revendeur asks for its selling code —
                owner-only; the orders it brings are read, never written. */
-            $O::SELLER_LINK],
+            $O::SELLER_LINK,
+            /* ADR-318 adds the SIXTEENTH: a producer's speciality, declared and
+               approved by TWIZA. */
+            $O::PARTNER_SPECIALITY],
         $P::writableResources(),
-        'exactly fifteen writable resources, all of them SSP\'s own'
+        'exactly sixteen writable resources, all of them SSP\'s own'
     );
 
     $F = \Twiza\Solidarity\Domain\Capability\ProfileFieldPolicy::class;
@@ -46097,5 +46100,24 @@ $r->test('1012. What the review of 2026-10-01 fixed: the cookie, the point, the 
     $r->assert(preg_match('~\b27[34]\b~', $step) !== 1, 'the demo step names no point id');
     $r->assert(strpos($step, '`closes_on` >= CURDATE()') !== false, 'and answers only a call still open');
     $r->assert(strpos((string) file_get_contents($moduleDir . '/docs/DECISIONS.md'), 'ADR-317') !== false, 'DECISIONS.md records ADR-317');
+});
+$r->test('1013. A producer\'s specialities: declared, approved by TWIZA, and a product put out outside them is warned about', function (TestRunner $r) use ($moduleDir) {
+    /* ADR-318 — the owner: catalogue categories; warn, never refuse; the producer declares, TWIZA approves. */
+    $R = \Twiza\Solidarity\Domain\Speciality\SpecialityRules::class;
+    $r->assertSame([], $R::refuse('add', 133, '', [133, 213], []), 'adding a listed category not held passes');
+    $r->assertSame([$R::REFUSED_STATE], $R::refuse('add', 133, '', [133], [133]), 'adding one already held changes nothing');
+    $r->assertSame([$R::REFUSED_STATE], $R::refuse('remove', 133, '', [133], []), 'removing one not held changes nothing');
+    $r->assertSame([$R::REFUSED_CATEGORY], $R::refuse('add', 999, '', [133], []), 'only a listed category');
+    $r->assert($R::covers([133], [2, 133, 205]) && !$R::covers([213], [2, 133, 205]) && !$R::covers([], [133]), 'a speciality covers a product by a shared category; none covers nothing');
+    $r->assert(!$R::declares('referrer') && $R::declares('artisan') && $R::declares('reseller'), 'every supplier declares, nobody else');
+    $repo = strip_php_comments((string) file_get_contents($moduleDir . '/src/Infrastructure/Persistence/SpecialityRepository.php'));
+    $r->assert(strpos($repo, 'AND NOT EXISTS (SELECT 1 FROM') !== false, 'a speciality names a category with no active child');
+    $r->assert(strpos($repo, "if (!\$this->close(\$id, R::APPROVED, \$idEmployee, '')) {") !== false && strpos($repo, "\$this->db->execute(\$ok ? 'COMMIT' : 'ROLLBACK');") !== false,
+        'approval writes the held list and closes the declaration together');
+    $calls = strip_php_comments((string) file_get_contents($moduleDir . '/controllers/admin/AdminTsSupplyCallsController.php'));
+    $r->assert(strpos($calls, '->outside(') !== false && strpos($calls, '$this->warnings[]') !== false, 'putting a product out warns about producers outside their specialities');
+    $svc = strip_php_comments((string) file_get_contents($moduleDir . '/src/Application/SupplyCall/SupplyCallService.php'));
+    $r->assert(strpos($svc, 'Speciality') === false, 'and the call itself refuses nobody for it');
+    $r->assert(strpos((string) file_get_contents($moduleDir . '/docs/DECISIONS.md'), 'ADR-318') !== false, 'DECISIONS.md records ADR-318');
 });
 exit($r->summary());

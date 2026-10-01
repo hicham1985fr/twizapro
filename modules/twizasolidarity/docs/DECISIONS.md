@@ -7727,3 +7727,32 @@ leaving them external, which P17-E4 already flagged as a durability risk.
   section twice; two demo steps share copied helpers.
 - **Verified.** Both restocks deleted and reseeded: C06's taken into a request
   of point 274, C05's declined. Test 1012.
+
+### ADR-318 — A producer's specialities: declared by the producer, approved by TWIZA, warned about on a call
+
+- **Date.** 2026-10-01. **Status.** **accepted** — the owner asked whether the
+  system knows a copper artisan is asked about copper and not a rug, and chose:
+  catalogue categories; a warning, not a refusal; the producer declares and
+  TWIZA approves.
+- **Context.** `ts_cooperative_category` existed with a service, but no screen
+  wrote it: 0 rows for 153 producers. The argan call's eight producers were
+  suggested only because they supply something in « Beauty & Care ». Nothing
+  stopped a product being put out to anyone.
+- **Decision.** Schema 58: `ts_speciality_declaration` — add or remove a
+  catalogue category, one waiting per partner and category. `partner_speciality`
+  is the SIXTEENTH writable resource (owner declares, members read). A
+  speciality names an ACTIVE category with no active child. An employee's
+  approval writes `ts_cooperative_category` and closes the declaration
+  together. Section « ملفّكم » (every supplier) shows and declares; « ملفات
+  الشركاء للمراجعة » approves or declines with a reason. Putting a product out
+  marks each producer whose approved specialities do not cover any of the
+  product's categories, and says how many were asked so — it refuses nothing.
+- **What it does not do.** It is as precise as the catalogue: three trees sit
+  side by side (crafts « Art du Maroc », « Commercial families », « Our
+  Universes »), and broad categories (« Craft & Objects », « Beauty & Care »)
+  cover unlike crafts. The hammered copper cup (1260) is in « Art du Métal »,
+  « Tableware » and « Gifts » — not in « Craft & Objects ».
+- **Verified.** DEMO-C03 declared « Craft & Objects » from the browser; after
+  approval it was still outside the copper cup; it declared « Art du Métal »,
+  which once approved took it off the warning. A référenceur does not see the
+  block. Test 1013.
