@@ -1451,6 +1451,68 @@ class TwizaSolidarity extends Module
         }
     }
 
+    /**
+     * A product saved on the Symfony product page — the one this shop uses
+     * (`product_page_v2` is on). Its main tags inherited from a rayon follow
+     * it (ADR-323).
+     *
+     * ┌────────────────────────────────────────────────────────────────────┐
+     * │  WHY THIS HOOK. FormHandler::handleFormUpdate() fires it AFTER     │
+     * │  `dataHandler->update()` has run every command of the form —       │
+     * │  SetAssociatedProductCategoriesCommand among them — so the         │
+     * │  categories it reads are the ones just saved. `actionProductUpdate`│
+     * │  fires from Product::update(), which on the legacy path runs       │
+     * │  BEFORE the categories are written.                                │
+     * └────────────────────────────────────────────────────────────────────┘
+     */
+    public function hookActionAfterUpdateProductFormHandler($params)
+    {
+        $this->reconcileProductTags((int) ($params['id'] ?? 0));
+    }
+
+    /**
+     * A product saved by the legacy controller. AdminController fires
+     * `action<Class>SaveAfter` once processSave() has returned, and
+     * processUpdate() calls updateCategories() inside it.
+     */
+    public function hookActionAdminProductsControllerSaveAfter($params)
+    {
+        $product = $params['return'] ?? null;
+
+        if (!is_object($product) && isset($params['controller']) && is_object($params['controller'])) {
+            $product = $params['controller']->object ?? null;
+        }
+
+        $this->reconcileProductTags(is_object($product) ? (int) ($product->id ?? 0) : 0);
+    }
+
+    /**
+     * NOTHING A TAG DOES MAY BREAK SAVING A PRODUCT. Every error stops here
+     * and is logged; the product is saved whatever happens to its tags, and
+     * the CLI (`cli/tag-inheritance.php`) puts any product right later.
+     */
+    private function reconcileProductTags(int $idProduct): void
+    {
+        if ($idProduct < 1) {
+            return;
+        }
+
+        try {
+            if (\Twiza\Solidarity\Application\Tag\TagInheritanceService::isRunning()) {
+                return;
+            }
+
+            (new \Twiza\Solidarity\Application\Tag\TagInheritanceService())->reconcileProduct($idProduct);
+        } catch (\Throwable $e) {
+            try {
+                $this->getLogger()->error('tag inheritance on the save of product ' . $idProduct
+                    . ' failed: ' . $e->getMessage());
+            } catch (\Throwable $ignored) {
+                /* Not even the log may stop the save. */
+            }
+        }
+    }
+
     public function hookActionPresentProductListing($params)
     {
         $this->addCooperativeToPresentedProduct($params);
