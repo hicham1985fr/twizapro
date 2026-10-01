@@ -46373,4 +46373,22 @@ $r->test('1018. A main tag inherits from a rayon, with manual exceptions — and
 
     $r->assert(strpos((string) file_get_contents($moduleDir . '/docs/DECISIONS.md'), 'ADR-323') !== false, 'DECISIONS.md records ADR-323');
 });
+$r->test('1019. A tag link written outside a product save drops the faceted-search cache — once, and only for a real change', function (TestRunner $r) use ($moduleDir) {
+    $fc = strip_php_comments((string) file_get_contents($moduleDir . '/src/Infrastructure/PrestaShop/FacetCache.php'));
+    $r->assert(strpos($fc, "getInstanceByName('ps_facetedsearch')") !== false && strpos($fc, 'invalidateLayeredFilterBlockCache()') !== false,
+        'the cache is dropped by asking ps_facetedsearch, its owner');
+    $r->assert(stripos($fc, 'TRUNCATE') === false && stripos($fc, 'layered_filter_block') === false, 'never by touching its table');
+    $r->assert(strpos($fc, 'catch (\Throwable $e)') !== false, 'and never throws: a stale count is not worth a failed save');
+
+    $svc = strip_php_comments((string) file_get_contents($moduleDir . '/src/Application/Tag/TagInheritanceService.php'));
+    $r->assert((bool) preg_match('~if \(\$apply && \(\$report\[\'totals\'\]\[\'add\'\] \+ \$report\[\'totals\'\]\[\'remove\'\]\) > 0\) \{\s*FacetCache::invalidate\(\);~', $svc),
+        'an applying run drops it once, only when a link was added or removed — not for adoption, not on a dry run');
+    $r->assertSame(1, substr_count($svc, 'FacetCache::invalidate()'), 'once per run, never per product');
+
+    $cat = strip_php_comments((string) file_get_contents($moduleDir . '/src/Application/Tag/TagCatalogueService.php'));
+    $r->assert((bool) preg_match('~if \(\$changed > 0\) \{\s*FacetCache::invalidate\(\);~', $cat),
+        'the screen\'s direct add or removal drops it when it changed a link');
+
+    $r->assert(strpos((string) file_get_contents($moduleDir . '/docs/DECISIONS.md'), 'ADR-324') !== false, 'DECISIONS.md records ADR-324');
+});
 exit($r->summary());

@@ -7902,3 +7902,25 @@ leaving them external, which P17-E4 already flagged as a durability risk.
   of three supposed rules (Terroir → Produits du terroir; Beauté & Soin →
   Beauté & Soin; Habillement traditionnel + Cuir + Bijoux → Mode &
   Accessoires): 24 added, 711 adopted, 0 removed. Test 1018.
+
+### ADR-324 — A tag link written outside a product save drops the filter cache
+
+- **Date.** 2026-10-01. **Status.** **accepted** — the owner: « أصلح مشكلة ذاكرة
+  فلاتر البحث بعد الوراثة ».
+- **Context.** ps_facetedsearch caches its filter blocks, with their counts,
+  and drops them on `actionProductSave`. `Product::addToCategories()` and
+  `deleteCategory()` fire no hook, so the links ADR-323's engine writes and
+  the main-tags screen's direct add or removal left the cached counts stale.
+  When the three rules were applied, « Mode & Accessoires » gained fourteen
+  products that the filters did not count until something else saved a product.
+- **Decision.** `Infrastructure\PrestaShop\FacetCache::invalidate()` asks the
+  module through its own `invalidateLayeredFilterBlockCache()`. It does not
+  truncate that module's table itself, and it never throws.
+  `TagInheritanceService::run()` calls it once per applying run, and only when
+  a link was added or removed: adopting writes only the ledger, and a dry run
+  writes nothing. `TagCatalogueService::tagProducts()` calls it when it changed
+  at least one link.
+- **Verified.** Live, with a probe row in `layered_filter_block`: adding a
+  product to « Cadeaux & Coffrets » emptied the cache, and removing it emptied
+  it again (net change: none). An inheritance run with nothing to do left the
+  probe in place. Test 1019.
