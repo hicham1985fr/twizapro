@@ -14818,11 +14818,11 @@
       </trans-unit>
       <trans-unit id="907f611b8365f723db70eadfe3cb553b849997dc" resname="%adopt% product(s) already carry it and will be kept by the rule.">
         <source>%adopt% product(s) already carry it and will be kept by the rule.</source>
-        <target>%adopt% منتج(ات) تحمله من قبل وستحتفظ به القاعدة.</target>
+        <target>%adopt% من المنتجات تحمله من قبل وستحتفظ به القاعدة.</target>
       </trans-unit>
       <trans-unit id="42393430203a45cf3a9d203887d0172cdfc16807" resname="%kept% kept because the tag is their default category.">
         <source>%kept% kept because the tag is their default category.</source>
-        <target>%kept% محتفَظ به لأن الوسم هو تصنيفها الافتراضي.</target>
+        <target>ويُحتفظ به على %kept% من المنتجات لأن الوسم تصنيفها الافتراضي.</target>
       </trans-unit>
       <trans-unit id="e171520726559a6c351c5772dbe51aec4505498d" resname="These products would lose the tag:">
         <source>These products would lose the tag:</source>
@@ -14870,11 +14870,11 @@
       </trans-unit>
       <trans-unit id="1659ef723bae704ecf0945bdeaaa5637200a930f" resname="%count% link(s) could not be written. Apply again; nothing else was lost.">
         <source>%count% link(s) could not be written. Apply again; nothing else was lost.</source>
-        <target>تعذّرت كتابة %count% رابط. طبّق مرة أخرى؛ ولم يضِع شيء آخر.</target>
+        <target>تعذّرت كتابة %count% من الروابط. طبّق مرة أخرى؛ ولم يضِع شيء آخر.</target>
       </trans-unit>
       <trans-unit id="9c844d355017b7e4da0cf8b48b066e9efb697df0" resname="Inheritance applied: %add% product(s) added, %adopt% already carrying it, %remove% removed.">
         <source>Inheritance applied: %add% product(s) added, %adopt% already carrying it, %remove% removed.</source>
-        <target>طُبّقت الوراثة: أُضيف %add% منتج، و%adopt% كانت تحمله من قبل، ونُزع عن %remove%.</target>
+        <target>طُبّقت الوراثة: أُضيف الوسم إلى %add% من المنتجات، و%adopt% منها كانت تحمله من قبل، ونُزع عن %remove% منها.</target>
       </trans-unit>
       <trans-unit id="cd55341412003ea3084a6531f5a5c963ae0e9d4a" resname="Never carries it">
         <source>Never carries it</source>
@@ -14910,7 +14910,7 @@
       </trans-unit>
       <trans-unit id="38c55046f7e7cd90246a066518e7ae9b3a46c9ab" resname="The tag now inherits from this category: %add% product(s) added, %adopt% already carrying it, %remove% removed.">
         <source>The tag now inherits from this category: %add% product(s) added, %adopt% already carrying it, %remove% removed.</source>
-        <target>صار الوسم يرث من هذا التصنيف: أُضيف %add% منتج، و%adopt% كانت تحمله من قبل، ونُزع عن %remove%.</target>
+        <target>صار الوسم يرث من هذا التصنيف: أُضيف إلى %add% من المنتجات، و%adopt% منها كانت تحمله من قبل، ونُزع عن %remove% منها.</target>
       </trans-unit>
       <trans-unit id="3eb3ec4d6110b59f7680ae5d10ec66b523c58a14" resname="That rule is not in force.">
         <source>That rule is not in force.</source>
@@ -14918,19 +14918,19 @@
       </trans-unit>
       <trans-unit id="0d38b2dd17b48e54655d8bd2a4a92debe4c87e8a" resname="The tag no longer inherits from this category: %remove% product(s) lost it.">
         <source>The tag no longer inherits from this category: %remove% product(s) lost it.</source>
-        <target>لم يعد الوسم يرث من هذا التصنيف: فقده %remove% منتج.</target>
+        <target>لم يعد الوسم يرث من هذا التصنيف: فقده %remove% من المنتجات.</target>
       </trans-unit>
       <trans-unit id="32fcb67e301933227fa7a06890844e1cf2543394" resname="%count% product(s) now carry the tag by hand; %add% link(s) written.">
         <source>%count% product(s) now carry the tag by hand; %add% link(s) written.</source>
-        <target>صار %count% منتج يحمل الوسم يدويًا؛ وكُتب %add% رابط.</target>
+        <target>صار %count% من المنتجات يحمل الوسم يدويًا؛ وكُتب %add% من الروابط.</target>
       </trans-unit>
       <trans-unit id="ba23d9abe8591cbfdedb102dce7d72bc69b30a9e" resname="%refused% product(s) inherit this tag from their category: write a reason to exclude them. %excluded% excluded, %removed% removed.">
         <source>%refused% product(s) inherit this tag from their category: write a reason to exclude them. %excluded% excluded, %removed% removed.</source>
-        <target>%refused% منتج يرث هذا الوسم من تصنيفه: اكتب سببًا لاستبعاده. استُبعد %excluded%، ونُزع عن %removed%.</target>
+        <target>%refused% من المنتجات ترث هذا الوسم من تصنيفها: اكتب سببًا لاستبعادها. استُبعد %excluded% منها، ونُزع عن %removed%.</target>
       </trans-unit>
       <trans-unit id="9538a3bb053e3a3085f3a345e99807f55b584a2b" resname="%excluded% product(s) excluded from the tag, %removed% link(s) removed.">
         <source>%excluded% product(s) excluded from the tag, %removed% link(s) removed.</source>
-        <target>استُبعد %excluded% منتج من الوسم، ونُزع %removed% رابط.</target>
+        <target>استُبعد %excluded% من المنتجات من الوسم، ونُزع %removed% من الروابط.</target>
       </trans-unit>
       <trans-unit id="499ec9c988bf5288b938d14e94430a0edebf7ec8" resname="That exception is not in force.">
         <source>That exception is not in force.</source>
