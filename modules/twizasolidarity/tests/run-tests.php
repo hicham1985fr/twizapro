@@ -46152,4 +46152,19 @@ $r->test('1015. An employee records a producer\'s answer given by telephone — 
     $r->assert(strpos($tpl, "{if \$c.received_via}") !== false, 'the producer reads that TWIZA recorded it');
     $r->assert(strpos((string) file_get_contents($moduleDir . '/docs/DECISIONS.md'), 'ADR-320') !== false, 'DECISIONS.md records ADR-320');
 });
+$r->test('1016. An agrégateur names the producer of its network that makes each offer; a revendeur still proves its maker', function (TestRunner $r) use ($moduleDir) {
+    /* ADR-321. */
+    $svc = strip_php_comments((string) file_get_contents($moduleDir . '/src/Application/Offer/OfferMakerService.php'));
+    $r->assert(strpos($svc, '$isAggregator = $this->roles->kindOf($context->idCooperative()) === PartnerKind::AGGREGATOR;') !== false, 'the agrégateur is told apart');
+    $r->assert(strpos($svc, '!$network->isLinked($context->idCooperative(), $idMaker)') !== false && strpos($svc, 'MakerDeclaration::REFUSED_NETWORK') !== false,
+        'its maker is an active producer of its network, nobody else');
+    $r->assert(strpos($svc, 'if (($hasProof || !$isAggregator) &&') !== false, 'a revendeur must prove; an agrégateur may');
+    $review = strip_php_comments((string) file_get_contents($moduleDir . '/src/Application/Offer/OfferMakerReviewService.php'));
+    $r->assert(strpos($review, "->isLinked((int) \$row['id_ts_cooperative'], (int) \$row['maker_partner_id'])") !== false, 'TWIZA records it only if the producer is still in the network');
+    $repo = strip_php_comments((string) file_get_contents($moduleDir . '/src/Infrastructure/Persistence/OfferMakerRepository.php'));
+    $r->assert(strpos($repo, "'maker_partner_id' => empty(\$declaration['maker_partner_id']) ? null : (int) \$declaration['maker_partner_id'],") !== false, 'and writes the producer on the offer');
+    $tpl = (string) file_get_contents($moduleDir . '/views/templates/front/space/offers.tpl');
+    $r->assert(strpos($tpl, 'Customers are told who made what they buy') === false, 'the form no longer promises the maker on the product page');
+    $r->assert(strpos((string) file_get_contents($moduleDir . '/docs/DECISIONS.md'), 'ADR-321') !== false, 'DECISIONS.md records ADR-321');
+});
 exit($r->summary());

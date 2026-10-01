@@ -7798,3 +7798,28 @@ leaving them external, which P17-E4 already flagged as a durability risk.
   future date and an unknown channel refused; DEMO-C01's answer recorded « by
   telephone »; a second refused while it waits; DEMO-C01 reads it marked as
   recorded by TWIZA. Test 1015.
+
+### ADR-321 — An agrégateur names the producer of its network that makes each offer
+
+- **Date.** 2026-10-01. **Status.** **accepted** — the owner: « أوكي » to closing
+  the programmable gaps of the seven roles.
+- **Context.** Profils Twiza.xlsx, Agrégateur: « référencer individuellement
+  chaque producteur », « confirmer l'identité du producteur retenu », « ne pas
+  substituer un producteur sans validation ». ADR-309 let an intermediary name
+  a maker as free text with a proof; an agrégateur's network (ADR-308) was not
+  used.
+- **Decision.** Schema 60: `maker_partner_id` on the maker declaration and on
+  the offer; the declaration's proof columns nullable. An AGRÉGATEUR chooses the
+  maker among the ACTIVE producers of its network — a free name or another
+  producer is refused — and the proof is optional, since TWIZA verified the
+  producer into the network. The approval writes the producer on the offer,
+  and is refused if the link has ended meanwhile; a change of producer is a new
+  declaration TWIZA reviews. A revendeur is unchanged: free name, proof
+  required. The maker remains TWIZA's record of supply — the form no longer
+  claims customers are told who made the product (owner, 2026-09-30).
+- **Not built.** Sharing an agrégateur's ORDERS among its producers waits for
+  the allocator's pilot (owner, 2026-09-30).
+- **Verified.** DEMO-C07 proposed an Azilal rug, made into a draft offer, and
+  named DEMO-C01 of its network without a proof; TWIZA recorded it. A producer
+  outside its network and one whose link ended were refused; the revendeur
+  still needs a name and a proof. Test 1016.
