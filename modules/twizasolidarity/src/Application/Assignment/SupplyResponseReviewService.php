@@ -70,12 +70,25 @@ final class SupplyResponseReviewService
         $declined = (string) $answer['response'] === SupplyResponse::DECLINE;
         $status = $declined ? AssignmentStatus::DECLINED : AssignmentStatus::ACCEPTED;
 
+        /* Both, or neither: an assignment answered with its answer still
+           « waiting » could never be applied again (found in review, 2026-10-01). */
+        $db = \Db::getInstance();
+        $db->execute('START TRANSACTION');
+
         if (!$this->assignments->markAnswered($idAssignment, $status, $idEmployee)) {
+            $db->execute('ROLLBACK');
+
             return ['ok' => false, 'message' => 'The assignment was changed by somebody else; reload and try again.'];
         }
 
-        $this->responses->markApplied((int) $answer['id_ts_assignment_response'],
-            $declined ? SupplyResponse::APPLIED_DECLINED : SupplyResponse::APPLIED_ACCEPTED, $idEmployee);
+        if (!$this->responses->markApplied((int) $answer['id_ts_assignment_response'],
+                $declined ? SupplyResponse::APPLIED_DECLINED : SupplyResponse::APPLIED_ACCEPTED, $idEmployee)) {
+            $db->execute('ROLLBACK');
+
+            return ['ok' => false, 'message' => 'This answer has already been applied.'];
+        }
+
+        $db->execute('COMMIT');
 
         $this->audit->recordEmployeeAct(SspAuditAction::SUPPLY_RESPONSE_APPLIED, (int) $assignment['id_ts_cooperative'],
             OwnedResource::SUPPLY_RESPONSE, (int) $answer['id_ts_assignment_response'], $idEmployee, $status);
