@@ -32,6 +32,7 @@ namespace Twiza\Solidarity\Application\Tag;
 use Twiza\Solidarity\Domain\Tag\TagInheritance;
 use Twiza\Solidarity\Infrastructure\Persistence\TagInheritanceRepository;
 use Twiza\Solidarity\Infrastructure\Persistence\TagRepository;
+use Twiza\Solidarity\Infrastructure\PrestaShop\FacetCache;
 use Twiza\Solidarity\Infrastructure\PrestaShop\Logger;
 
 if (!defined('_PS_VERSION_')) {
@@ -146,6 +147,12 @@ final class TagInheritanceService
         }
 
         $report['applied'] = $apply;
+
+        /* Adopting writes only the ledger; adding or removing changes what a
+           tag holds, which the filter counts read. */
+        if ($apply && ($report['totals']['add'] + $report['totals']['remove']) > 0) {
+            FacetCache::invalidate();
+        }
 
         if ($apply && ($report['totals']['add'] + $report['totals']['remove'] + $report['totals']['adopt']) > 0) {
             (new Logger())->info(sprintf('tag inheritance: %d link(s) added, %d adopted, %d removed%s.',

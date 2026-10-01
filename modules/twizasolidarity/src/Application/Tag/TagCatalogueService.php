@@ -26,6 +26,7 @@ namespace Twiza\Solidarity\Application\Tag;
 
 use Twiza\Solidarity\Domain\Tag\TagContext;
 use Twiza\Solidarity\Infrastructure\Persistence\TagRepository;
+use Twiza\Solidarity\Infrastructure\PrestaShop\FacetCache;
 
 if (!defined('_PS_VERSION_')) {
     exit;
@@ -138,6 +139,10 @@ final class TagCatalogueService
             } elseif (!$add && $has && (int) $product->id_category_default !== $idTag) {
                 $changed += $product->deleteCategory($idTag) ? 1 : 0;
             }
+        }
+
+        if ($changed > 0) {
+            FacetCache::invalidate();
         }
 
         return ['ok' => true, 'message' => '', 'changed' => $changed];
