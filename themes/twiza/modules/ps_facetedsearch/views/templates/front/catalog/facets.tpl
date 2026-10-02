@@ -90,10 +90,10 @@
        family the same facet lists cushions, plaids and cloth. *}
     {assign var=twRugShelf value=(isset($category.link_rewrite) && $category.link_rewrite == 'tapis')}
     {assign var=twOrdered value=[]}
-    {foreach from=[0,1,2,3,4,5,6,9] item=twRank}
+    {foreach from=[0,1,2,3,4,5,6,7,8,9] item=twRank}
       {foreach from=$displayedFacets item=twFc}
         {assign var=twL value=$twFc.label}
-        {assign var=twR value=6}
+        {assign var=twR value=8}
         {if $twFc.type == 'category'}
           {assign var=twR value=0}
           {if $twFsIsRTL}{assign var=twL value='التصنيف'}{else}{assign var=twL value='Catégorie'}{/if}
@@ -110,8 +110,14 @@
           {if $twFsIsRTL}{assign var=twL value='النمط / المجموعة'}{else}{assign var=twL value='Style / Collection'}{/if}
         {elseif $twFc.type == 'feature' && in_array($twFc.label, ['Matière', 'المادّة'])}
           {assign var=twR value=4}
-        {elseif $twFc.type == 'feature' || $twFc.type == 'attribute_group'}
+        {* Couleur and Dimensions follow Matière, as in the mockup (owner, 2026-10-02:
+           « أضف خانتي اللون والمقاس للزرابي » — data from bin/catalog/rug-colour-size.php). *}
+        {elseif $twFc.type == 'feature' && in_array($twFc.label, ['Couleur principale', 'اللون الرئيسي'])}
           {assign var=twR value=5}
+        {elseif $twFc.type == 'feature' && in_array($twFc.label, ['Dimensions', 'المقاس'])}
+          {assign var=twR value=6}
+        {elseif $twFc.type == 'feature' || $twFc.type == 'attribute_group'}
+          {assign var=twR value=7}
         {/if}
         {if $twR == $twRank}{append var=twOrdered value=['facet' => $twFc, 'label' => $twL]}{/if}
       {/foreach}
