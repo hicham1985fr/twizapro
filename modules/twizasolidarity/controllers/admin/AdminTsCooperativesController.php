@@ -21,6 +21,7 @@ use Twiza\Solidarity\Domain\Cooperative\ExternalLink;
 use Twiza\Solidarity\Domain\Cooperative\VerificationStatus;
 use Twiza\Solidarity\Infrastructure\Persistence\CooperativeRepository;
 use Twiza\Solidarity\Infrastructure\Persistence\GeographyRepository;
+use Twiza\Solidarity\Infrastructure\PrestaShop\FormLanguages;
 
 if (!defined('_PS_VERSION_')) {
     exit;
@@ -309,10 +310,12 @@ class AdminTsCooperativesController extends ModuleAdminController
             return;
         }
 
+        /* The languages the form drew — the ACTIVE ones. An update rewrites
+           only those; a new partner also gets the hidden ones, carrying the
+           default language's text (FormLanguages). */
         $translations = [];
         $namesByLang = [];
-        foreach (Language::getLanguages(false) as $language) {
-            $idLang = (int) $language['id_lang'];
+        foreach (FormLanguages::activeIds() as $idLang) {
             $name = trim((string) Tools::getValue('display_name_' . $idLang, ''));
             $namesByLang[$idLang] = $name;
             $translations[$idLang] = [
@@ -362,6 +365,10 @@ class AdminTsCooperativesController extends ModuleAdminController
 
         if ($this->errors !== []) {
             return;
+        }
+
+        if ($id <= 0) {
+            $translations = FormLanguages::completeNewRecord($translations, $this->defaultLangId);
         }
 
         $saved = $this->repository->save($id, $data, $translations);
@@ -454,15 +461,8 @@ class AdminTsCooperativesController extends ModuleAdminController
             ($page - 1) * self::PAGE_SIZE
         );
 
-        $languages = [];
-        foreach (Language::getLanguages(false) as $language) {
-            $languages[] = [
-                'id_lang' => (int) $language['id_lang'],
-                'iso_code' => (string) $language['iso_code'],
-                'name' => (string) $language['name'],
-                'is_default' => (int) $language['id_lang'] === $this->defaultLangId,
-            ];
-        }
+        /* The ACTIVE languages: no box for the switched-off English. */
+        $languages = FormLanguages::forTemplate($this->defaultLangId);
 
         /* Edit form data */
         $edit = null;
