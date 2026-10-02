@@ -71,6 +71,21 @@
     {include file='module:twizasolidarity/views/templates/hook/tag_strip.tpl' tags=$ts_tag_strip|default:[]}
 {/block}
 
+{* « Sous-catégories » repeated what the page already offers, twice:
+     - on a commercial family or one of its shelves the strip above lists the
+       very same shelves (`ts_shelf_strip` is set there and nowhere else);
+     - on the Marketplace root the family and universe chips are the way in.
+   Everywhere else — « Univers du Maroc » and its rayons, « Nos Univers » — the
+   list is the only door to the children, and it stays. Without the module both
+   variables are absent and the list renders, exactly as before. *}
+{block name='subcategory_list'}
+    {assign var=twScByStrip value=(!empty($ts_shelf_strip))}
+    {assign var=twScByChips value=(!empty($ts_is_marketplace) && (!empty($ts_families) || !empty($ts_universes)))}
+    {if !$twScByStrip && !$twScByChips}
+        {$smarty.block.parent}
+    {/if}
+{/block}
+
 {block name='product_list_footer'}
     {include file='catalog/_partials/category-footer.tpl' listing=$listing category=$category}
 {/block}
