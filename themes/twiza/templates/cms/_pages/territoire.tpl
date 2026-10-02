@@ -275,7 +275,7 @@
 {if isset($link)}
   {assign var=collLink value=$link->getCategoryLink($twiza_map.collection|default:134)}
 {else}
-  {assign var=collLink value="`$urls.base_url`#selection"}
+  {assign var=collLink value="`$urls.pages.index`#selection"}
 {/if}
 
 <section id="content" class="page-cms page-cms-{$cms.id} twiza-home twiza-territory terr--{$terr}"{if $isRTL} dir="rtl"{/if}>
@@ -452,7 +452,7 @@
 
       {assign var=shopUrl value=$T.s3c_url}
       {if $shopUrl == ''}
-        {if isset($link)}{assign var=shopUrl value=$link->getCategoryLink($twiza_map.collection|default:134)}{else}{assign var=shopUrl value="`$urls.base_url`"}{/if}
+        {if isset($link)}{assign var=shopUrl value=$link->getCategoryLink($twiza_map.collection|default:134)}{else}{assign var=shopUrl value="`$urls.pages.index`"}{/if}
       {/if}
       <aside class="tp-shopcta reveal-up">
         <div class="tp-shopcta__media"><img src="{$bannerImg}" alt="{$T.s3c_h2}" loading="lazy"></div>

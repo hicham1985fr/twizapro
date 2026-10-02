@@ -82,7 +82,7 @@
    the back-office fields still describe CTAs that may want it back. *}
 {assign var=uImpact value=$link->getCMSLink($twiza_map.territoires|default:14)}
 {assign var=uPartner value=$link->getModuleLink('twizacontent','partner')}
-{assign var=uTerr value="`$urls.base_url`#territoires"}
+{assign var=uTerr value="`$urls.pages.index`#territoires"}
 
 {* ---- icon set (language-independent, 24×24 stroked) ---- *}
 {assign var=IC value=[
