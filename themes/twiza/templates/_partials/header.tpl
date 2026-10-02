@@ -36,7 +36,7 @@
         {if $shop.logo_details}
           {if $page.page_name == 'index'}<h1 class="tw-brand__h1">{renderLogo}</h1>{else}{renderLogo}{/if}
         {else}
-          <a class="tw-brand__name" href="{$urls.base_url}">{$shop.name}</a>
+          <a class="tw-brand__name" href="{$urls.pages.index}">{$shop.name}</a>
         {/if}
       </div>
     {/block}
