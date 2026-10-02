@@ -45,6 +45,7 @@ use Twiza\Solidarity\Domain\Badge\BadgeScope;
 use Twiza\Solidarity\Domain\Badge\BadgeSemantics;
 use Twiza\Solidarity\Domain\Badge\BadgeTone;
 use Twiza\Solidarity\Infrastructure\Persistence\BadgeRepository;
+use Twiza\Solidarity\Infrastructure\PrestaShop\FormLanguages;
 
 if (!defined('_PS_VERSION_')) {
     exit;
@@ -91,9 +92,13 @@ class AdminTsBadgesController extends ModuleAdminController
 
         $idLang = (int) $this->context->language->id;
 
-        /* TOUTES les langues pour le FORMULAIRE : on doit pouvoir préparer le
-           nom d'une langue pas encore ouverte au public. */
-        $languages = Language::getLanguages(false);
+        /* Les langues ACTIVES pour le FORMULAIRE aussi, désormais. On y
+           offrait toutes les langues installées, pour préparer le nom d'une
+           langue pas encore ouverte ; le propriétaire a demandé le 2026-10-02
+           qu'aucune case anglaise ne reste (« قم بحذف خانات الإنجليزية من كل
+           واجهات الموديل »). Un nom anglais déjà enregistré n'est pas effacé :
+           l'enregistrement ne réécrit que les langues postées. */
+        $languages = FormLanguages::active();
 
         /* Les langues ACTIVES seulement pour l'AVERTISSEMENT. L'anglais est
            installé et éteint sur cette boutique, et « Aucun nom en : en »
@@ -357,12 +362,19 @@ class AdminTsBadgesController extends ModuleAdminController
         $types = (array) Tools::getValue('ts_scope', []);
         $translations = [];
 
-        foreach (Language::getLanguages(false) as $language) {
-            $idLang = (int) $language['id_lang'];
+        /* The languages the form drew — the ACTIVE ones. Saving a badge
+           rewrites only those; a new badge also gets the hidden ones,
+           carrying the default language's name (FormLanguages). */
+        foreach (FormLanguages::activeIds() as $idLang) {
             $translations[$idLang] = [
                 'name' => (string) Tools::getValue('ts_name_' . $idLang, ''),
                 'short_description' => (string) Tools::getValue('ts_description_' . $idLang, ''),
             ];
+        }
+
+        if ($id <= 0) {
+            $translations = FormLanguages::completeNewRecord(
+                $translations, (int) Configuration::get('PS_LANG_DEFAULT'));
         }
 
         $input = [
