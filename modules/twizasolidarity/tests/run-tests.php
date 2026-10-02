@@ -43515,9 +43515,10 @@ $r->test('970. A warning about a language nobody reads is noise, and a claim is 
        will one day have to be noticed. Ten warnings, zero of them actionable —
        measured before and after: 10 → 0.
 
-       The form still offers every installed language, because preparing a name
-       for a language that is not open yet is legitimate work. Only the WARNING
-       is filtered. */
+       The form used to offer every installed language, so a name could be
+       prepared for a language not open yet. Since the owner's request of
+       2026-10-02 it offers the ACTIVE ones only (topic 1026); the WARNING
+       keeps its own list of public languages either way. */
     $controller = (string) file_get_contents(
         $moduleDir . '/controllers/admin/AdminTsBadgesController.php');
 
@@ -43527,8 +43528,9 @@ $r->test('970. A warning about a language nobody reads is noise, and a claim is 
         'under a name that says what they are');
     $r->assert(preg_match('~foreach \(\$publicLanguages as \$language\) \{\s*\n\s*if \(!isset\(\$badge\[\x27translations\x27\]~', $controller) === 1,
         'and the missing-name warning is computed from those only');
-    $r->assert(strpos($controller, "'ts_languages' => \$languages") !== false,
-        'while the form still receives every installed language');
+    $r->assert(strpos($controller, "'ts_languages' => \$languages") !== false
+        && strpos($controller, '$languages = FormLanguages::active();') !== false,
+        'while the form receives the active languages, through FormLanguages (2026-10-02)');
 
     /* (a) The demo attestation on the pilot cooperative was WITHDRAWN through
            the withdrawal path, never deleted: what was published, and who took
@@ -47356,6 +47358,201 @@ $r->test('1025. The catalogue pages follow the mockup — a trail without the in
     $stamp = $read($theme . '/_partials/tw-asset-stamp.tpl');
     $r->assert(strpos($stamp, "'/themes/twiza/'") !== false && strpos($stamp, 'filemtime(') !== false && strpos($stamp, '{strip}') !== false,
         'only this theme\'s files, by their mtime, and without a stray space inside the URL');
+});
+
+
+/* ┌────────────────────────────────────────────────────────────────────────┐
+   │  THE OWNER, 2026-10-02: « قم بحذف خانات الإنجليزية من كل واجهات       │
+   │  الموديل ». English is installed and switched off; every screen drew   │
+   │  an « EN » box beside FR and AR. Now a form offers the ACTIVE           │
+   │  languages, and a save never writes the hidden one by omission: an      │
+   │  update leaves it as stored, a creation gives it the default language.  │
+   └────────────────────────────────────────────────────────────────────────┘ */
+$r->test('1026. No screen of the module draws the switched-off English, and no save erases it', function (TestRunner $r) use ($moduleDir) {
+    $read = static function (string $path): string {
+        return (string) @file_get_contents($path);
+    };
+    $code = static function (string $php): string {
+        /* Comments may quote the old call; only code counts. */
+        $out = '';
+        foreach (token_get_all($php) as $t) {
+            if (is_array($t) && in_array($t[0], [T_COMMENT, T_DOC_COMMENT], true)) {
+                continue;
+            }
+            $out .= is_array($t) ? $t[1] : $t;
+        }
+
+        return $out;
+    };
+
+    /* 1 · DISPLAY — no admin controller, nor the « Configurer » page, asks for
+           the installed languages; the forms go through one helper. */
+    foreach (glob($moduleDir . '/controllers/admin/*.php') as $file) {
+        $r->assert(strpos($code($read($file)), 'getLanguages(false)') === false,
+            basename($file) . ' never lists the inactive languages');
+    }
+    $r->assert(strpos($code($read($moduleDir . '/twizasolidarity.php')), 'getLanguages(false)') === false,
+        'neither does the « Configurer » page');
+
+    $uses = [
+        'AdminTsGeographyController' => ['FormLanguages::forTemplate(', 'FormLanguages::activeIds()'],
+        'AdminTsSalesPointsController' => ['FormLanguages::forTemplate(', 'FormLanguages::activeIds()'],
+        'AdminTsCooperativesController' => ['FormLanguages::forTemplate(', 'FormLanguages::activeIds()'],
+        'AdminTsBadgesController' => ['FormLanguages::active()', 'FormLanguages::activeIds()'],
+        'AdminTsTagsController' => ["'ts_languages' => FormLanguages::active()", 'FormLanguages::activeIds()'],
+        'AdminTsTaxonomyController' => ['FormLanguages::active()'],
+    ];
+    foreach ($uses as $name => $needles) {
+        $src = $code($read($moduleDir . '/controllers/admin/' . $name . '.php'));
+        foreach ($needles as $needle) {
+            $r->assert(strpos($src, $needle) !== false, $name . ' draws and reads through ' . $needle);
+        }
+    }
+    $r->assert(strpos($code($read($moduleDir . '/twizasolidarity.php')), 'FormLanguages::active()') !== false,
+        'the « Configurer » page uses the same helper');
+
+    /* Every template loop over languages iterates the list it was handed,
+       never one of its own. */
+    foreach (glob($moduleDir . '/views/templates/{admin,front,hook}/{,*/}*.tpl', GLOB_BRACE) as $tpl) {
+        if (preg_match_all('~\{foreach from=\$([a-z_]*lang[a-z_]*)~i', $read($tpl), $m)) {
+            foreach (array_unique($m[1]) as $var) {
+                $r->assert(in_array($var, ['ts_languages'], true),
+                    basename($tpl) . ' loops over $' . $var . ', the active list');
+            }
+        }
+    }
+
+    /* The badge warning still counts the PUBLIC languages, separately. */
+    $badges = $code($read($moduleDir . '/controllers/admin/AdminTsBadgesController.php'));
+    $r->assert(preg_match('~\$publicLanguages = Language::getLanguages\(true\);~', $badges) === 1
+        && strpos($badges, 'foreach ($publicLanguages as $language)') !== false,
+        'the « no name in a public language » warning keeps its own list');
+
+    /* 2 · THE HELPER — a creation fills a hidden language from the default;
+           a posted language, even blank, is left as posted. */
+    $fill = \Twiza\Solidarity\Infrastructure\PrestaShop\FormLanguages::fillMissing(
+        [2 => 'Huile', 3 => ''], 2, [1, 2, 3]);
+    $r->assertSame([2 => 'Huile', 3 => '', 1 => 'Huile'], $fill, 'English is created with the French value; a blank Arabic stays blank');
+    $rowFill = \Twiza\Solidarity\Infrastructure\PrestaShop\FormLanguages::fillMissing(
+        [2 => ['name' => 'Point', 'short_description' => 'x'], 3 => ['name' => 'نقطة']], 2, [1, 2, 3]);
+    $r->assertSame(['name' => 'Point', 'short_description' => 'x'], $rowFill[1], 'a whole translation row is copied, not only a name');
+    $r->assertSame([3 => 'نقطة'], \Twiza\Solidarity\Infrastructure\PrestaShop\FormLanguages::fillMissing([3 => 'نقطة'], 2, [1, 2, 3]),
+        'without a default-language value nothing is invented');
+    $r->assertSame('`id_lang` IN (2,3)', \Twiza\Solidarity\Infrastructure\PrestaShop\FormLanguages::scopeCondition([2 => 'a', 3 => '']),
+        'a rewrite is scoped to the languages given');
+    $r->assertSame('', \Twiza\Solidarity\Infrastructure\PrestaShop\FormLanguages::scopeCondition([]),
+        'and to none when none were given');
+
+    /* A creation is the only caller of completeNewRecord, everywhere. */
+    foreach (['AdminTsGeographyController' => '~submittedNames\(\x27(region|province|city)_name\x27, \$id <= 0\)~',
+              'AdminTsSalesPointsController' => '~if \(\$id <= 0\) \{\s*\$translations = FormLanguages::completeNewRecord~',
+              'AdminTsCooperativesController' => '~if \(\$id <= 0\) \{\s*\$translations = FormLanguages::completeNewRecord~',
+              'AdminTsBadgesController' => '~if \(\$id <= 0\) \{\s*\$translations = FormLanguages::completeNewRecord~'] as $name => $pattern) {
+        $src = $code($read($moduleDir . '/controllers/admin/' . $name . '.php'));
+        $r->assert(preg_match($pattern, $src) === 1, $name . ' completes the hidden languages on creation only');
+    }
+    $r->assert(preg_match_all('~completeNewRecord\(~', $code($read($moduleDir . '/controllers/admin/AdminTsGeographyController.php'))) === 1,
+        'geography calls it once, behind the $isNew switch');
+    $tagService = $code($read($moduleDir . '/src/Application/Tag/TagCatalogueService.php'));
+    $r->assert(strpos($tagService, '$names[2]') === false && strpos($tagService, "\\Configuration::get('PS_LANG_DEFAULT')") !== false,
+        'a new tag\'s hidden languages and link_rewrite come from the default language, not from id 2');
+    $r->assert(preg_match('~public function rename\(.*?if \(trim\(\(string\) \$name\) !== \x27\x27\)~s', $tagService) === 1,
+        'a rename only sets the names posted, on the loaded Category');
+
+    /* 3 · THE SAVE PATHS — each repository is run against a table holding
+           EN, FR and AR rows, with only FR and AR given: English survives. */
+    $db = new class extends \Db {
+        /** @var array<string, array<int, array<string, mixed>>> */
+        public $rows = [];
+
+        public function insert($table, $data, $nullValues = false, $useCache = true, $type = 0)
+        {
+            $this->rows[$table][] = $data;
+
+            return true;
+        }
+
+        public function update($table, $data, $where = '', $limit = 0, $nullValues = false, $useCache = true, $addPrefix = true)
+        {
+            return true;
+        }
+
+        public function delete($table, $where = '', $limit = 0, $useCache = true, $addPrefix = true)
+        {
+            if (!preg_match('~^`([a-z_]+)` = (\d+)(?: AND `id_lang` IN \(([\d,]+)\))?$~', (string) $where, $m)) {
+                throw new \RuntimeException('unexpected delete: ' . $where);
+            }
+            $langs = isset($m[3]) ? array_map('intval', explode(',', $m[3])) : null;
+            $this->rows[$table] = array_values(array_filter($this->rows[$table] ?? [],
+                static function (array $row) use ($m, $langs): bool {
+                    return !((int) $row[$m[1]] === (int) $m[2]
+                        && ($langs === null || in_array((int) $row['id_lang'], $langs, true)));
+                }));
+
+            return true;
+        }
+
+        public function Insert_ID()
+        {
+            return 0;
+        }
+
+        /** @return array<int, string> id_lang => the value in $column */
+        public function by(string $table, string $column): array
+        {
+            $out = [];
+            foreach ($this->rows[$table] ?? [] as $row) {
+                $out[(int) $row['id_lang']] = (string) $row[$column];
+            }
+            ksort($out);
+
+            return $out;
+        }
+    };
+    $seed = static function (string $table, string $key, int $id, string $column) use ($db): void {
+        $db->rows[$table] = [
+            [$key => $id, 'id_lang' => 1, $column => 'English kept'],
+            [$key => $id, 'id_lang' => 2, $column => 'ancien'],
+            [$key => $id, 'id_lang' => 3, $column => 'قديم'],
+            [$key => $id + 1, 'id_lang' => 2, $column => 'voisin'],
+        ];
+    };
+
+    $seed('ts_cooperative_lang', 'id_ts_cooperative', 7, 'display_name');
+    (new \Twiza\Solidarity\Infrastructure\Persistence\CooperativeRepository($db))->save(7, [
+        'code' => 'C7', 'legal_name' => 'L', 'id_ts_geo_region' => 1, 'status' => 'active',
+        'verification_status' => 'verified', 'active' => true,
+    ], [2 => ['display_name' => 'nouveau', 'short_description' => ''], 3 => ['display_name' => 'جديد', 'short_description' => '']]);
+    $r->assertSame([1 => 'English kept', 2 => 'nouveau', 3 => 'جديد'], $db->by('ts_cooperative_lang', 'display_name'),
+        'a partner edit rewrites FR and AR and keeps the English name');
+    $r->assert(count($db->rows['ts_cooperative_lang']) === 4, 'and nobody else\'s row is touched');
+
+    $seed('ts_badge_lang', 'id_ts_badge', 4, 'name');
+    (new \Twiza\Solidarity\Infrastructure\Persistence\BadgeRepository($db))->saveTranslations(4,
+        [2 => ['name' => 'nouveau'], 3 => ['name' => 'جديد']]);
+    $r->assertSame([1 => 'English kept', 2 => 'nouveau', 3 => 'جديد'], $db->by('ts_badge_lang', 'name'),
+        'a badge edit keeps the English name');
+
+    $seed('ts_geo_city_lang', 'id_ts_geo_city', 9, 'name');
+    (new \Twiza\Solidarity\Infrastructure\Persistence\GeographyRepository($db))->saveCity(9, 1, null, true, 0,
+        [2 => 'nouveau', 3 => '']);
+    $r->assertSame([1 => 'English kept', 2 => 'nouveau'], $db->by('ts_geo_city_lang', 'name'),
+        'a city edit keeps English; a blank Arabic still falls back, as before');
+
+    $seed('ts_sales_point_lang', 'id_ts_sales_point', 3, 'name');
+    $saved = (new \Twiza\Solidarity\Infrastructure\Persistence\SalesPointRepository($db))->save(3, [
+        'code' => 'SP3', 'point_type' => 'store', 'id_ts_geo_region' => 1, 'timezone' => 'Africa/Casablanca',
+        'status' => 'active', 'active' => true,
+    ], [2 => ['name' => 'nouveau'], 3 => ['name' => 'جديد']]);
+    $r->assertSame(3, $saved, 'the sales point saves');
+    $r->assertSame([1 => 'English kept', 2 => 'nouveau', 3 => 'جديد'], $db->by('ts_sales_point_lang', 'name'),
+        'a sales point edit keeps the English name');
+
+    $seed('ts_storage_location_lang', 'id_ts_storage_location', 5, 'name');
+    (new \Twiza\Solidarity\Infrastructure\Persistence\SalesPointRepository($db))->saveLocation(5, 3, 'MAIN', 'sellable', true, 0,
+        [2 => 'nouveau', 3 => 'جديد'], [], false);
+    $r->assertSame([1 => 'English kept', 2 => 'nouveau', 3 => 'جديد'], $db->by('ts_storage_location_lang', 'name'),
+        'a storage location edit keeps the English name');
 });
 
 exit($r->summary());
