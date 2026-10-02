@@ -99,7 +99,12 @@ class AdminTsTaxonomyController extends ModuleAdminController
             /* The four flags and how each is answered — rendered from the
                policy so the screen cannot describe them differently from the
                code that applies them. */
-            'ts_flags' => TaxonomyWordPolicy::flags(),
+            /* The « why » column is a sentence an employee reads, not a key. */
+            'ts_flags' => array_map(function (array $flag): array {
+                $flag['why'] = $this->module->t((string) $flag['why']);
+
+                return $flag;
+            }, TaxonomyWordPolicy::flags()),
             'ts_editable_flags' => TaxonomyWordPolicy::editableFlags(),
             /* REFUSALS IN FORCE, not rows. A decision is never deleted, so a
                word refused and later allowed again still has a row — counting

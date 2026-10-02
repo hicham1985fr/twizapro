@@ -17800,6 +17800,58 @@
         <source>The order was collected.</source>
         <target>تسلّم الزبون الطلبية.</target>
       </trans-unit>
+      <trans-unit id="3891b38e0022b4ee1cbc7ed8eb222b6fcd1a985f" resname="That decision could not be recorded.">
+        <source>That decision could not be recorded.</source>
+        <target>تعذّر تسجيل هذا القرار.</target>
+      </trans-unit>
+      <trans-unit id="293113a319809f12c22a13a497d16c1e27c9cd5e" resname="Recorded: this word may be inherited again. Run the inheritance pass to apply it.">
+        <source>Recorded: this word may be inherited again. Run the inheritance pass to apply it.</source>
+        <target>سُجِّل: يمكن توريث هذه الكلمة مرّة أخرى. شغّل جولة التوارث لتطبيق ذلك.</target>
+      </trans-unit>
+      <trans-unit id="8593d2e58dd7283001afff029f5a6b077d78240e" resname="Recorded: this word will not be inherited. Run the inheritance pass to apply it.">
+        <source>Recorded: this word will not be inherited. Run the inheritance pass to apply it.</source>
+        <target>سُجِّل: لن تُورَّث هذه الكلمة. شغّل جولة التوارث لتطبيق ذلك.</target>
+      </trans-unit>
+      <trans-unit id="eb325f0d19d82e3ce95ca897ea5e0311db9a83db" resname="There is no product with that identifier.">
+        <source>There is no product with that identifier.</source>
+        <target>لا يوجد منتج بهذا المعرّف.</target>
+      </trans-unit>
+      <trans-unit id="cd9202ee19083d8b23cb54d441e4b6dbad3f8001" resname="That exclusion could not be recorded.">
+        <source>That exclusion could not be recorded.</source>
+        <target>تعذّر تسجيل هذا الاستثناء.</target>
+      </trans-unit>
+      <trans-unit id="b944cba4d873373499170d38d09bc0cfd1a65004" resname="Exclusion recorded. Run the inheritance pass to apply it.">
+        <source>Exclusion recorded. Run the inheritance pass to apply it.</source>
+        <target>سُجِّل الاستثناء. شغّل جولة التوارث لتطبيقه.</target>
+      </trans-unit>
+      <trans-unit id="471f458f19ab452d45e89e775359ecb03e817498" resname="Enter a word.">
+        <source>Enter a word.</source>
+        <target>أدخل كلمة.</target>
+      </trans-unit>
+      <trans-unit id="515b91a48a66ed1a9584cfd34e5bfa0e212bee21" resname="That is longer than a tag can be (128 characters).">
+        <source>That is longer than a tag can be (128 characters).</source>
+        <target>هذا أطول مما تسمح به الكلمة المفتاحية (128 حرفًا).</target>
+      </trans-unit>
+      <trans-unit id="482ebc2d5ddb0b06607497c9d6ba41232ea3aa47" resname="A tag cannot contain &lt; &gt; { } or a backslash.">
+        <source>A tag cannot contain &lt; &gt; { } or a backslash.</source>
+        <target>لا يمكن أن تحتوي الكلمة المفتاحية على &lt; &gt; { } ولا على شرطة مائلة عكسية.</target>
+      </trans-unit>
+      <trans-unit id="72b2b61964d4f0b570ba61bf5bd12b444fab3b68" resname="Whether the inheritance engine may add this word to a product from its category, its feature values or its name.">
+        <source>Whether the inheritance engine may add this word to a product from its category, its feature values or its name.</source>
+        <target>هل يجوز لمحرّك التوارث أن يضيف هذه الكلمة إلى منتَج انطلاقًا من تصنيفه أو قيم خصائصه أو اسمه.</target>
+      </trans-unit>
+      <trans-unit id="5ad11567d92a960ca7116884b58d9ad58e900743" resname="True by construction: the word is in the search index or it is not. Read from the index, so it cannot disagree with it.">
+        <source>True by construction: the word is in the search index or it is not. Read from the index, so it cannot disagree with it.</source>
+        <target>صحيح بحكم البناء: إمّا أن الكلمة في فهرس البحث وإمّا لا. يُقرأ من الفهرس، فلا يمكن أن يخالفه.</target>
+      </trans-unit>
+      <trans-unit id="eae6ef24150c5230d7b89e35f49c102f4fe31b1e" resname="Already native — ps_tag.id_lang. The taxonomy writes every managed word in all installed languages.">
+        <source>Already native — ps_tag.id_lang. The taxonomy writes every managed word in all installed languages.</source>
+        <target>مدعوم أصلًا — ps_tag.id_lang. يكتب نظام التصنيف كل كلمة مُدارة بجميع اللغات المثبَّتة.</target>
+      </trans-unit>
+      <trans-unit id="f7b0b3b596f68a44fc20545af8ae5e7b8d770d8c" resname="No template renders a product tag: 35 were read and none does. Hiding is structural here, so a flag would be wired to nothing.">
+        <source>No template renders a product tag: 35 were read and none does. Hiding is structural here, so a flag would be wired to nothing.</source>
+        <target>لا يعرض أي قالب الكلمةَ المفتاحية للمنتَج: قُرئ 35 قالبًا ولا يعرضها أيٌّ منها. الإخفاء هنا بنيوي، فأي مؤشر لن يكون موصولًا بشيء.</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>
