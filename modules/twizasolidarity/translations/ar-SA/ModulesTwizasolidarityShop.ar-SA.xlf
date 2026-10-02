@@ -3033,7 +3033,7 @@
       </trans-unit>
       <trans-unit id="e772b68520f63dadc654d248ef1febf1b0100867" resname="It already supplies this category">
         <source>It already supplies this category</source>
-        <target>يورّد هذه الفئة من قبل</target>
+        <target>يورّد هذا التصنيف من قبل</target>
       </trans-unit>
       <trans-unit id="958d6229a3f986d0673019057bf18c23cfa432dd" resname="Invited by TWIZA">
         <source>Invited by TWIZA</source>
@@ -3685,7 +3685,7 @@
       </trans-unit>
       <trans-unit id="6cb508613e7249f61078d2add3ca9f6fcab83ff1" resname="Choose one of the categories listed.">
         <source>Choose one of the categories listed.</source>
-        <target>اختاروا إحدى الفئات المعروضة.</target>
+        <target>اختاروا أحد التصنيفات المعروضة.</target>
       </trans-unit>
       <trans-unit id="37a738c8a5c08ff00b569be7679a30fe205f2319" resname="Choose whether to add or to remove the speciality.">
         <source>Choose whether to add or to remove the speciality.</source>
@@ -3741,7 +3741,7 @@
       </trans-unit>
       <trans-unit id="a3c686e711e4720f99b4562bb3dbaae7ab658cf2" resname="Category">
         <source>Category</source>
-        <target>الفئة</target>
+        <target>التصنيف</target>
       </trans-unit>
       <trans-unit id="c17a3e0a501b52f3de1c7e647b0e54f62b7d5259" resname="What you make in it (optional)">
         <source>What you make in it (optional)</source>
@@ -3757,7 +3757,7 @@
       </trans-unit>
       <trans-unit id="3b27d96d5d95a14f290ae2b14c8aaf02551415c6" resname="The categories of the products you already offer to TWIZA. Declare those that are really your craft; TWIZA approves them.">
         <source>The categories of the products you already offer to TWIZA. Declare those that are really your craft; TWIZA approves them.</source>
-        <target>فئات المنتجات التي تعرضونها على تويزا من قبل. صرّحوا بما هو حرفتكم فعلًا، وتعتمده تويزا.</target>
+        <target>تصنيفات المنتجات التي تعرضونها على تويزا من قبل. صرّحوا بما هو حرفتكم فعلًا، وتعتمده تويزا.</target>
       </trans-unit>
       <trans-unit id="d7898aad3490fbfce036202ce52cc4a2dc1df356" resname="%count% of your products">
         <source>%count% of your products</source>
@@ -4105,7 +4105,7 @@
       </trans-unit>
       <trans-unit id="3af6c68e246f6174fe7ab5a65ae3278ee433ecfe" resname="The suggested category is too long.">
         <source>The suggested category is too long.</source>
-        <target>الفئة المقترحة طويلة جدًا.</target>
+        <target>التصنيف المقترح طويل جدًا.</target>
       </trans-unit>
       <trans-unit id="36b57928b82f89789e35d1c5c299be9367312fe5" resname="Your internal reference is too long.">
         <source>Your internal reference is too long.</source>

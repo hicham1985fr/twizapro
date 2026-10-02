@@ -5747,7 +5747,7 @@
       </trans-unit>
       <trans-unit id="164be8402de06537810451c32a3954f382305506" resname="Suggested category">
         <source>Suggested category</source>
-        <target>الفئة المقترحة</target>
+        <target>التصنيف المقترح</target>
       </trans-unit>
       <trans-unit id="99e063f5083f73339105135785b25728a4e4b5c2" resname="Requested purchase price">
         <source>Requested purchase price</source>
@@ -5795,7 +5795,7 @@
       </trans-unit>
       <trans-unit id="98f4ecd6bf0ad920aa033ed1ea0f1943c8b11eb1" resname="Use the ordinary Catalogue screens, where you can set the tax rules group, the customer price, the category and the translations. Then come back and enter the product ID below. This module never creates a product for you.">
         <source>Use the ordinary Catalogue screens, where you can set the tax rules group, the customer price, the category and the translations. Then come back and enter the product ID below. This module never creates a product for you.</source>
-        <target>استعمل شاشات الكتالوج المعتادة، حيث يمكنك ضبط مجموعة قواعد الضريبة وثمن الزبون والفئة والترجمات. ثم عد وأدخل معرّف المنتج أدناه. هذا الموديول لا يُنشئ منتجًا نيابةً عنك أبدًا.</target>
+        <target>استعمل شاشات الكتالوج المعتادة، حيث يمكنك ضبط مجموعة قواعد الضريبة وثمن الزبون والتصنيف والترجمات. ثم عد وأدخل معرّف المنتج أدناه. هذا الموديول لا يُنشئ منتجًا نيابةً عنك أبدًا.</target>
       </trans-unit>
       <trans-unit id="dddd23e4b2fe1549f100814d7b624d58872a9691" resname="Canonical product ID">
         <source>Canonical product ID</source>
@@ -7267,7 +7267,7 @@
       </trans-unit>
       <trans-unit id="46327877aeb3e85853d4792d9554b18d3f4f74c0" resname="Craft specialisations pointing at a missing category or cooperative">
         <source>Craft specialisations pointing at a missing category or cooperative</source>
-        <target>تخصّصات حرفية تشير إلى فئة أو شريك غير موجود</target>
+        <target>تخصّصات حرفية تشير إلى تصنيف أو شريك غير موجود</target>
       </trans-unit>
       <trans-unit id="b7a3a08373d6ff6f8c5308f594ea83c6d49bfa1b" resname="A supply path reading craft specialisation as eligibility">
         <source>A supply path reading craft specialisation as eligibility</source>
@@ -11610,7 +11610,7 @@
       </trans-unit>
       <trans-unit id="dc2942be8f170e85bd667cd079e3c4873702dfbe" resname="A badge is a short word shown to customers on a product, a cooperative or a category. It organises and explains; it never changes a price, a stock figure or who is paid.">
         <source>A badge is a short word shown to customers on a product, a cooperative or a category. It organises and explains; it never changes a price, a stock figure or who is paid.</source>
-        <target>الشارة كلمةٌ قصيرة تُعرض على الزبناء فوق منتجٍ أو شريكٍ أو فئة. تُنظّم وتشرح، ولا تغيّر ثمنًا ولا مخزونًا ولا مَن يُدفع له.</target>
+        <target>الشارة كلمةٌ قصيرة تُعرض على الزبناء فوق منتجٍ أو شريكٍ أو تصنيف. تُنظّم وتشرح، ولا تغيّر ثمنًا ولا مخزونًا ولا مَن يُدفع له.</target>
       </trans-unit>
       <trans-unit id="7ffe92219890f7f43f8b353b27951f26c2b09d57" resname="A DESCRIPTION is published as soon as you assign it. A CLAIM is not: it is something TWIZA can be asked to prove, so it stays invisible until somebody verifies it here and records what that verification rests on.">
         <source>A DESCRIPTION is published as soon as you assign it. A CLAIM is not: it is something TWIZA can be asked to prove, so it stays invisible until somebody verifies it here and records what that verification rests on.</source>
@@ -11618,7 +11618,7 @@
       </trans-unit>
       <trans-unit id="7c2a647eaa24da521c8c2cc9daf60eb9f66f510c" resname="Nothing is inherited. A badge on a category says something about the category, and a badge on a cooperative says something about the cooperative — neither appears on a product. TWIZA is the seller; a cooperative is a supplier shown by name.">
         <source>Nothing is inherited. A badge on a category says something about the category, and a badge on a cooperative says something about the cooperative — neither appears on a product. TWIZA is the seller; a cooperative is a supplier shown by name.</source>
-        <target>لا شيء يُورَّث. شارةُ الفئة تتحدّث عن الفئة، وشارةُ الشريك تتحدّث عن الشريك، ولا تظهر أيٌّ منهما على منتج. تويزا هي البائع، والشريك مورِّدٌ يُذكر باسمه.</target>
+        <target>لا شيء يُورَّث. شارةُ التصنيف تتحدّث عن التصنيف، وشارةُ الشريك تتحدّث عن الشريك، ولا تظهر أيٌّ منهما على منتج. تويزا هي البائع، والشريك مورِّدٌ يُذكر باسمه.</target>
       </trans-unit>
       <trans-unit id="1de078d5a807d7256eb7dea3ae746252d8dd1f06" resname="You may create and assign badges. Making a claim appear to customers needs the verification permission, which you do not have here.">
         <source>You may create and assign badges. Making a claim appear to customers needs the verification permission, which you do not have here.</source>
@@ -11790,7 +11790,7 @@
       </trans-unit>
       <trans-unit id="a3c686e711e4720f99b4562bb3dbaae7ab658cf2" resname="Category">
         <source>Category</source>
-        <target>الفئة</target>
+        <target>التصنيف</target>
       </trans-unit>
       <trans-unit id="4f712be2849e1250578d52f96dffcb807cd33015" resname="You may assign badges, but not verify what they claim.">
         <source>You may assign badges, but not verify what they claim.</source>
@@ -11806,7 +11806,7 @@
       </trans-unit>
       <trans-unit id="5c83c26c5d1e36781ade8779c02a3f31b8e0e906" resname="A badge goes on a product, a cooperative or a category.">
         <source>A badge goes on a product, a cooperative or a category.</source>
-        <target>الشارةُ تُوضع على منتجٍ أو شريكٍ أو فئة.</target>
+        <target>الشارةُ تُوضع على منتجٍ أو شريكٍ أو تصنيف.</target>
       </trans-unit>
       <trans-unit id="002ae36eebb3d208670946e3d23883d95516dbff" resname="A badge needs a name in at least one language.">
         <source>A badge needs a name in at least one language.</source>
@@ -11982,7 +11982,7 @@
       </trans-unit>
       <trans-unit id="1f61bf37e359e03dba3f86e9b65d394ea245f2f5" resname="Badges assigned to a category that no longer exists">
         <source>Badges assigned to a category that no longer exists</source>
-        <target>شارات مُسنَدة إلى فئةٍ لم تعد موجودة</target>
+        <target>شارات مُسنَدة إلى تصنيفٍ لم يعد موجودًا</target>
       </trans-unit>
       <trans-unit id="47a1e6a4ef16210adeff82bb54573b3555a51799" resname="Badge assignments naming a kind of thing this module does not define">
         <source>Badge assignments naming a kind of thing this module does not define</source>
@@ -12158,7 +12158,7 @@
       </trans-unit>
       <trans-unit id="2fefaf0027499a054e20ef4276dde3d553e0eaaf" resname="Use this when a word is right for a category and wrong for one product in it. Stopping the word everywhere would cost every other product that needs it.">
         <source>Use this when a word is right for a category and wrong for one product in it. Stopping the word everywhere would cost every other product that needs it.</source>
-        <target>استعمِل هذا حين تكون الكلمةُ صحيحةً لفئةٍ وخاطئةً لمنتَجٍ واحدٍ فيها. وإيقافُها في كلّ مكانٍ يُضِرّ بكلّ منتَجٍ آخرَ يحتاجها.</target>
+        <target>استعمِل هذا حين تكون الكلمةُ صحيحةً لتصنيفٍ وخاطئةً لمنتَجٍ واحدٍ فيه. وإيقافُها في كلّ مكانٍ يُضِرّ بكلّ منتَجٍ آخرَ يحتاجها.</target>
       </trans-unit>
       <trans-unit id="7db8145885ade94b728688f7d7e2b18134a7cb2c" resname="Product id">
         <source>Product id</source>
@@ -13834,7 +13834,7 @@
       </trans-unit>
       <trans-unit id="e772b68520f63dadc654d248ef1febf1b0100867" resname="It already supplies this category">
         <source>It already supplies this category</source>
-        <target>يورّد هذه الفئة من قبل</target>
+        <target>يورّد هذا التصنيف من قبل</target>
       </trans-unit>
       <trans-unit id="958d6229a3f986d0673019057bf18c23cfa432dd" resname="Invited by TWIZA">
         <source>Invited by TWIZA</source>
@@ -13922,7 +13922,7 @@
       </trans-unit>
       <trans-unit id="948efd9c2bbc12bc45c7bcc2eb32133849787263" resname="No supplier declared this speciality or supplies this category yet. Invite producers below.">
         <source>No supplier declared this speciality or supplies this category yet. Invite producers below.</source>
-        <target>لم يصرّح أي مورّد بهذا التخصّص ولا يورّد هذه الفئة. ادعوا منتِجين أدناه.</target>
+        <target>لم يصرّح أي مورّد بهذا التخصّص ولا يورّد هذا التصنيف. ادعوا منتِجين أدناه.</target>
       </trans-unit>
       <trans-unit id="0d7eac040481c0a951cf7eaf8def70d4f10dca08" resname="Invite other producers">
         <source>Invite other producers</source>
@@ -14574,7 +14574,7 @@
       </trans-unit>
       <trans-unit id="6cb508613e7249f61078d2add3ca9f6fcab83ff1" resname="Choose one of the categories listed.">
         <source>Choose one of the categories listed.</source>
-        <target>اختاروا إحدى الفئات المعروضة.</target>
+        <target>اختاروا أحد التصنيفات المعروضة.</target>
       </trans-unit>
       <trans-unit id="37a738c8a5c08ff00b569be7679a30fe205f2319" resname="Choose whether to add or to remove the speciality.">
         <source>Choose whether to add or to remove the speciality.</source>
@@ -14610,7 +14610,7 @@
       </trans-unit>
       <trans-unit id="165299aa5af09450cf739fa6b2b44e6ddd1dc20b" resname="A product is put out to the producers whose approved specialities cover its category. Approve only what the producer really makes.">
         <source>A product is put out to the producers whose approved specialities cover its category. Approve only what the producer really makes.</source>
-        <target>يُطرح المنتج على المنتِجين الذين تشمل تخصّصاتُهم المعتمدة فئتَه. لا تعتمدوا إلا ما يصنعه المنتِج فعلًا.</target>
+        <target>يُطرح المنتج على المنتِجين الذين تشمل تخصّصاتُهم المعتمدة تصنيفَه. لا تعتمدوا إلا ما يصنعه المنتِج فعلًا.</target>
       </trans-unit>
       <trans-unit id="d375c839e01c4495fdc06706ab18355bcb6ec7ff" resname="Reason, if not accepted">
         <source>Reason, if not accepted</source>
