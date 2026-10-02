@@ -149,7 +149,16 @@ class AdminTsSettlementsController extends ModuleAdminController
             /* Shown as a banner, not a tooltip. */
             'ts_recording_notice' => $this->module->t('TWIZA executes no bank operation and stores no bank credentials; this only writes down a transfer that happened elsewhere.'),
             'ts_immutability_notice' => $this->module->t('Prices and quantities are never editable here. A settlement line is priced from the batch snapshot; corrections are made as adjustments, which are signed and attributed.'),
-            'ts_reconciliation' => $this->reconciliation->analyse(50),
+            /* expected / actual / explanation are sentences an employee reads. */
+            'ts_reconciliation' => array_map(function (array $finding): array {
+                foreach (['expected', 'actual', 'explanation'] as $key) {
+                    if (isset($finding[$key]) && is_string($finding[$key])) {
+                        $finding[$key] = $this->module->t($finding[$key]);
+                    }
+                }
+
+                return $finding;
+            }, $this->reconciliation->analyse(50)),
             'ts_counts' => [
                 'periods' => $this->repository->countPeriods(),
                 'statements' => $this->repository->countStatements(),
@@ -411,7 +420,7 @@ class AdminTsSettlementsController extends ModuleAdminController
         }
 
         if (!empty($result['ok'])) {
-            $this->confirmations[] = (string) ($result['message'] ?? $this->module->t('Done.'));
+            $this->confirmations[] = $this->module->t((string) ($result['message'] ?? 'Done.'));
 
             /* Said again after the fact, because a green confirmation reading
                "Payment recorded" is exactly where somebody would assume a
@@ -421,13 +430,13 @@ class AdminTsSettlementsController extends ModuleAdminController
             }
 
             foreach ((array) ($result['warnings'] ?? []) as $warning) {
-                $this->warnings[] = (string) $warning;
+                $this->warnings[] = $this->module->t((string) $warning);
             }
 
             return;
         }
 
-        $this->errors[] = (string) ($result['message'] ?? $this->module->t('That action could not be completed.'));
+        $this->errors[] = $this->module->t((string) ($result['message'] ?? 'That action could not be completed.'));
     }
     /**
      * The module's own stylesheet, which this screen was never given.

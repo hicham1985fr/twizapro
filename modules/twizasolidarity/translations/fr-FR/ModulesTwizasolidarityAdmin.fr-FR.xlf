@@ -17152,6 +17152,330 @@
         <source>The offer is usable.</source>
         <target>L’offre est utilisable.</target>
       </trans-unit>
+      <trans-unit id="d53b56e4f8648e5b52569342abc5f4c78955c1fa" resname="The adjustment could not be written.">
+        <source>The adjustment could not be written.</source>
+        <target>L’ajustement n’a pas pu être enregistré.</target>
+      </trans-unit>
+      <trans-unit id="302ec768dff39b2e580a7c544fcd8cc489de55bd" resname="Adjustment recorded.">
+        <source>Adjustment recorded.</source>
+        <target>Ajustement enregistré.</target>
+      </trans-unit>
+      <trans-unit id="b0c6478f9245464d5515cd83db79a98d80fb44b9" resname="A review must name the employee who asked for it.">
+        <source>A review must name the employee who asked for it.</source>
+        <target>Une revue doit indiquer l’employé qui l’a demandée.</target>
+      </trans-unit>
+      <trans-unit id="167ef6b33af5e397b573c8c9498c39a78c5016c5" resname="Sent for review.">
+        <source>Sent for review.</source>
+        <target>Envoyé en revue.</target>
+      </trans-unit>
+      <trans-unit id="e91d6d47f579f085d680efe57fc0cd70173831ff" resname="That statement is already approved.">
+        <source>That statement is already approved.</source>
+        <target>Ce relevé est déjà approuvé.</target>
+      </trans-unit>
+      <trans-unit id="b4c30489acbd345de466049da32ecf62e61d9b0b" resname="The statement could not be approved.">
+        <source>The statement could not be approved.</source>
+        <target>Le relevé n’a pas pu être approuvé.</target>
+      </trans-unit>
+      <trans-unit id="0baa5dc0b3a7aeb370f61613bf5bcf28039fe357" resname="Approved.">
+        <source>Approved.</source>
+        <target>Approuvé.</target>
+      </trans-unit>
+      <trans-unit id="ef1791dd2588fa92f5b08e4eb60553097e9f3d76" resname="A dispute needs an employee and a reason.">
+        <source>A dispute needs an employee and a reason.</source>
+        <target>Un litige nécessite un employé et un motif.</target>
+      </trans-unit>
+      <trans-unit id="1089dbb6488b87b155cda5c4d95c151e68b81c34" resname="Recorded as disputed.">
+        <source>Recorded as disputed.</source>
+        <target>Enregistré comme contesté.</target>
+      </trans-unit>
+      <trans-unit id="5cb33de918f10277514d87bc5fee6ab374cdd85f" resname="An approval must name the employee who made it.">
+        <source>An approval must name the employee who made it.</source>
+        <target>Une approbation doit indiquer l’employé qui l’a donnée.</target>
+      </trans-unit>
+      <trans-unit id="fd907e87713869ff6d7250478861893c62a421f7" resname="Period approved.">
+        <source>Period approved.</source>
+        <target>Période approuvée.</target>
+      </trans-unit>
+      <trans-unit id="f90061bb6b0ef9154f2e6f5e2cc46a16e7dc5926" resname="Locking must name the employee who did it.">
+        <source>Locking must name the employee who did it.</source>
+        <target>Le verrouillage doit indiquer l’employé qui l’a effectué.</target>
+      </trans-unit>
+      <trans-unit id="e6a55e25f3729110782f79bc2ede8bf224abaec2" resname="No such period.">
+        <source>No such period.</source>
+        <target>Période introuvable.</target>
+      </trans-unit>
+      <trans-unit id="0b8e3df4def5ff11e639d807187bd31ce785586b" resname="Period locked.">
+        <source>Period locked.</source>
+        <target>Période verrouillée.</target>
+      </trans-unit>
+      <trans-unit id="572ecbe4d30de29a2b783fbe113356926b223ffc" resname="An adjustment must name the employee who made it.">
+        <source>An adjustment must name the employee who made it.</source>
+        <target>Un ajustement doit indiquer l’employé qui l’a effectué.</target>
+      </trans-unit>
+      <trans-unit id="ab5881270d64e4c21d09530446ec6b033940153b" resname="That adjustment type is not declared.">
+        <source>That adjustment type is not declared.</source>
+        <target>Ce type d’ajustement n’est pas déclaré.</target>
+      </trans-unit>
+      <trans-unit id="a88a2f64441bb8d134231e25cf47386ab6252134" resname="An adjustment needs a reason.">
+        <source>An adjustment needs a reason.</source>
+        <target>Un ajustement nécessite un motif.</target>
+      </trans-unit>
+      <trans-unit id="b4191b0abdb8b7dd9e81184d19398dbdbb78d627" resname="An adjustment amount must be positive; the type decides the sign.">
+        <source>An adjustment amount must be positive; the type decides the sign.</source>
+        <target>Le montant d’un ajustement doit être positif ; c’est le type qui détermine le signe.</target>
+      </trans-unit>
+      <trans-unit id="2adf504e5e1348509ffe9b7c1d6139c206049f22" resname="A calculation must name the employee who ran it.">
+        <source>A calculation must name the employee who ran it.</source>
+        <target>Un calcul doit indiquer l’employé qui l’a lancé.</target>
+      </trans-unit>
+      <trans-unit id="542e580f221054db3aa8e5530f17f0975d6d0553" resname="A settlement line could not be written; nothing was calculated.">
+        <source>A settlement line could not be written; nothing was calculated.</source>
+        <target>Une ligne de règlement n’a pas pu être enregistrée ; rien n’a été calculé.</target>
+      </trans-unit>
+      <trans-unit id="669606bdfae927492510ccdd570c266044edd2f5" resname="A statement could not be written; nothing was calculated.">
+        <source>A statement could not be written; nothing was calculated.</source>
+        <target>Un relevé n’a pas pu être enregistré ; rien n’a été calculé.</target>
+      </trans-unit>
+      <trans-unit id="2150327775e9ada44015f11743c12f2415070f2f" resname="Ready for review.">
+        <source>Ready for review.</source>
+        <target>Prêt pour revue.</target>
+      </trans-unit>
+      <trans-unit id="8a6397a11aecaf3cb9ace965e77cd69888e95801" resname="A cancellation needs an employee and a reason.">
+        <source>A cancellation needs an employee and a reason.</source>
+        <target>Une annulation nécessite un employé et un motif.</target>
+      </trans-unit>
+      <trans-unit id="d330771ffd07e4d51ada913e128cf1069fc38c9f" resname="That period has statements; cancelling it would orphan a financial record.">
+        <source>That period has statements; cancelling it would orphan a financial record.</source>
+        <target>Cette période comporte des relevés ; l’annuler laisserait un enregistrement financier orphelin.</target>
+      </trans-unit>
+      <trans-unit id="d3e4142ff75c48fcb5a78aa2bc2538f9c90b0fb5" resname="Cancelled.">
+        <source>Cancelled.</source>
+        <target>Annulé.</target>
+      </trans-unit>
+      <trans-unit id="30c54a9a0d63560dcd0c732dc4c74c5fc5c5ae72" resname="The period could not be cancelled.">
+        <source>The period could not be cancelled.</source>
+        <target>La période n’a pas pu être annulée.</target>
+      </trans-unit>
+      <trans-unit id="972e0c4c95bd9961f0a14a77574e8c64ea09716a" resname="Period drafted. It does not collect anything until it is opened.">
+        <source>Period drafted. It does not collect anything until it is opened.</source>
+        <target>Période créée en brouillon. Elle ne collecte rien tant qu’elle n’est pas ouverte.</target>
+      </trans-unit>
+      <trans-unit id="37348ff1ad326560f4114187fc7e71b4862e1b78" resname="The period could not be written.">
+        <source>The period could not be written.</source>
+        <target>La période n’a pas pu être enregistrée.</target>
+      </trans-unit>
+      <trans-unit id="7d52b51337b2e99c8f6d5dda2eb0ac7c97cb46da" resname="Opening a period must name the employee who did it.">
+        <source>Opening a period must name the employee who did it.</source>
+        <target>L’ouverture d’une période doit indiquer l’employé qui l’a effectuée.</target>
+      </trans-unit>
+      <trans-unit id="b957bcd7ed811fe75f4bebd0ea14c81fec482201" resname="Period opened.">
+        <source>Period opened.</source>
+        <target>Période ouverte.</target>
+      </trans-unit>
+      <trans-unit id="e831b7f515d7256d12bbcf0576014d641abd2534" resname="A period must name the employee who opened it.">
+        <source>A period must name the employee who opened it.</source>
+        <target>Une période doit indiquer l’employé qui l’a ouverte.</target>
+      </trans-unit>
+      <trans-unit id="211788406198a0208d863df0c939f3904656d220" resname="Those dates cannot be read.">
+        <source>Those dates cannot be read.</source>
+        <target>Ces dates sont illisibles.</target>
+      </trans-unit>
+      <trans-unit id="a14a964316537c4408ab690913cb285a2737a99a" resname="The period start must be before its end.">
+        <source>The period start must be before its end.</source>
+        <target>Le début de la période doit précéder sa fin.</target>
+      </trans-unit>
+      <trans-unit id="6e212111fff1e64620234ad61e981e9a907d4bb2" resname="A payment record must name the employee who made it.">
+        <source>A payment record must name the employee who made it.</source>
+        <target>Un enregistrement de paiement doit indiquer l’employé qui l’a effectué.</target>
+      </trans-unit>
+      <trans-unit id="b24b745a8511a0bcead0e53b5473f7ce301cd41c" resname="That payment method is not declared.">
+        <source>That payment method is not declared.</source>
+        <target>Ce moyen de paiement n’est pas déclaré.</target>
+      </trans-unit>
+      <trans-unit id="6e00bb861f707846777461806df33912f1fe3eb0" resname="A payment amount must be positive.">
+        <source>A payment amount must be positive.</source>
+        <target>Le montant d’un paiement doit être positif.</target>
+      </trans-unit>
+      <trans-unit id="70c0670e8b290901d07ba077fe45869a06e25259" resname="Only MAD is settled in this version.">
+        <source>Only MAD is settled in this version.</source>
+        <target>Seul le MAD est réglé dans cette version.</target>
+      </trans-unit>
+      <trans-unit id="aa199309444d37ae52fae1aa8d597484854c79ea" resname="That payment was already recorded.">
+        <source>That payment was already recorded.</source>
+        <target>Ce paiement a déjà été enregistré.</target>
+      </trans-unit>
+      <trans-unit id="c59c0bc745c26ba5920fe93de00c1aa507a76508" resname="The payment could not be recorded.">
+        <source>The payment could not be recorded.</source>
+        <target>Le paiement n’a pas pu être enregistré.</target>
+      </trans-unit>
+      <trans-unit id="c63aeb725a2a59410ea93073c85c2baeb9883b67" resname="Payment recorded.">
+        <source>Payment recorded.</source>
+        <target>Paiement enregistré.</target>
+      </trans-unit>
+      <trans-unit id="3a6afd81b57b69743aeaf419d800fb5e17fe678e" resname="This sale happened inside a period that has already been approved. It is NOT appended to that statement — an approved figure is an agreement — so it stays unsettled and is eligible for the next open period whose window covers it.">
+        <source>This sale happened inside a period that has already been approved. It is NOT appended to that statement — an approved figure is an agreement — so it stays unsettled and is eligible for the next open period whose window covers it.</source>
+        <target>Cette vente a eu lieu dans une période déjà approuvée. Elle n’est PAS ajoutée à ce relevé — un montant approuvé vaut accord — elle reste donc non réglée et devient éligible à la prochaine période ouverte dont la fenêtre la couvre.</target>
+      </trans-unit>
+      <trans-unit id="8ddfe98849888840b6422b45c4df3dbe8c1022d0" resname="a supply mode that settles on sale">
+        <source>a supply mode that settles on sale</source>
+        <target>un mode d’approvisionnement réglé à la vente</target>
+      </trans-unit>
+      <trans-unit id="04537d0cfafe1f3131a2fa3c58f652057e516250" resname="This line settles a supply mode V1 does not settle on sale. Removing it would be deleting a financial record, which this service will not do — an operator must decide.">
+        <source>This line settles a supply mode V1 does not settle on sale. Removing it would be deleting a financial record, which this service will not do — an operator must decide.</source>
+        <target>Cette ligne règle un mode d’approvisionnement que la V1 ne règle pas à la vente. La supprimer reviendrait à effacer un enregistrement financier, ce que ce service ne fera pas — un opérateur doit trancher.</target>
+      </trans-unit>
+      <trans-unit id="cc3d7e02a47ae6732ef4a16754008be54653a44d" resname="1 settlement line">
+        <source>1 settlement line</source>
+        <target>1 ligne de règlement</target>
+      </trans-unit>
+      <trans-unit id="2c7b5b0e0e6705dfb723212f604203939db8b30a" resname="This movement has been settled more than once, so a cooperative has been credited twice for the same units. Choosing which line to remove is a financial decision.">
+        <source>This movement has been settled more than once, so a cooperative has been credited twice for the same units. Choosing which line to remove is a financial decision.</source>
+        <target>Ce mouvement a été réglé plus d’une fois : un partenaire a donc été crédité deux fois pour les mêmes unités. Choisir la ligne à supprimer est une décision financière.</target>
+      </trans-unit>
+      <trans-unit id="a846ffc4a28e394e3e8c989a64befea7c0cdcbb5" resname="a stock movement">
+        <source>a stock movement</source>
+        <target>un mouvement de stock</target>
+      </trans-unit>
+      <trans-unit id="6ceb49db83e54905c9333b4208ad83fdae4de55a" resname="This line prices a movement that no longer exists. The evidence behind the money is gone, and nothing here can invent it.">
+        <source>This line prices a movement that no longer exists. The evidence behind the money is gone, and nothing here can invent it.</source>
+        <target>Cette ligne valorise un mouvement qui n’existe plus. La preuve derrière l’argent a disparu, et rien ici ne peut l’inventer.</target>
+      </trans-unit>
+      <trans-unit id="8c4ce3203f6c10cf772dce1bc0648d84f2cee909" resname="sale_out">
+        <source>sale_out</source>
+        <target>sortie par vente (sale_out)</target>
+      </trans-unit>
+      <trans-unit id="06f33353abffd64548a6911d19fd9bec9b103563" resname="Money is owed here against something that was not a sale.">
+        <source>Money is owed here against something that was not a sale.</source>
+        <target>De l’argent est dû ici au titre de quelque chose qui n’était pas une vente.</target>
+      </trans-unit>
+      <trans-unit id="3a7cbdcbe4e06110f980deb11ef3542aa5d6baf8" resname="The line quantity differs from the movement it came from. Changing a quantity changes what is owed, so only an operator may.">
+        <source>The line quantity differs from the movement it came from. Changing a quantity changes what is owed, so only an operator may.</source>
+        <target>La quantité de la ligne diffère du mouvement dont elle provient. Modifier une quantité modifie ce qui est dû : seul un opérateur peut le faire.</target>
+      </trans-unit>
+      <trans-unit id="e263c3269239ec77b5492e9a5eae25bae5dda4e1" resname="The line names a different batch than the movement, so the price it used came from the wrong units.">
+        <source>The line names a different batch than the movement, so the price it used came from the wrong units.</source>
+        <target>La ligne indique un autre lot que le mouvement : le prix utilisé provient donc des mauvaises unités.</target>
+      </trans-unit>
+      <trans-unit id="7d668c9f97c07d107ede89e665e124ade024c3dc" resname="The line credits a different cooperative than the batch does. Deciding which is right is deciding who gets paid.">
+        <source>The line credits a different cooperative than the batch does. Deciding which is right is deciding who gets paid.</source>
+        <target>La ligne crédite un autre partenaire que celui du lot. Trancher lequel est correct, c’est décider qui est payé.</target>
+      </trans-unit>
+      <trans-unit id="5e45d33dd0551ca3610a073823d723ce6a8601fc" resname="The line price is not the batch snapshot. The batch is the financial truth (ADR-156), and correcting a price is a financial decision.">
+        <source>The line price is not the batch snapshot. The batch is the financial truth (ADR-156), and correcting a price is a financial decision.</source>
+        <target>Le prix de la ligne n’est pas l’instantané du lot. Le lot fait foi financièrement (ADR-156), et corriger un prix est une décision financière.</target>
+      </trans-unit>
+      <trans-unit id="f6733f116ed468cba2e8d05ce17f53d4afa6c4bf" resname="The line currency differs from the batch it came from.">
+        <source>The line currency differs from the batch it came from.</source>
+        <target>La devise de la ligne diffère de celle du lot dont elle provient.</target>
+      </trans-unit>
+      <trans-unit id="50781e4e7446cc2540ce4e52501ced8caf718b63" resname="quantity x unit price does not equal the stored amount. The stored amount was written by something other than the policy.">
+        <source>quantity x unit price does not equal the stored amount. The stored amount was written by something other than the policy.</source>
+        <target>quantité x prix unitaire ne correspond pas au montant enregistré. Le montant enregistré a été écrit par autre chose que la politique.</target>
+      </trans-unit>
+      <trans-unit id="1d7440937e5d199fe31241a4356562ba07bdd4ee" resname="The gross does not match the lines, and the statement is approved — the figure was agreed as it stands, so an operator must resolve it.">
+        <source>The gross does not match the lines, and the statement is approved — the figure was agreed as it stands, so an operator must resolve it.</source>
+        <target>Le brut ne correspond pas aux lignes, et le relevé est approuvé — le montant a été convenu tel quel : un opérateur doit régler le problème.</target>
+      </trans-unit>
+      <trans-unit id="e1de3092afb31a83fb701ad2e2c8400fb4ce378b" resname="The gross does not match the sum of the lines. Recomputing a derived total from rows that already exist is arithmetic, not a decision.">
+        <source>The gross does not match the sum of the lines. Recomputing a derived total from rows that already exist is arithmetic, not a decision.</source>
+        <target>Le brut ne correspond pas à la somme des lignes. Recalculer un total dérivé à partir de lignes existantes relève de l’arithmétique, pas d’une décision.</target>
+      </trans-unit>
+      <trans-unit id="1af9acad0592ff84d3dbb8000426334467b2b41b" resname="The adjustment total does not match the recorded adjustments.">
+        <source>The adjustment total does not match the recorded adjustments.</source>
+        <target>Le total des ajustements ne correspond pas aux ajustements enregistrés.</target>
+      </trans-unit>
+      <trans-unit id="5e41c649fce379b8179fe7691872be89612642bf" resname="The net is not gross plus adjustments.">
+        <source>The net is not gross plus adjustments.</source>
+        <target>Le net n’est pas égal au brut plus les ajustements.</target>
+      </trans-unit>
+      <trans-unit id="ec64b0b97cfc199970c41adc023c141aba2952de" resname="This approved statement has changed since it was agreed. Nothing here will rewrite the hash: doing so would hide the change rather than report it.">
+        <source>This approved statement has changed since it was agreed. Nothing here will rewrite the hash: doing so would hide the change rather than report it.</source>
+        <target>Ce relevé approuvé a été modifié depuis qu’il a été convenu. Rien ici ne réécrira l’empreinte : cela masquerait la modification au lieu de la signaler.</target>
+      </trans-unit>
+      <trans-unit id="948bbf43c7795c5afe1c581abe88b2bbb9edce93" resname="The recorded payments do not sum to the reported total.">
+        <source>The recorded payments do not sum to the reported total.</source>
+        <target>Les paiements enregistrés ne totalisent pas le montant déclaré.</target>
+      </trans-unit>
+      <trans-unit id="1a78d282f9666cbe688de1515fe629dcec7e3e68" resname="More has been recorded than is owed. Removing a payment record is not something this service will do — a payment record is evidence.">
+        <source>More has been recorded than is owed. Removing a payment record is not something this service will do — a payment record is evidence.</source>
+        <target>Il a été enregistré plus que ce qui est dû. Supprimer un enregistrement de paiement n’est pas une chose que ce service fera — un enregistrement de paiement est une preuve.</target>
+      </trans-unit>
+      <trans-unit id="8d73c5121df85bab3b7121e46f4fc1cfab61ec77" resname="The payment status disagrees with the payments recorded. The status is derived, so recomputing it changes no money.">
+        <source>The payment status disagrees with the payments recorded. The status is derived, so recomputing it changes no money.</source>
+        <target>Le statut de paiement ne concorde pas avec les paiements enregistrés. Le statut est dérivé : le recalculer ne change aucun montant.</target>
+      </trans-unit>
+      <trans-unit id="24d11c6cbc13ddd928aa8ede81275ca80bd9c572" resname="Two statements hold part of what one cooperative is owed for one period, and whichever is paid first will look complete.">
+        <source>Two statements hold part of what one cooperative is owed for one period, and whichever is paid first will look complete.</source>
+        <target>Deux relevés contiennent chacun une partie de ce qui est dû à un même partenaire pour une même période, et celui qui sera payé en premier paraîtra complet.</target>
+      </trans-unit>
+      <trans-unit id="c1f8afee7260b74314a082724401e016ede26bf4" resname="no overlap">
+        <source>no overlap</source>
+        <target>aucun chevauchement</target>
+      </trans-unit>
+      <trans-unit id="90101d7b21ed8507d643496028a5beca3d80b2de" resname="Two live periods claim the same movements. Whichever calculates second finds them settled, so one cooperative is paid and the other period looks empty.">
+        <source>Two live periods claim the same movements. Whichever calculates second finds them settled, so one cooperative is paid and the other period looks empty.</source>
+        <target>Deux périodes actives revendiquent les mêmes mouvements. Celle qui calcule en second les trouve déjà réglées : un partenaire est payé et l’autre période paraît vide.</target>
+      </trans-unit>
+      <trans-unit id="a0d24a1a96861f2722066b0cd2b6cb7747aea299" resname="A repair must name the employee who ran it.">
+        <source>A repair must name the employee who ran it.</source>
+        <target>Une réparation doit indiquer l’employé qui l’a lancée.</target>
+      </trans-unit>
+      <trans-unit id="c8e8aa6e5d690ca83d69acb81c06e3c624ce33c8" resname="An approved statement is not recalculated; an operator must resolve it.">
+        <source>An approved statement is not recalculated; an operator must resolve it.</source>
+        <target>Un relevé approuvé n’est pas recalculé ; un opérateur doit régler le problème.</target>
+      </trans-unit>
+      <trans-unit id="e4dbcc12fe7d12e3cc28bdbd10934e8ccff36756" resname="Derived totals recomputed from the lines.">
+        <source>Derived totals recomputed from the lines.</source>
+        <target>Totaux dérivés recalculés à partir des lignes.</target>
+      </trans-unit>
+      <trans-unit id="8a445c50d0108d98d94ef0a45caef599ad51e6d5" resname="No such statement.">
+        <source>No such statement.</source>
+        <target>Relevé introuvable.</target>
+      </trans-unit>
+      <trans-unit id="6ee52aa32da11619d7ac20430df7527b6e05f42f" resname="Payment status recomputed.">
+        <source>Payment status recomputed.</source>
+        <target>Statut de paiement recalculé.</target>
+      </trans-unit>
+      <trans-unit id="b63945dc4bad996e728df1b14ab8823a545d2e92" resname="Nothing to write: a movement with no settlement line is already eligible for the next calculation of a period covering it.">
+        <source>Nothing to write: a movement with no settlement line is already eligible for the next calculation of a period covering it.</source>
+        <target>Rien à écrire : un mouvement sans ligne de règlement est déjà éligible au prochain calcul d’une période qui le couvre.</target>
+      </trans-unit>
+      <trans-unit id="32da8431f049071be3e08479acd9aaed7be1c28a" resname="That is not a safe reconciliation action. Prices, quantities, lines, payments and approvals are financial decisions and are never made here.">
+        <source>That is not a safe reconciliation action. Prices, quantities, lines, payments and approvals are financial decisions and are never made here.</source>
+        <target>Ce n’est pas une action de réconciliation sûre. Prix, quantités, lignes, paiements et approbations sont des décisions financières et ne sont jamais pris ici.</target>
+      </trans-unit>
+      <trans-unit id="da4593e4621b14c35210d28f2f038b042ac1a72d" resname="Line %d stores %s but %d x %s is %s.">
+        <source>Line %d stores %s but %d x %s is %s.</source>
+        <target>La ligne %d enregistre %s, mais %d × %s font %s.</target>
+      </trans-unit>
+      <trans-unit id="5165b2ce0dee8ebb4ebf107ecd1411de54a4cb8c" resname="The lines sum to %s but the statement holds %s.">
+        <source>The lines sum to %s but the statement holds %s.</source>
+        <target>Les lignes totalisent %s, mais le relevé porte %s.</target>
+      </trans-unit>
+      <trans-unit id="7174bbaecd8ba7d9e4a0d667fb77b89357fc8033" resname="The adjustments sum to %s but the statement holds %s.">
+        <source>The adjustments sum to %s but the statement holds %s.</source>
+        <target>Les ajustements totalisent %s, mais le relevé porte %s.</target>
+      </trans-unit>
+      <trans-unit id="ecb19c3bbf65dbaf1fd4f83d308d185de5470194" resname="The commission lines sum to %s but the statement holds %s.">
+        <source>The commission lines sum to %s but the statement holds %s.</source>
+        <target>Les lignes de commission totalisent %s, mais le relevé porte %s.</target>
+      </trans-unit>
+      <trans-unit id="f10754d607b69c70b425bf5befb93fdc1ae43560" resname="The statement should net %s but holds %s.">
+        <source>The statement should net %s but holds %s.</source>
+        <target>Le relevé devrait avoir un net de %s, mais il porte %s.</target>
+      </trans-unit>
+      <trans-unit id="4b5fcc1dbe98917fa5a88596e28f535e7ff32692" resname="That would record %s against a net of %s; %s is still payable.">
+        <source>That would record %s against a net of %s; %s is still payable.</source>
+        <target>Cela enregistrerait %s pour un net de %s ; il reste %s à payer.</target>
+      </trans-unit>
+      <trans-unit id="2a6d6fff70137630efa08a89e3a2a70b5dde1757" resname="a settlement line for %d unit(s)">
+        <source>a settlement line for %d unit(s)</source>
+        <target>une ligne de règlement pour %d unité(s)</target>
+      </trans-unit>
+      <trans-unit id="4a2f9253d90c9fd9520f8fa1d33b97d78ed4f574" resname="An eligible sale (%s) with no settlement line. It will be picked up by the next calculation of a period covering it.">
+        <source>An eligible sale (%s) with no settlement line. It will be picked up by the next calculation of a period covering it.</source>
+        <target>Une vente éligible (%s) sans ligne de règlement. Elle sera prise en compte au prochain calcul d’une période qui la couvre.</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

@@ -529,7 +529,7 @@
 					{foreach from=$ts_detail.payments item=payment}
 						<tr>
 							<td>{$payment.amount_display|escape:'html':'UTF-8'} {$payment.currency_iso|escape:'html':'UTF-8'}</td>
-							<td>{$payment.payment_method|escape:'html':'UTF-8'}</td>
+							<td>{$ts_payment_methods[$payment.payment_method]|default:$payment.payment_method|escape:'html':'UTF-8'}</td>
 							<td>{$payment.payment_reference|escape:'html':'UTF-8'}</td>
 							<td>{$payment.paid_at|escape:'html':'UTF-8'}</td>
 							<td>#{$payment.recorded_by_employee|intval}</td>

@@ -166,14 +166,17 @@ final class SettlementReconciliationService
             $out[] = $this->finding(
                 $late ? self::LATE_MOVEMENT : self::ELIGIBLE_NOT_SETTLED,
                 self::SEVERITY_WARNING, 'stock_movement', (int) $r['id_ts_stock_movement'],
-                'a settlement line for ' . (int) $r['qty'] . ' unit(s)', 'none',
+                sprintf('a settlement line for %d unit(s)', (int) $r['qty']), 'none',
                 self::ACTION_MARK_PENDING,
                 $late
                     ? 'This sale happened inside a period that has already been approved. It is NOT '
                       . 'appended to that statement — an approved figure is an agreement — so it stays '
                       . 'unsettled and is eligible for the next open period whose window covers it.'
-                    : 'An eligible ' . (string) $r['supply_mode_snapshot'] . ' sale with no settlement '
-                      . 'line. It will be picked up by the next calculation of a period covering it.'
+                    /* A format, so t() can read it back; the mode is named by its label. */
+                    : sprintf('An eligible sale (%s) with no settlement line. It will be picked up by the next '
+                      . 'calculation of a period covering it.',
+                        \Twiza\Solidarity\Domain\Offer\SupplyMode::labels()[(string) $r['supply_mode_snapshot']]
+                        ?? (string) $r['supply_mode_snapshot'])
             );
         }
 
