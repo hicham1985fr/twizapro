@@ -579,7 +579,7 @@ class AdminTsStockLedgerController extends ModuleAdminController
                and nothing here is used by checkout (ADR-094). */
             'ts_availability' => $this->availabilityPreview(),
             'ts_availability_policy' => AvailabilityPolicy::VERSION,
-            'ts_availability_policy_notes' => AvailabilityPolicy::describe(),
+            'ts_availability_policy_notes' => array_map([$this->module, 't'], AvailabilityPolicy::describe()),
             'ts_availability_reasons' => $this->translated(AvailabilityReason::labels()),
             /* P8 — cart and order contexts. Read-only, like everything else
                on this screen: no attach button, no repair button, and no

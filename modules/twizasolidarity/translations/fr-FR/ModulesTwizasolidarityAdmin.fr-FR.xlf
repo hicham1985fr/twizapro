@@ -15888,6 +15888,234 @@
         <source>Line #%d: %d received across all sessions exceeds the %d expected. Record why in the line note.</source>
         <target>Ligne n° %d : %d reçues sur l’ensemble des sessions dépassent les %d attendues. Indiquez-en la raison dans la note de la ligne.</target>
       </trans-unit>
+      <trans-unit id="3da3d09fc51e93b5ec9e4978293211861a2ea23b" resname="The product or combination asked about does not resolve in the catalogue.">
+        <source>The product or combination asked about does not resolve in the catalogue.</source>
+        <target>Le produit ou la combinaison demandés ne correspondent à rien dans le catalogue.</target>
+      </trans-unit>
+      <trans-unit id="0801fc5dcd38930fd62ac44aac6c3f3a0fd402da" resname="The movement to correct does not exist.">
+        <source>The movement to correct does not exist.</source>
+        <target>Le mouvement à corriger n’existe pas.</target>
+      </trans-unit>
+      <trans-unit id="2cf9fa2fd482f71d39021764858ccfe291bde7c0" resname="This movement is not part of a transfer.">
+        <source>This movement is not part of a transfer.</source>
+        <target>Ce mouvement ne fait pas partie d’un transfert.</target>
+      </trans-unit>
+      <trans-unit id="a1fefc94baf58a9975d6233d8ecaa64466682f24" resname="This transfer side carries no correlation key, so its pair cannot be resolved. Investigate manually.">
+        <source>This transfer side carries no correlation key, so its pair cannot be resolved. Investigate manually.</source>
+        <target>Ce côté du transfert ne porte aucune clé de corrélation : sa paire ne peut donc pas être résolue. Analysez-le manuellement.</target>
+      </trans-unit>
+      <trans-unit id="6f884aa23178f743e90324a4ea3ca4e3c4c2ba2b" resname="One side of this transfer has already been reversed. Investigate manually.">
+        <source>One side of this transfer has already been reversed. Investigate manually.</source>
+        <target>Un côté de ce transfert a déjà été contre-passé. Analysez-le manuellement.</target>
+      </trans-unit>
+      <trans-unit id="079ddb108855838aeee7a555c6fce01f478c4583" resname="The destination no longer holds the transferred quantity, so this transfer cannot be reversed.">
+        <source>The destination no longer holds the transferred quantity, so this transfer cannot be reversed.</source>
+        <target>La destination ne détient plus la quantité transférée : ce transfert ne peut donc pas être contre-passé.</target>
+      </trans-unit>
+      <trans-unit id="b56c756060bee09a4d6ac1135fe5ba37bb855c65" resname="The transfer correction could not be written.">
+        <source>The transfer correction could not be written.</source>
+        <target>La correction du transfert n’a pas pu être enregistrée.</target>
+      </trans-unit>
+      <trans-unit id="ca6756669e113a6530d0c3fa4481c4edd1371791" resname="This transfer has only one side recorded. Investigate manually before correcting.">
+        <source>This transfer has only one side recorded. Investigate manually before correcting.</source>
+        <target>Un seul côté de ce transfert est enregistré. Analysez-le manuellement avant de le corriger.</target>
+      </trans-unit>
+      <trans-unit id="361856ca32320440d4ab3c26b118785ee102d65e" resname="This correlation key covers more than two movements, so it is not a simple transfer. Investigate manually.">
+        <source>This correlation key covers more than two movements, so it is not a simple transfer. Investigate manually.</source>
+        <target>Cette clé de corrélation couvre plus de deux mouvements : ce n’est donc pas un transfert simple. Analysez-le manuellement.</target>
+      </trans-unit>
+      <trans-unit id="8dd9b7afa4cc2218098aa3f9abb5da05fe4a0e6d" resname="A transfer must have exactly one outbound and one inbound movement.">
+        <source>A transfer must have exactly one outbound and one inbound movement.</source>
+        <target>Un transfert doit comporter exactement un mouvement sortant et un mouvement entrant.</target>
+      </trans-unit>
+      <trans-unit id="d87a34dd5ec0a4bb1f66657e877b52a6d4f0a0c6" resname="The two sides of this transfer belong to different batches.">
+        <source>The two sides of this transfer belong to different batches.</source>
+        <target>Les deux côtés de ce transfert appartiennent à des lots différents.</target>
+      </trans-unit>
+      <trans-unit id="8949e11a04cf38482c82d8d51d7f5652eeb936fc" resname="The source and destination of this transfer are the same location.">
+        <source>The source and destination of this transfer are the same location.</source>
+        <target>La source et la destination de ce transfert sont le même emplacement.</target>
+      </trans-unit>
+      <trans-unit id="c3d790bbeb307d954945bcd105f6b3e2f1e27683" resname="The two sides of this transfer do not carry opposite quantities.">
+        <source>The two sides of this transfer do not carry opposite quantities.</source>
+        <target>Les deux côtés de ce transfert ne portent pas des quantités opposées.</target>
+      </trans-unit>
+      <trans-unit id="ff469b220b2d10542a8ce968ae76ed2cd7d12ee3" resname="The two sides of this transfer do not sum to zero.">
+        <source>The two sides of this transfer do not sum to zero.</source>
+        <target>La somme des deux côtés de ce transfert n’est pas nulle.</target>
+      </trans-unit>
+      <trans-unit id="1205d876af42be31c87e18323a17c8c7731385cf" resname="The two sides of this transfer carry different correlation keys.">
+        <source>The two sides of this transfer carry different correlation keys.</source>
+        <target>Les deux côtés de ce transfert portent des clés de corrélation différentes.</target>
+      </trans-unit>
+      <trans-unit id="f74c88774d805ec8cb26be9e658b5fc433d0acfb" resname="An opening balance cannot be posted as a plain movement. Use the opening operation.">
+        <source>An opening balance cannot be posted as a plain movement. Use the opening operation.</source>
+        <target>Un solde d’ouverture ne peut pas être enregistré comme un simple mouvement. Utilisez l’opération d’ouverture.</target>
+      </trans-unit>
+      <trans-unit id="8caa412bf20d3c4cdecbaeec27e38c488ea3dc94" resname="Only one side of a previous correction of this transfer is recorded. Investigate manually.">
+        <source>Only one side of a previous correction of this transfer is recorded. Investigate manually.</source>
+        <target>Une seule moitié d’une correction précédente de ce transfert est enregistrée. Examinez-le manuellement.</target>
+      </trans-unit>
+      <trans-unit id="5c89d00a526a0a283aa168c3cb082e33293adc78" resname="A receipt cannot be posted as a plain movement. Commit a receiving session instead.">
+        <source>A receipt cannot be posted as a plain movement. Commit a receiving session instead.</source>
+        <target>Une réception ne peut pas être enregistrée comme un simple mouvement. Validez plutôt une session de réception.</target>
+      </trans-unit>
+      <trans-unit id="732e23acf92cdb9dee578e6a790dc120fcb26e50" resname="A sale cannot be posted as a plain movement. Execute a fulfillment instead.">
+        <source>A sale cannot be posted as a plain movement. Execute a fulfillment instead.</source>
+        <target>Une vente ne peut pas être enregistrée comme un simple mouvement. Effectuez plutôt une exécution de commande.</target>
+      </trans-unit>
+      <trans-unit id="02efac1b4365a2e154ca2600fa7baacfa1a18f5d" resname="A customer return cannot be posted as a plain movement. Commit a customer return instead.">
+        <source>A customer return cannot be posted as a plain movement. Commit a customer return instead.</source>
+        <target>Un retour client ne peut pas être enregistré comme un simple mouvement. Validez plutôt un retour client.</target>
+      </trans-unit>
+      <trans-unit id="5c6ddd00fdfa053876c09b786a5390cd03037bef" resname="The movement could not be written.">
+        <source>The movement could not be written.</source>
+        <target>Le mouvement n’a pas pu être écrit.</target>
+      </trans-unit>
+      <trans-unit id="b82039e1dd0abced89b2ae69d29ba0258a32755b" resname="This path posts sales only.">
+        <source>This path posts sales only.</source>
+        <target>Ce chemin n’enregistre que des ventes.</target>
+      </trans-unit>
+      <trans-unit id="270137d1639121b3e5d6a4552cb96697cabf0f01" resname="A sale must take a negative quantity.">
+        <source>A sale must take a negative quantity.</source>
+        <target>Une vente doit prendre une quantité négative.</target>
+      </trans-unit>
+      <trans-unit id="158fa9989ad41852dfe3072897bb1c5284b6da8c" resname="A sale must be referenced as a fulfillment.">
+        <source>A sale must be referenced as a fulfillment.</source>
+        <target>Une vente doit être référencée comme une exécution de commande.</target>
+      </trans-unit>
+      <trans-unit id="2df37afc6d823847208e3c4f81c1219328943dcb" resname="A sale must name the fulfillment and the allocation it came from.">
+        <source>A sale must name the fulfillment and the allocation it came from.</source>
+        <target>Une vente doit indiquer l’exécution et l’allocation dont elle provient.</target>
+      </trans-unit>
+      <trans-unit id="fcb2ed0b9b9d7ef541913b2fafe9728ca8d28356" resname="A sale must be recorded by an employee actor.">
+        <source>A sale must be recorded by an employee actor.</source>
+        <target>Une vente doit être enregistrée par un acteur employé.</target>
+      </trans-unit>
+      <trans-unit id="1116c1c553270a43eee612fe60eaf50483232132" resname="The sale movement could not be written.">
+        <source>The sale movement could not be written.</source>
+        <target>Le mouvement de vente n’a pas pu être écrit.</target>
+      </trans-unit>
+      <trans-unit id="375d30f70a17d0f6a597a2cec4a39a248f65cb4a" resname="An opening balance must be greater than zero.">
+        <source>An opening balance must be greater than zero.</source>
+        <target>Un solde d’ouverture doit être supérieur à zéro.</target>
+      </trans-unit>
+      <trans-unit id="33d52ea063d6e312b4739e63674341ed6de4443d" resname="An opening balance must record a reason.">
+        <source>An opening balance must record a reason.</source>
+        <target>Un solde d’ouverture doit indiquer un motif.</target>
+      </trans-unit>
+      <trans-unit id="65cff8ac517330d1a7763abb0a47f2f194477372" resname="The batch could not be opened.">
+        <source>The batch could not be opened.</source>
+        <target>Le lot n’a pas pu être ouvert.</target>
+      </trans-unit>
+      <trans-unit id="db89e481bf1cc542d83a95a6cdf0aa084663a0a0" resname="The opening movement could not be written.">
+        <source>The opening movement could not be written.</source>
+        <target>Le mouvement d’ouverture n’a pas pu être écrit.</target>
+      </trans-unit>
+      <trans-unit id="872635e5384acb26b674a8b74d9957bbc7d3452d" resname="An administrative opening balance must name the employee who authorised it.">
+        <source>An administrative opening balance must name the employee who authorised it.</source>
+        <target>Un solde d’ouverture administratif doit indiquer l’employé qui l’a autorisé.</target>
+      </trans-unit>
+      <trans-unit id="fb61212f0c598a6129e491660d137587bf516a4e" resname="A transfer quantity must be greater than zero.">
+        <source>A transfer quantity must be greater than zero.</source>
+        <target>La quantité d’un transfert doit être supérieure à zéro.</target>
+      </trans-unit>
+      <trans-unit id="d20b03f684c81dd9ef424655bf0f1f0bafc55616" resname="The source and destination must be different locations.">
+        <source>The source and destination must be different locations.</source>
+        <target>La source et la destination doivent être des emplacements différents.</target>
+      </trans-unit>
+      <trans-unit id="8d5bf28ea151cc7c9808d7769d99e7f022a3bba8" resname="Both storage locations must exist.">
+        <source>Both storage locations must exist.</source>
+        <target>Les deux emplacements de stockage doivent exister.</target>
+      </trans-unit>
+      <trans-unit id="5308d1c254628dbef91840b9323ca2388738f726" resname="In this version a transfer may only move stock between storage locations of the same sales point.">
+        <source>In this version a transfer may only move stock between storage locations of the same sales point.</source>
+        <target>Dans cette version, un transfert ne peut déplacer du stock qu’entre emplacements de stockage du même point de vente.</target>
+      </trans-unit>
+      <trans-unit id="8bf698bf7decc85e1b707fcbd0e69621abc8bd63" resname="The transfer could not be written.">
+        <source>The transfer could not be written.</source>
+        <target>Le transfert n’a pas pu être écrit.</target>
+      </trans-unit>
+      <trans-unit id="0e09b03cc60e349e11d3785c88ed412b181a12ce" resname="This movement has already been reversed. Post a new adjustment instead.">
+        <source>This movement has already been reversed. Post a new adjustment instead.</source>
+        <target>Ce mouvement a déjà été contrepassé. Enregistrez plutôt un nouvel ajustement.</target>
+      </trans-unit>
+      <trans-unit id="14fcf7cd7517ab327027aa78191d2a282810908e" resname="This correction would drive the balance negative: the stock it added has already moved.">
+        <source>This correction would drive the balance negative: the stock it added has already moved.</source>
+        <target>Cette correction rendrait le solde négatif : le stock qu’elle a ajouté a déjà bougé.</target>
+      </trans-unit>
+      <trans-unit id="6d8780db5a97cfd547db493a13a4935547f052e5" resname="The correction could not be written.">
+        <source>The correction could not be written.</source>
+        <target>La correction n’a pas pu être écrite.</target>
+      </trans-unit>
+      <trans-unit id="1ab41325d2fa253f71cdc08788c8f023373fc4ca" resname="A correction must record a reason.">
+        <source>A correction must record a reason.</source>
+        <target>Une correction doit indiquer un motif.</target>
+      </trans-unit>
+      <trans-unit id="9fb1d0609e687053ca580350bc5d7fb0f01e43ae" resname="Sellable stock is stock in an ACTIVE location of type &quot;sellable&quot;, at an ACTIVE sales point that can store stock.">
+        <source>Sellable stock is stock in an ACTIVE location of type &quot;sellable&quot;, at an ACTIVE sales point that can store stock.</source>
+        <target>Le stock vendable est le stock situé dans un emplacement ACTIF de type « vendable », dans un point de vente ACTIF capable de stocker.</target>
+      </trans-unit>
+      <trans-unit id="7b88e4fa1e6146246416521da0fec8fb8f014a51" resname="The batch must be OPEN, not expired, and its product and combination snapshots must still resolve.">
+        <source>The batch must be OPEN, not expired, and its product and combination snapshots must still resolve.</source>
+        <target>Le lot doit être OUVERT, non expiré, et ses instantanés de produit et de combinaison doivent encore se résoudre.</target>
+      </trans-unit>
+      <trans-unit id="0ba559328ff25fda42dc6667a08c3c8f7e397488" resname="General, display, receiving, quarantine, damaged and returns locations are excluded in V1.">
+        <source>General, display, receiving, quarantine, damaged and returns locations are excluded in V1.</source>
+        <target>Les emplacements général, exposition, réception, quarantaine, endommagé et retours sont exclus en V1.</target>
+      </trans-unit>
+      <trans-unit id="ae27b85e6662e6a975ef18a07a36dfb23fc008a1" resname="Nothing here reserves, allocates or synchronises anything. It answers a question and forgets it.">
+        <source>Nothing here reserves, allocates or synchronises anything. It answers a question and forgets it.</source>
+        <target>Rien ici ne réserve, n’alloue ni ne synchronise quoi que ce soit. Cela répond à une question et l’oublie.</target>
+      </trans-unit>
+      <trans-unit id="032c6aea26fdf8e0fd4ab126f4c6d18aea724753" resname="The cooperative snapshot does not match the offer.">
+        <source>The cooperative snapshot does not match the offer.</source>
+        <target>L’instantané du partenaire ne correspond pas à l’offre.</target>
+      </trans-unit>
+      <trans-unit id="81de6783916701f65ff8b1df76ab0cd366db0b41" resname="The product snapshot does not match the offer.">
+        <source>The product snapshot does not match the offer.</source>
+        <target>L’instantané du produit ne correspond pas à l’offre.</target>
+      </trans-unit>
+      <trans-unit id="a45e2924a2b158ff0ff5797d4b58e4168db23ed4" resname="The combination snapshot does not match the offer.">
+        <source>The combination snapshot does not match the offer.</source>
+        <target>L’instantané de la combinaison ne correspond pas à l’offre.</target>
+      </trans-unit>
+      <trans-unit id="161e77536b025528e7a09872f7d894e0e30a1812" resname="The combination belongs to a different product.">
+        <source>The combination belongs to a different product.</source>
+        <target>La combinaison appartient à un autre produit.</target>
+      </trans-unit>
+      <trans-unit id="e9ac1fb41e97e7ab7f72f9c332f510e7592386e4" resname="Not enough stock: the location holds %d and the movement would take %d.">
+        <source>Not enough stock: the location holds %d and the movement would take %d.</source>
+        <target>Stock insuffisant : l’emplacement contient %d et le mouvement en prendrait %d.</target>
+      </trans-unit>
+      <trans-unit id="06d9b19cf03576f40c0ca139cd59bf4f230d05b7" resname="A batch with status &quot;%s&quot; cannot receive an opening balance.">
+        <source>A batch with status &quot;%s&quot; cannot receive an opening balance.</source>
+        <target>Un lot au statut « %s » ne peut pas recevoir de solde d’ouverture.</target>
+      </trans-unit>
+      <trans-unit id="7215211dc5e9dbdd1fd74571814bc4a7d7e4e115" resname="An opening balance cannot be recorded under reference &quot;%s&quot;.">
+        <source>An opening balance cannot be recorded under reference &quot;%s&quot;.</source>
+        <target>Un solde d’ouverture ne peut pas être enregistré sous la référence « %s ».</target>
+      </trans-unit>
+      <trans-unit id="39a6a1c0feb4e8eed059fe4c4af1131dd93fa891" resname="An opening balance referenced as &quot;%s&quot; must be recorded by a &quot;%s&quot; actor, not &quot;%s&quot;.">
+        <source>An opening balance referenced as &quot;%s&quot; must be recorded by a &quot;%s&quot; actor, not &quot;%s&quot;.</source>
+        <target>Un solde d’ouverture référencé « %s » doit être enregistré par un acteur « %s », et non « %s ».</target>
+      </trans-unit>
+      <trans-unit id="abb8d0298476bd70df07132e8c7471e11c4927d1" resname="Not enough stock to transfer: the source holds %d and %d was requested.">
+        <source>Not enough stock to transfer: the source holds %d and %d was requested.</source>
+        <target>Stock insuffisant pour le transfert : la source contient %d et %d ont été demandées.</target>
+      </trans-unit>
+      <trans-unit id="e0ecc3bf44224a4622fb513953a61cd128374347" resname="Batch %s is near its expiry date.">
+        <source>Batch %s is near its expiry date.</source>
+        <target>Le lot %s approche de sa date de péremption.</target>
+      </trans-unit>
+      <trans-unit id="ee37f11827a7e493d20cee074cc6e7b369eb7104" resname="%d unit(s) are on hand and none may be sold under %s.">
+        <source>%d unit(s) are on hand and none may be sold under %s.</source>
+        <target>%d unité(s) en stock, et aucune ne peut être vendue au titre de %s.</target>
+      </trans-unit>
+      <trans-unit id="edccd72c07aa4a8fe428ddf0191a856dee6c8edb" resname="%d–%d calendar days">
+        <source>%d–%d calendar days</source>
+        <target>%d à %d jours calendaires</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>
