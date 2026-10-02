@@ -21,6 +21,7 @@ use Twiza\Solidarity\Domain\Geography\DeletionOutcome;
 use Twiza\Solidarity\Domain\Geography\GeographyValidator;
 use Twiza\Solidarity\Infrastructure\Installation\RegionSeeder;
 use Twiza\Solidarity\Infrastructure\Persistence\GeographyRepository;
+use Twiza\Solidarity\Infrastructure\PrestaShop\FormLanguages;
 
 if (!defined('_PS_VERSION_')) {
     exit;
@@ -126,24 +127,29 @@ class AdminTsGeographyController extends ModuleAdminController
         return parent::postProcess();
     }
 
-    /** @return array<int, string> id_lang => submitted name */
-    private function submittedNames(string $prefix): array
+    /**
+     * The names the form drew — the ACTIVE languages only. A NEW record also
+     * gets the hidden languages, carrying the default language's name; an
+     * update leaves them exactly as stored (FormLanguages).
+     *
+     * @return array<int, string> id_lang => submitted name
+     */
+    private function submittedNames(string $prefix, bool $isNew = false): array
     {
         $names = [];
 
-        foreach (Language::getLanguages(false) as $language) {
-            $idLang = (int) $language['id_lang'];
+        foreach (FormLanguages::activeIds() as $idLang) {
             $names[$idLang] = trim((string) Tools::getValue($prefix . '_' . $idLang, ''));
         }
 
-        return $names;
+        return $isNew ? FormLanguages::completeNewRecord($names, $this->defaultLangId) : $names;
     }
 
     private function processRegion(): void
     {
         $id = (int) Tools::getValue('id_ts_geo_region');
         $code = strtoupper(trim((string) Tools::getValue('code')));
-        $names = $this->submittedNames('region_name');
+        $names = $this->submittedNames('region_name', $id <= 0);
 
         if (!GeographyValidator::isValidCode($code)) {
             $this->errors[] = $this->module->t('The region code is invalid. Use 2 to 32 characters: A-Z, 0-9, dash or underscore.');
@@ -185,7 +191,7 @@ class AdminTsGeographyController extends ModuleAdminController
         $idRegion = (int) Tools::getValue('id_ts_geo_region');
         $code = strtoupper(trim((string) Tools::getValue('code')));
         $areaType = (string) Tools::getValue('area_type');
-        $names = $this->submittedNames('province_name');
+        $names = $this->submittedNames('province_name', $id <= 0);
 
         if (!GeographyValidator::isValidCode($code)) {
             $this->errors[] = $this->module->t('The province code is invalid. Use 2 to 32 characters: A-Z, 0-9, dash or underscore.');
@@ -231,7 +237,7 @@ class AdminTsGeographyController extends ModuleAdminController
         $id = (int) Tools::getValue('id_ts_geo_city');
         $idRegion = (int) Tools::getValue('id_ts_geo_region');
         $idProvince = (int) Tools::getValue('id_ts_geo_province');
-        $names = $this->submittedNames('city_name');
+        $names = $this->submittedNames('city_name', $id <= 0);
 
         if (!GeographyValidator::hasDefaultLanguageName($names, $this->defaultLangId)) {
             $this->errors[] = $this->module->t('A name is required for the store default language.');
@@ -468,15 +474,8 @@ class AdminTsGeographyController extends ModuleAdminController
         $filterRegion = (int) Tools::getValue('filter_region');
         $filterProvince = (int) Tools::getValue('filter_province');
 
-        $languages = [];
-        foreach (Language::getLanguages(false) as $language) {
-            $languages[] = [
-                'id_lang' => (int) $language['id_lang'],
-                'iso_code' => (string) $language['iso_code'],
-                'name' => (string) $language['name'],
-                'is_default' => (int) $language['id_lang'] === $this->defaultLangId,
-            ];
-        }
+        /* The ACTIVE languages: no box for the switched-off English. */
+        $languages = FormLanguages::forTemplate($this->defaultLangId);
 
         $regions = $this->repository->listRegions($idLang);
         foreach ($regions as &$region) {
