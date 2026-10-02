@@ -46490,4 +46490,395 @@ $r->test('1020. The shelf strip shows a family whole, including the shelves that
         'and the right-to-left case is styled, not left to the browser');
 });
 
+$r->test('1021. The back office speaks Arabic and French — a service sentence is translated, even one filled in before it arrives', function (TestRunner $r) use ($moduleDir) {
+    /* Owner, 2026-10-02: « ابدأ بترجمة الواجهة العربية للإدارة ». The audit of
+       that day found the same failure in three shapes, and this topic guards
+       each one where it happens rather than a list of strings someone
+       remembers. ADR-325. */
+    $F = \Twiza\Solidarity\Infrastructure\PrestaShop\FormattedMessage::class;
+
+    /* ── 1. A sentence filled in with sprintf() finds its format ── */
+    $formats = ['Asked for %d; %d free.', 'Line #%d: %s', 'Line #%d has no completed quality inspection.',
+        'A session cannot move from "%s" to "%s".', '%2$s, then %1$s, was recorded here', '%s: %s', 'Done.'];
+    $r->assertSame(['Asked for %d; %d free.', ['3', '1']], $F::match('Asked for 3; 1 free.', $formats),
+        'the values come back in order');
+    $r->assertSame(['A session cannot move from "%s" to "%s".', ['open', 'closed']],
+        $F::match('A session cannot move from "open" to "closed".', $formats), 'quoted values too');
+    $r->assertSame(['Line #%d has no completed quality inspection.', ['4']],
+        $F::match('Line #4 has no completed quality inspection.', $formats),
+        'the format with the most fixed text wins over « Line #%d: %s »');
+    $r->assertSame(['Line #%d: %s', ['4', 'Quantity must be positive.']],
+        $F::match('Line #4: Quantity must be positive.', $formats), 'and the nested sentence is handed back whole');
+    $r->assertSame(['%2$s, then %1$s, was recorded here', ['A', 'B']],
+        $F::match('B, then A, was recorded here', $formats), 'positional placeholders return values by position');
+    $r->assertSame(null, $F::match('Foo: bar', $formats),
+        '« %s: %s » has no fixed words and never claims a sentence');
+    $r->assertSame(null, $F::match('Asked for three; 1 free.', $formats), '%d matches digits only');
+    $r->assert(!$F::isFormat('%count% product(s) changed.'), 'a Symfony %name% parameter is not a sprintf format');
+    $r->assert(!$F::isFormat('Done.'), 'a sentence with no placeholder is not a format');
+
+    /* ── 2. t() and tShop() take that path, and only when there is no unit ── */
+    $main = (string) file_get_contents($moduleDir . '/twizasolidarity.php');
+    $r->assert(strpos($main, "return \$this->translateMessage(\$id, \$parameters, 'Modules.Twizasolidarity.Admin');") !== false,
+        't() goes through translateMessage');
+    $r->assert(strpos($main, "return \$this->translateMessage(\$id, \$parameters, 'Modules.Twizasolidarity.Shop');") !== false,
+        'and so does tShop()');
+    $r->assert(strpos($main, '$catalogue->has($id, $normalized)') !== false,
+        'a string with a unit of its own is never re-read as a format');
+    $r->assert(preg_match('~\$depth > 1~', $main) === 1, 'nesting stops after one level');
+
+    /* ── 3. No controller hands a service sentence to the screen raw ── */
+    $raw = [
+        '~->(errors|confirmations|warnings)\[\] = \(string\) \$result\[\'message\'\];~',
+        '~->(errors|confirmations|warnings)\[\] = \$result\[\'(message|error)\'\];~',
+        '~->(errors|confirmations|warnings)\[\] = \(string\) \(\$result\[\'message\'\] \?\?~',
+        '~->(errors|confirmations|warnings)\[\] = \(string\) \$warning;~',
+        '~->(errors|confirmations|warnings)\[\] = \$(why|error);~',
+        '~\'write_reason\' => \(string\)~',
+    ];
+    $offenders = [];
+
+    foreach (array_merge(glob($moduleDir . '/controllers/admin/*.php') ?: [], glob($moduleDir . '/controllers/front/*.php') ?: []) as $file) {
+        foreach (file($file) as $n => $line) {
+            foreach ($raw as $pattern) {
+                if (preg_match($pattern, $line)) {
+                    $offenders[] = basename($file) . ':' . ($n + 1);
+                }
+            }
+        }
+    }
+
+    $r->assertSame([], $offenders, 'every service sentence on a screen goes through t() or tShop()');
+
+    /* The three places a refusal used to arrive as a code or a joined string. */
+    $offers = (string) file_get_contents($moduleDir . '/controllers/admin/AdminTsCooperativeOffersController.php');
+    $r->assert(strpos($offers, "t('The decision was refused: ') .") === false,
+        'a review refusal is no longer « prefix . code »');
+    $r->assert(substr_count($offers, '$this->refusalReason((string) $result[\'reason\'])') === 2,
+        'both reviews turn their refusal code into a sentence');
+
+    foreach (array_merge(
+        (new ReflectionClass(\Twiza\Solidarity\Domain\Offer\RevisionReviewOutcome::class))->getConstants(),
+        (new ReflectionClass(\Twiza\Solidarity\Application\Proposal\ProductProposalReviewService::class))->getConstants()
+    ) as $name => $code) {
+        if (strpos($name, 'REASON_') === 0 && is_string($code)) {
+            $r->assert(strpos($offers, '::' . $name . ' =>') !== false, 'the refusal code ' . $code . ' has a sentence');
+        }
+    }
+
+    $coops = (string) file_get_contents($moduleDir . '/controllers/admin/AdminTsCooperativesController.php');
+    $r->assert(strpos($coops, "sprintf(\n                \$this->module->t('The capability was not changed: %s'), \$result['reason'])") === false,
+        'the capability refusal no longer prints its code');
+
+    foreach (\Twiza\Solidarity\Application\Pos\PosSaleService::stepLabels() as $step => $label) {
+        $r->assert($label !== $step, 'the counter step « ' . $step . ' » has a name');
+    }
+
+    /* ── 4. Every literal the back office and the partner space print has
+       its French and its Arabic — measured on the catalogue the loader reads ── */
+    $units = static function (string $file): array {
+        preg_match_all('~<source>(.*?)</source>\s*<target>(.*?)</target>~s', (string) file_get_contents($file), $m, PREG_SET_ORDER);
+        $out = [];
+
+        foreach ($m as [, $source, $target]) {
+            $out[html_entity_decode($source, ENT_QUOTES | ENT_XML1, 'UTF-8')] = html_entity_decode($target, ENT_QUOTES | ENT_XML1, 'UTF-8');
+        }
+
+        return $out;
+    };
+    $catalogues = [];
+
+    foreach (['Admin', 'Shop'] as $domain) {
+        foreach (['fr-FR', 'ar-SA'] as $locale) {
+            $catalogues[$domain][$locale] = $units($moduleDir . '/translations/' . $locale . '/ModulesTwizasolidarity' . $domain . '.' . $locale . '.xlf');
+        }
+    }
+
+    $found = ['Admin' => [], 'Shop' => []];
+    $unquote = static function (string $literal): string {
+        return $literal[0] === "'" ? str_replace(["\\'", '\\\\'], ["'", '\\'], substr($literal, 1, -1)) : stripcslashes(substr($literal, 1, -1));
+    };
+    $iterator = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($moduleDir, FilesystemIterator::SKIP_DOTS));
+
+    foreach ($iterator as $file) {
+        $path = $file->getPathname();
+
+        if (strpos($path, '/tests/') !== false || strpos($path, '/translations/') !== false) {
+            continue;
+        }
+
+        if (substr($path, -4) === '.tpl') {
+            preg_match_all("~\{l\s+s='((?:[^'\\\\]|\\\\.)*)'[^}]*d='Modules\.Twizasolidarity\.(Admin|Shop)'~", (string) file_get_contents($path), $m, PREG_SET_ORDER);
+
+            foreach ($m as [, $source, $domain]) {
+                $found[$domain][str_replace("\\'", "'", $source)] = basename($path);
+            }
+
+            continue;
+        }
+
+        /* The directory service's t() is the LEGACY translator (ar.php), and
+           a repository's t() names a table: neither is an XLIFF source. */
+        if (substr($path, -4) !== '.php' || basename($path) === 'CooperativeDirectoryService.php') {
+            continue;
+        }
+
+        $tokens = token_get_all((string) file_get_contents($path));
+
+        foreach ($tokens as $i => $token) {
+            if (!is_array($token) || $token[0] !== T_STRING || !in_array($token[1], ['t', 'tShop'], true)) {
+                continue;
+            }
+
+            $j = $i + 1;
+            while (isset($tokens[$j]) && is_array($tokens[$j]) && $tokens[$j][0] === T_WHITESPACE) { ++$j; }
+            if (($tokens[$j] ?? null) !== '(') { continue; }
+            ++$j;
+            while (isset($tokens[$j]) && is_array($tokens[$j]) && $tokens[$j][0] === T_WHITESPACE) { ++$j; }
+            if (!isset($tokens[$j]) || !is_array($tokens[$j]) || $tokens[$j][0] !== T_CONSTANT_ENCAPSED_STRING) { continue; }
+            $k = $j + 1;
+            while (isset($tokens[$k]) && is_array($tokens[$k]) && $tokens[$k][0] === T_WHITESPACE) { ++$k; }
+            if (!in_array($tokens[$k] ?? null, [',', ')'], true)) { continue; }
+
+            $source = $unquote($tokens[$j][1]);
+
+            if (preg_match('~^ts_[a-z0-9_]+$~', $source)) {
+                continue;
+            }
+
+            $found[$token[1] === 'tShop' ? 'Shop' : 'Admin'][$source] = basename($path);
+        }
+    }
+
+    $missing = [];
+
+    foreach ($found as $domain => $sources) {
+        foreach ($sources as $source => $where) {
+            foreach (['fr-FR', 'ar-SA'] as $locale) {
+                if (!isset($catalogues[$domain][$locale][$source])) {
+                    $missing[] = $domain . '/' . $locale . ': ' . $source . ' (' . $where . ')';
+                }
+            }
+        }
+    }
+
+    $r->assert(count($found['Admin']) > 1800 && count($found['Shop']) > 480,
+        'the literals are found (' . count($found['Admin']) . ' Admin, ' . count($found['Shop']) . ' Shop)');
+    $r->assertSame([], array_slice($missing, 0, 10), 'every one has a French and an Arabic unit (' . count($missing) . ' missing)');
+
+    /* ── 5. The sentences services hand back: every 'message' => '…' and
+       every refusal literal in src/ that reaches a screen has its unit ── */
+    $serviceMissing = [];
+
+    foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator($moduleDir . '/src/Application', FilesystemIterator::SKIP_DOTS)) as $file) {
+        if (substr($file->getPathname(), -4) !== '.php') {
+            continue;
+        }
+
+        $code = (string) file_get_contents($file->getPathname());
+        preg_match_all("~'message' => '((?:[^'\\\\]|\\\\.)+)'(?=\s*[,\]\)])~", $code, $m);
+
+        foreach ($m[1] as $source) {
+            $source = str_replace("\\'", "'", $source);
+
+            if (!isset($catalogues['Admin']['ar-SA'][$source]) && !isset($catalogues['Shop']['ar-SA'][$source])) {
+                $serviceMissing[] = basename($file->getPathname()) . ': ' . $source;
+            }
+        }
+    }
+
+    $r->assertSame([], array_slice($serviceMissing, 0, 10),
+        'every literal service message has a unit (' . count($serviceMissing) . ' missing)');
+
+    /* The formats the audit named, by the screen that showed them in English. */
+    foreach ([
+        'Receipt committed: %1$d batch(es) and %2$d receipt movement(s) created.',
+        'This purchase price (%s) is below the minimum this producer accepts (%s). Volume pricing is allowed down to that figure and no further.',
+        'This partner is recorded as « %s », which does not make what it supplies. Name the actual producer before approving the offer, so the shop never presents a middleman as the maker.',
+        'This producer already has an offer for this product (%s): change its terms by a revision instead.',
+        '%s deleted. It was not referenced by anything.',
+        'Asked for %d; %d free.',
+        'The decision was refused: %s',
+    ] as $format) {
+        $r->assert(isset($catalogues['Admin']['fr-FR'][$format], $catalogues['Admin']['ar-SA'][$format]),
+            'the format has its units: ' . substr($format, 0, 60));
+        $r->assert($F::isFormat($format), 'and is one t() can read back: ' . substr($format, 0, 60));
+    }
+
+    $r->assert(isset($catalogues['Shop']['ar-SA']['This purchase price (%s) is below the minimum this producer accepts (%s). Volume pricing is allowed down to that figure and no further.']),
+        'the price-floor refusal reads in Arabic in the partner space too');
+
+    /* ── 6. An Arabic target says it in Arabic, and keeps its placeholders ── */
+    $placeholders = static function (string $s): array {
+        preg_match_all('~%(?:\d+\$)?([sd])|%([a-z_]+)%~i', $s, $m, PREG_SET_ORDER);
+        $out = [];
+
+        foreach ($m as $p) {
+            $key = isset($p[2]) && $p[2] !== '' ? '%' . $p[2] . '%' : '%' . $p[1];
+            $out[$key] = ($out[$key] ?? 0) + 1;
+        }
+
+        ksort($out);
+
+        return $out;
+    };
+    $bad = [];
+
+    foreach (['Admin', 'Shop'] as $domain) {
+        foreach ($catalogues[$domain]['ar-SA'] as $source => $target) {
+            if ($placeholders($source) !== $placeholders($target)) {
+                $bad[] = $domain . ' ar: ' . $source;
+            }
+        }
+
+        foreach ($catalogues[$domain]['fr-FR'] as $source => $target) {
+            if ($placeholders($source) !== $placeholders($target)) {
+                $bad[] = $domain . ' fr: ' . $source;
+            }
+        }
+    }
+
+    $r->assertSame([], array_slice($bad, 0, 10), 'no target loses or invents a placeholder (' . count($bad) . ')');
+
+    /* ── 7. The legacy catalogue: the « Configurer » page and the storefront
+       pages that use {l s=… mod=…}. The key is hashed on the source AFTER
+       Translate escapes its apostrophes. ── */
+    $_MODULE = [];
+    include $moduleDir . '/translations/ar.php';
+    $legacyKey = static function (string $file, string $source): string {
+        return strtolower('<{twizasolidarity}prestashop>' . $file) . '_' . md5(preg_replace("/\\\\*'/", "\\'", $source));
+    };
+    $legacyMissing = [];
+
+    foreach (glob($moduleDir . '/views/templates/{admin,front,hook,front/*}/*.tpl', GLOB_BRACE) ?: [] as $tpl) {
+        preg_match_all("~\{l\s+s='((?:[^'\\\\]|\\\\.)*)'[^}]*mod='twizasolidarity'~", (string) file_get_contents($tpl), $m);
+
+        foreach ($m[1] as $source) {
+            if (empty($_MODULE[$legacyKey(basename($tpl, '.tpl'), str_replace("\\'", "'", $source))])) {
+                $legacyMissing[] = basename($tpl) . ': ' . $source;
+            }
+        }
+    }
+
+    preg_match_all("~\\\$this->t\('((?:[^'\\\\]|\\\\.)*)'\)~",
+        (string) file_get_contents($moduleDir . '/src/Application/Directory/CooperativeDirectoryService.php'), $m);
+
+    foreach (array_unique($m[1]) as $source) {
+        if (empty($_MODULE[$legacyKey('cooperativedirectoryservice', str_replace("\\'", "'", $source))])) {
+            $legacyMissing[] = 'CooperativeDirectoryService: ' . $source;
+        }
+    }
+
+    $r->assertSame([], $legacyMissing, 'every legacy source has its Arabic key');
+    $r->assert(count($m[1]) > 50, 'the « Configurer » page labels are read (' . count($m[1]) . ')');
+
+    foreach (['1 · Héro', '2 · Pourquoi inventer TWIZA', 'Réinitialiser (photo par défaut)', 'Enregistrer'] as $label) {
+        $file = in_array($label, ['Réinitialiser (photo par défaut)', 'Enregistrer'], true) ? 'directory_content' : 'cooperativedirectoryservice';
+        $r->assert(!empty($_MODULE[$legacyKey($file, $label)]), '« ' . $label . ' » has its Arabic');
+    }
+});
+
+$r->test('1022. The owner\'s words of 2026-10-02: a rank, a rayon, the kiosk, the customer, the keyword, the reseller, the counter', function (TestRunner $r) use ($moduleDir) {
+    $units = static function (string $file): array {
+        preg_match_all('~<source>(.*?)</source>\s*<target>(.*?)</target>~s', (string) file_get_contents($file), $m, PREG_SET_ORDER);
+        $out = [];
+
+        foreach ($m as [, $source, $target]) {
+            $out[html_entity_decode($source, ENT_QUOTES | ENT_XML1, 'UTF-8')] = html_entity_decode($target, ENT_QUOTES | ENT_XML1, 'UTF-8');
+        }
+
+        return $out;
+    };
+    $ar = $units($moduleDir . '/translations/ar-SA/ModulesTwizasolidarityAdmin.ar-SA.xlf');
+    $fr = $units($moduleDir . '/translations/fr-FR/ModulesTwizasolidarityAdmin.fr-FR.xlf');
+    $arShop = $units($moduleDir . '/translations/ar-SA/ModulesTwizasolidarityShop.ar-SA.xlf');
+    $tags = (string) file_get_contents($moduleDir . '/views/templates/admin/tags.tpl');
+
+    /* A placement's rank is not a customer order. */
+    $r->assert(strpos($tags, "{l s='Order' d=") === false, 'the tags screen never says « Order »');
+    $r->assertSame('الترتيب', $ar['Position'] ?? null, 'it says « الترتيب »');
+    $r->assertSame('Position', $fr['Position'] ?? null, 'and « Position »');
+    $r->assertSame('طلب', $ar['Order'] ?? null, 'the shared « Order » unit, a real order, is untouched');
+
+    /* A rayon is a تصنيف — on the tags screen, with its own source. */
+    $r->assert(strpos($tags, "{l s='Category' d=") === false, 'the tags screen does not use the shared « Category » unit');
+    $r->assertSame('التصنيف', $ar['Category of products'] ?? null, 'its column reads « التصنيف »');
+    $r->assertSame('Catégorie', $fr['Category of products'] ?? null, 'and « Catégorie »');
+
+    preg_match_all("~\{l s='((?:[^'\\\\]|\\\\.)*)' d='Modules\.Twizasolidarity\.Admin'~", $tags, $m);
+
+    foreach ($m[1] as $source) {
+        $source = str_replace("\\'", "'", $source);
+
+        if (stripos($source, 'categor') !== false) {
+            $r->assert(isset($ar[$source]) && strpos($ar[$source], 'فئ') === false,
+                'no tags-screen sentence calls a rayon « فئة »: ' . substr($source, 0, 50));
+        }
+    }
+
+    /* The kiosk reserves nothing. */
+    $pos = (string) file_get_contents($moduleDir . '/views/templates/admin/pos.tpl');
+    $r->assert(strpos($pos, "{l s='A list made at the kiosk'") !== false, 'the kiosk panel says what the kiosk does');
+    $r->assertSame('قائمة من الكشك', $ar['A list made at the kiosk'] ?? null, 'in Arabic');
+    $r->assertSame('Une liste faite à la borne', $fr['A list made at the kiosk'] ?? null, 'and in French');
+    $r->assert(!isset($ar['A list booked at the kiosk']), 'the « booked » unit is gone');
+
+    /* One word per thing, across every target of both catalogues. */
+    $words = [
+        'العميل' => 'a customer is « الزبون »',
+        'معيد البيع' => 'the reseller role is « بائع جامع »',
+        'معيدي البيع' => 'the reseller role is « بائع جامع »',
+        'الشبّاك' => 'the counter is « المنضدة »',
+        'شبّاك' => 'the counter is « المنضدة »',
+        'وسمَ منتَج' => 'a hidden search word is a « كلمة مفتاحية »',
+    ];
+
+    foreach ($words as $word => $why) {
+        $hits = [];
+
+        foreach ([$ar, $arShop] as $catalogue) {
+            foreach ($catalogue as $source => $target) {
+                if (mb_strpos($target, $word) !== false) {
+                    $hits[] = $source;
+                }
+            }
+        }
+
+        $r->assertSame([], array_slice($hits, 0, 3), $why . ' — no target says « ' . $word . ' »');
+    }
+
+    /* The keywords screen: no « وسم » for a search word. */
+    $taxonomy = (string) file_get_contents($moduleDir . '/views/templates/admin/taxonomy.tpl');
+    preg_match_all("~\{l s='((?:[^'\\\\]|\\\\.)*)' d='Modules\.Twizasolidarity\.Admin'~", $taxonomy, $m);
+    $tagged = [];
+
+    foreach ($m[1] as $source) {
+        $source = str_replace("\\'", "'", $source);
+
+        if (isset($ar[$source]) && preg_match('~(^|[\s،:])(ال)?وسم~u', $ar[$source])) {
+            $tagged[] = $source;
+        }
+    }
+
+    $r->assertSame([], $tagged, 'the keywords screen never calls a keyword « وسم »');
+
+    /* The reseller role, its tab and the migration that renames an existing one. */
+    $labels = \Twiza\Solidarity\Infrastructure\Installation\TabInstaller::labelsByTab()[\Twiza\Solidarity\Infrastructure\Installation\TabInstaller::SELLER_LINKS_TAB_CLASS];
+    $r->assertSame('روابط بيع الباعة الجامعين', $labels['ar'], 'the selling-links tab names the role in Arabic');
+    $r->assertSame('Liens de vente des revendeurs collecteurs', $labels['fr'], 'and in French');
+    $r->assertSame('بائع جامع', $ar['Revendeur collecteur'] ?? null, 'the role label itself is unchanged');
+    $migration = (string) file_get_contents($moduleDir . '/upgrade/upgrade-1.71.0.php');
+    $r->assert(strpos($migration, 'renameToCurrentLabels([') !== false
+        && strpos($migration, 'TabInstaller::SELLER_LINKS_TAB_CLASS') !== false,
+        '1.71.0 renames that one tab, by name');
+    $r->assertSame('1.71.0', \TwizaSolidarity::MODULE_VERSION, 'and the module is at 1.71.0');
+
+    /* The counter, in the commissions screen and the partner space. */
+    $r->assert(mb_strpos($ar['Counter sale collected'] ?? '', 'المنضدة') !== false
+        && mb_strpos($arShop['Counter sale collected'] ?? '', 'المنضدة') !== false, 'a counter sale is « على المنضدة »');
+
+    /* The order page's cancellation panel. */
+    $r->assertSame('تعذّر الاتصال بالزبون', $ar['Client injoignable'] ?? null, 'the cancellation reasons say « الزبون »');
+});
+
 exit($r->summary());

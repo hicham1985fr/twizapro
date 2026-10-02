@@ -7924,3 +7924,43 @@ leaving them external, which P17-E4 already flagged as a durability risk.
   product to « Cadeaux & Coffrets » emptied the cache, and removing it emptied
   it again (net change: none). An inheritance run with nothing to do left the
   probe in place. Test 1019.
+
+### ADR-325 — The back office speaks Arabic and French: a service sentence is translated where it is shown
+
+- **Date.** 2026-10-02. **Status.** **accepted** — the owner: « ابدأ بترجمة
+  الواجهة العربية للإدارة ».
+- **Context.** A systematic audit of the 29 admin controllers, their templates
+  and the services they call found English reaching employees three ways:
+  (1) controllers that pushed a service's `message` / `error` / `$why` to the
+  screen without `t()` — Fulfilments, Returns, Replenishment, Settlements, the
+  health screen, Order outcomes, Partner accounts, the offers screen's
+  disclosure gate and validator errors, the partner space's revision path;
+  (2) sources that went through `t()` but had no unit in either catalogue —
+  786 of them, static sentences and sprintf formats alike, in both languages;
+  (3) sentences filled in with `sprintf()` before they reach `t()`, which no
+  unit can ever match. Refusal CODES (`rejection_reason_required`,
+  `capability_not_delegable`, the counter's step names) were printed as they
+  stood.
+- **Decision.**
+  · Every display site translates (`t()` / `tShop()`); refusal codes are
+    mapped to sentences in the controller that shows them.
+  · `t()` and `tShop()` go through `translateMessage()`: when the exact
+    string has no unit, `Infrastructure\PrestaShop\FormattedMessage` finds the
+    catalogue FORMAT it was built from (only formats with at least four fixed
+    letters; the one with most fixed text wins), translates the format and
+    puts the values back, each value translated when it has a unit of its
+    own — one level of nesting. Nothing changes for a string with a unit or a
+    call with parameters. So a unit for « Asked for %d; %d free. » is what
+    turns « Asked for 3; 1 free. » into Arabic, without changing forty
+    services' return shapes.
+  · Three concatenations became formats (inbound age, two settlement
+    findings) so the same mechanism reads them.
+- **Not done, deliberately.** Messages still built by concatenation with a
+  raw status code (« A cancelled fulfillment cannot be consumed. », about 120
+  in the P10–P13 and stock-publication services), exception texts shown as
+  `get_class: message`, the describe() tables captioned « (English) », and
+  stored data (schema-history notes, order-state names, product and partner
+  names) stay as they are.
+- **Verified.** Every admin screen rendered from the CLI in Arabic and in
+  French and scanned for English: what remains is data and the items above.
+  Topics 1021 and 1022.
