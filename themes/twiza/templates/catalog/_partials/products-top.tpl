@@ -16,14 +16,31 @@
  *     js-search-toggler class so classic's own mobile drawer still binds to it;
  *   - the count and the sort sit on one flex row that wraps cleanly instead of
  *     a 5/7 bootstrap split that left a hole at laptop widths.
+ *
+ * Mockup ex_twiza.jpeg (2026-10-02): the row now opens with the category's name
+ * in the heading face, the count under it, and « Trier par » + the filter switch
+ * at the far end — one row from tablet up, stacked on a phone.
+ *
+ * ⚠ ps_facetedsearch replaces this whole element (#js-product-list-top) on every
+ * filter click, with this same file rendered by the controller. Anything bound
+ * to an element in here must be bound by delegation (see custom.4.js ▸
+ * filterToggle), or it dies at the first click.
  *}
 {assign var=twPtIsRTL value=($language.iso_code == 'ar')}
 {assign var=twPtCount value=$listing.pagination.total_items}
 <div id="js-product-list-top" class="row products-selection tw-ctrlbar"{if $twPtIsRTL} dir="rtl"{/if}>
 
-  <div class="tw-ctrlbar__count">
+  {* The mockup's one row: the current category's name with its count on the
+     start side, sort and the filter switch on the end side. The name is read
+     from `$category`, which CategoryController assigns in init() — before the
+     faceted search asks for this file again — so it survives a filter click.
+     Other listings (search, new products…) have no category: count alone. *}
+  <div class="tw-ctrlbar__head">
+    {if $page.page_name == 'category' && !empty($category.name)}
+      <h2 class="tw-ctrlbar__title">{$category.name}</h2>
+    {/if}
+    <p class="tw-ctrlbar__count">
     {block name='product_count'}
-      <svg class="tw-ctrlbar__ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M3 6h18M6 12h12M10 18h4"/></svg>
       <span class="tw-ctrlbar__n">
         {if $twPtIsRTL}
           {if $twPtCount > 1}{$twPtCount} إبداعاً{elseif $twPtCount == 1}إبداع واحد{else}لا توجد إبداعات{/if}
@@ -32,11 +49,14 @@
         {/if}
       </span>
     {/block}
+    </p>
   </div>
 
   <div class="tw-ctrlbar__tools">
     {block name='sort_by'}
-      {include file='catalog/_partials/sort-orders.tpl' sort_orders=$listing.sort_orders}
+      <div class="tw-ctrlbar__sort">
+        {include file='catalog/_partials/sort-orders.tpl' sort_orders=$listing.sort_orders}
+      </div>
     {/block}
 
     {if !empty($listing.rendered_facets)}

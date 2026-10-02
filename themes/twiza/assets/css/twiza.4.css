@@ -5715,3 +5715,34 @@ body.lp-chrome-hidden .tw-product-more{ display:none !important; }
   #js-product-list-header .tw-cat-hero--card .tw-cat-hero__desc p{ font-size:14.5px; }
 }
 
+/* ---- 4 · one header row above the products ----
+   Start side: the category's name in the heading face, the count under it.
+   End side: « Trier par » + its pill, then « Masquer les filtres ». The same
+   flex row as before (#js-product-list-top.tw-ctrlbar), so its border and its
+   spacing hold; what changes is what each half carries. */
+#js-product-list-top.tw-ctrlbar{ align-items:flex-end; }
+.tw-ctrlbar__head{ display:flex; flex-direction:column; gap:.2rem; min-width:0; }
+#main .tw-ctrlbar__title{ margin:0; font-family:var(--font-head); font-weight:600;
+  font-size:clamp(24px,2.3vw,32px); line-height:1.1; color:var(--ink);
+  text-transform:none; letter-spacing:-.005em; }
+.tw-ctrlbar__head .tw-ctrlbar__count{ margin:0; color:var(--muted); font-size:14px; font-weight:500; }
+/* classic's sort-orders.tpl prints a label and a dropdown as two bootstrap
+   columns; side by side in a flex pair they read « Trier par : [Pertinence] ». */
+.tw-ctrlbar__sort{ display:flex; align-items:center; gap:10px; }
+.tw-ctrlbar__sort .sort-by{ float:none; width:auto; max-width:none; flex:none; padding:0; margin:0;
+  color:var(--muted); font-size:14px; white-space:nowrap; }
+.tw-ctrlbar__tools{ flex-wrap:nowrap; }
+
+/* Phone: name and count first, the two controls under them sharing one line. */
+@media (max-width:767px){
+  #js-product-list-top.tw-ctrlbar{ flex-direction:column; align-items:stretch; gap:12px; }
+  .tw-ctrlbar__tools{ margin-inline-start:0; justify-content:space-between; gap:10px; }
+  .tw-ctrlbar__sort{ min-width:0; flex:1 1 auto; }
+  .tw-ctrlbar__sort .products-sort-order{ flex:1 1 auto; min-width:0; float:none; }
+  .tw-ctrlbar .products-sort-order .select-title{ width:100%; justify-content:space-between;
+    white-space:nowrap; }
+  /* classic gives the mobile filter button the full row (width:100%); here it
+     shares the row with the sort pill */
+  #js-product-list-top #search_filter_toggler.tw-ctrlbar__filters{ flex:none; width:auto; }
+}
+

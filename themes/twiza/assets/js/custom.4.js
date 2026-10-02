@@ -636,31 +636,41 @@
      768px the drawer is closed at rest, so the button offers to open it.
      --------------------------------------------------------------- */
   function filterToggle() {
-    var btn = document.getElementById('search_filter_toggler');
-    if (!btn || !btn.classList.contains('tw-ctrlbar__filters')) return;
+    if (!document.querySelector('#search_filter_toggler.tw-ctrlbar__filters')) return;
 
     var DESKTOP = '(min-width: 768px)';
-    var show = btn.getAttribute('data-label-show') || '';
-    var hide = btn.getAttribute('data-label-hide') || '';
-    var label = btn.querySelector('.tw-ctrlbar__filters-label');
 
     function isDesktop() {
       return window.matchMedia && window.matchMedia(DESKTOP).matches;
     }
 
+    /* The button is looked up on every call, never kept: ps_facetedsearch
+       replaces the whole of #js-product-list-top — this button included — at
+       every filter click. A listener on the element itself died with it, and
+       the replacement came back reading « Afficher les filtres » over an open
+       column, with nothing behind it. Hence the delegated click below, and the
+       repaint on `updateProductList`. */
     function paint() {
+      var btn = document.getElementById('search_filter_toggler');
+      if (!btn) return;
+      var label = btn.querySelector('.tw-ctrlbar__filters-label');
       // below 768px the sidebar is classic's drawer, closed at rest, so the
       // button always offers to open it; from 768px up it tracks our own state
       var open = isDesktop() && !document.body.classList.contains('tw-filters-off');
-      if (label) label.textContent = open ? hide : show;
+      if (label) label.textContent = (open ? btn.getAttribute('data-label-hide') : btn.getAttribute('data-label-show')) || '';
       btn.setAttribute('aria-expanded', open ? 'true' : 'false');
     }
 
-    btn.addEventListener('click', function () {
+    document.addEventListener('click', function (e) {
+      if (!e.target.closest || !e.target.closest('#search_filter_toggler.tw-ctrlbar__filters')) return;
       if (!isDesktop()) return;            // leave the mobile drawer to classic
       document.body.classList.toggle('tw-filters-off');
       paint();
     });
+
+    if (window.prestashop && window.prestashop.on) {
+      window.prestashop.on('updateProductList', function () { setTimeout(paint, 0); });
+    }
 
     // a resize across the breakpoint must not strand the page with a hidden
     // sidebar and a mobile drawer that never knew about it
