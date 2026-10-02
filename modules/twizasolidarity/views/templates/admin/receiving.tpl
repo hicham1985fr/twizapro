@@ -161,7 +161,7 @@
   <div class="panel-heading">
     <i class="icon-truck"></i>
     {l s='Shipment' d='Modules.Twizasolidarity.Admin'} {$ts_view.code|escape:'html':'UTF-8'}
-    <span class="badge">{$ts_view.status|escape:'html':'UTF-8'}</span>
+    <span class="badge">{$ts_shipment_status_labels[$ts_view.status]|default:$ts_view.status|escape:'html':'UTF-8'}</span>
   </div>
 
   <table class="table">
@@ -320,7 +320,7 @@
   <div class="panel-heading">
     <i class="icon-check-square-o"></i>
     {l s='Receiving session' d='Modules.Twizasolidarity.Admin'} {$ts_session.code|escape:'html':'UTF-8'}
-    <span class="badge">{$ts_session.status|escape:'html':'UTF-8'}</span>
+    <span class="badge">{$ts_session_status_labels[$ts_session.status]|default:$ts_session.status|escape:'html':'UTF-8'}</span>
   </div>
 
   {if $ts_session.status == 'committed'}

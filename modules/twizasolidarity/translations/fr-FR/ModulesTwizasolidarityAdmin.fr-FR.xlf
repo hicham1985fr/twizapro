@@ -15488,6 +15488,406 @@
         <source>Invitation sent.</source>
         <target>Invitation envoyée.</target>
       </trans-unit>
+      <trans-unit id="9a13c2cac86162dbc0260ec4b74f3cfb5d27cfa3" resname="Only an authenticated employee may commit a receipt into stock.">
+        <source>Only an authenticated employee may commit a receipt into stock.</source>
+        <target>Seul un employé authentifié peut valider une réception dans le stock.</target>
+      </trans-unit>
+      <trans-unit id="97bdeef7ebb419cc3d23323bc5a8b0d7c730c332" resname="A commit must name the employee who authorised it.">
+        <source>A commit must name the employee who authorised it.</source>
+        <target>Une validation doit nommer l’employé qui l’a autorisée.</target>
+      </trans-unit>
+      <trans-unit id="a6a46a6b0f6a3252f4038cecadb4af1216c5667f" resname="That receiving session does not exist.">
+        <source>That receiving session does not exist.</source>
+        <target>Cette session de réception n’existe pas.</target>
+      </trans-unit>
+      <trans-unit id="34d6a33070fc54fd823ca6711a6986836b2dac29" resname="The shipment behind this session does not exist.">
+        <source>The shipment behind this session does not exist.</source>
+        <target>La livraison à l’origine de cette session n’existe pas.</target>
+      </trans-unit>
+      <trans-unit id="3dc843c3bf7a5c88fbb3e42d31238a347efe338b" resname="This session was started against a different sales point than the shipment is going to.">
+        <source>This session was started against a different sales point than the shipment is going to.</source>
+        <target>Cette session a été ouverte sur un autre point de vente que celui auquel la livraison est destinée.</target>
+      </trans-unit>
+      <trans-unit id="0d1c32c099d788b3c90ec2cf4c422520c07da3dd" resname="This session has nothing recorded to commit.">
+        <source>This session has nothing recorded to commit.</source>
+        <target>Cette session ne contient rien d’enregistré à valider.</target>
+      </trans-unit>
+      <trans-unit id="54226716e6d60de6a84f6584b58972dbb2232b3e" resname="A batch vanished between creation and posting.">
+        <source>A batch vanished between creation and posting.</source>
+        <target>Un lot a disparu entre sa création et son enregistrement.</target>
+      </trans-unit>
+      <trans-unit id="76a17d26c89309c0eb07c5e3957a5315cbee8622" resname="A receipt movement could not be written.">
+        <source>A receipt movement could not be written.</source>
+        <target>Un mouvement de réception n’a pas pu être écrit.</target>
+      </trans-unit>
+      <trans-unit id="0beae2ac3850aa7949526e4fdf1c2d6949004f21" resname="The session could not be marked committed.">
+        <source>The session could not be marked committed.</source>
+        <target>La session n’a pas pu être marquée comme validée.</target>
+      </trans-unit>
+      <trans-unit id="447c0cce2c75c4bf8668d21e14063792ee83087c" resname="The offer behind this line no longer exists.">
+        <source>The offer behind this line no longer exists.</source>
+        <target>L’offre à l’origine de cette ligne n’existe plus.</target>
+      </trans-unit>
+      <trans-unit id="80449cd276c676d7eb71a31c4a5d23cdf7da772f" resname="A receiving session must name the employee who started it.">
+        <source>A receiving session must name the employee who started it.</source>
+        <target>Une session de réception doit indiquer l’employé qui l’a ouverte.</target>
+      </trans-unit>
+      <trans-unit id="2179c6624c13b78d8954461773df2b389129606a" resname="That operation key already belongs to a session on a different shipment.">
+        <source>That operation key already belongs to a session on a different shipment.</source>
+        <target>Cette clé d’opération appartient déjà à une session portant sur une autre livraison.</target>
+      </trans-unit>
+      <trans-unit id="ed4d848658f05d4912df3b9ed71cc65c7dd9b25e" resname="That shipment does not exist.">
+        <source>That shipment does not exist.</source>
+        <target>Cette livraison n’existe pas.</target>
+      </trans-unit>
+      <trans-unit id="3a6ca90b22f4d59b3b265d5869b872f841fd27c0" resname="Everything expected on this shipment has already been received.">
+        <source>Everything expected on this shipment has already been received.</source>
+        <target>Tout ce qui était attendu sur cette livraison a déjà été reçu.</target>
+      </trans-unit>
+      <trans-unit id="cdec8324bb59dd77d8e06b8a1cd28d5ddab66fd9" resname="The receiving session could not be created.">
+        <source>The receiving session could not be created.</source>
+        <target>La session de réception n’a pas pu être créée.</target>
+      </trans-unit>
+      <trans-unit id="80c1254274b53171dc985b5d77b5d9d55ae714f3" resname="A committed or cancelled session cannot be changed.">
+        <source>A committed or cancelled session cannot be changed.</source>
+        <target>Une session validée ou annulée ne peut pas être modifiée.</target>
+      </trans-unit>
+      <trans-unit id="61aba3721815ba66d31a46bfd2437ce5655becb3" resname="That item does not belong to this shipment.">
+        <source>That item does not belong to this shipment.</source>
+        <target>Cet article n’appartient pas à cette livraison.</target>
+      </trans-unit>
+      <trans-unit id="5ad94eed7fa267afb661dde0dca9620aaf2e7626" resname="The receiving line could not be saved.">
+        <source>The receiving line could not be saved.</source>
+        <target>La ligne de réception n’a pas pu être enregistrée.</target>
+      </trans-unit>
+      <trans-unit id="22e54f93ecf15b7d79a8fb21c8ef9bee277b7d14" resname="A committed or cancelled session cannot be inspected again.">
+        <source>A committed or cancelled session cannot be inspected again.</source>
+        <target>Une session validée ou annulée ne peut pas être inspectée de nouveau.</target>
+      </trans-unit>
+      <trans-unit id="65149906f94e72367c5abbbd62a93b4087553cf3" resname="The inspection could not be saved.">
+        <source>The inspection could not be saved.</source>
+        <target>L’inspection n’a pas pu être enregistrée.</target>
+      </trans-unit>
+      <trans-unit id="5c70a2260f4f7d7bb88cd00df45e9fae30ed4cb8" resname="That receiving line does not exist.">
+        <source>That receiving line does not exist.</source>
+        <target>Cette ligne de réception n’existe pas.</target>
+      </trans-unit>
+      <trans-unit id="d139b9e6ed7bc3b166bb9199db7f32bd956306ee" resname="A committed session cannot gain new findings.">
+        <source>A committed session cannot gain new findings.</source>
+        <target>Une session validée ne peut pas recevoir de nouveaux constats.</target>
+      </trans-unit>
+      <trans-unit id="187bcc2d7ac1cd2f4ecef23bc92dc23d7cec560d" resname="The inspection could not be opened.">
+        <source>The inspection could not be opened.</source>
+        <target>L’inspection n’a pas pu être ouverte.</target>
+      </trans-unit>
+      <trans-unit id="b95b3709166f9c39e6be7c49967cf8a02a04eedd" resname="A completed inspection cannot gain new findings. Reopen it first.">
+        <source>A completed inspection cannot gain new findings. Reopen it first.</source>
+        <target>Une inspection terminée ne peut pas recevoir de nouveaux constats. Rouvrez-la d’abord.</target>
+      </trans-unit>
+      <trans-unit id="164d75a9ca5b201143d75dc9f0b7fbf7142b7820" resname="The finding could not be recorded.">
+        <source>The finding could not be recorded.</source>
+        <target>Le constat n’a pas pu être enregistré.</target>
+      </trans-unit>
+      <trans-unit id="6ce6b85768be2a0fb1d958638329c7bb6506bff5" resname="A committed session cannot change status.">
+        <source>A committed session cannot change status.</source>
+        <target>Une session validée ne peut pas changer de statut.</target>
+      </trans-unit>
+      <trans-unit id="b7843a9e5e2163603fc6b074407fdbc770b4580e" resname="The session status could not be updated.">
+        <source>The session status could not be updated.</source>
+        <target>Le statut de la session n’a pas pu être mis à jour.</target>
+      </trans-unit>
+      <trans-unit id="61aa5f2f393013d447887e090ef59dea506a6e5f" resname="Nothing has been counted on this session yet.">
+        <source>Nothing has been counted on this session yet.</source>
+        <target>Rien n’a encore été compté dans cette session.</target>
+      </trans-unit>
+      <trans-unit id="93f0aa9c8bfadcb70b500becc5426cdfea2e9eca" resname="No quantity has been recorded as received on any line.">
+        <source>No quantity has been recorded as received on any line.</source>
+        <target>Aucune quantité n’a été enregistrée comme reçue sur quelque ligne que ce soit.</target>
+      </trans-unit>
+      <trans-unit id="3d3142e156948c6ffcf53f8ff1515283a8243ecd" resname="This idempotency key has already been used for a different movement.">
+        <source>This idempotency key has already been used for a different movement.</source>
+        <target>Cette clé d’idempotence a déjà été utilisée pour un autre mouvement.</target>
+      </trans-unit>
+      <trans-unit id="bac5acddf99b99ce5e2beed76b5893deb10ef413" resname="This path posts receipts only.">
+        <source>This path posts receipts only.</source>
+        <target>Ce chemin n’enregistre que des réceptions.</target>
+      </trans-unit>
+      <trans-unit id="63f9d3607782c0140105293c3369a4d4a51d03ac" resname="A receipt must bring in a positive quantity.">
+        <source>A receipt must bring in a positive quantity.</source>
+        <target>Une réception doit faire entrer une quantité positive.</target>
+      </trans-unit>
+      <trans-unit id="47a90d438c1867271f91eb9ebbdec3cefbf25b79" resname="A receipt must be referenced as receiving.">
+        <source>A receipt must be referenced as receiving.</source>
+        <target>Une réception doit être référencée comme réception.</target>
+      </trans-unit>
+      <trans-unit id="60c6b4e56d21ca0d1de91d72800095322786cc7c" resname="A receipt must name the receiving session and the receiving line it came from.">
+        <source>A receipt must name the receiving session and the receiving line it came from.</source>
+        <target>Une réception doit indiquer la session de réception et la ligne de réception dont elle provient.</target>
+      </trans-unit>
+      <trans-unit id="aa113dd0115f559a0f2a2e64a1e4f38500131618" resname="The receipt movement could not be written.">
+        <source>The receipt movement could not be written.</source>
+        <target>Le mouvement de réception n’a pas pu être écrit.</target>
+      </trans-unit>
+      <trans-unit id="f9ed2885217533b56338ffe041f132cd0d1e2010" resname="An expected quantity must be greater than zero.">
+        <source>An expected quantity must be greater than zero.</source>
+        <target>Une quantité prévue doit être supérieure à zéro.</target>
+      </trans-unit>
+      <trans-unit id="711b7fe18bcece1ba39e91d15fa035bb2b39e3cd" resname="That expected quantity is implausibly large.">
+        <source>That expected quantity is implausibly large.</source>
+        <target>Cette quantité prévue est invraisemblablement élevée.</target>
+      </trans-unit>
+      <trans-unit id="ff5218ea3546168439bb1f9b4a2173e73e5b8da3" resname="A shipment item must name an offer.">
+        <source>A shipment item must name an offer.</source>
+        <target>Un article de livraison doit indiquer une offre.</target>
+      </trans-unit>
+      <trans-unit id="f2baa54ac6d7cbbf13096d28a02892021ab31883" resname="That offer belongs to a different cooperative than this shipment.">
+        <source>That offer belongs to a different cooperative than this shipment.</source>
+        <target>Cette offre appartient à un autre partenaire que celui de cette livraison.</target>
+      </trans-unit>
+      <trans-unit id="227f858a7efed8f171bf4cd0904fafa83b95916e" resname="An expiry date cannot precede the production date.">
+        <source>An expiry date cannot precede the production date.</source>
+        <target>Une date d’expiration ne peut pas précéder la date de production.</target>
+      </trans-unit>
+      <trans-unit id="0598a5e34e5c032c09010039043e6570d1cc455d" resname="A receiving quantity cannot be negative.">
+        <source>A receiving quantity cannot be negative.</source>
+        <target>Une quantité reçue ne peut pas être négative.</target>
+      </trans-unit>
+      <trans-unit id="53dbf0fc5bba88e0d2a3ec6fff5a858672bf8018" resname="That received quantity is implausibly large.">
+        <source>That received quantity is implausibly large.</source>
+        <target>Cette quantité reçue est invraisemblablement élevée.</target>
+      </trans-unit>
+      <trans-unit id="12a72a8a4842d738add114dd8227fb113f471583" resname="More was received than expected. Record why in the line note.">
+        <source>More was received than expected. Record why in the line note.</source>
+        <target>La quantité reçue dépasse la quantité prévue. Indiquez pourquoi dans la note de ligne.</target>
+      </trans-unit>
+      <trans-unit id="0e2ab216c5c687515f46c64847286351d68ef72c" resname="A wholly rejected line takes no storage location: rejected goods never enter the ledger.">
+        <source>A wholly rejected line takes no storage location: rejected goods never enter the ledger.</source>
+        <target>Une ligne entièrement rejetée ne prend aucun emplacement de stockage : les marchandises rejetées n’entrent jamais dans le registre.</target>
+      </trans-unit>
+      <trans-unit id="507082259caa454f1bf1f3b5348ccfabe2d3fda7" resname="The expiry date recorded at receiving is not a valid date.">
+        <source>The expiry date recorded at receiving is not a valid date.</source>
+        <target>La date d’expiration enregistrée à la réception n’est pas une date valide.</target>
+      </trans-unit>
+      <trans-unit id="3b4bc7d0f1afcdce4d44dd8905ee8637c0c54dda" resname="Expired goods cannot be accepted into a sellable or general location. Quarantine or reject them.">
+        <source>Expired goods cannot be accepted into a sellable or general location. Quarantine or reject them.</source>
+        <target>Des marchandises expirées ne peuvent pas être acceptées dans un emplacement vendable ou général. Mettez-les en quarantaine ou rejetez-les.</target>
+      </trans-unit>
+      <trans-unit id="8cc19e6d6f9f7c5b7c514e1675f67b53c056008b" resname="An accepted quantity must name the storage location it goes to.">
+        <source>An accepted quantity must name the storage location it goes to.</source>
+        <target>Une quantité acceptée doit indiquer l’emplacement de stockage où elle va.</target>
+      </trans-unit>
+      <trans-unit id="a4cd3c6efc2fd972e0782081b0f0af04b8555dfc" resname="The accepted storage location does not exist.">
+        <source>The accepted storage location does not exist.</source>
+        <target>L’emplacement de stockage accepté n’existe pas.</target>
+      </trans-unit>
+      <trans-unit id="38ce471545d8d5d05254cf7b20c8951254d144c9" resname="The accepted storage location is not active.">
+        <source>The accepted storage location is not active.</source>
+        <target>L’emplacement de stockage accepté n’est pas actif.</target>
+      </trans-unit>
+      <trans-unit id="2962c908e5754936bb290b8ae02b138649c724b4" resname="The accepted storage location belongs to a different sales point than this shipment.">
+        <source>The accepted storage location belongs to a different sales point than this shipment.</source>
+        <target>L’emplacement de stockage accepté appartient à un autre point de vente que celui de cette livraison.</target>
+      </trans-unit>
+      <trans-unit id="c141edd93d2171e082d379a141dcd195ab9b76fa" resname="The accepted storage location belongs to a sales point that cannot store stock.">
+        <source>The accepted storage location belongs to a sales point that cannot store stock.</source>
+        <target>L’emplacement de stockage accepté appartient à un point de vente qui ne peut pas stocker.</target>
+      </trans-unit>
+      <trans-unit id="6c9646ffd1401620d9359a49fe58095a80db681e" resname="Accepted goods go to a sellable or general location.">
+        <source>Accepted goods go to a sellable or general location.</source>
+        <target>Les marchandises acceptées vont dans un emplacement vendable ou général.</target>
+      </trans-unit>
+      <trans-unit id="d2014737b138cfa52dc1db11eae12a2c1b1f9bbf" resname="A quarantined quantity must name the quarantine location it goes to.">
+        <source>A quarantined quantity must name the quarantine location it goes to.</source>
+        <target>Une quantité en quarantaine doit indiquer l’emplacement de quarantaine où elle va.</target>
+      </trans-unit>
+      <trans-unit id="f4b0ee94a72a48f8d53d50966c59a8d9fdfaa316" resname="The quarantine location does not exist.">
+        <source>The quarantine location does not exist.</source>
+        <target>L’emplacement de quarantaine n’existe pas.</target>
+      </trans-unit>
+      <trans-unit id="a32efbf8e7bb2575a359b4c33575d852115897c8" resname="The quarantine location is not active.">
+        <source>The quarantine location is not active.</source>
+        <target>L’emplacement de quarantaine n’est pas actif.</target>
+      </trans-unit>
+      <trans-unit id="cc14ea56c70acaf7781d7c067bd50a128fb5fbbe" resname="The quarantine location belongs to a different sales point than this shipment.">
+        <source>The quarantine location belongs to a different sales point than this shipment.</source>
+        <target>L’emplacement de quarantaine appartient à un autre point de vente que celui de cette livraison.</target>
+      </trans-unit>
+      <trans-unit id="987d52250fbb747b7b7a6c484be5cd65ae72c122" resname="Quarantined goods go to a location of type quarantine.">
+        <source>Quarantined goods go to a location of type quarantine.</source>
+        <target>Les marchandises en quarantaine vont dans un emplacement de type quarantaine.</target>
+      </trans-unit>
+      <trans-unit id="5cd682957cb042b797a2ce5be4fc062102131d0a" resname="The inspection status is not recognised.">
+        <source>The inspection status is not recognised.</source>
+        <target>Le statut d’inspection n’est pas reconnu.</target>
+      </trans-unit>
+      <trans-unit id="2c1a03d8c07be4b6c769f4bf689f3249eea2ff1e" resname="The inspection decision is not recognised.">
+        <source>The inspection decision is not recognised.</source>
+        <target>La décision d’inspection n’est pas reconnue.</target>
+      </trans-unit>
+      <trans-unit id="169dbef4c16e6797a7917d981fc56bf30401c534" resname="A completed inspection must name the employee who carried it out.">
+        <source>A completed inspection must name the employee who carried it out.</source>
+        <target>Une inspection terminée doit indiquer l’employé qui l’a effectuée.</target>
+      </trans-unit>
+      <trans-unit id="f37734bd26718818c60c1ca41766c4f5601ffe67" resname="A critical finding cannot be recorded alongside full acceptance. Quarantine or reject the affected quantity.">
+        <source>A critical finding cannot be recorded alongside full acceptance. Quarantine or reject the affected quantity.</source>
+        <target>Un constat critique ne peut pas être enregistré avec une acceptation totale. Mettez en quarantaine ou rejetez la quantité concernée.</target>
+      </trans-unit>
+      <trans-unit id="232bc2c40fde9226828df8296456c1c2d513e142" resname="That finding code is not one of the recognised codes.">
+        <source>That finding code is not one of the recognised codes.</source>
+        <target>Ce code de constat ne fait pas partie des codes reconnus.</target>
+      </trans-unit>
+      <trans-unit id="476bba450d8a0d29f3fb48b0e4f164e92f5fcc3d" resname="That finding severity is not recognised.">
+        <source>That finding severity is not recognised.</source>
+        <target>Cette gravité de constat n’est pas reconnue.</target>
+      </trans-unit>
+      <trans-unit id="115391edc3fd486f9124c1b4092f4b25c1f54d48" resname="A finding recorded as &quot;other&quot; must describe what was found.">
+        <source>A finding recorded as &quot;other&quot; must describe what was found.</source>
+        <target>Un constat enregistré comme « autre » doit décrire ce qui a été constaté.</target>
+      </trans-unit>
+      <trans-unit id="c41db829a378efa2a0f504115e055493f158e19b" resname="A finding quantity must be greater than zero, or left empty.">
+        <source>A finding quantity must be greater than zero, or left empty.</source>
+        <target>La quantité d’un constat doit être supérieure à zéro, ou laissée vide.</target>
+      </trans-unit>
+      <trans-unit id="804705af23cb15216c01fb8758bb1933b67cc06d" resname="A finding cannot affect more units than were received.">
+        <source>A finding cannot affect more units than were received.</source>
+        <target>Un constat ne peut pas concerner plus d’unités que celles reçues.</target>
+      </trans-unit>
+      <trans-unit id="fb1b42582423aab14149a0df31b19f4f6b283684" resname="A shipment code must be 3 to 64 characters, using letters, digits, dot, dash, slash or underscore.">
+        <source>A shipment code must be 3 to 64 characters, using letters, digits, dot, dash, slash or underscore.</source>
+        <target>Un code de livraison doit comporter de 3 à 64 caractères : lettres, chiffres, point, tiret, barre oblique ou tiret bas.</target>
+      </trans-unit>
+      <trans-unit id="5ff4474120f4593fd3d67a5d46a1c7468dd0cefd" resname="This shipment code is already used.">
+        <source>This shipment code is already used.</source>
+        <target>Ce code de livraison est déjà utilisé.</target>
+      </trans-unit>
+      <trans-unit id="d53c2335658613f9a38926a47bcc6e446a68b845" resname="This shipment type is reserved for a later phase and cannot be used yet.">
+        <source>This shipment type is reserved for a later phase and cannot be used yet.</source>
+        <target>Ce type de livraison est réservé à une phase ultérieure et ne peut pas encore être utilisé.</target>
+      </trans-unit>
+      <trans-unit id="68c3d57f045d3bf04709b413b3711f2547adfffd" resname="The shipment type is not one this version supports.">
+        <source>The shipment type is not one this version supports.</source>
+        <target>Ce type de livraison n’est pas pris en charge par cette version.</target>
+      </trans-unit>
+      <trans-unit id="f03f302db7d788e143eccbbc0b5c4fc278b2ceb6" resname="The shipment status is not recognised.">
+        <source>The shipment status is not recognised.</source>
+        <target>Le statut de la livraison n’est pas reconnu.</target>
+      </trans-unit>
+      <trans-unit id="7326660988a0121a0d10acf8a9404f392181bf38" resname="A shipment must name the cooperative it comes from.">
+        <source>A shipment must name the cooperative it comes from.</source>
+        <target>Une livraison doit indiquer le partenaire dont elle provient.</target>
+      </trans-unit>
+      <trans-unit id="cbb1d110d5b285ffe4e8f8a4b1a1215a0dfa6e51" resname="A shipment must name the sales point it is going to.">
+        <source>A shipment must name the sales point it is going to.</source>
+        <target>Une livraison doit indiquer le point de vente auquel elle est destinée.</target>
+      </trans-unit>
+      <trans-unit id="2de0092587c6789b841e9df05a33c75087485b25" resname="The selected sales point does not exist.">
+        <source>The selected sales point does not exist.</source>
+        <target>Le point de vente sélectionné n’existe pas.</target>
+      </trans-unit>
+      <trans-unit id="96d6a6612c1bfe7cedee52d7c9b2a1a1c699287f" resname="The destination sales point cannot store stock.">
+        <source>The destination sales point cannot store stock.</source>
+        <target>Le point de vente de destination ne peut pas stocker.</target>
+      </trans-unit>
+      <trans-unit id="94167430867426c04d68dfb5c34ee23a3e3dc649" resname="The destination sales point is archived.">
+        <source>The destination sales point is archived.</source>
+        <target>Le point de vente de destination est archivé.</target>
+      </trans-unit>
+      <trans-unit id="baabf7a580d0b1f231226dbb03981f1a79759ab2" resname="This movement type requires a positive quantity.">
+        <source>This movement type requires a positive quantity.</source>
+        <target>Ce type de mouvement exige une quantité positive.</target>
+      </trans-unit>
+      <trans-unit id="c51034300ff70d802d7e30a66cab4773d83d0ba3" resname="This movement type requires a negative quantity.">
+        <source>This movement type requires a negative quantity.</source>
+        <target>Ce type de mouvement exige une quantité négative.</target>
+      </trans-unit>
+      <trans-unit id="5dc150b2d235cb0d3ad6a9c673ac5d400342450a" resname="The storage location does not exist.">
+        <source>The storage location does not exist.</source>
+        <target>L’emplacement de stockage n’existe pas.</target>
+      </trans-unit>
+      <trans-unit id="318d62ca9ff7e1f55581389dc8d0c3a7e1357b6a" resname="A draft batch accepts only its opening movement.">
+        <source>A draft batch accepts only its opening movement.</source>
+        <target>Un lot en brouillon n’accepte que son mouvement d’ouverture.</target>
+      </trans-unit>
+      <trans-unit id="16116348a1cb72586acdd5c471f75f5a8ce56569" resname="A blocked batch cannot release stock.">
+        <source>A blocked batch cannot release stock.</source>
+        <target>Un lot bloqué ne peut pas libérer de stock.</target>
+      </trans-unit>
+      <trans-unit id="331807a9498afb3233e586c7865b99619ff5f9c3" resname="A closed batch accepts no further movements.">
+        <source>A closed batch accepts no further movements.</source>
+        <target>Un lot clôturé n’accepte plus aucun mouvement.</target>
+      </trans-unit>
+      <trans-unit id="088d98e7391cd1b9057f636a61079a5ca67fad04" resname="An archived batch accepts no further movements.">
+        <source>An archived batch accepts no further movements.</source>
+        <target>Un lot archivé n’accepte plus aucun mouvement.</target>
+      </trans-unit>
+      <trans-unit id="8eb98bf9c8faba733a946115ddecd7a86b28cf85" resname="This batch cannot accept this movement.">
+        <source>This batch cannot accept this movement.</source>
+        <target>Ce lot ne peut pas accepter ce mouvement.</target>
+      </trans-unit>
+      <trans-unit id="acbf462132be01b734c859e86daed6f423b464d5" resname="Receipt committed: %1$d batch(es) and %2$d receipt movement(s) created.">
+        <source>Receipt committed: %1$d batch(es) and %2$d receipt movement(s) created.</source>
+        <target>Réception validée : %1$d lot(s) et %2$d mouvement(s) de réception créés.</target>
+      </trans-unit>
+      <trans-unit id="f424f1b8be54f807c31691215adbe3f57807f0ef" resname="The date &quot;%s&quot; is not a valid date.">
+        <source>The date &quot;%s&quot; is not a valid date.</source>
+        <target>La date « %s » n’est pas une date valide.</target>
+      </trans-unit>
+      <trans-unit id="cd128f563dc0706f6f872d96497e52b543383f8e" resname="The dispositions must add up to the received quantity: %d + %d + %d is not %d.">
+        <source>The dispositions must add up to the received quantity: %d + %d + %d is not %d.</source>
+        <target>Les destinations doivent totaliser la quantité reçue : %d + %d + %d ne font pas %d.</target>
+      </trans-unit>
+      <trans-unit id="21c84e914d43211ed7ca6ebf12d669c886fa6c25" resname="The decision &quot;%s&quot; does not describe the recorded quantities (received %d: %d accepted, %d quarantined, %d rejected).">
+        <source>The decision &quot;%s&quot; does not describe the recorded quantities (received %d: %d accepted, %d quarantined, %d rejected).</source>
+        <target>La décision « %s » ne correspond pas aux quantités enregistrées (reçu %d : %d acceptées, %d en quarantaine, %d refusées).</target>
+      </trans-unit>
+      <trans-unit id="d22f4be7545a6bf52b278112cf2383978c6c64a5" resname="A shipment in status &quot;%s&quot; cannot be received.">
+        <source>A shipment in status &quot;%s&quot; cannot be received.</source>
+        <target>Une livraison au statut « %s » ne peut pas être réceptionnée.</target>
+      </trans-unit>
+      <trans-unit id="f6201f108dcdf2f8f408a7c64dd9ce3ac14e2c7c" resname="Receiving session %s is already open on this shipment.">
+        <source>Receiving session %s is already open on this shipment.</source>
+        <target>La session de réception %s est déjà ouverte sur cette livraison.</target>
+      </trans-unit>
+      <trans-unit id="4f73ad47fc3b017fb57a8f859110de68083f6696" resname="A session cannot move from &quot;%s&quot; to &quot;%s&quot;.">
+        <source>A session cannot move from &quot;%s&quot; to &quot;%s&quot;.</source>
+        <target>Une session ne peut pas passer de « %s » à « %s ».</target>
+      </trans-unit>
+      <trans-unit id="a709927df264ddb6c27a74d9b001c5a49e036346" resname="Line #%d: the dispositions do not add up to the received quantity.">
+        <source>Line #%d: the dispositions do not add up to the received quantity.</source>
+        <target>Ligne n° %d : les destinations ne totalisent pas la quantité reçue.</target>
+      </trans-unit>
+      <trans-unit id="168ddc18e843a38429e9cb4582249f65e07b7f7e" resname="Line #%d has no completed quality inspection.">
+        <source>Line #%d has no completed quality inspection.</source>
+        <target>La ligne n° %d n’a aucune inspection qualité terminée.</target>
+      </trans-unit>
+      <trans-unit id="8d8f9a5572e45758ba6cd3240870faa2035fb8e5" resname="Line #%d: %s">
+        <source>Line #%d: %s</source>
+        <target>Ligne n° %d : %s</target>
+      </trans-unit>
+      <trans-unit id="ad908269bd2648a28cef35ad3e7280cf20bc9702" resname="A session in status &quot;%s&quot; cannot be committed. Complete the counting and the inspection first.">
+        <source>A session in status &quot;%s&quot; cannot be committed. Complete the counting and the inspection first.</source>
+        <target>Une session au statut « %s » ne peut pas être validée. Terminez d’abord le comptage et l’inspection.</target>
+      </trans-unit>
+      <trans-unit id="1b008dcf5125a4daf78d36ee02f341bbfa55b638" resname="The shipment is %s and cannot be received.">
+        <source>The shipment is %s and cannot be received.</source>
+        <target>La livraison est au statut %s et ne peut pas être réceptionnée.</target>
+      </trans-unit>
+      <trans-unit id="a4c37da86faf060c5ef090f3c0779b221337d324" resname="The batch for the %s quantity of line #%d could not be created.">
+        <source>The batch for the %s quantity of line #%d could not be created.</source>
+        <target>Le lot pour la quantité %s de la ligne n° %d n’a pas pu être créé.</target>
+      </trans-unit>
+      <trans-unit id="1dcb62bf37de4cb289e75f336073b0dd4e8e823a" resname="Line #%d does not belong to this shipment.">
+        <source>Line #%d does not belong to this shipment.</source>
+        <target>La ligne n° %d n’appartient pas à cette livraison.</target>
+      </trans-unit>
+      <trans-unit id="64726a4932f5d841c8d1e24118324b9be21adadb" resname="Line #%d has no completed quality inspection. A receipt cannot be committed without one.">
+        <source>Line #%d has no completed quality inspection. A receipt cannot be committed without one.</source>
+        <target>La ligne n° %d n’a aucune inspection qualité terminée. Une réception ne peut pas être validée sans elle.</target>
+      </trans-unit>
+      <trans-unit id="f6a1f41c4f524b1c157b9a437ae7d89a29b08c63" resname="Line #%d: %d received across all sessions exceeds the %d expected. Record why in the line note.">
+        <source>Line #%d: %d received across all sessions exceeds the %d expected. Record why in the line note.</source>
+        <target>Ligne n° %d : %d reçues sur l’ensemble des sessions dépassent les %d attendues. Indiquez-en la raison dans la note de la ligne.</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

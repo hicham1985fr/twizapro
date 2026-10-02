@@ -628,7 +628,7 @@ class AdminTsReceivingController extends ModuleAdminController
 
             if ($session !== null) {
                 $lines = $this->decorateLines($this->receiving->linesOfSession($sessionId, $idLang));
-                $readiness = $this->sessions->readinessProblems($sessionId);
+                $readiness = array_map([$this->module, 't'], $this->sessions->readinessProblems($sessionId));
 
                 if ($view === null) {
                     $view = $this->shipments->find((int) $session['id_ts_stock_shipment']);

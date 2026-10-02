@@ -15488,6 +15488,406 @@
         <source>Invitation sent.</source>
         <target>أُرسلت الدعوة.</target>
       </trans-unit>
+      <trans-unit id="9a13c2cac86162dbc0260ec4b74f3cfb5d27cfa3" resname="Only an authenticated employee may commit a receipt into stock.">
+        <source>Only an authenticated employee may commit a receipt into stock.</source>
+        <target>لا يجوز اعتماد استلام في المخزون إلا لموظف موثَّق الهوية.</target>
+      </trans-unit>
+      <trans-unit id="97bdeef7ebb419cc3d23323bc5a8b0d7c730c332" resname="A commit must name the employee who authorised it.">
+        <source>A commit must name the employee who authorised it.</source>
+        <target>يجب أن يذكر الاعتمادُ الموظفَ الذي أذن به.</target>
+      </trans-unit>
+      <trans-unit id="a6a46a6b0f6a3252f4038cecadb4af1216c5667f" resname="That receiving session does not exist.">
+        <source>That receiving session does not exist.</source>
+        <target>جلسة الاستلام هذه غير موجودة.</target>
+      </trans-unit>
+      <trans-unit id="34d6a33070fc54fd823ca6711a6986836b2dac29" resname="The shipment behind this session does not exist.">
+        <source>The shipment behind this session does not exist.</source>
+        <target>الإرسالية التي تقوم عليها هذه الجلسة غير موجودة.</target>
+      </trans-unit>
+      <trans-unit id="3dc843c3bf7a5c88fbb3e42d31238a347efe338b" resname="This session was started against a different sales point than the shipment is going to.">
+        <source>This session was started against a different sales point than the shipment is going to.</source>
+        <target>بدأت هذه الجلسة على مرفق غير المرفق الذي تتجه إليه الإرسالية.</target>
+      </trans-unit>
+      <trans-unit id="0d1c32c099d788b3c90ec2cf4c422520c07da3dd" resname="This session has nothing recorded to commit.">
+        <source>This session has nothing recorded to commit.</source>
+        <target>لا تحتوي هذه الجلسة على أي شيء مسجَّل لاعتماده.</target>
+      </trans-unit>
+      <trans-unit id="54226716e6d60de6a84f6584b58972dbb2232b3e" resname="A batch vanished between creation and posting.">
+        <source>A batch vanished between creation and posting.</source>
+        <target>اختفت دفعة بين إنشائها وتسجيلها.</target>
+      </trans-unit>
+      <trans-unit id="76a17d26c89309c0eb07c5e3957a5315cbee8622" resname="A receipt movement could not be written.">
+        <source>A receipt movement could not be written.</source>
+        <target>تعذّرت كتابة حركة استلام.</target>
+      </trans-unit>
+      <trans-unit id="0beae2ac3850aa7949526e4fdf1c2d6949004f21" resname="The session could not be marked committed.">
+        <source>The session could not be marked committed.</source>
+        <target>تعذّر تأشير الجلسة كمعتمدة.</target>
+      </trans-unit>
+      <trans-unit id="447c0cce2c75c4bf8668d21e14063792ee83087c" resname="The offer behind this line no longer exists.">
+        <source>The offer behind this line no longer exists.</source>
+        <target>العرض الذي يقوم عليه هذا السطر لم يعد موجوداً.</target>
+      </trans-unit>
+      <trans-unit id="80449cd276c676d7eb71a31c4a5d23cdf7da772f" resname="A receiving session must name the employee who started it.">
+        <source>A receiving session must name the employee who started it.</source>
+        <target>يجب أن تحدّد جلسة الاستلام الموظف الذي بدأها.</target>
+      </trans-unit>
+      <trans-unit id="2179c6624c13b78d8954461773df2b389129606a" resname="That operation key already belongs to a session on a different shipment.">
+        <source>That operation key already belongs to a session on a different shipment.</source>
+        <target>مفتاح العملية هذا يعود أصلاً إلى جلسة على إرسالية أخرى.</target>
+      </trans-unit>
+      <trans-unit id="ed4d848658f05d4912df3b9ed71cc65c7dd9b25e" resname="That shipment does not exist.">
+        <source>That shipment does not exist.</source>
+        <target>هذه الإرسالية غير موجودة.</target>
+      </trans-unit>
+      <trans-unit id="3a6ca90b22f4d59b3b265d5869b872f841fd27c0" resname="Everything expected on this shipment has already been received.">
+        <source>Everything expected on this shipment has already been received.</source>
+        <target>كل ما كان منتظراً في هذه الإرسالية قد استُلم بالفعل.</target>
+      </trans-unit>
+      <trans-unit id="cdec8324bb59dd77d8e06b8a1cd28d5ddab66fd9" resname="The receiving session could not be created.">
+        <source>The receiving session could not be created.</source>
+        <target>تعذّر إنشاء جلسة الاستلام.</target>
+      </trans-unit>
+      <trans-unit id="80c1254274b53171dc985b5d77b5d9d55ae714f3" resname="A committed or cancelled session cannot be changed.">
+        <source>A committed or cancelled session cannot be changed.</source>
+        <target>لا يمكن تعديل جلسة معتمدة أو ملغاة.</target>
+      </trans-unit>
+      <trans-unit id="61aba3721815ba66d31a46bfd2437ce5655becb3" resname="That item does not belong to this shipment.">
+        <source>That item does not belong to this shipment.</source>
+        <target>هذه المادة لا تنتمي إلى هذه الإرسالية.</target>
+      </trans-unit>
+      <trans-unit id="5ad94eed7fa267afb661dde0dca9620aaf2e7626" resname="The receiving line could not be saved.">
+        <source>The receiving line could not be saved.</source>
+        <target>تعذّر حفظ سطر الاستلام.</target>
+      </trans-unit>
+      <trans-unit id="22e54f93ecf15b7d79a8fb21c8ef9bee277b7d14" resname="A committed or cancelled session cannot be inspected again.">
+        <source>A committed or cancelled session cannot be inspected again.</source>
+        <target>لا يمكن فحص جلسة معتمدة أو ملغاة من جديد.</target>
+      </trans-unit>
+      <trans-unit id="65149906f94e72367c5abbbd62a93b4087553cf3" resname="The inspection could not be saved.">
+        <source>The inspection could not be saved.</source>
+        <target>تعذّر حفظ الفحص.</target>
+      </trans-unit>
+      <trans-unit id="5c70a2260f4f7d7bb88cd00df45e9fae30ed4cb8" resname="That receiving line does not exist.">
+        <source>That receiving line does not exist.</source>
+        <target>سطر الاستلام هذا غير موجود.</target>
+      </trans-unit>
+      <trans-unit id="d139b9e6ed7bc3b166bb9199db7f32bd956306ee" resname="A committed session cannot gain new findings.">
+        <source>A committed session cannot gain new findings.</source>
+        <target>لا يمكن إضافة ملاحظات جديدة إلى جلسة معتمدة.</target>
+      </trans-unit>
+      <trans-unit id="187bcc2d7ac1cd2f4ecef23bc92dc23d7cec560d" resname="The inspection could not be opened.">
+        <source>The inspection could not be opened.</source>
+        <target>تعذّر فتح الفحص.</target>
+      </trans-unit>
+      <trans-unit id="b95b3709166f9c39e6be7c49967cf8a02a04eedd" resname="A completed inspection cannot gain new findings. Reopen it first.">
+        <source>A completed inspection cannot gain new findings. Reopen it first.</source>
+        <target>لا يمكن إضافة ملاحظات جديدة إلى فحص مكتمل. أعد فتحه أولاً.</target>
+      </trans-unit>
+      <trans-unit id="164d75a9ca5b201143d75dc9f0b7fbf7142b7820" resname="The finding could not be recorded.">
+        <source>The finding could not be recorded.</source>
+        <target>تعذّر تسجيل الملاحظة.</target>
+      </trans-unit>
+      <trans-unit id="6ce6b85768be2a0fb1d958638329c7bb6506bff5" resname="A committed session cannot change status.">
+        <source>A committed session cannot change status.</source>
+        <target>لا يمكن لجلسة معتمدة أن تغيّر حالتها.</target>
+      </trans-unit>
+      <trans-unit id="b7843a9e5e2163603fc6b074407fdbc770b4580e" resname="The session status could not be updated.">
+        <source>The session status could not be updated.</source>
+        <target>تعذّر تحديث حالة الجلسة.</target>
+      </trans-unit>
+      <trans-unit id="61aa5f2f393013d447887e090ef59dea506a6e5f" resname="Nothing has been counted on this session yet.">
+        <source>Nothing has been counted on this session yet.</source>
+        <target>لم يُحصَ أي شيء في هذه الجلسة بعد.</target>
+      </trans-unit>
+      <trans-unit id="93f0aa9c8bfadcb70b500becc5426cdfea2e9eca" resname="No quantity has been recorded as received on any line.">
+        <source>No quantity has been recorded as received on any line.</source>
+        <target>لم تُسجَّل أي كمية كمستلَمة في أي سطر.</target>
+      </trans-unit>
+      <trans-unit id="3d3142e156948c6ffcf53f8ff1515283a8243ecd" resname="This idempotency key has already been used for a different movement.">
+        <source>This idempotency key has already been used for a different movement.</source>
+        <target>مفتاح التكرار هذا استُعمل من قبل لحركة أخرى.</target>
+      </trans-unit>
+      <trans-unit id="bac5acddf99b99ce5e2beed76b5893deb10ef413" resname="This path posts receipts only.">
+        <source>This path posts receipts only.</source>
+        <target>هذا المسار لا يسجّل إلا الاستلامات.</target>
+      </trans-unit>
+      <trans-unit id="63f9d3607782c0140105293c3369a4d4a51d03ac" resname="A receipt must bring in a positive quantity.">
+        <source>A receipt must bring in a positive quantity.</source>
+        <target>يجب أن يُدخل الاستلام كمية موجبة.</target>
+      </trans-unit>
+      <trans-unit id="47a90d438c1867271f91eb9ebbdec3cefbf25b79" resname="A receipt must be referenced as receiving.">
+        <source>A receipt must be referenced as receiving.</source>
+        <target>يجب أن يُشار إلى الاستلام بمرجع من نوع استلام.</target>
+      </trans-unit>
+      <trans-unit id="60c6b4e56d21ca0d1de91d72800095322786cc7c" resname="A receipt must name the receiving session and the receiving line it came from.">
+        <source>A receipt must name the receiving session and the receiving line it came from.</source>
+        <target>يجب أن يسمّي الاستلام جلسة الاستلام وسطر الاستلام اللذين جاء منهما.</target>
+      </trans-unit>
+      <trans-unit id="aa113dd0115f559a0f2a2e64a1e4f38500131618" resname="The receipt movement could not be written.">
+        <source>The receipt movement could not be written.</source>
+        <target>تعذّرت كتابة حركة الاستلام.</target>
+      </trans-unit>
+      <trans-unit id="f9ed2885217533b56338ffe041f132cd0d1e2010" resname="An expected quantity must be greater than zero.">
+        <source>An expected quantity must be greater than zero.</source>
+        <target>يجب أن تكون الكمية المتوقعة أكبر من الصفر.</target>
+      </trans-unit>
+      <trans-unit id="711b7fe18bcece1ba39e91d15fa035bb2b39e3cd" resname="That expected quantity is implausibly large.">
+        <source>That expected quantity is implausibly large.</source>
+        <target>هذه الكمية المتوقعة كبيرة إلى حدّ غير معقول.</target>
+      </trans-unit>
+      <trans-unit id="ff5218ea3546168439bb1f9b4a2173e73e5b8da3" resname="A shipment item must name an offer.">
+        <source>A shipment item must name an offer.</source>
+        <target>يجب أن يسمّي عنصرُ الإرسالية عرضاً.</target>
+      </trans-unit>
+      <trans-unit id="f2baa54ac6d7cbbf13096d28a02892021ab31883" resname="That offer belongs to a different cooperative than this shipment.">
+        <source>That offer belongs to a different cooperative than this shipment.</source>
+        <target>هذا العرض يعود إلى شريك غير شريك هذه الإرسالية.</target>
+      </trans-unit>
+      <trans-unit id="227f858a7efed8f171bf4cd0904fafa83b95916e" resname="An expiry date cannot precede the production date.">
+        <source>An expiry date cannot precede the production date.</source>
+        <target>لا يمكن أن يسبق تاريخُ انتهاء الصلاحية تاريخَ الإنتاج.</target>
+      </trans-unit>
+      <trans-unit id="0598a5e34e5c032c09010039043e6570d1cc455d" resname="A receiving quantity cannot be negative.">
+        <source>A receiving quantity cannot be negative.</source>
+        <target>لا يمكن أن تكون كمية الاستلام سالبة.</target>
+      </trans-unit>
+      <trans-unit id="53dbf0fc5bba88e0d2a3ec6fff5a858672bf8018" resname="That received quantity is implausibly large.">
+        <source>That received quantity is implausibly large.</source>
+        <target>هذه الكمية المستلمة كبيرة إلى حدّ غير معقول.</target>
+      </trans-unit>
+      <trans-unit id="12a72a8a4842d738add114dd8227fb113f471583" resname="More was received than expected. Record why in the line note.">
+        <source>More was received than expected. Record why in the line note.</source>
+        <target>استُلمت كمية أكبر من المتوقعة. سجّل السبب في ملاحظة السطر.</target>
+      </trans-unit>
+      <trans-unit id="0e2ab216c5c687515f46c64847286351d68ef72c" resname="A wholly rejected line takes no storage location: rejected goods never enter the ledger.">
+        <source>A wholly rejected line takes no storage location: rejected goods never enter the ledger.</source>
+        <target>السطر المرفوض كلياً لا يأخذ أي موقع تخزين: البضاعة المرفوضة لا تدخل السجل أبداً.</target>
+      </trans-unit>
+      <trans-unit id="507082259caa454f1bf1f3b5348ccfabe2d3fda7" resname="The expiry date recorded at receiving is not a valid date.">
+        <source>The expiry date recorded at receiving is not a valid date.</source>
+        <target>تاريخ انتهاء الصلاحية المسجَّل عند الاستلام ليس تاريخاً صالحاً.</target>
+      </trans-unit>
+      <trans-unit id="3b4bc7d0f1afcdce4d44dd8905ee8637c0c54dda" resname="Expired goods cannot be accepted into a sellable or general location. Quarantine or reject them.">
+        <source>Expired goods cannot be accepted into a sellable or general location. Quarantine or reject them.</source>
+        <target>لا يمكن قبول بضاعة منتهية الصلاحية في موقع قابل للبيع أو عام. أوقفها أو ارفضها.</target>
+      </trans-unit>
+      <trans-unit id="8cc19e6d6f9f7c5b7c514e1675f67b53c056008b" resname="An accepted quantity must name the storage location it goes to.">
+        <source>An accepted quantity must name the storage location it goes to.</source>
+        <target>يجب أن تسمّي الكمية المقبولة موقع التخزين الذي تذهب إليه.</target>
+      </trans-unit>
+      <trans-unit id="a4cd3c6efc2fd972e0782081b0f0af04b8555dfc" resname="The accepted storage location does not exist.">
+        <source>The accepted storage location does not exist.</source>
+        <target>موقع التخزين المقبول غير موجود.</target>
+      </trans-unit>
+      <trans-unit id="38ce471545d8d5d05254cf7b20c8951254d144c9" resname="The accepted storage location is not active.">
+        <source>The accepted storage location is not active.</source>
+        <target>موقع التخزين المقبول غير مفعَّل.</target>
+      </trans-unit>
+      <trans-unit id="2962c908e5754936bb290b8ae02b138649c724b4" resname="The accepted storage location belongs to a different sales point than this shipment.">
+        <source>The accepted storage location belongs to a different sales point than this shipment.</source>
+        <target>موقع التخزين المقبول يتبع مرفقاً غير مرفق هذه الإرسالية.</target>
+      </trans-unit>
+      <trans-unit id="c141edd93d2171e082d379a141dcd195ab9b76fa" resname="The accepted storage location belongs to a sales point that cannot store stock.">
+        <source>The accepted storage location belongs to a sales point that cannot store stock.</source>
+        <target>موقع التخزين المقبول يتبع مرفقاً لا يستطيع تخزين المخزون.</target>
+      </trans-unit>
+      <trans-unit id="6c9646ffd1401620d9359a49fe58095a80db681e" resname="Accepted goods go to a sellable or general location.">
+        <source>Accepted goods go to a sellable or general location.</source>
+        <target>البضاعة المقبولة تذهب إلى موقع قابل للبيع أو عام.</target>
+      </trans-unit>
+      <trans-unit id="d2014737b138cfa52dc1db11eae12a2c1b1f9bbf" resname="A quarantined quantity must name the quarantine location it goes to.">
+        <source>A quarantined quantity must name the quarantine location it goes to.</source>
+        <target>يجب أن تسمّي الكمية الموقوفة موقع الإيقاف الذي تذهب إليه.</target>
+      </trans-unit>
+      <trans-unit id="f4b0ee94a72a48f8d53d50966c59a8d9fdfaa316" resname="The quarantine location does not exist.">
+        <source>The quarantine location does not exist.</source>
+        <target>موقع الإيقاف غير موجود.</target>
+      </trans-unit>
+      <trans-unit id="a32efbf8e7bb2575a359b4c33575d852115897c8" resname="The quarantine location is not active.">
+        <source>The quarantine location is not active.</source>
+        <target>موقع الإيقاف غير مفعَّل.</target>
+      </trans-unit>
+      <trans-unit id="cc14ea56c70acaf7781d7c067bd50a128fb5fbbe" resname="The quarantine location belongs to a different sales point than this shipment.">
+        <source>The quarantine location belongs to a different sales point than this shipment.</source>
+        <target>موقع الإيقاف يتبع مرفقاً غير مرفق هذه الإرسالية.</target>
+      </trans-unit>
+      <trans-unit id="987d52250fbb747b7b7a6c484be5cd65ae72c122" resname="Quarantined goods go to a location of type quarantine.">
+        <source>Quarantined goods go to a location of type quarantine.</source>
+        <target>البضاعة الموقوفة تذهب إلى موقع من نوع الإيقاف.</target>
+      </trans-unit>
+      <trans-unit id="5cd682957cb042b797a2ce5be4fc062102131d0a" resname="The inspection status is not recognised.">
+        <source>The inspection status is not recognised.</source>
+        <target>حالة الفحص غير معروفة.</target>
+      </trans-unit>
+      <trans-unit id="2c1a03d8c07be4b6c769f4bf689f3249eea2ff1e" resname="The inspection decision is not recognised.">
+        <source>The inspection decision is not recognised.</source>
+        <target>قرار الفحص غير معروف.</target>
+      </trans-unit>
+      <trans-unit id="169dbef4c16e6797a7917d981fc56bf30401c534" resname="A completed inspection must name the employee who carried it out.">
+        <source>A completed inspection must name the employee who carried it out.</source>
+        <target>يجب أن يسمّي الفحصُ المكتمل الموظفَ الذي أجراه.</target>
+      </trans-unit>
+      <trans-unit id="f37734bd26718818c60c1ca41766c4f5601ffe67" resname="A critical finding cannot be recorded alongside full acceptance. Quarantine or reject the affected quantity.">
+        <source>A critical finding cannot be recorded alongside full acceptance. Quarantine or reject the affected quantity.</source>
+        <target>لا يمكن تسجيل ملاحظة حرجة مع قبول كامل. أوقف الكمية المعنية أو ارفضها.</target>
+      </trans-unit>
+      <trans-unit id="232bc2c40fde9226828df8296456c1c2d513e142" resname="That finding code is not one of the recognised codes.">
+        <source>That finding code is not one of the recognised codes.</source>
+        <target>رمز الملاحظة هذا ليس من الرموز المعروفة.</target>
+      </trans-unit>
+      <trans-unit id="476bba450d8a0d29f3fb48b0e4f164e92f5fcc3d" resname="That finding severity is not recognised.">
+        <source>That finding severity is not recognised.</source>
+        <target>درجة خطورة الملاحظة هذه غير معروفة.</target>
+      </trans-unit>
+      <trans-unit id="115391edc3fd486f9124c1b4092f4b25c1f54d48" resname="A finding recorded as &quot;other&quot; must describe what was found.">
+        <source>A finding recorded as &quot;other&quot; must describe what was found.</source>
+        <target>الملاحظة المسجَّلة بنوع « أخرى » يجب أن تصف ما وُجد.</target>
+      </trans-unit>
+      <trans-unit id="c41db829a378efa2a0f504115e055493f158e19b" resname="A finding quantity must be greater than zero, or left empty.">
+        <source>A finding quantity must be greater than zero, or left empty.</source>
+        <target>يجب أن تكون كمية الملاحظة أكبر من الصفر، أو أن تُترك فارغة.</target>
+      </trans-unit>
+      <trans-unit id="804705af23cb15216c01fb8758bb1933b67cc06d" resname="A finding cannot affect more units than were received.">
+        <source>A finding cannot affect more units than were received.</source>
+        <target>لا يمكن أن تشمل الملاحظة وحدات أكثر مما استُلم.</target>
+      </trans-unit>
+      <trans-unit id="fb1b42582423aab14149a0df31b19f4f6b283684" resname="A shipment code must be 3 to 64 characters, using letters, digits, dot, dash, slash or underscore.">
+        <source>A shipment code must be 3 to 64 characters, using letters, digits, dot, dash, slash or underscore.</source>
+        <target>يجب أن يتكوّن رمز الإرسالية من 3 إلى 64 حرفاً، من الحروف والأرقام والنقطة والشرطة والشرطة المائلة والشرطة السفلية.</target>
+      </trans-unit>
+      <trans-unit id="5ff4474120f4593fd3d67a5d46a1c7468dd0cefd" resname="This shipment code is already used.">
+        <source>This shipment code is already used.</source>
+        <target>رمز الإرسالية هذا مستعمل من قبل.</target>
+      </trans-unit>
+      <trans-unit id="d53c2335658613f9a38926a47bcc6e446a68b845" resname="This shipment type is reserved for a later phase and cannot be used yet.">
+        <source>This shipment type is reserved for a later phase and cannot be used yet.</source>
+        <target>نوع الإرسالية هذا محجوز لمرحلة لاحقة ولا يمكن استعماله بعد.</target>
+      </trans-unit>
+      <trans-unit id="68c3d57f045d3bf04709b413b3711f2547adfffd" resname="The shipment type is not one this version supports.">
+        <source>The shipment type is not one this version supports.</source>
+        <target>نوع الإرسالية هذا لا يدعمه هذا الإصدار.</target>
+      </trans-unit>
+      <trans-unit id="f03f302db7d788e143eccbbc0b5c4fc278b2ceb6" resname="The shipment status is not recognised.">
+        <source>The shipment status is not recognised.</source>
+        <target>حالة الإرسالية غير معروفة.</target>
+      </trans-unit>
+      <trans-unit id="7326660988a0121a0d10acf8a9404f392181bf38" resname="A shipment must name the cooperative it comes from.">
+        <source>A shipment must name the cooperative it comes from.</source>
+        <target>يجب أن تسمّي الإرساليةُ الشريكَ الذي جاءت منه.</target>
+      </trans-unit>
+      <trans-unit id="cbb1d110d5b285ffe4e8f8a4b1a1215a0dfa6e51" resname="A shipment must name the sales point it is going to.">
+        <source>A shipment must name the sales point it is going to.</source>
+        <target>يجب أن تسمّي الإرساليةُ المرفقَ المتجهة إليه.</target>
+      </trans-unit>
+      <trans-unit id="2de0092587c6789b841e9df05a33c75087485b25" resname="The selected sales point does not exist.">
+        <source>The selected sales point does not exist.</source>
+        <target>المرفق المحدَّد غير موجود.</target>
+      </trans-unit>
+      <trans-unit id="96d6a6612c1bfe7cedee52d7c9b2a1a1c699287f" resname="The destination sales point cannot store stock.">
+        <source>The destination sales point cannot store stock.</source>
+        <target>مرفق الوجهة لا يستطيع تخزين المخزون.</target>
+      </trans-unit>
+      <trans-unit id="94167430867426c04d68dfb5c34ee23a3e3dc649" resname="The destination sales point is archived.">
+        <source>The destination sales point is archived.</source>
+        <target>مرفق الوجهة مؤرشف.</target>
+      </trans-unit>
+      <trans-unit id="baabf7a580d0b1f231226dbb03981f1a79759ab2" resname="This movement type requires a positive quantity.">
+        <source>This movement type requires a positive quantity.</source>
+        <target>نوع الحركة هذا يتطلب كمية موجبة.</target>
+      </trans-unit>
+      <trans-unit id="c51034300ff70d802d7e30a66cab4773d83d0ba3" resname="This movement type requires a negative quantity.">
+        <source>This movement type requires a negative quantity.</source>
+        <target>نوع الحركة هذا يتطلب كمية سالبة.</target>
+      </trans-unit>
+      <trans-unit id="5dc150b2d235cb0d3ad6a9c673ac5d400342450a" resname="The storage location does not exist.">
+        <source>The storage location does not exist.</source>
+        <target>موقع التخزين غير موجود.</target>
+      </trans-unit>
+      <trans-unit id="318d62ca9ff7e1f55581389dc8d0c3a7e1357b6a" resname="A draft batch accepts only its opening movement.">
+        <source>A draft batch accepts only its opening movement.</source>
+        <target>الدفعة المسودة لا تقبل إلا حركتها الافتتاحية.</target>
+      </trans-unit>
+      <trans-unit id="16116348a1cb72586acdd5c471f75f5a8ce56569" resname="A blocked batch cannot release stock.">
+        <source>A blocked batch cannot release stock.</source>
+        <target>الدفعة المحجوبة لا يمكنها إخراج المخزون.</target>
+      </trans-unit>
+      <trans-unit id="331807a9498afb3233e586c7865b99619ff5f9c3" resname="A closed batch accepts no further movements.">
+        <source>A closed batch accepts no further movements.</source>
+        <target>الدفعة المغلقة لا تقبل أي حركة أخرى.</target>
+      </trans-unit>
+      <trans-unit id="088d98e7391cd1b9057f636a61079a5ca67fad04" resname="An archived batch accepts no further movements.">
+        <source>An archived batch accepts no further movements.</source>
+        <target>الدفعة المؤرشفة لا تقبل أي حركة أخرى.</target>
+      </trans-unit>
+      <trans-unit id="8eb98bf9c8faba733a946115ddecd7a86b28cf85" resname="This batch cannot accept this movement.">
+        <source>This batch cannot accept this movement.</source>
+        <target>هذه الدفعة لا يمكنها قبول هذه الحركة.</target>
+      </trans-unit>
+      <trans-unit id="acbf462132be01b734c859e86daed6f423b464d5" resname="Receipt committed: %1$d batch(es) and %2$d receipt movement(s) created.">
+        <source>Receipt committed: %1$d batch(es) and %2$d receipt movement(s) created.</source>
+        <target>اعتُمد الاستلام: أُنشئ %1$d من الدفعات و%2$d من حركات الاستلام.</target>
+      </trans-unit>
+      <trans-unit id="f424f1b8be54f807c31691215adbe3f57807f0ef" resname="The date &quot;%s&quot; is not a valid date.">
+        <source>The date &quot;%s&quot; is not a valid date.</source>
+        <target>التاريخ « %s » ليس تاريخًا صالحًا.</target>
+      </trans-unit>
+      <trans-unit id="cd128f563dc0706f6f872d96497e52b543383f8e" resname="The dispositions must add up to the received quantity: %d + %d + %d is not %d.">
+        <source>The dispositions must add up to the received quantity: %d + %d + %d is not %d.</source>
+        <target>يجب أن يساوي مجموع المآلات الكمية المستلَمة: %d + %d + %d لا يساوي %d.</target>
+      </trans-unit>
+      <trans-unit id="21c84e914d43211ed7ca6ebf12d669c886fa6c25" resname="The decision &quot;%s&quot; does not describe the recorded quantities (received %d: %d accepted, %d quarantined, %d rejected).">
+        <source>The decision &quot;%s&quot; does not describe the recorded quantities (received %d: %d accepted, %d quarantined, %d rejected).</source>
+        <target>القرار « %s » لا يصف الكميات المسجَّلة (المستلَم %d: %d مقبولة، %d موقوفة، %d مرفوضة).</target>
+      </trans-unit>
+      <trans-unit id="d22f4be7545a6bf52b278112cf2383978c6c64a5" resname="A shipment in status &quot;%s&quot; cannot be received.">
+        <source>A shipment in status &quot;%s&quot; cannot be received.</source>
+        <target>لا يمكن استلام إرسالية حالتها « %s ».</target>
+      </trans-unit>
+      <trans-unit id="f6201f108dcdf2f8f408a7c64dd9ce3ac14e2c7c" resname="Receiving session %s is already open on this shipment.">
+        <source>Receiving session %s is already open on this shipment.</source>
+        <target>جلسة الاستلام %s مفتوحة أصلًا على هذه الإرسالية.</target>
+      </trans-unit>
+      <trans-unit id="4f73ad47fc3b017fb57a8f859110de68083f6696" resname="A session cannot move from &quot;%s&quot; to &quot;%s&quot;.">
+        <source>A session cannot move from &quot;%s&quot; to &quot;%s&quot;.</source>
+        <target>لا يمكن أن تنتقل الجلسة من « %s » إلى « %s ».</target>
+      </trans-unit>
+      <trans-unit id="a709927df264ddb6c27a74d9b001c5a49e036346" resname="Line #%d: the dispositions do not add up to the received quantity.">
+        <source>Line #%d: the dispositions do not add up to the received quantity.</source>
+        <target>السطر رقم %d: مجموع المآلات لا يساوي الكمية المستلَمة.</target>
+      </trans-unit>
+      <trans-unit id="168ddc18e843a38429e9cb4582249f65e07b7f7e" resname="Line #%d has no completed quality inspection.">
+        <source>Line #%d has no completed quality inspection.</source>
+        <target>السطر رقم %d ليس له فحص جودة مكتمل.</target>
+      </trans-unit>
+      <trans-unit id="8d8f9a5572e45758ba6cd3240870faa2035fb8e5" resname="Line #%d: %s">
+        <source>Line #%d: %s</source>
+        <target>السطر رقم %d: %s</target>
+      </trans-unit>
+      <trans-unit id="ad908269bd2648a28cef35ad3e7280cf20bc9702" resname="A session in status &quot;%s&quot; cannot be committed. Complete the counting and the inspection first.">
+        <source>A session in status &quot;%s&quot; cannot be committed. Complete the counting and the inspection first.</source>
+        <target>لا يمكن اعتماد جلسة حالتها « %s ». أكمل العدّ والفحص أولًا.</target>
+      </trans-unit>
+      <trans-unit id="1b008dcf5125a4daf78d36ee02f341bbfa55b638" resname="The shipment is %s and cannot be received.">
+        <source>The shipment is %s and cannot be received.</source>
+        <target>الإرسالية في حالة %s ولا يمكن استلامها.</target>
+      </trans-unit>
+      <trans-unit id="a4c37da86faf060c5ef090f3c0779b221337d324" resname="The batch for the %s quantity of line #%d could not be created.">
+        <source>The batch for the %s quantity of line #%d could not be created.</source>
+        <target>تعذّر إنشاء الدفعة للكمية %s من السطر رقم %d.</target>
+      </trans-unit>
+      <trans-unit id="1dcb62bf37de4cb289e75f336073b0dd4e8e823a" resname="Line #%d does not belong to this shipment.">
+        <source>Line #%d does not belong to this shipment.</source>
+        <target>السطر رقم %d لا ينتمي إلى هذه الإرسالية.</target>
+      </trans-unit>
+      <trans-unit id="64726a4932f5d841c8d1e24118324b9be21adadb" resname="Line #%d has no completed quality inspection. A receipt cannot be committed without one.">
+        <source>Line #%d has no completed quality inspection. A receipt cannot be committed without one.</source>
+        <target>السطر رقم %d ليس له فحص جودة مكتمل. لا يمكن اعتماد استلام من دونه.</target>
+      </trans-unit>
+      <trans-unit id="f6a1f41c4f524b1c157b9a437ae7d89a29b08c63" resname="Line #%d: %d received across all sessions exceeds the %d expected. Record why in the line note.">
+        <source>Line #%d: %d received across all sessions exceeds the %d expected. Record why in the line note.</source>
+        <target>السطر رقم %d: الكمية المستلَمة عبر كل الجلسات (%d) تتجاوز الكمية المتوقَّعة (%d). سجّل السبب في ملاحظة السطر.</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>
