@@ -47005,4 +47005,216 @@ $r->test('1023. Three more families become shelves — by the Type a person ente
         'isTag() is the DIRECT children of the tag root only — never its subtree');
 });
 
+$r->test('1024. A family\'s shelves follow its link and the product\'s Type — one map, one path, never a broken save', function (TestRunner $r) use ($moduleDir) {
+    /* ADR-326, owner 2026-10-02: « ووافق على تنسيق الرفوف مع الوراثة ». The
+       plan is pure: every case is arrays in, actions out. 214's real shelves
+       are used, so a case reads like the catalogue it guards. */
+    $S = \Twiza\Solidarity\Domain\Tag\ShelfSync::class;
+    $SM = \Twiza\Solidarity\Domain\Tag\ShelfMap::class;
+    $beaute = $SM::typesByShelf(214);
+    $empty = ['add' => [], 'remove' => [], 'kept_default' => [], 'orphans' => []];
+
+    /* Apply a plan to the sets, as the service does — a second run must find nothing. */
+    $apply = static function (array $in, array $plan): array {
+        foreach ($plan['remove'] as $p => $shelves) {
+            foreach (array_keys($shelves) as $s) { unset($in['links'][$p][$s]); }
+        }
+        foreach ($plan['add'] as $p => $s) { $in['links'][$p][$s] = true; }
+        $in['released'] = [];
+
+        return $in;
+    };
+
+    /* ── the map is the catalogue's ── */
+    $r->assertSame([], $SM::conflicts(), 'no Type ranges onto two shelves of a family, no shelf is declared twice');
+    $r->assertSame([203, 207, 214, 215], $SM::families(), 'four families have shelves');
+    $r->assertSame([217, 218, 219, 220, 221, 222, 223], array_keys($SM::typesByShelf(203)), '203: 217–223');
+    $r->assertSame([224, 225, 226, 227, 228, 229, 230], array_keys($SM::typesByShelf(207)), '207: 224–230');
+    $r->assertSame([231, 232, 233, 234, 235, 236, 237, 245], array_keys($beaute), '214: 231–237 and « Maquillage » 245');
+    $r->assertSame([238, 239, 240, 241, 242, 243, 244], array_keys($SM::typesByShelf(215)), '215: 238–244');
+    $r->assertSame(['Maquillage'], $beaute[245], '« Maquillage » takes the Type « Maquillage », which no product carries yet');
+    $r->assertSame(231, $SM::shelfFor(214, 'Huile'), 'an oil is « Huiles » in Beauté & Soin…');
+    $r->assertSame(243, $SM::shelfFor(215, 'Huile'), '…and « Huiles & Vinaigres » in the terroir: the map is per family');
+    $r->assertSame(0, $SM::shelfFor(214, 'Coffret'), 'a coffret ranges nowhere');
+    $r->assertSame(0, $SM::shelfFor(214, 'huile'), 'a value is matched as entered — never normalised');
+    $r->assertSame([], $SM::typesByShelf(203)[222], '« Poufs » takes no Type: it is filled by hand');
+    $r->assertSame(214, $SM::familyOf(245), 'a shelf knows its family');
+    $r->assert(!$SM::hasShelves(204) && $SM::typesByShelf(204) === [], 'Maison & Décoration has no shelf');
+
+    /* ── 1 · REMOVING A FAMILY LINK REMOVES ITS SHELVES ── */
+    $in = ['members' => [], 'released' => [1 => true], 'types' => [1 => 'Huile'],
+        'links' => [1 => [231 => true]], 'defaults' => [1 => 186]];
+    $plan = $S::plan($beaute, $in);
+    $r->assertSame([1 => [231 => 'family_removed']], $plan['remove'], 'the family taken away takes « Huiles » with it');
+    $r->assertSame([], $plan['add'], 'and puts it on nothing');
+    $r->assertSame($empty, $S::plan($beaute, $apply($in, $plan)), 'a second run finds nothing to do');
+
+    $plan = $S::plan($beaute, ['released' => [9 => true], 'types' => [], 'links' => [9 => [245 => true]], 'defaults' => [9 => 186]]);
+    $r->assertSame([9 => [245 => 'family_removed']], $plan['remove'],
+        'a product with no Type loses its approved-list shelf too, when the family goes');
+
+    /* ── 2 · THE DEFAULT CATEGORY IS KEPT ── */
+    $plan = $S::plan($beaute, ['released' => [2 => true], 'types' => [2 => 'Huile'],
+        'links' => [2 => [231 => true]], 'defaults' => [2 => 231]]);
+    $r->assertSame([], $plan['remove'], 'a shelf that is the default category is never removed');
+    $r->assertSame([2 => 231], $plan['kept_default'], 'it is reported as kept');
+    $plan = $S::plan($beaute, ['members' => [2 => true], 'types' => [2 => 'Savon'],
+        'links' => [2 => [231 => true]], 'defaults' => [2 => 231]]);
+    $r->assertSame([], $plan['remove'], 'nor when the Type contradicts it');
+    $r->assertSame([2 => 233], $plan['add'], 'the right shelf is still added');
+
+    /* ── 3 · A CHANGED TYPE MOVES THE SHELF ── */
+    $in = ['members' => [3 => true], 'types' => [3 => 'Savon'], 'links' => [3 => [231 => true]], 'defaults' => [3 => 186]];
+    $plan = $S::plan($beaute, $in);
+    $r->assertSame([3 => 233], $plan['add'], 'Huile → Savon: it goes on « Savons & Gommages »');
+    $r->assertSame([3 => [231 => 'contradicts_type']], $plan['remove'], 'and off « Huiles »');
+    $r->assertSame(['shelve' => 0, 'unshelve' => 0, 'move' => 1, 'kept_default' => 0, 'orphans' => 0], $S::counts($plan),
+        'which is counted as ONE move');
+    $r->assertSame($empty, $S::plan($beaute, $apply($in, $plan)), 'and then nothing more');
+
+    /* ── 3b · AN ADDED FAMILY LINK SHELVES BY TYPE ── */
+    $plan = $S::plan($beaute, ['members' => [4 => true], 'types' => [4 => 'Crème'], 'links' => [], 'defaults' => [4 => 186]]);
+    $r->assertSame([4 => 234], $plan['add'], 'on the family with a mapped Type: it is shelved');
+    $r->assertSame(1, $S::counts($plan)['shelve'], 'counted as a shelve');
+
+    /* ── 4 · NO TYPE: THE APPROVED LIST IS NEVER UNDONE ── */
+    $plan = $S::plan($beaute, ['members' => [5 => true], 'types' => [5 => ''], 'links' => [5 => [245 => true]], 'defaults' => [5 => 186]]);
+    $r->assertSame($empty, $plan, 'a blush with no Type stays on « Maquillage »');
+    $plan = $S::plan($beaute, ['members' => [5 => true], 'types' => [], 'links' => [], 'defaults' => [5 => 186]]);
+    $r->assertSame($empty, $plan, 'and a product with no Type and no shelf is placed nowhere');
+
+    /* ── 5 · A TYPE THE MAP RANGES NOWHERE ── */
+    $plan = $S::plan($beaute, ['members' => [6 => true], 'types' => [6 => 'Coffret'], 'links' => [], 'defaults' => [6 => 186]]);
+    $r->assertSame($empty, $plan, 'a coffret off every shelf is left alone');
+    $plan = $S::plan($beaute, ['members' => [6 => true], 'types' => [6 => 'Coffret'], 'links' => [6 => [231 => true]], 'defaults' => [6 => 186]]);
+    $r->assertSame([6 => [231 => 'contradicts_type']], $plan['remove'],
+        'but a shelf that ranges other Types contradicts the one a person entered, and is taken back');
+    $r->assertSame([], $plan['add'], 'and nothing is added in its place');
+    $plan = $S::plan($SM::typesByShelf(203), ['members' => [7 => true], 'types' => [7 => 'Tapis en cuir'],
+        'links' => [7 => [222 => true]], 'defaults' => [7 => 186]]);
+    $r->assertSame($empty, $plan, 'a shelf filled by hand only (« Poufs ») is never the Type\'s to judge');
+    $plan = $S::plan($SM::typesByShelf(203), ['members' => [7 => true], 'types' => [7 => 'Zerbia'],
+        'links' => [7 => [222 => true, 217 => true]], 'defaults' => [7 => 186]]);
+    $r->assertSame($empty, $plan, 'nor when the Type is mapped: a rug on « Tapis » keeps its hand-placed « Poufs »');
+
+    /* ── 6 · A FAMILY WITHOUT SHELVES, AND WHAT THE RUN DID NOT CAUSE ── */
+    $plan = $S::plan([], ['members' => [8 => true], 'released' => [9 => true], 'types' => [8 => 'Huile', 9 => 'Huile'],
+        'links' => [], 'defaults' => []]);
+    $r->assertSame($empty, $plan, 'a family without shelves: nothing is planned');
+    $plan = $S::plan($beaute, ['members' => [], 'released' => [], 'types' => [10 => 'Huile'],
+        'links' => [10 => [231 => true]], 'defaults' => [10 => 186]]);
+    $r->assertSame([], $plan['remove'], 'an orphan this run did not cause is not removed…');
+    $r->assertSame([10 => [231]], $plan['orphans'], '…it is reported');
+    $plan = $S::plan($beaute, ['members' => [11 => true], 'types' => [11 => 'Huile'], 'links' => [11 => [233 => true]],
+        'defaults' => [11 => 186], 'active' => []]);
+    $r->assertSame($empty, $plan, 'an inactive product is left exactly as it is, as the engine leaves it');
+    $plan = $S::plan($beaute, ['members' => [12 => true, 13 => true], 'types' => [12 => 'Huile', 13 => 'Huile'],
+        'links' => [], 'defaults' => [], 'scope' => [13]]);
+    $r->assertSame([13 => 231], $plan['add'], 'a scoped run (one product\'s save) acts on that product only');
+
+    /* ── ONE SOURCE FOR THE MAP ── */
+    $map = (string) file_get_contents($moduleDir . '/src/Domain/Tag/ShelfMap.php');
+    $r->assert(strpos($map, "'Djellaba'") !== false && strpos($map, "'Zerbia'") !== false, 'ShelfMap holds the Types');
+    $files = array_merge(glob($moduleDir . '/bin/catalog/*.php'), glob($moduleDir . '/cli/*.php'),
+        glob($moduleDir . '/controllers/admin/*.php'), [$moduleDir . '/twizasolidarity.php']);
+    $it = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($moduleDir . '/src', FilesystemIterator::SKIP_DOTS));
+
+    foreach ($it as $f) {
+        if (substr((string) $f, -4) === '.php' && realpath((string) $f) !== realpath($moduleDir . '/src/Domain/Tag/ShelfMap.php')) {
+            $files[] = (string) $f;
+        }
+    }
+
+    $copies = [];
+
+    foreach ($files as $f) {
+        $code = strip_php_comments((string) file_get_contents($f));
+
+        foreach (["'Djellaba'", "'Zerbia'", "'Eau florale'", "'Pâte à tartiner'", "'Couverture'"] as $needle) {
+            if (strpos($code, $needle) !== false) {
+                $copies[] = basename($f) . ' ' . $needle;
+            }
+        }
+    }
+
+    $r->assertSame([], $copies, 'no other file of the module carries a copy of the Type → shelf map');
+
+    foreach (['split-family.php' => 'ShelfMap::shelves($idFamily)', 'split-tapis-textile.php' => 'ShelfMap::shelves(PARENT)'] as $script => $call) {
+        $code = (string) file_get_contents($moduleDir . '/bin/catalog/' . $script);
+        $r->assert(strpos($code, $call) !== false, $script . ' reads its shelves from ShelfMap');
+        $r->assert(strpos($code, "require_once dirname(__DIR__, 2) . '/config/autoload.php';") !== false,
+            $script . ' loads the module\'s classes to do so');
+        $r->assert(strpos($code, "unset(\$shelf['id']);") !== false,
+            $script . ' finds an existing shelf by its slug, as before — the id is the engine\'s');
+    }
+
+    /* ── ONE PATH: the run, the save, the screen ── */
+    $svc = strip_php_comments((string) file_get_contents($moduleDir . '/src/Application/Tag/TagInheritanceService.php'));
+    $runAt = strpos($svc, 'public function run(');
+    $runBody = $runAt === false ? '' : substr($svc, $runAt, (int) strpos($svc, 'public function reconcileProduct', $runAt) - $runAt);
+    $loopAt = strpos($runBody, '$report[\'tags\'][(int) $idTag] = $plan;');
+    $shelveAt = strpos($runBody, '$report[\'shelves\'] = $this->shelve($apply, $report[\'tags\'], $onlyTag, $productIds);');
+    $r->assert($loopAt !== false && $shelveAt !== false && $shelveAt > $loopAt,
+        'run() shelves AFTER the family links are reconciled, on every run — rule, exception, save and CLI alike');
+    $r->assert(strpos($svc, 'return $this->run(true, null, [$idProduct]);') !== false,
+        'and a product\'s save is such a run');
+    $r->assert((bool) preg_match('~private function shelve\(.*?try \{\s*return \$this->shelves->sync\(.*?catch \(\\\\Throwable \$e\)~s', $svc),
+        'a shelf error is caught inside the run: it is reported, never thrown');
+
+    $cat = strip_php_comments((string) file_get_contents($moduleDir . '/src/Application/Tag/TagCatalogueService.php'));
+    $r->assert(strpos($cat, '$shelves = $this->shelve($idTag, $touched, $add);') !== false,
+        'the main-tags screen\'s direct removal takes the shelves too');
+    $r->assert((bool) preg_match('~private function shelve\(.*?try \{.*?->sync\(true,.*?catch \(\\\\Throwable \$e\)~s', $cat),
+        'through the same ShelfSyncService, and never throws');
+
+    /* ── THE SAVE IS NEVER BROKEN ── */
+    $module = (string) file_get_contents($moduleDir . '/twizasolidarity.php');
+    foreach (['hookActionAfterUpdateProductFormHandler', 'hookActionAdminProductsControllerSaveAfter'] as $hook) {
+        $at = strpos($module, 'public function ' . $hook);
+        $r->assert($at !== false && strpos(substr($module, $at, 700), '$this->reconcileProductTags(') !== false,
+            $hook . ' reconciles through the guarded method');
+    }
+
+    $at = strpos($module, 'private function reconcileProductTags(int $idProduct): void');
+    $body = $at === false ? '' : substr($module, $at, 1200);
+    $r->assert((bool) preg_match('~try \{.*?->reconcileProduct\(\$idProduct\);\s*\} catch \(\\\\Throwable \$e\)~s', $body),
+        'every error of the save path stops in a catch (\Throwable)');
+
+    /* ── THE PRODUCT API, NEVER SQL; NEVER A PRICE ── */
+    $sync = strip_php_comments((string) file_get_contents($moduleDir . '/src/Application/Tag/ShelfSyncService.php'));
+    $repo = strip_php_comments((string) file_get_contents($moduleDir . '/src/Infrastructure/Persistence/ShelfRepository.php'));
+    $r->assert(strpos($sync, '->deleteCategory((int) $idShelf)') !== false && strpos($sync, '->addToCategories([(int) $idShelf])') !== false,
+        'shelf links change through Product::deleteCategory() and addToCategories()');
+
+    foreach (['ShelfSyncService' => $sync, 'ShelfRepository' => $repo] as $what => $code) {
+        $r->assert(preg_match('~->(insert|update|delete|execute)\(|INSERT\s|DELETE\s|UPDATE\s|REPLACE\s~i', $code) === 0,
+            $what . ' writes nothing by SQL');
+        $r->assert(stripos($code, 'price') === false, $what . ' never reads a price');
+    }
+
+    $r->assert(strpos($sync, 'FacetCache') === false, 'ShelfSyncService never drops the facet cache: its callers do, once per run');
+    $r->assert(strpos($sync, '$this->shelves->childrenOf($family)') !== false,
+        'a map id that is not really a child of its family stops that family\'s shelves');
+
+    /* ── THE DRY RUN SHOWS IT, AND THE SCREEN SAYS IT IN BOTH LANGUAGES ── */
+    $cli = (string) file_get_contents($moduleDir . '/cli/tag-inheritance.php');
+    $r->assert(strpos($cli, 'TOTAL  shelve %d · unshelve %d · move %d · shelf kept by default %d · orphans %d') !== false,
+        'the CLI dry run totals shelve, unshelve and move');
+
+    $sentence = 'Shelves: %shelve% product(s) placed, %unshelve% taken off, %move% moved.';
+    $r->assert(strpos((string) file_get_contents($moduleDir . '/views/templates/admin/tags.tpl'), "{l s='" . $sentence . "'") !== false,
+        'the preview says what an apply would do to the shelves');
+
+    foreach (['fr-FR', 'ar-SA'] as $locale) {
+        $xlf = (string) file_get_contents($moduleDir . '/translations/' . $locale . '/ModulesTwizasolidarityAdmin.' . $locale . '.xlf');
+        $r->assertSame(1, substr_count($xlf, '<trans-unit id="' . sha1($sentence) . '"'), $locale . ' has the sentence once, id = sha1(source)');
+        $r->assert(preg_match('~<source>' . preg_quote(htmlspecialchars($sentence, ENT_NOQUOTES), '~') . '</source>\s*<target>([^<]+)</target>~u', $xlf, $m) === 1
+            && strpos($m[1], '%shelve%') !== false && strpos($m[1], '%unshelve%') !== false && strpos($m[1], '%move%') !== false
+            && ($locale !== 'ar-SA' || preg_match('~\p{Arabic}~u', $m[1]) === 1),
+            $locale . ' translates it with every placeholder' . ($locale === 'ar-SA' ? ', in Arabic script' : ''));
+    }
+
+    $r->assert(strpos((string) file_get_contents($moduleDir . '/docs/DECISIONS.md'), '### ADR-326') !== false, 'DECISIONS.md records ADR-326');
+});
+
 exit($r->summary());
