@@ -48,7 +48,7 @@
             <td class="text-center">{if $tag.active}<i class="icon-check text-success"></i>{else}<i class="icon-remove text-danger"></i>{/if}</td>
             <td class="text-right">
               <a class="btn btn-default btn-xs" href="{$ts_form_action|escape:'html':'UTF-8'}&amp;ts_tag={$tag.id_category|intval}">{l s='Manage' d='Modules.Twizasolidarity.Admin'}</a>
-              <a class="btn btn-default btn-xs" href="{$ts_category_edit_url|escape:'html':'UTF-8'}&amp;id_category={$tag.id_category|intval}&amp;updatecategory">{l s='Page, image & description' d='Modules.Twizasolidarity.Admin'}</a>
+              {if $tag.edit_url}<a class="btn btn-default btn-xs" href="{$tag.edit_url|escape:'html':'UTF-8'}">{l s='Page, image & description' d='Modules.Twizasolidarity.Admin'}</a>{/if}
             </td>
           </tr>
         {/foreach}

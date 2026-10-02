@@ -35,6 +35,7 @@ use Twiza\Solidarity\Domain\Tag\TagInheritance;
 use Twiza\Solidarity\Domain\Tag\TagContext;
 use Twiza\Solidarity\Infrastructure\Persistence\TagInheritanceRepository;
 use Twiza\Solidarity\Infrastructure\Persistence\TagRepository;
+use Twiza\Solidarity\Infrastructure\PrestaShop\FormLanguages;
 
 if (!defined('_PS_VERSION_')) {
     exit;
@@ -84,9 +85,10 @@ class AdminTsTagsController extends ModuleAdminController
         /* Every tag's names in every language, for the rename form. */
         $names = [];
 
-        foreach ($tags as $tag) {
+        foreach ($tags as $i => $tag) {
             $category = new Category((int) $tag['id_category']);
             $names[(int) $tag['id_category']] = (array) $category->name;
+            $tags[$i]['edit_url'] = $this->categoryEditUrl((int) $tag['id_category']);
         }
 
         $tagRoot = TagRepository::tagRoot();
@@ -133,7 +135,8 @@ class AdminTsTagsController extends ModuleAdminController
             'ts_tags' => $tags,
             'ts_tag_names' => $names,
             'ts_selected' => $selected,
-            'ts_languages' => Language::getLanguages(false),
+            /* The ACTIVE languages: no box for the switched-off English. */
+            'ts_languages' => FormLanguages::active(),
             'ts_places' => $places,
             'ts_placements' => $placements,
             'ts_rayon' => $rayon,
@@ -144,7 +147,6 @@ class AdminTsTagsController extends ModuleAdminController
             'ts_preview' => $inheritance['preview'] ?? [],
             'ts_overrides' => $inheritance['overrides'] ?? [],
             'ts_reason_max' => TagInheritance::REASON_MAX,
-            'ts_category_edit_url' => $this->context->link->getAdminLink('AdminCategories'),
             'ts_can_edit' => $this->access('edit'),
             'ts_can_add' => $this->access('add'),
             'ts_form_action' => self::$currentIndex . '&token=' . $this->token,
@@ -157,6 +159,24 @@ class AdminTsTagsController extends ModuleAdminController
         );
 
         parent::initContent();
+    }
+
+    /**
+     * The category's own edit page. On PrestaShop 8 « AdminCategories » is a
+     * Symfony page: the legacy URL with `&id_category=…&updatecategory` lands
+     * on the category LIST, dropping the id. The route opens the category
+     * itself; outside a request the router may be missing, and a convenience
+     * link is not worth an exception, so the screen then falls back to the list.
+     */
+    private function categoryEditUrl(int $idCategory): string
+    {
+        try {
+            return (string) $this->context->link->getAdminLink('AdminCategories', true,
+                ['route' => 'admin_categories_edit', 'categoryId' => $idCategory],
+                ['id_category' => $idCategory, 'updatecategory' => 1]);
+        } catch (\Throwable $e) {
+            return '';
+        }
     }
 
     private function handleActions(): void
@@ -271,13 +291,20 @@ class AdminTsTagsController extends ModuleAdminController
         }
     }
 
-    /** @return array<int, string> id_lang => name */
+    /**
+     * The names the form drew — the ACTIVE languages only. A rename sets only
+     * these on the loaded Category, so a hidden language keeps its name; a
+     * creation fills the hidden ones from the default language
+     * (TagCatalogueService::create).
+     *
+     * @return array<int, string> id_lang => name
+     */
     private function postedNames(): array
     {
         $names = [];
 
-        foreach (Language::getLanguages(false) as $language) {
-            $names[(int) $language['id_lang']] = (string) Tools::getValue('ts_name_' . (int) $language['id_lang']);
+        foreach (FormLanguages::activeIds() as $idLang) {
+            $names[$idLang] = (string) Tools::getValue('ts_name_' . $idLang);
         }
 
         return $names;
