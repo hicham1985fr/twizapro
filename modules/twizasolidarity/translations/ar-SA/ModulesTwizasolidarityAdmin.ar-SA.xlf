@@ -16116,6 +16116,38 @@
         <source>%d–%d calendar days</source>
         <target>من %d إلى %d من الأيام التقويمية</target>
       </trans-unit>
+      <trans-unit id="f596834c2fbec66def9af93a7c24c0aa4aae8743" resname="%s deleted. It was not referenced by anything.">
+        <source>%s deleted. It was not referenced by anything.</source>
+        <target>%s: تم الحذف. لم يكن أي شيء يشير إليه.</target>
+      </trans-unit>
+      <trans-unit id="7867bce49a21558d11e3211c767deb420554b561" resname="%s cannot be deleted: it is still referenced by %s. Disable it instead.">
+        <source>%s cannot be deleted: it is still referenced by %s. Disable it instead.</source>
+        <target>لا يمكن حذف %s: ما زال مُشاراً إليه من %s. عطّله بدلاً من ذلك.</target>
+      </trans-unit>
+      <trans-unit id="f6a1a7bc523a254ae127982ce3f37ea7eb00eb6e" resname="%s &quot;%s&quot; is seeded reference data and cannot be deleted.">
+        <source>%s &quot;%s&quot; is seeded reference data and cannot be deleted.</source>
+        <target>%s «%s» بيانات مرجعية مُدرجة مسبقًا لا يمكن حذفها.</target>
+      </trans-unit>
+      <trans-unit id="362c4439ef3de485ff5ef4a910921c39fc77bb50" resname="%s not found.">
+        <source>%s not found.</source>
+        <target>تعذّر العثور على %s.</target>
+      </trans-unit>
+      <trans-unit id="872c4d413d8a56a51ff1c4e06e8e664fee999cf7" resname="%s could not be deleted: %s">
+        <source>%s could not be deleted: %s</source>
+        <target>تعذّر حذف %s: %s</target>
+      </trans-unit>
+      <trans-unit id="3c97299cad5df4817486fc63cf38194f90a5f3e1" resname="cooperatives">
+        <source>cooperatives</source>
+        <target>من الشركاء</target>
+      </trans-unit>
+      <trans-unit id="c035693e2826ef04c4bfa7fafa956478976712d7" resname="provinces">
+        <source>provinces</source>
+        <target>من الأقاليم</target>
+      </trans-unit>
+      <trans-unit id="4522cc14e3308db35bb6e85ff8800d13466bcc2e" resname="Refused: that table is not managed by this repository.">
+        <source>Refused: that table is not managed by this repository.</source>
+        <target>مرفوض: هذا الجدول لا تديره طبقة البيانات هذه.</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

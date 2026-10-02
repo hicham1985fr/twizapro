@@ -455,7 +455,7 @@ class AdminTsGeographyController extends ModuleAdminController
                 $this->errors[] = sprintf(
                     $this->module->t('%s could not be deleted: %s'),
                     $label,
-                    $outcome->detail()
+                    $this->module->t($outcome->detail())
                 );
         }
     }
