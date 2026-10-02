@@ -5653,3 +5653,21 @@ body.lp-chrome-hidden .tw-product-more{ display:none !important; }
   .tw-shelves__icon { width: 26px; height: 26px; }
   .tw-shelves__name { font-size: .76rem; }
 }
+
+/* ============================================================
+   CATALOGUE PAGES — the owner's mockup `ex_twiza.jpeg`
+   (approved 2026-10-02: « موافق، ابدأ بالأربعة »)
+   ============================================================ */
+
+/* ---- 2 · the breadcrumb, ABOVE the hero ----
+   catalog/listing/category.tpl prints it at the top of every category below the
+   Marketplace root, in .tw-cat-top — a direct child of #wrapper, so it already
+   takes the listing's page width (#category #wrapper > .container). The
+   « caption of the filter column » sizing further up was written for a crumb
+   that sat over the sidebar; up here it runs along the page, from its start. */
+#category .tw-cat-top .breadcrumb{ width:auto; margin-inline-start:0; padding:0 0 .85rem;
+  text-align:start; }
+#category .tw-cat-top .breadcrumb li > span{ color:var(--muted); font-size:13.5px; }
+#category .tw-cat-top .breadcrumb a span{ color:var(--ink); }
+#category .tw-cat-top .breadcrumb a:hover span{ color:var(--accent-deep); }
+

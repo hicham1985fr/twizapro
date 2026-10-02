@@ -14,6 +14,14 @@
  * container would mean a 100vw breakout, and 100vw counts the scrollbar — it
  * overshoots and adds a horizontal scrollbar. This costs nothing and is exact.
  *
+ * Since 2026-10-02 (owner's mockup ex_twiza.jpeg) that full-bleed band is the
+ * Marketplace root's only. Below the root the same slot holds a page-width
+ * container with the breadcrumb FIRST and the hero under it as a rounded card;
+ * the layout's own breadcrumb, further down, then prints nothing
+ * (_partials/breadcrumb.tpl). The block named 'breadcrumb' is deliberately NOT
+ * overridden here: _partials/breadcrumb.tpl declares a block of that name
+ * inside itself, and a child override of it recursed until PHP segfaulted.
+ *
  * Safe to move: #js-product-list-header keeps its id, and the faceted search
  * swaps it BY ID (theme.js ▸ updateProductList), while CategoryController
  * re-renders catalog/_partials/category-header.tpl on its own for that call —
@@ -23,7 +31,20 @@
 
 {block name='notifications'}
     {include file='_partials/notifications.tpl'}
-    {include file='catalog/_partials/category-header.tpl' listing=$listing category=$category}
+    {* The Marketplace root keeps its full-bleed photo band. Every category
+       below it draws the hero as a rounded card INSIDE the page width, with the
+       breadcrumb above it — the owner's mockup (ex_twiza.jpeg, 2026-10-02).
+       `is_root_category` is the core's own flag for that root, so the theme
+       names no id, and it is still there when the faceted search re-renders
+       the header, where no module variable is. *}
+    {if !empty($category.is_root_category)}
+        {include file='catalog/_partials/category-header.tpl' listing=$listing category=$category}
+    {else}
+        <div class="container tw-cat-top">
+            {include file='_partials/breadcrumb.tpl' twBcTop=true}
+            {include file='catalog/_partials/category-header.tpl' listing=$listing category=$category}
+        </div>
+    {/if}
 {/block}
 
 {block name='product_list_header'}
