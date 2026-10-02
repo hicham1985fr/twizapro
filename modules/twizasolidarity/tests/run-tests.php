@@ -46946,16 +46946,17 @@ $r->test('1023. Three more families become shelves — by the Type a person ente
     $r->assert(strpos($split, "\$ledger['runs'] = (array) (\$previous['runs'] ?? []);") !== false,
         'and it accumulates — the 203 ledger was once overwritten by its own second run');
 
-    foreach ([207, 214, 215] as $family) {
+    /* 214 holds eight since « Maquillage » (owner, 2026-10-02). */
+    foreach ([207 => 7, 214 => 8, 215 => 7] as $family => $shelfCount) {
         $ledger = json_decode((string) @file_get_contents($moduleDir . '/bin/catalog/rollback-family-' . $family . '.json'), true);
         $r->assert(is_array($ledger) && (int) ($ledger['parent'] ?? 0) === $family
-            && count((array) ($ledger['categories'] ?? [])) === 7 && count((array) ($ledger['links'] ?? [])) > 0,
-            'the ledger of ' . $family . ' records its seven shelves and their links');
+            && count((array) ($ledger['categories'] ?? [])) === $shelfCount && count((array) ($ledger['links'] ?? [])) > 0,
+            'the ledger of ' . $family . ' records its ' . $shelfCount . ' shelves and their links');
     }
 
     /* ── EVERY SHELF IS NAMED IN ARABIC ── */
     preg_match_all("~'name' => \['fr' => '([^']+)', 'ar' => '([^']*)'~u", $split, $names, PREG_SET_ORDER);
-    $r->assertSame(21, count($names), 'twenty-one shelves are declared');
+    $r->assertSame(22, count($names), 'twenty-two shelves are declared');
 
     foreach ($names as $n) {
         $r->assert(preg_match('~\p{Arabic}~u', $n[2]) === 1, '« ' . $n[1] . ' » has an Arabic name');
@@ -46973,7 +46974,7 @@ $r->test('1023. Three more families become shelves — by the Type a person ente
     /* ── EVERY NEW SLUG HAS ITS ICON ── */
     $tpl = (string) file_get_contents($moduleDir . '/../../themes/twiza/templates/catalog/_partials/tw-shelf-strip.tpl');
     preg_match_all("~^\s+'([a-z-]+)' => \['types'~m", $split, $slugs);
-    $r->assertSame(21, count($slugs[1]), 'twenty-one slugs');
+    $r->assertSame(22, count($slugs[1]), 'twenty-two slugs');
 
     foreach ($slugs[1] as $slug) {
         $r->assert(strpos($tpl, "\$shelf.slug == '" . $slug . "'") !== false,
