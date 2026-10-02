@@ -5766,3 +5766,26 @@ body.lp-chrome-hidden .tw-product-more{ display:none !important; }
 .tw-facet__toggle:focus-visible{ outline:2px solid var(--accent); outline-offset:2px; }
 .tw-facets .tw-facet{ padding:.7rem 0 .25rem; }
 .tw-facets .tw-facet.is-open{ padding-bottom:.6rem; }
+
+/* ---- 4 · the filter column, as the mockup draws it (owner, 2026-10-02:
+   « نفس الفلتر الذي جاء في الصورة ») ----
+   Order, names and the shelf's « Catégorie » block are decided in facets.tpl;
+   here: the reset link reads as a link, the shelf block looks like the native
+   checkbox facets it sits among, and the price slider gets the mockup's orange
+   track and round handles. */
+/* each half stays on one line; when the column is too narrow for both, the
+   reset drops under the title instead of running out of the card */
+#left-column .tw-facets .tw-facets__head{ flex-wrap:wrap; row-gap:6px; }
+#left-column .tw-facets .tw-facets__title,
+#left-column .tw-facets .tw-facets__reset{ white-space:nowrap; }
+#left-column .tw-facets .tw-facets__reset{ font-size:12.5px; text-decoration:underline; text-underline-offset:3px; }
+#left-column .tw-facets .tw-facets__reset--off{ text-decoration:none; }
+
+/* the shelf siblings: links dressed as checkbox rows, the current one ticked */
+#left-column .tw-facets .tw-facet__nav{ display:flex; align-items:center; gap:8px; padding:3px 0;
+  color:var(--muted); font-size:13.5px; line-height:1.45; text-decoration:none; }
+#left-column .tw-facets .tw-facet__nav:hover,
+#left-column .tw-facets .tw-facet__nav.active{ color:var(--accent-deep); }
+#left-column .tw-facets .tw-facet__nav .custom-checkbox{ pointer-events:none; }
+#left-column .tw-facets .tw-facet__nav .magnitude{ margin-inline-start:2px; }
+

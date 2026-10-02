@@ -701,6 +701,19 @@
     if (!document.querySelector('#search_filters .tw-facet__toggle')) return;
     var chosen = {};   // facet name → true (open) / false (closed)
 
+    /* A shelf's « Catégorie » block (its siblings) is drawn from a module
+       variable that the faceted search's re-render does not have, so it comes
+       back missing after the first filter click. Kept from the first render
+       and put back at the top of the panel. See facets.tpl. */
+    var shelves = document.querySelector('#search_filters .tw-facet--shelves');
+    var shelvesHtml = shelves ? shelves.outerHTML : '';
+
+    function keepShelves() {
+      if (!shelvesHtml || document.querySelector('#search_filters .tw-facet--shelves')) return;
+      var head = document.querySelector('#search_filters .tw-facets__head');
+      if (head) head.insertAdjacentHTML('afterend', shelvesHtml);
+    }
+
     function set(section, open) {
       var btn = section.querySelector('.tw-facet__toggle');
       var list = btn && document.getElementById(btn.getAttribute('aria-controls'));
@@ -711,6 +724,7 @@
     }
 
     function restore() {
+      keepShelves();
       document.querySelectorAll('#search_filters .tw-facet').forEach(function (section) {
         var name = section.getAttribute('data-name');
         if (!Object.prototype.hasOwnProperty.call(chosen, name)) return;
