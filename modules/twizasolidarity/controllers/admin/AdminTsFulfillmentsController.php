@@ -233,7 +233,7 @@ class AdminTsFulfillmentsController extends ModuleAdminController
         }
 
         if (!empty($result['ok'])) {
-            $this->confirmations[] = (string) $result['message'];
+            $this->confirmations[] = $this->module->t((string) $result['message']);
 
             /* Said out loud on the screen, because an operator who cancels a
                fulfillment reasonably assumes the stock came back. It did not. */
@@ -244,7 +244,7 @@ class AdminTsFulfillmentsController extends ModuleAdminController
             return;
         }
 
-        $this->errors[] = (string) $result['message'];
+        $this->errors[] = $this->module->t((string) $result['message']);
     }
 
     /** Read-only reconciliation. It is offered as a report, never as a repair here. */

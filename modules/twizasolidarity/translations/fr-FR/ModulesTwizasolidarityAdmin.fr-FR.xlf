@@ -16396,6 +16396,122 @@
         <source>Configuration keys: TS_SCHEMA_VERSION</source>
         <target>Clés de configuration : TS_SCHEMA_VERSION</target>
       </trans-unit>
+      <trans-unit id="b81fb0ccde18b108c39b8b2d8d0e22de08543cca" resname="A consumption must be recorded by an employee actor.">
+        <source>A consumption must be recorded by an employee actor.</source>
+        <target>Une consommation doit être enregistrée par un acteur employé.</target>
+      </trans-unit>
+      <trans-unit id="632a8f7943137fffd06a65c5dd732cb6da109683" resname="No such fulfillment.">
+        <source>No such fulfillment.</source>
+        <target>Exécution introuvable.</target>
+      </trans-unit>
+      <trans-unit id="e4d36e9355084e689df2567b99969899c0c2a76a" resname="Already completed.">
+        <source>Already completed.</source>
+        <target>Déjà achevée.</target>
+      </trans-unit>
+      <trans-unit id="48b1aeaae79372c1f32153b9ddb7f26333fa6647" resname="The reservation has disappeared.">
+        <source>The reservation has disappeared.</source>
+        <target>La réservation a disparu.</target>
+      </trans-unit>
+      <trans-unit id="69d7a5dd3ec83cca186f80d81a6401f73f1901a2" resname="That reservation was already consumed.">
+        <source>That reservation was already consumed.</source>
+        <target>Cette réservation a déjà été consommée.</target>
+      </trans-unit>
+      <trans-unit id="06a5d10fda52139e7d82e62a294fb7ca9f4fed91" resname="The fulfillment has no allocations to consume.">
+        <source>The fulfillment has no allocations to consume.</source>
+        <target>L’exécution n’a aucune allocation à consommer.</target>
+      </trans-unit>
+      <trans-unit id="1d99f0fbb3cc90615738c39e8d4f390e839b5ca1" resname="A batch disappeared between the check and the write.">
+        <source>A batch disappeared between the check and the write.</source>
+        <target>Un lot a disparu entre la vérification et l’écriture.</target>
+      </trans-unit>
+      <trans-unit id="b64904e97ade7916eabbfdbf0365e380cd090f08" resname="The reservation could not be marked consumed.">
+        <source>The reservation could not be marked consumed.</source>
+        <target>La réservation n’a pas pu être marquée comme consommée.</target>
+      </trans-unit>
+      <trans-unit id="6fe20931ddf8b75219a262b06c36a0cd7c1df477" resname="That transition is not declared.">
+        <source>That transition is not declared.</source>
+        <target>Cette transition n’est pas déclarée.</target>
+      </trans-unit>
+      <trans-unit id="6f29971cce9d83aea2cea768220f6377c8b80aa9" resname="A completed fulfillment cannot be cancelled; that needs a return workflow.">
+        <source>A completed fulfillment cannot be cancelled; that needs a return workflow.</source>
+        <target>Une exécution achevée ne peut pas être annulée ; cela relève d’un processus de retour.</target>
+      </trans-unit>
+      <trans-unit id="0c9efca76289ad7b16553d35d42fcfbeef8e9aeb" resname="That fulfillment already has sale movements.">
+        <source>That fulfillment already has sale movements.</source>
+        <target>Cette exécution a déjà des mouvements de vente.</target>
+      </trans-unit>
+      <trans-unit id="2657d43880c79b47565566a59f7f484cd369424f" resname="No such order context.">
+        <source>No such order context.</source>
+        <target>Contexte de commande introuvable.</target>
+      </trans-unit>
+      <trans-unit id="d6ffa601efd4d408be5ef11e55756434b69edff3" resname="The plan already exists.">
+        <source>The plan already exists.</source>
+        <target>Le plan existe déjà.</target>
+      </trans-unit>
+      <trans-unit id="59e2f1e9fde6cb4f49d75da9b0160da711addad7" resname="A plan already exists for this order context with a different payload.">
+        <source>A plan already exists for this order context with a different payload.</source>
+        <target>Un plan existe déjà pour ce contexte de commande avec une charge utile différente.</target>
+      </trans-unit>
+      <trans-unit id="4931c93af017b0c2c9abcfe4143476f07124371a" resname="No reservation is bound to that order context.">
+        <source>No reservation is bound to that order context.</source>
+        <target>Aucune réservation n’est liée à ce contexte de commande.</target>
+      </trans-unit>
+      <trans-unit id="1d50dc48acdd4387bf0d43d47b13cdd02b950fb3" resname="That reservation has already been consumed.">
+        <source>That reservation has already been consumed.</source>
+        <target>Cette réservation a déjà été consommée.</target>
+      </trans-unit>
+      <trans-unit id="157bcf48d286b998abe3ea410e8eda290eb139dd" resname="The order lines do not match the reservation items.">
+        <source>The order lines do not match the reservation items.</source>
+        <target>Les lignes de commande ne correspondent pas aux éléments de la réservation.</target>
+      </trans-unit>
+      <trans-unit id="70ee4c8f685ed49d1a85793719d3406c2b9553c1" resname="The confirmed reservation has no allocations.">
+        <source>The confirmed reservation has no allocations.</source>
+        <target>La réservation confirmée n’a aucune allocation.</target>
+      </trans-unit>
+      <trans-unit id="7683fd12539cc84819a0104aadc08a415ab2331b" resname="The allocations do not resolve to a single sales point.">
+        <source>The allocations do not resolve to a single sales point.</source>
+        <target>Les allocations ne se rapportent pas à un seul point de vente.</target>
+      </trans-unit>
+      <trans-unit id="1f65eaf75eb02b603f6a2c65726f174fd6cc90c1" resname="The fulfillment could not be written.">
+        <source>The fulfillment could not be written.</source>
+        <target>L’exécution n’a pas pu être écrite.</target>
+      </trans-unit>
+      <trans-unit id="0dbdbd625de903a19e85b54ce51cb5fe55c7f644" resname="A fulfillment item could not be written.">
+        <source>A fulfillment item could not be written.</source>
+        <target>Un élément d’exécution n’a pas pu être écrit.</target>
+      </trans-unit>
+      <trans-unit id="63ce93e98981021f547fb41210560d1a9e37d357" resname="An allocation snapshot could not be written.">
+        <source>An allocation snapshot could not be written.</source>
+        <target>Un instantané d’allocation n’a pas pu être écrit.</target>
+      </trans-unit>
+      <trans-unit id="cee3d04d40b32b2dca6478bf6ce33c7f0f41d65f" resname="always negative — a sale takes stock out and never puts it back">
+        <source>always negative — a sale takes stock out and never puts it back</source>
+        <target>toujours négative — une vente retire du stock et ne le remet jamais</target>
+      </trans-unit>
+      <trans-unit id="765ed4b32a3acdc3c0ae7ccbf2bd1dc97e4021db" resname="fulfillment + allocation + transition, derived and never generated">
+        <source>fulfillment + allocation + transition, derived and never generated</source>
+        <target>exécution + allocation + transition, dérivée et jamais générée</target>
+      </trans-unit>
+      <trans-unit id="f5a8fd66962fca2d4c9537c31205bb1979bcee94" resname="fulfillment + transition, so one operation is one query">
+        <source>fulfillment + transition, so one operation is one query</source>
+        <target>exécution + transition, pour qu’une opération corresponde à une requête</target>
+      </trans-unit>
+      <trans-unit id="4548d05a5633f58a431263ebe87a16797206b903" resname="reference_type=fulfillment, reference_id=fulfillment, reference_line_id=fulfillment allocation">
+        <source>reference_type=fulfillment, reference_id=fulfillment, reference_line_id=fulfillment allocation</source>
+        <target>reference_type=fulfillment, reference_id=exécution, reference_line_id=allocation d’exécution</target>
+      </trans-unit>
+      <trans-unit id="287c3ceaeea3843288d375f9106c1be786ca9874" resname="the consumption service only — the generic ledger form refuses it">
+        <source>the consumption service only — the generic ledger form refuses it</source>
+        <target>le service de consommation uniquement — le formulaire générique du registre le refuse</target>
+      </trans-unit>
+      <trans-unit id="4051748668fb3df020dad63668376fd5979fa618" resname="Not enough stock: the location holds %d and the sale would take %d.">
+        <source>Not enough stock: the location holds %d and the sale would take %d.</source>
+        <target>Stock insuffisant : l’emplacement contient %d et la vente en prendrait %d.</target>
+      </trans-unit>
+      <trans-unit id="bc5b538aefea3e40da4758d76111ad5cc851ba3e" resname="Planned.">
+        <source>Planned.</source>
+        <target>Planifié.</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

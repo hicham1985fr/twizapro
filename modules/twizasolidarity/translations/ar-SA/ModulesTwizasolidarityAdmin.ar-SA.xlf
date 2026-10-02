@@ -16396,6 +16396,122 @@
         <source>Configuration keys: TS_SCHEMA_VERSION</source>
         <target>مفاتيح الإعدادات: TS_SCHEMA_VERSION</target>
       </trans-unit>
+      <trans-unit id="b81fb0ccde18b108c39b8b2d8d0e22de08543cca" resname="A consumption must be recorded by an employee actor.">
+        <source>A consumption must be recorded by an employee actor.</source>
+        <target>يجب أن يسجّل الاستهلاكَ فاعلٌ موظف.</target>
+      </trans-unit>
+      <trans-unit id="632a8f7943137fffd06a65c5dd732cb6da109683" resname="No such fulfillment.">
+        <source>No such fulfillment.</source>
+        <target>لا وجود لعملية التنفيذ هذه.</target>
+      </trans-unit>
+      <trans-unit id="e4d36e9355084e689df2567b99969899c0c2a76a" resname="Already completed.">
+        <source>Already completed.</source>
+        <target>اكتملت من قبل.</target>
+      </trans-unit>
+      <trans-unit id="48b1aeaae79372c1f32153b9ddb7f26333fa6647" resname="The reservation has disappeared.">
+        <source>The reservation has disappeared.</source>
+        <target>اختفى الحجز.</target>
+      </trans-unit>
+      <trans-unit id="69d7a5dd3ec83cca186f80d81a6401f73f1901a2" resname="That reservation was already consumed.">
+        <source>That reservation was already consumed.</source>
+        <target>سبق استهلاك هذا الحجز.</target>
+      </trans-unit>
+      <trans-unit id="06a5d10fda52139e7d82e62a294fb7ca9f4fed91" resname="The fulfillment has no allocations to consume.">
+        <source>The fulfillment has no allocations to consume.</source>
+        <target>لا تحمل عملية التنفيذ أي تخصيص لاستهلاكه.</target>
+      </trans-unit>
+      <trans-unit id="1d99f0fbb3cc90615738c39e8d4f390e839b5ca1" resname="A batch disappeared between the check and the write.">
+        <source>A batch disappeared between the check and the write.</source>
+        <target>اختفت دفعة بين التحقّق والكتابة.</target>
+      </trans-unit>
+      <trans-unit id="b64904e97ade7916eabbfdbf0365e380cd090f08" resname="The reservation could not be marked consumed.">
+        <source>The reservation could not be marked consumed.</source>
+        <target>تعذّر تسجيل الحجز على أنه مستهلَك.</target>
+      </trans-unit>
+      <trans-unit id="6fe20931ddf8b75219a262b06c36a0cd7c1df477" resname="That transition is not declared.">
+        <source>That transition is not declared.</source>
+        <target>هذا الانتقال غير مصرَّح به.</target>
+      </trans-unit>
+      <trans-unit id="6f29971cce9d83aea2cea768220f6377c8b80aa9" resname="A completed fulfillment cannot be cancelled; that needs a return workflow.">
+        <source>A completed fulfillment cannot be cancelled; that needs a return workflow.</source>
+        <target>لا يمكن إلغاء عملية تنفيذ مكتملة؛ فذلك يتطلّب مسار مرتجع.</target>
+      </trans-unit>
+      <trans-unit id="0c9efca76289ad7b16553d35d42fcfbeef8e9aeb" resname="That fulfillment already has sale movements.">
+        <source>That fulfillment already has sale movements.</source>
+        <target>لعملية التنفيذ هذه حركات بيع أصلًا.</target>
+      </trans-unit>
+      <trans-unit id="2657d43880c79b47565566a59f7f484cd369424f" resname="No such order context.">
+        <source>No such order context.</source>
+        <target>لا وجود لسياق الطلبية هذا.</target>
+      </trans-unit>
+      <trans-unit id="d6ffa601efd4d408be5ef11e55756434b69edff3" resname="The plan already exists.">
+        <source>The plan already exists.</source>
+        <target>الخطة موجودة أصلًا.</target>
+      </trans-unit>
+      <trans-unit id="59e2f1e9fde6cb4f49d75da9b0160da711addad7" resname="A plan already exists for this order context with a different payload.">
+        <source>A plan already exists for this order context with a different payload.</source>
+        <target>توجد أصلًا خطة لسياق الطلبية هذا بحمولة مختلفة.</target>
+      </trans-unit>
+      <trans-unit id="4931c93af017b0c2c9abcfe4143476f07124371a" resname="No reservation is bound to that order context.">
+        <source>No reservation is bound to that order context.</source>
+        <target>لا يرتبط أي حجز بسياق الطلبية هذا.</target>
+      </trans-unit>
+      <trans-unit id="1d50dc48acdd4387bf0d43d47b13cdd02b950fb3" resname="That reservation has already been consumed.">
+        <source>That reservation has already been consumed.</source>
+        <target>سبق استهلاك هذا الحجز.</target>
+      </trans-unit>
+      <trans-unit id="157bcf48d286b998abe3ea410e8eda290eb139dd" resname="The order lines do not match the reservation items.">
+        <source>The order lines do not match the reservation items.</source>
+        <target>أسطر الطلبية لا تطابق عناصر الحجز.</target>
+      </trans-unit>
+      <trans-unit id="70ee4c8f685ed49d1a85793719d3406c2b9553c1" resname="The confirmed reservation has no allocations.">
+        <source>The confirmed reservation has no allocations.</source>
+        <target>الحجز المؤكَّد لا يحمل أي تخصيص.</target>
+      </trans-unit>
+      <trans-unit id="7683fd12539cc84819a0104aadc08a415ab2331b" resname="The allocations do not resolve to a single sales point.">
+        <source>The allocations do not resolve to a single sales point.</source>
+        <target>التخصيصات لا تعود إلى مرفق واحد.</target>
+      </trans-unit>
+      <trans-unit id="1f65eaf75eb02b603f6a2c65726f174fd6cc90c1" resname="The fulfillment could not be written.">
+        <source>The fulfillment could not be written.</source>
+        <target>تعذّرت كتابة عملية التنفيذ.</target>
+      </trans-unit>
+      <trans-unit id="0dbdbd625de903a19e85b54ce51cb5fe55c7f644" resname="A fulfillment item could not be written.">
+        <source>A fulfillment item could not be written.</source>
+        <target>تعذّرت كتابة أحد عناصر التنفيذ.</target>
+      </trans-unit>
+      <trans-unit id="63ce93e98981021f547fb41210560d1a9e37d357" resname="An allocation snapshot could not be written.">
+        <source>An allocation snapshot could not be written.</source>
+        <target>تعذّرت كتابة لقطة تخصيص.</target>
+      </trans-unit>
+      <trans-unit id="cee3d04d40b32b2dca6478bf6ce33c7f0f41d65f" resname="always negative — a sale takes stock out and never puts it back">
+        <source>always negative — a sale takes stock out and never puts it back</source>
+        <target>سالبة دائماً — البيع يُخرج المخزون ولا يعيده أبداً</target>
+      </trans-unit>
+      <trans-unit id="765ed4b32a3acdc3c0ae7ccbf2bd1dc97e4021db" resname="fulfillment + allocation + transition, derived and never generated">
+        <source>fulfillment + allocation + transition, derived and never generated</source>
+        <target>التنفيذ + التخصيص + الانتقال، مشتقّ ولا يُولَّد أبداً</target>
+      </trans-unit>
+      <trans-unit id="f5a8fd66962fca2d4c9537c31205bb1979bcee94" resname="fulfillment + transition, so one operation is one query">
+        <source>fulfillment + transition, so one operation is one query</source>
+        <target>التنفيذ + الانتقال، كي تكون العملية الواحدة استعلاماً واحداً</target>
+      </trans-unit>
+      <trans-unit id="4548d05a5633f58a431263ebe87a16797206b903" resname="reference_type=fulfillment, reference_id=fulfillment, reference_line_id=fulfillment allocation">
+        <source>reference_type=fulfillment, reference_id=fulfillment, reference_line_id=fulfillment allocation</source>
+        <target>reference_type=fulfillment، reference_id=التنفيذ، reference_line_id=تخصيص التنفيذ</target>
+      </trans-unit>
+      <trans-unit id="287c3ceaeea3843288d375f9106c1be786ca9874" resname="the consumption service only — the generic ledger form refuses it">
+        <source>the consumption service only — the generic ledger form refuses it</source>
+        <target>خدمة الاستهلاك فقط — نموذج السجل العام يرفضها</target>
+      </trans-unit>
+      <trans-unit id="4051748668fb3df020dad63668376fd5979fa618" resname="Not enough stock: the location holds %d and the sale would take %d.">
+        <source>Not enough stock: the location holds %d and the sale would take %d.</source>
+        <target>المخزون غير كافٍ: يحتوي الموقع على %d والبيع سيأخذ %d.</target>
+      </trans-unit>
+      <trans-unit id="bc5b538aefea3e40da4758d76111ad5cc851ba3e" resname="Planned.">
+        <source>Planned.</source>
+        <target>وُضعت الخطة.</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>
