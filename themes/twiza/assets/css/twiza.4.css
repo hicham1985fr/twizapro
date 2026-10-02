@@ -5671,3 +5671,47 @@ body.lp-chrome-hidden .tw-product-more{ display:none !important; }
 #category .tw-cat-top .breadcrumb a span{ color:var(--ink); }
 #category .tw-cat-top .breadcrumb a:hover span{ color:var(--accent-deep); }
 
+/* ---- 1 · the hero as a rounded card ----
+   Same markup as the root's full-bleed band (catalog/_partials/category-header.tpl)
+   plus `--card`. The text sits on a LIGHT scrim in ink, as the mockup draws it —
+   the dark band's white type would read as a different page. */
+#category .tw-cat-hero--card{ --tw-hero-pad:clamp(20px,3.2vw,46px);
+  margin:0 0 1.25rem; padding:clamp(22px,2.8vw,40px) var(--tw-hero-pad);
+  border:1px solid var(--line); border-radius:var(--radius); overflow:hidden;
+  background:linear-gradient(180deg,#fff 0%, var(--cream) 100%); }
+#category .tw-cat-hero--card.tw-cat-hero--photo{ display:flex; align-items:center;
+  min-height:clamp(180px,17vw,250px); background:var(--cream); }
+/* inline-start → inline-end: cream under the words, the photo free on the far side */
+#category .tw-cat-hero--card .tw-cat-hero__scrim{
+  background:linear-gradient(90deg, rgba(251,247,240,.97) 0%, rgba(251,247,240,.9) 34%,
+    rgba(251,247,240,.5) 60%, rgba(251,247,240,0) 82%); }
+#category .tw-cat-hero--card.tw-cat-hero--photo[dir="rtl"] .tw-cat-hero__scrim{
+  background:linear-gradient(270deg, rgba(251,247,240,.97) 0%, rgba(251,247,240,.9) 34%,
+    rgba(251,247,240,.5) 60%, rgba(251,247,240,0) 82%); }
+#category .tw-cat-hero--card .tw-cat-hero__frame{ position:relative; z-index:2; max-width:min(620px,100%); }
+#category .tw-cat-hero--card.tw-cat-hero--photo .tw-cat-hero__frame{ max-width:min(560px,54%); }
+/* the ID prefix outranks the dark band's white type and classic's uppercase .h1 */
+#js-product-list-header .tw-cat-hero--card .tw-cat-hero__title,
+#js-product-list-header .tw-cat-hero--card.tw-cat-hero--photo .tw-cat-hero__title{
+  margin:0; color:var(--ink); text-shadow:none; text-transform:none;
+  font-size:clamp(28px,3.1vw,46px); line-height:1.08; letter-spacing:-.01em; }
+#js-product-list-header .tw-cat-hero--card .tw-cat-hero__desc,
+#js-product-list-header .tw-cat-hero--card .tw-cat-hero__desc p,
+#js-product-list-header .tw-cat-hero--card.tw-cat-hero--photo .tw-cat-hero__desc,
+#js-product-list-header .tw-cat-hero--card.tw-cat-hero--photo .tw-cat-hero__desc p{
+  color:#4a4037; text-shadow:none; font-size:15.5px; line-height:1.62; }
+#js-product-list-header .tw-cat-hero--card .tw-cat-hero__desc{ margin-top:.7rem; }
+
+/* Phone: words over a photo in a 350px card leave room for neither, so the
+   picture becomes the card's top strip and the text sits under it. */
+@media (max-width:640px){
+  #category .tw-cat-hero--card.tw-cat-hero--photo{ display:block; min-height:0; padding-top:0;
+    background:linear-gradient(180deg,#fff 0%, var(--cream) 100%); }
+  #category .tw-cat-hero--card .tw-cat-hero__media{ position:relative; inset:auto;
+    height:clamp(120px,38vw,170px); margin:0 calc(-1 * var(--tw-hero-pad)) 1rem; }
+  #category .tw-cat-hero--card .tw-cat-hero__scrim{ display:none; }
+  #category .tw-cat-hero--card.tw-cat-hero--photo .tw-cat-hero__frame{ max-width:100%; }
+  #js-product-list-header .tw-cat-hero--card .tw-cat-hero__desc,
+  #js-product-list-header .tw-cat-hero--card .tw-cat-hero__desc p{ font-size:14.5px; }
+}
+
