@@ -29,6 +29,7 @@ use Twiza\Solidarity\Infrastructure\Persistence\KioskDeviceRepository;
 use Twiza\Solidarity\Domain\SalesPoint\SalesPointAuthorization;
 use Twiza\Solidarity\Infrastructure\Persistence\SalesPointAuthorizationRepository;
 use Twiza\Solidarity\Infrastructure\Persistence\SalesPointRepository;
+use Twiza\Solidarity\Infrastructure\PrestaShop\FormLanguages;
 
 if (!defined('_PS_VERSION_')) {
     exit;
@@ -203,10 +204,12 @@ class AdminTsSalesPointsController extends ModuleAdminController
             return;
         }
 
+        /* The languages the form drew — the ACTIVE ones. An update rewrites
+           only those; a new point also gets the hidden ones, carrying the
+           default language's text (FormLanguages). */
         $translations = [];
         $namesByLang = [];
-        foreach (Language::getLanguages(false) as $language) {
-            $idLang = (int) $language['id_lang'];
+        foreach (FormLanguages::activeIds() as $idLang) {
             $name = trim((string) Tools::getValue('name_' . $idLang, ''));
             $namesByLang[$idLang] = $name;
             $translations[$idLang] = [
@@ -214,6 +217,10 @@ class AdminTsSalesPointsController extends ModuleAdminController
                 'short_description' => trim((string) Tools::getValue('short_description_' . $idLang, '')),
                 'customer_instructions' => trim((string) Tools::getValue('customer_instructions_' . $idLang, '')),
             ];
+        }
+
+        if ($id <= 0) {
+            $translations = FormLanguages::completeNewRecord($translations, $this->defaultLangId);
         }
 
         $idProvince = (int) $data['id_ts_geo_province'];
@@ -532,12 +539,18 @@ class AdminTsSalesPointsController extends ModuleAdminController
             return;
         }
 
+        /* The ACTIVE languages, as drawn; the hidden ones only on creation,
+           from the default language (FormLanguages). */
         $names = [];
         $descriptions = [];
-        foreach (Language::getLanguages(false) as $language) {
-            $idLang = (int) $language['id_lang'];
+        foreach (FormLanguages::activeIds() as $idLang) {
             $names[$idLang] = trim((string) Tools::getValue('location_name_' . $idLang, ''));
             $descriptions[$idLang] = trim((string) Tools::getValue('location_description_' . $idLang, ''));
+        }
+
+        if ($id <= 0) {
+            $names = FormLanguages::completeNewRecord($names, $this->defaultLangId);
+            $descriptions = FormLanguages::completeNewRecord($descriptions, $this->defaultLangId);
         }
 
         $context = [
@@ -830,15 +843,8 @@ class AdminTsSalesPointsController extends ModuleAdminController
         }
         unset($row);
 
-        $languages = [];
-        foreach (Language::getLanguages(false) as $language) {
-            $languages[] = [
-                'id_lang' => (int) $language['id_lang'],
-                'iso_code' => (string) $language['iso_code'],
-                'name' => (string) $language['name'],
-                'is_default' => (int) $language['id_lang'] === $this->defaultLangId,
-            ];
-        }
+        /* The ACTIVE languages: no box for the switched-off English. */
+        $languages = FormLanguages::forTemplate($this->defaultLangId);
 
         $edit = null;
         $editTranslations = [];
