@@ -16512,6 +16512,482 @@
         <source>Planned.</source>
         <target>Planifié.</target>
       </trans-unit>
+      <trans-unit id="2607c91236347ac29edf353190d5108523b2d8b5" resname="The case could not be opened.">
+        <source>The case could not be opened.</source>
+        <target>Le dossier n’a pas pu être ouvert.</target>
+      </trans-unit>
+      <trans-unit id="0268b98d3fb0a38b9316b0e386605bf978375217" resname="A cancellation case must name the employee who opened it.">
+        <source>A cancellation case must name the employee who opened it.</source>
+        <target>Un dossier d’annulation doit indiquer l’employé qui l’a ouvert.</target>
+      </trans-unit>
+      <trans-unit id="8d672aa523db4f23aa43d21711d7054bcfa6f317" resname="That cancellation type is not declared.">
+        <source>That cancellation type is not declared.</source>
+        <target>Ce type d’annulation n’est pas déclaré.</target>
+      </trans-unit>
+      <trans-unit id="a4de31b3ac094f9817caee13e0cbd653bbde0a28" resname="A cancellation needs a reason code.">
+        <source>A cancellation needs a reason code.</source>
+        <target>Une annulation nécessite un code motif.</target>
+      </trans-unit>
+      <trans-unit id="8863923f3f512ea43c36ceda22462079684f8c73" resname="A cancellation case must name an order.">
+        <source>A cancellation case must name an order.</source>
+        <target>Un dossier d’annulation doit indiquer une commande.</target>
+      </trans-unit>
+      <trans-unit id="22ca976779afdd63a6a07010106afc49e86d0bb3" resname="That cancellation case already exists.">
+        <source>That cancellation case already exists.</source>
+        <target>Ce dossier d’annulation existe déjà.</target>
+      </trans-unit>
+      <trans-unit id="2681c9ab65649731f7ad83fc2bea32322a824c28" resname="The cancellation case could not be written.">
+        <source>The cancellation case could not be written.</source>
+        <target>Le dossier d’annulation n’a pas pu être écrit.</target>
+      </trans-unit>
+      <trans-unit id="5499bffd88bdac829d2a2cf97fcf457b44e315be" resname="Cancellation case opened.">
+        <source>Cancellation case opened.</source>
+        <target>Dossier d’annulation ouvert.</target>
+      </trans-unit>
+      <trans-unit id="4318a14a24cd3e49449a52e748935f38ef02e5fe" resname="That case was already approved.">
+        <source>That case was already approved.</source>
+        <target>Ce dossier a déjà été approuvé.</target>
+      </trans-unit>
+      <trans-unit id="75196ceab0ad6e2534d05f9ade72667216403cf0" resname="Cancellation approved.">
+        <source>Cancellation approved.</source>
+        <target>Annulation approuvée.</target>
+      </trans-unit>
+      <trans-unit id="ff5e47eaa53f60c02668f32257fe85ca84898cc9" resname="A rejection needs an employee and a reason.">
+        <source>A rejection needs an employee and a reason.</source>
+        <target>Un rejet nécessite un employé et un motif.</target>
+      </trans-unit>
+      <trans-unit id="810d38eb27996224ffb0a4dc4578d28e90552b53" resname="Cancellation rejected.">
+        <source>Cancellation rejected.</source>
+        <target>Annulation rejetée.</target>
+      </trans-unit>
+      <trans-unit id="079690ae58f99e23d10baf366d38331d2c50949a" resname="That case names a fulfillment that is gone.">
+        <source>That case names a fulfillment that is gone.</source>
+        <target>Ce dossier désigne une exécution qui n’existe plus.</target>
+      </trans-unit>
+      <trans-unit id="8ebe5272556c66806168eea581df352e9dd36fdf" resname="That case names a reservation that is gone.">
+        <source>That case names a reservation that is gone.</source>
+        <target>Ce dossier désigne une réservation qui n’existe plus.</target>
+      </trans-unit>
+      <trans-unit id="b312d3d05f704c4743c22a420d9cf0c69d8c7785" resname="That reservation was consumed. It stays consumed; a return describes what came back.">
+        <source>That reservation was consumed. It stays consumed; a return describes what came back.</source>
+        <target>Cette réservation a été consommée. Elle reste consommée ; un retour décrit ce qui est revenu.</target>
+      </trans-unit>
+      <trans-unit id="81611ebaf6e03d43eb5b8209785bd0ba2b1a551c" resname="Cancellation executed. No stock moved.">
+        <source>Cancellation executed. No stock moved.</source>
+        <target>Annulation exécutée. Aucun stock n’a bougé.</target>
+      </trans-unit>
+      <trans-unit id="7db75225941f28638714e371cbc50f4b0b68867c" resname="An execution must name the employee who ran it.">
+        <source>An execution must name the employee who ran it.</source>
+        <target>Une exécution doit indiquer l’employé qui l’a lancée.</target>
+      </trans-unit>
+      <trans-unit id="ef6eaf73fc444b052ac9f5441381dfc58102abea" resname="The cancellation is resolved but the reservation is still holding stock, so those units are unavailable to anybody and nothing is going to release them.">
+        <source>The cancellation is resolved but the reservation is still holding stock, so those units are unavailable to anybody and nothing is going to release them.</source>
+        <target>L’annulation est résolue mais la réservation retient toujours du stock : ces unités sont donc indisponibles pour quiconque et rien ne va les libérer.</target>
+      </trans-unit>
+      <trans-unit id="ca694837f16dc22265bc0ea44aab49c5ea77cd23" resname="a released reservation">
+        <source>a released reservation</source>
+        <target>une réservation libérée</target>
+      </trans-unit>
+      <trans-unit id="501e6811a6fb307d6e9973e45f149b3d562d7720" resname="The fulfillment was cancelled but its reservation is still confirmed. Releasing it needs an approved cancellation case; nothing here will do it silently.">
+        <source>The fulfillment was cancelled but its reservation is still confirmed. Releasing it needs an approved cancellation case; nothing here will do it silently.</source>
+        <target>L’exécution a été annulée mais sa réservation est toujours confirmée. La libérer nécessite un dossier d’annulation approuvé ; rien ici ne le fera en silence.</target>
+      </trans-unit>
+      <trans-unit id="f4b707c6da03bc74bb31e20f823650b0daea4249" resname="a return authorization, or an explicit loss decision">
+        <source>a return authorization, or an explicit loss decision</source>
+        <target>une autorisation de retour, ou une décision explicite de perte</target>
+      </trans-unit>
+      <trans-unit id="f1078caaa8ebb366b67b96006d6eecd7ee492a75" resname="neither">
+        <source>neither</source>
+        <target>ni l’un ni l’autre</target>
+      </trans-unit>
+      <trans-unit id="c875cea4a817770f5420e24950022a17bd76ba49" resname="Goods left on this fulfillment and the case is closed with nothing coming back. That may be right — the goods may be lost — but it is a decision somebody has to make explicitly, not one to reach by silence (ADR-177).">
+        <source>Goods left on this fulfillment and the case is closed with nothing coming back. That may be right — the goods may be lost — but it is a decision somebody has to make explicitly, not one to reach by silence (ADR-177).</source>
+        <target>Des marchandises sont parties sur cette exécution et le dossier est clos sans que rien ne revienne. C’est peut-être juste — les marchandises sont peut-être perdues — mais c’est une décision que quelqu’un doit prendre explicitement, pas une décision à laquelle on aboutit par le silence (ADR-177).</target>
+      </trans-unit>
+      <trans-unit id="9435f2d9f7f200f4076d603255c0c0b0cbb09074" resname="a cancellation case">
+        <source>a cancellation case</source>
+        <target>un dossier d’annulation</target>
+      </trans-unit>
+      <trans-unit id="8008b577bfb1606498d991857940f12bd94fe1f9" resname="This order is in a state that looks like a cancellation and TWIZA has no case for it. A case is SUGGESTED, never opened automatically: a status can be clicked back and stock cannot (ADR-183).">
+        <source>This order is in a state that looks like a cancellation and TWIZA has no case for it. A case is SUGGESTED, never opened automatically: a status can be clicked back and stock cannot (ADR-183).</source>
+        <target>Cette commande est dans un état qui ressemble à une annulation et TWIZA n’a aucun dossier pour elle. Un dossier est SUGGÉRÉ, jamais ouvert automatiquement : un statut peut être rétabli d’un clic, le stock non (ADR-183).</target>
+      </trans-unit>
+      <trans-unit id="7088a2ff6cc1ab411d06bfc808cf9e04d9ce4081" resname="an order TWIZA fulfilled">
+        <source>an order TWIZA fulfilled</source>
+        <target>une commande exécutée par TWIZA</target>
+      </trans-unit>
+      <trans-unit id="af9786349cf8e0de4eab64cba96916a21fb70acf" resname="This case is against an order TWIZA never fulfilled. There is no reservation, no allocation and no settlement line behind it, so nothing here can be reversed.">
+        <source>This case is against an order TWIZA never fulfilled. There is no reservation, no allocation and no settlement line behind it, so nothing here can be reversed.</source>
+        <target>Ce dossier porte sur une commande que TWIZA n’a jamais exécutée. Il n’y a derrière elle ni réservation, ni affectation, ni ligne de règlement : rien ici ne peut donc être contre-passé.</target>
+      </trans-unit>
+      <trans-unit id="639c7dcb72602f25ab10ae005051ca57f9866d07" resname="More units have come back than ever left on this allocation, which means stock has been created out of nothing. Deciding which return is wrong is not something to guess at.">
+        <source>More units have come back than ever left on this allocation, which means stock has been created out of nothing. Deciding which return is wrong is not something to guess at.</source>
+        <target>Plus d’unités sont revenues qu’il n’en est jamais parti sur cette affectation, ce qui signifie que du stock a été créé à partir de rien. Décider quel retour est erroné n’est pas une chose à deviner.</target>
+      </trans-unit>
+      <trans-unit id="5f27867fc22815cfaaba3921e78af432a32ca111" resname="Every unit that came back has to be somewhere. These do not add up, which means somebody is holding units the system does not know about.">
+        <source>Every unit that came back has to be somewhere. These do not add up, which means somebody is holding units the system does not know about.</source>
+        <target>Chaque unité revenue doit se trouver quelque part. Ces chiffres ne concordent pas, ce qui signifie que quelqu’un détient des unités que le système ne connaît pas.</target>
+      </trans-unit>
+      <trans-unit id="821297c3d18a678e4af2d21e9df55da24e000fb9" resname="a completed inspection">
+        <source>a completed inspection</source>
+        <target>une inspection terminée</target>
+      </trans-unit>
+      <trans-unit id="58f77bb43ec72ecb30055762c1ea1dbba6c09541" resname="These units are on a shelf customers buy from and nobody looked at them. Returned goods are never sellable because they arrived (ADR-175).">
+        <source>These units are on a shelf customers buy from and nobody looked at them. Returned goods are never sellable because they arrived (ADR-175).</source>
+        <target>Ces unités sont sur un rayon où les clients achètent et personne ne les a examinées. Des marchandises retournées ne deviennent jamais vendables du seul fait qu’elles sont arrivées (ADR-175).</target>
+      </trans-unit>
+      <trans-unit id="058b03532955ad3b8ba5d03c312a5b0e8bc0ede9" resname="not on sale">
+        <source>not on sale</source>
+        <target>hors vente</target>
+      </trans-unit>
+      <trans-unit id="b0ee8b37986bc4e2c89652d752867029af9c627d" resname="Somebody inspected these, recorded a critical finding, and they are on a shelf anyway. Moving them is a physical act, not a database one.">
+        <source>Somebody inspected these, recorded a critical finding, and they are on a shelf anyway. Moving them is a physical act, not a database one.</source>
+        <target>Quelqu’un les a inspectées, a enregistré un constat critique, et elles sont quand même sur un rayon. Les déplacer est un acte physique, pas une opération en base de données.</target>
+      </trans-unit>
+      <trans-unit id="4836aacdaeb21e87286bad5b683779a21238e05e" resname="The line and the batch disagree about what product this is, so the units coming back are not the units that left.">
+        <source>The line and the batch disagree about what product this is, so the units coming back are not the units that left.</source>
+        <target>La ligne et le lot ne s’accordent pas sur le produit dont il s’agit : les unités qui reviennent ne sont donc pas celles qui sont parties.</target>
+      </trans-unit>
+      <trans-unit id="8135ac4b00728d9ee5a956a522db405091288aaf" resname="ready_to_commit">
+        <source>ready_to_commit</source>
+        <target>prêt à valider</target>
+      </trans-unit>
+      <trans-unit id="e7a95f6b2ac8b3870593f27aed404b35a92d451c" resname="Every line has been inspected but the return still reads as under inspection. That is a derived status, so recomputing it creates nothing.">
+        <source>Every line has been inspected but the return still reads as under inspection. That is a derived status, so recomputing it creates nothing.</source>
+        <target>Toutes les lignes ont été inspectées mais le retour apparaît toujours comme en inspection. C’est un statut dérivé : le recalculer ne crée rien.</target>
+      </trans-unit>
+      <trans-unit id="ec64f85753cd1ea73743ad5396ffa7a7a0a64ea8" resname="The authorization status disagrees with what has actually come back against it. The status is derived, so recomputing it moves no stock.">
+        <source>The authorization status disagrees with what has actually come back against it. The status is derived, so recomputing it moves no stock.</source>
+        <target>Le statut de l’autorisation ne concorde pas avec ce qui est réellement revenu à son titre. Le statut est dérivé : le recalculer ne déplace aucun stock.</target>
+      </trans-unit>
+      <trans-unit id="325a028c950d01576f5e93142be6ef58e5acfe9a" resname="at least one return movement">
+        <source>at least one return movement</source>
+        <target>au moins un mouvement de retour</target>
+      </trans-unit>
+      <trans-unit id="de1720496082ba2531d7e5b991b9415afefad67d" resname="This return says it was committed and the ledger has nothing. Posting the missing movements is creating stock, and stock is created by an operator committing a return, never by a reconciliation.">
+        <source>This return says it was committed and the ledger has nothing. Posting the missing movements is creating stock, and stock is created by an operator committing a return, never by a reconciliation.</source>
+        <target>Ce retour se dit validé et le registre ne contient rien. Inscrire les mouvements manquants revient à créer du stock, et le stock est créé par un opérateur qui valide un retour, jamais par une réconciliation.</target>
+      </trans-unit>
+      <trans-unit id="3d996233bc4413e2dca3525a8e5b560b221b880c" resname="a returned line">
+        <source>a returned line</source>
+        <target>une ligne retournée</target>
+      </trans-unit>
+      <trans-unit id="47b272bb288abfd141e6723e9c2607f8d71530fc" resname="Stock entered the ledger as a return with no return behind it. The ledger is append-only, so this is reported and never removed.">
+        <source>Stock entered the ledger as a return with no return behind it. The ledger is append-only, so this is reported and never removed.</source>
+        <target>Du stock est entré dans le registre comme retour sans aucun retour derrière lui. Le registre est en ajout seul : ceci est donc signalé et jamais supprimé.</target>
+      </trans-unit>
+      <trans-unit id="dd1985af1b53d30912c8b212cc80c6f4e96bb49b" resname="The units are not where the inspection said they should be. Moving them is a physical act.">
+        <source>The units are not where the inspection said they should be. Moving them is a physical act.</source>
+        <target>Les unités ne sont pas là où l’inspection disait qu’elles devaient être. Les déplacer est un acte physique.</target>
+      </trans-unit>
+      <trans-unit id="aaef97f4cf077e8f0447ea0db08d2d85e1f6e569" resname="The same disposition entered the ledger more than once, so the same units were counted back in twice.">
+        <source>The same disposition entered the ledger more than once, so the same units were counted back in twice.</source>
+        <target>La même destination est entrée plus d’une fois dans le registre : les mêmes unités ont donc été comptées en retour deux fois.</target>
+      </trans-unit>
+      <trans-unit id="f05402d511034e9b1450a77d22d0211c8488c415" resname="an original settlement line">
+        <source>an original settlement line</source>
+        <target>une ligne de règlement d’origine</target>
+      </trans-unit>
+      <trans-unit id="8c2f0d2e86a57818e1c43cdfc889a3fb3b6ddb39" resname="This credit reverses a line that no longer exists, so the figure it credits cannot be checked against anything.">
+        <source>This credit reverses a line that no longer exists, so the figure it credits cannot be checked against anything.</source>
+        <target>Cet avoir contre-passe une ligne qui n’existe plus : le montant qu’il crédite ne peut donc être vérifié par rapport à rien.</target>
+      </trans-unit>
+      <trans-unit id="d1e8469c228dfc8e06403e5e455a9994a163e540" resname="More units have been credited than were ever settled on this line, so a cooperative is being asked to give back more than it was paid for.">
+        <source>More units have been credited than were ever settled on this line, so a cooperative is being asked to give back more than it was paid for.</source>
+        <target>Plus d’unités ont été créditées qu’il n’en a jamais été réglé sur cette ligne : on demande donc à un partenaire de rendre plus que ce qui lui a été payé.</target>
+      </trans-unit>
+      <trans-unit id="6fa4b0cc4f8701fbb507d30611b8d9347bde39a0" resname="1 credit">
+        <source>1 credit</source>
+        <target>1 avoir</target>
+      </trans-unit>
+      <trans-unit id="5cde37587f4f10ad51a737580c0e50561f7f541c" resname="One physical return has been credited more than once. The unique key should have stopped this, so if it is here the key is gone.">
+        <source>One physical return has been credited more than once. The unique key should have stopped this, so if it is here the key is gone.</source>
+        <target>Un même retour physique a été crédité plus d’une fois. La clé unique aurait dû l’empêcher : si cela se trouve ici, c’est que la clé a disparu.</target>
+      </trans-unit>
+      <trans-unit id="060bed8e19e29ebd67ea1754078ea34cdfd027be" resname="a financial credit">
+        <source>a financial credit</source>
+        <target>un avoir financier</target>
+      </trans-unit>
+      <trans-unit id="ddcb3641e8240efa1358eb833f94197e3400841e" resname="a committed return movement">
+        <source>a committed return movement</source>
+        <target>un mouvement de retour validé</target>
+      </trans-unit>
+      <trans-unit id="142e17c5a89171b521f47bcbbcfc436a23d56bb6" resname="a downstream statement to carry the credit">
+        <source>a downstream statement to carry the credit</source>
+        <target>un relevé en aval pour porter l’avoir</target>
+      </trans-unit>
+      <trans-unit id="5df2bad2446a68c2aa8900199d52f0c3c2493601" resname="That is not a safe reconciliation action. Posting a movement, approving a credit, executing a refund, altering an order and deciding how many units came back are all decisions a person makes.">
+        <source>That is not a safe reconciliation action. Posting a movement, approving a credit, executing a refund, altering an order and deciding how many units came back are all decisions a person makes.</source>
+        <target>Ce n’est pas une action de réconciliation sûre. Enregistrer un mouvement, approuver un avoir, exécuter un remboursement, modifier une commande et décider combien d’unités sont revenues sont autant de décisions qui reviennent à une personne.</target>
+      </trans-unit>
+      <trans-unit id="39e74695a9d14939a30d0d1de597cd26003f1bf1" resname="No such return.">
+        <source>No such return.</source>
+        <target>Retour introuvable.</target>
+      </trans-unit>
+      <trans-unit id="45bb9447272b1ef6f858b260375087ee9571539b" resname="That return was already committed.">
+        <source>That return was already committed.</source>
+        <target>Ce retour a déjà été validé.</target>
+      </trans-unit>
+      <trans-unit id="b6af79822a514a3c9d1b83d97409c1cb6bbee280" resname="That return has no authorization.">
+        <source>That return has no authorization.</source>
+        <target>Ce retour n’a pas d’autorisation.</target>
+      </trans-unit>
+      <trans-unit id="321daa1284d4fa383fa1c350c880fc13b07adc0b" resname="That return has no lines.">
+        <source>That return has no lines.</source>
+        <target>Ce retour n’a pas de lignes.</target>
+      </trans-unit>
+      <trans-unit id="578ccce4d1b94c0011268fbb0f246febc1ba6fd6" resname="A return batch could not be created.">
+        <source>A return batch could not be created.</source>
+        <target>Un lot de retour n’a pas pu être créé.</target>
+      </trans-unit>
+      <trans-unit id="80728852563a5fa81dfda19f0f4880174edf85aa" resname="The return could not be marked committed.">
+        <source>The return could not be marked committed.</source>
+        <target>Le retour n’a pas pu être marqué comme validé.</target>
+      </trans-unit>
+      <trans-unit id="b9bca1f4961e869140fae2debf17b8de77fbaee7" resname="Return committed to stock.">
+        <source>Return committed to stock.</source>
+        <target>Retour validé dans le stock.</target>
+      </trans-unit>
+      <trans-unit id="57b1e13dd7491688944fb13e335d547bd2eb305f" resname="A commit must name the employee who made it.">
+        <source>A commit must name the employee who made it.</source>
+        <target>Une validation doit indiquer l’employé qui l’a effectuée.</target>
+      </trans-unit>
+      <trans-unit id="f390ef294d06c2bd2a7ada9e06b1cb833d283b80" resname="No such return authorization.">
+        <source>No such return authorization.</source>
+        <target>Autorisation de retour introuvable.</target>
+      </trans-unit>
+      <trans-unit id="930ab748f6c71502b0a14fc66638880c67886b03" resname="A return must record a positive quantity.">
+        <source>A return must record a positive quantity.</source>
+        <target>Un retour doit enregistrer une quantité positive.</target>
+      </trans-unit>
+      <trans-unit id="68bcbb687b2338af49348613381c0bc5dae3b424" resname="The return could not be written.">
+        <source>The return could not be written.</source>
+        <target>Le retour n’a pas pu être écrit.</target>
+      </trans-unit>
+      <trans-unit id="6c55f33ca579fbb4691e626042959ae4f99d6c57" resname="Every return line needs an allocation and a positive quantity.">
+        <source>Every return line needs an allocation and a positive quantity.</source>
+        <target>Chaque ligne de retour nécessite une affectation et une quantité positive.</target>
+      </trans-unit>
+      <trans-unit id="f1d79c83c203a71ff9b830f060123e5348e06daf" resname="A return line could not be written.">
+        <source>A return line could not be written.</source>
+        <target>Une ligne de retour n’a pas pu être enregistrée.</target>
+      </trans-unit>
+      <trans-unit id="8e577bd76cf990195750f3b35ab3e612477878e0" resname="Return received and awaiting inspection.">
+        <source>Return received and awaiting inspection.</source>
+        <target>Retour reçu, en attente d’inspection.</target>
+      </trans-unit>
+      <trans-unit id="864e06bd5891f926ade2d5c7777d81b3fc20a237" resname="An inspection must name the inspector.">
+        <source>An inspection must name the inspector.</source>
+        <target>Une inspection doit indiquer l’inspecteur.</target>
+      </trans-unit>
+      <trans-unit id="f9714433e11c5e01d8305272682f87333cf1edeb" resname="That inspection decision is not declared.">
+        <source>That inspection decision is not declared.</source>
+        <target>Cette décision d’inspection n’est pas déclarée.</target>
+      </trans-unit>
+      <trans-unit id="81d17c6ca1f41ae848e5eaf53dc82632082977b0" resname="No such return line.">
+        <source>No such return line.</source>
+        <target>Ligne de retour introuvable.</target>
+      </trans-unit>
+      <trans-unit id="34946a9da9006c45cc8461ed4dfe3d7282ef368b" resname="That return can no longer be inspected.">
+        <source>That return can no longer be inspected.</source>
+        <target>Ce retour ne peut plus être inspecté.</target>
+      </trans-unit>
+      <trans-unit id="c0bdf8841c3b81ab055694d2dd43b5048d725e28" resname="The decision does not describe the dispositions.">
+        <source>The decision does not describe the dispositions.</source>
+        <target>La décision ne décrit pas les affectations.</target>
+      </trans-unit>
+      <trans-unit id="06f6cc01571fc67d872a2d02c6635e46233439b1" resname="That line has no inspection record.">
+        <source>That line has no inspection record.</source>
+        <target>Cette ligne n’a aucun enregistrement d’inspection.</target>
+      </trans-unit>
+      <trans-unit id="2ede8966a77cf9cf225964020dbeb5350cf9a914" resname="Inspection recorded.">
+        <source>Inspection recorded.</source>
+        <target>Inspection enregistrée.</target>
+      </trans-unit>
+      <trans-unit id="aac6a0969b4b1fdf9fc09c3ea5d55f95d58dfaf6" resname="Every line is inspected. Ready to commit.">
+        <source>Every line is inspected. Ready to commit.</source>
+        <target>Toutes les lignes sont inspectées. Prêt à valider.</target>
+      </trans-unit>
+      <trans-unit id="d75ffbbd0205bc6c0b1671befb796da811bff44c" resname="Nothing to do.">
+        <source>Nothing to do.</source>
+        <target>Rien à faire.</target>
+      </trans-unit>
+      <trans-unit id="c39a051fa89e327c03cc00247988938aa9d6e9fd" resname="A receipt must name the employee who took the goods in.">
+        <source>A receipt must name the employee who took the goods in.</source>
+        <target>Une réception doit indiquer l’employé qui a pris en charge les marchandises.</target>
+      </trans-unit>
+      <trans-unit id="2c216ccd9a331ede8573ed076d9d84d4fd0522b8" resname="A return with no lines records nothing.">
+        <source>A return with no lines records nothing.</source>
+        <target>Un retour sans lignes n’enregistre rien.</target>
+      </trans-unit>
+      <trans-unit id="a02c849b5b10016a8ec1d35cd05f148cbc10f7ad" resname="That return was already recorded.">
+        <source>That return was already recorded.</source>
+        <target>Ce retour a déjà été enregistré.</target>
+      </trans-unit>
+      <trans-unit id="f81f3293b4c63196045a83498dfd98b190cfe97e" resname="A credit must name the employee who created it.">
+        <source>A credit must name the employee who created it.</source>
+        <target>Un avoir doit indiquer l’employé qui l’a créé.</target>
+      </trans-unit>
+      <trans-unit id="f317ed82ea3c8c12d6c34eadb3d239994d2446af" resname="That reversal type is not declared.">
+        <source>That reversal type is not declared.</source>
+        <target>Ce type de contre-passation n’est pas déclaré.</target>
+      </trans-unit>
+      <trans-unit id="7a8cb6c1dbf73b6adf6af4196285ed2248d6bc71" resname="A credit quantity must be positive.">
+        <source>A credit quantity must be positive.</source>
+        <target>La quantité d’un avoir doit être positive.</target>
+      </trans-unit>
+      <trans-unit id="eb32e174b0d400e0046f7b3b3947519698281701" resname="A credit needs a reason code.">
+        <source>A credit needs a reason code.</source>
+        <target>Un avoir nécessite un code motif.</target>
+      </trans-unit>
+      <trans-unit id="bfec963e1f8ad4472296f649ef03949fc13a0dcc" resname="That credit already exists.">
+        <source>That credit already exists.</source>
+        <target>Cet avoir existe déjà.</target>
+      </trans-unit>
+      <trans-unit id="b4bfa431d60e5bde9967408d98bef3b13d4bf49e" resname="No such cancellation case.">
+        <source>No such cancellation case.</source>
+        <target>Dossier d’annulation introuvable.</target>
+      </trans-unit>
+      <trans-unit id="a54d6f245f6206003e7c831b77bf44f20a713896" resname="No such settlement line.">
+        <source>No such settlement line.</source>
+        <target>Ligne de règlement introuvable.</target>
+      </trans-unit>
+      <trans-unit id="79bcaa2b5773c9deade49f0121cdb8371a86bead" resname="The credit could not be written.">
+        <source>The credit could not be written.</source>
+        <target>L’avoir n’a pas pu être enregistré.</target>
+      </trans-unit>
+      <trans-unit id="cfa3861d2e89c7e897fb8998ff1b6d9f1ae676b8" resname="Credit created, awaiting approval.">
+        <source>Credit created, awaiting approval.</source>
+        <target>Avoir créé, en attente d’approbation.</target>
+      </trans-unit>
+      <trans-unit id="46e3c46b50f365c56a4bc4dc19e3bdf6339569bf" resname="That credit was already approved.">
+        <source>That credit was already approved.</source>
+        <target>Cet avoir a déjà été approuvé.</target>
+      </trans-unit>
+      <trans-unit id="03b2843dfea85e37dee421728461ff34bfadf046" resname="Credit approved.">
+        <source>Credit approved.</source>
+        <target>Avoir approuvé.</target>
+      </trans-unit>
+      <trans-unit id="044cd754d936b969ae19e663bbc360af8ad6e35b" resname="Directing a credit must name the employee.">
+        <source>Directing a credit must name the employee.</source>
+        <target>L’imputation d’un avoir doit indiquer l’employé.</target>
+      </trans-unit>
+      <trans-unit id="393517ccfca82fe385d35ba5fdc1201f2297b987" resname="No such credit.">
+        <source>No such credit.</source>
+        <target>Avoir introuvable.</target>
+      </trans-unit>
+      <trans-unit id="7d26342f4900cd1db39ea83f2fb182cc1b8c4fa6" resname="Only an approved credit can be directed to a statement.">
+        <source>Only an approved credit can be directed to a statement.</source>
+        <target>Seul un avoir approuvé peut être imputé à un relevé.</target>
+      </trans-unit>
+      <trans-unit id="683dfbbdbe18e3619c381482dd24f9a8655fef2a" resname="A credit cannot be settled on the statement it reverses. Use the next open period or a supplemental statement.">
+        <source>A credit cannot be settled on the statement it reverses. Use the next open period or a supplemental statement.</source>
+        <target>Un avoir ne peut pas être réglé sur le relevé qu’il contre-passe. Utilisez la prochaine période ouverte ou un relevé complémentaire.</target>
+      </trans-unit>
+      <trans-unit id="c568c99d84e81d9f1d72bd2946053f90a5065cd5" resname="The credit could not be directed.">
+        <source>The credit could not be directed.</source>
+        <target>L’avoir n’a pas pu être imputé.</target>
+      </trans-unit>
+      <trans-unit id="d3c90fca85d41323d6b887d36cc560b7c12e4b94" resname="A credit needs a committed return or an approved cancellation behind it. A request, an authorization or an order status is not a physical event.">
+        <source>A credit needs a committed return or an approved cancellation behind it. A request, an authorization or an order status is not a physical event.</source>
+        <target>Un avoir doit reposer sur un retour validé ou une annulation approuvée. Une demande, une autorisation ou un statut de commande n’est pas un événement physique.</target>
+      </trans-unit>
+      <trans-unit id="c8e75b38f7eb9da7fd49a6723b2cc37b1654c8b1" resname="An authorized quantity must be positive.">
+        <source>An authorized quantity must be positive.</source>
+        <target>Une quantité autorisée doit être positive.</target>
+      </trans-unit>
+      <trans-unit id="369c595b7f9baaa77311e839e1b2858bc5a281fe" resname="That authorization already exists.">
+        <source>That authorization already exists.</source>
+        <target>Cette autorisation existe déjà.</target>
+      </trans-unit>
+      <trans-unit id="a14c15a378442d7d4e7af311090472b5b3e0d438" resname="No such fulfillment item.">
+        <source>No such fulfillment item.</source>
+        <target>Article d’exécution introuvable.</target>
+      </trans-unit>
+      <trans-unit id="5853c5db466229d10275c8f44412038197a839ec" resname="Nothing left on that line, so nothing can come back.">
+        <source>Nothing left on that line, so nothing can come back.</source>
+        <target>Il ne reste rien sur cette ligne, donc rien ne peut revenir.</target>
+      </trans-unit>
+      <trans-unit id="7664ed5d1369d2373dd9f5592405570e88250576" resname="The authorization could not be written.">
+        <source>The authorization could not be written.</source>
+        <target>L’autorisation n’a pas pu être enregistrée.</target>
+      </trans-unit>
+      <trans-unit id="fdc5d4f41658e91277e487c7f573cbfa37b2b370" resname="Return authorized.">
+        <source>Return authorized.</source>
+        <target>Retour autorisé.</target>
+      </trans-unit>
+      <trans-unit id="e8efbb658bed5397a06a0f6da0d4ef0f8ad12c9b" resname="No such authorization.">
+        <source>No such authorization.</source>
+        <target>Autorisation introuvable.</target>
+      </trans-unit>
+      <trans-unit id="9f416a2473502642dbf1dd98eed33a1bbd259f49" resname="That authorization is no longer receiving.">
+        <source>That authorization is no longer receiving.</source>
+        <target>Cette autorisation n’est plus en réception.</target>
+      </trans-unit>
+      <trans-unit id="0d59a123883e784d9d58210f964888f26da581f3" resname="Authorization status recomputed.">
+        <source>Authorization status recomputed.</source>
+        <target>Statut de l’autorisation recalculé.</target>
+      </trans-unit>
+      <trans-unit id="e91d3727eeb437975ff2449844ccbe6f7254ecf3" resname="An authorization must name the employee who gave it.">
+        <source>An authorization must name the employee who gave it.</source>
+        <target>Une autorisation doit indiquer l’employé qui l’a accordée.</target>
+      </trans-unit>
+      <trans-unit id="b458a1f4c0b6fcaa2370365cf0abcc09397ddda2" resname="More was taken off than a discount at this counter may be.">
+        <source>More was taken off than a discount at this counter may be.</source>
+        <target>Le montant retiré dépasse ce qu’une remise peut atteindre à ce comptoir.</target>
+      </trans-unit>
+      <trans-unit id="ddc0546fd4cb57f51902440fae745b32bdc2a5d5" resname="%d unit(s) have already left on that fulfillment. This is not a pre-consumption cancellation.">
+        <source>%d unit(s) have already left on that fulfillment. This is not a pre-consumption cancellation.</source>
+        <target>%d unité(s) sont déjà sorties au titre de cette exécution. Il ne s’agit pas d’une annulation avant consommation.</target>
+      </trans-unit>
+      <trans-unit id="dd289d05b683f15a2c1c32316e5e95952d2385bc" resname="%d unit(s) left on that line and %d are already authorized; %d may still be authorized.">
+        <source>%d unit(s) left on that line and %d are already authorized; %d may still be authorized.</source>
+        <target>%d unité(s) sont sorties sur cette ligne et %d sont déjà autorisées au retour ; %d peuvent encore l’être.</target>
+      </trans-unit>
+      <trans-unit id="065bd4fbb4af4d2bb60a0d62dfd4d15a89a00f4d" resname="%d unit(s) authorized, %d already received; %d may still come back.">
+        <source>%d unit(s) authorized, %d already received; %d may still come back.</source>
+        <target>%d unité(s) autorisée(s), %d déjà reçue(s) ; %d peuvent encore revenir.</target>
+      </trans-unit>
+      <trans-unit id="d45de4eca28dcedb13ccc1d753f9503125ce5ae3" resname="%d unit(s) left on allocation %d and %d already came back.">
+        <source>%d unit(s) left on allocation %d and %d already came back.</source>
+        <target>%d unité(s) sont sorties sur l’allocation %d et %d sont déjà revenues.</target>
+      </trans-unit>
+      <trans-unit id="39ae4a217dbdcb8f8154c5a03163cd3a85eed134" resname="%d unit(s) came back but the dispositions add up to %d.">
+        <source>%d unit(s) came back but the dispositions add up to %d.</source>
+        <target>%d unité(s) sont revenues, mais les destinations totalisent %d.</target>
+      </trans-unit>
+      <trans-unit id="ccb3e29bcc9b485e9e2b956d978578cf97ad314b" resname="These units cannot go back on sale: %s.">
+        <source>These units cannot go back on sale: %s.</source>
+        <target>Ces unités ne peuvent pas être remises en vente : %s.</target>
+      </trans-unit>
+      <trans-unit id="4aa4bfbc4a2057bef0967109b74fa756b1e34059" resname="Allocation %d released %d unit(s); %d already came back and this return adds %d.">
+        <source>Allocation %d released %d unit(s); %d already came back and this return adds %d.</source>
+        <target>L’allocation %d a fait sortir %d unité(s) ; %d sont déjà revenues et ce retour en ajoute %d.</target>
+      </trans-unit>
+      <trans-unit id="10b97bf247da68da54b22c61a9e4b31a334de442" resname="Return movement %d was already credited by %s.">
+        <source>Return movement %d was already credited by %s.</source>
+        <target>Le mouvement de retour %d a déjà fait l’objet de l’avoir %s.</target>
+      </trans-unit>
+      <trans-unit id="3cfbec5320648359f9912a1ab79813fa31340c8d" resname="Return movement %d brought back %d unit(s); %d cannot be credited.">
+        <source>Return movement %d brought back %d unit(s); %d cannot be credited.</source>
+        <target>Le mouvement de retour %d a ramené %d unité(s) ; %d ne peuvent pas être créditées.</target>
+      </trans-unit>
+      <trans-unit id="deed9ed9c866bd0ba4a8f0d466c004fa4343fc20" resname="Line %d settled %d unit(s), %d are already credited; %d may still be credited.">
+        <source>Line %d settled %d unit(s), %d are already credited; %d may still be credited.</source>
+        <target>La ligne %d a réglé %d unité(s), %d sont déjà créditées ; %d peuvent encore l’être.</target>
+      </trans-unit>
+      <trans-unit id="03b358f9d0a88887132e4f76f094bd471b7d0245" resname="The credit holds %s but %d x %s is %s.">
+        <source>The credit holds %s but %d x %s is %s.</source>
+        <target>L’avoir porte %s, mais %d × %s font %s.</target>
+      </trans-unit>
+      <trans-unit id="af6a74d1b6cb2137588af3c476492170c72cb228" resname="The %s units were sent to a &quot;%s&quot; location; expected one of: %s.">
+        <source>The %s units were sent to a &quot;%s&quot; location; expected one of: %s.</source>
+        <target>Les unités %s ont été envoyées vers un emplacement « %s » ; types attendus : %s.</target>
+      </trans-unit>
+      <trans-unit id="005a1eb5594e56e8174592fd5bbb57a45103fa3d" resname="every destination is the right kind of place">
+        <source>every destination is the right kind of place</source>
+        <target>chaque destination est un emplacement du bon type</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

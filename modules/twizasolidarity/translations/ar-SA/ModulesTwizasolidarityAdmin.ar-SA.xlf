@@ -16512,6 +16512,482 @@
         <source>Planned.</source>
         <target>وُضعت الخطة.</target>
       </trans-unit>
+      <trans-unit id="2607c91236347ac29edf353190d5108523b2d8b5" resname="The case could not be opened.">
+        <source>The case could not be opened.</source>
+        <target>تعذّر فتح الملف.</target>
+      </trans-unit>
+      <trans-unit id="0268b98d3fb0a38b9316b0e386605bf978375217" resname="A cancellation case must name the employee who opened it.">
+        <source>A cancellation case must name the employee who opened it.</source>
+        <target>يجب أن يحدّد ملف الإلغاء الموظف الذي فتحه.</target>
+      </trans-unit>
+      <trans-unit id="8d672aa523db4f23aa43d21711d7054bcfa6f317" resname="That cancellation type is not declared.">
+        <source>That cancellation type is not declared.</source>
+        <target>نوع الإلغاء هذا غير مصرَّح به.</target>
+      </trans-unit>
+      <trans-unit id="a4de31b3ac094f9817caee13e0cbd653bbde0a28" resname="A cancellation needs a reason code.">
+        <source>A cancellation needs a reason code.</source>
+        <target>يتطلب الإلغاء رمز سبب.</target>
+      </trans-unit>
+      <trans-unit id="8863923f3f512ea43c36ceda22462079684f8c73" resname="A cancellation case must name an order.">
+        <source>A cancellation case must name an order.</source>
+        <target>يجب أن يحدّد ملف الإلغاء طلبية.</target>
+      </trans-unit>
+      <trans-unit id="22ca976779afdd63a6a07010106afc49e86d0bb3" resname="That cancellation case already exists.">
+        <source>That cancellation case already exists.</source>
+        <target>ملف الإلغاء هذا موجود من قبل.</target>
+      </trans-unit>
+      <trans-unit id="2681c9ab65649731f7ad83fc2bea32322a824c28" resname="The cancellation case could not be written.">
+        <source>The cancellation case could not be written.</source>
+        <target>تعذّرت كتابة ملف الإلغاء.</target>
+      </trans-unit>
+      <trans-unit id="5499bffd88bdac829d2a2cf97fcf457b44e315be" resname="Cancellation case opened.">
+        <source>Cancellation case opened.</source>
+        <target>فُتح ملف الإلغاء.</target>
+      </trans-unit>
+      <trans-unit id="4318a14a24cd3e49449a52e748935f38ef02e5fe" resname="That case was already approved.">
+        <source>That case was already approved.</source>
+        <target>هذا الملف اعتُمد من قبل.</target>
+      </trans-unit>
+      <trans-unit id="75196ceab0ad6e2534d05f9ade72667216403cf0" resname="Cancellation approved.">
+        <source>Cancellation approved.</source>
+        <target>اعتُمد الإلغاء.</target>
+      </trans-unit>
+      <trans-unit id="ff5e47eaa53f60c02668f32257fe85ca84898cc9" resname="A rejection needs an employee and a reason.">
+        <source>A rejection needs an employee and a reason.</source>
+        <target>يتطلب الرفض موظفاً وسبباً.</target>
+      </trans-unit>
+      <trans-unit id="810d38eb27996224ffb0a4dc4578d28e90552b53" resname="Cancellation rejected.">
+        <source>Cancellation rejected.</source>
+        <target>رُفض الإلغاء.</target>
+      </trans-unit>
+      <trans-unit id="079690ae58f99e23d10baf366d38331d2c50949a" resname="That case names a fulfillment that is gone.">
+        <source>That case names a fulfillment that is gone.</source>
+        <target>يشير هذا الملف إلى تنفيذ لم يعد موجوداً.</target>
+      </trans-unit>
+      <trans-unit id="8ebe5272556c66806168eea581df352e9dd36fdf" resname="That case names a reservation that is gone.">
+        <source>That case names a reservation that is gone.</source>
+        <target>يشير هذا الملف إلى حجز لم يعد موجوداً.</target>
+      </trans-unit>
+      <trans-unit id="b312d3d05f704c4743c22a420d9cf0c69d8c7785" resname="That reservation was consumed. It stays consumed; a return describes what came back.">
+        <source>That reservation was consumed. It stays consumed; a return describes what came back.</source>
+        <target>هذا الحجز استُهلك، ويبقى مستهلَكاً؛ والمرتجع هو ما يصف ما عاد.</target>
+      </trans-unit>
+      <trans-unit id="81611ebaf6e03d43eb5b8209785bd0ba2b1a551c" resname="Cancellation executed. No stock moved.">
+        <source>Cancellation executed. No stock moved.</source>
+        <target>نُفِّذ الإلغاء. لم يتحرك أي مخزون.</target>
+      </trans-unit>
+      <trans-unit id="7db75225941f28638714e371cbc50f4b0b68867c" resname="An execution must name the employee who ran it.">
+        <source>An execution must name the employee who ran it.</source>
+        <target>يجب أن يحدّد التنفيذ الموظف الذي أجراه.</target>
+      </trans-unit>
+      <trans-unit id="ef6eaf73fc444b052ac9f5441381dfc58102abea" resname="The cancellation is resolved but the reservation is still holding stock, so those units are unavailable to anybody and nothing is going to release them.">
+        <source>The cancellation is resolved but the reservation is still holding stock, so those units are unavailable to anybody and nothing is going to release them.</source>
+        <target>الإلغاء محسوم لكن الحجز ما زال يحجب المخزون، لذا فهذه الوحدات غير متاحة لأي أحد ولا شيء سيحرّرها.</target>
+      </trans-unit>
+      <trans-unit id="ca694837f16dc22265bc0ea44aab49c5ea77cd23" resname="a released reservation">
+        <source>a released reservation</source>
+        <target>حجز محرَّر</target>
+      </trans-unit>
+      <trans-unit id="501e6811a6fb307d6e9973e45f149b3d562d7720" resname="The fulfillment was cancelled but its reservation is still confirmed. Releasing it needs an approved cancellation case; nothing here will do it silently.">
+        <source>The fulfillment was cancelled but its reservation is still confirmed. Releasing it needs an approved cancellation case; nothing here will do it silently.</source>
+        <target>أُلغي التنفيذ لكن حجزه ما زال مؤكَّداً. تحريره يتطلب ملف إلغاء معتمَداً؛ ولا شيء هنا سيفعل ذلك بصمت.</target>
+      </trans-unit>
+      <trans-unit id="f4b707c6da03bc74bb31e20f823650b0daea4249" resname="a return authorization, or an explicit loss decision">
+        <source>a return authorization, or an explicit loss decision</source>
+        <target>ترخيص إرجاع، أو قرار صريح بالضياع</target>
+      </trans-unit>
+      <trans-unit id="f1078caaa8ebb366b67b96006d6eecd7ee492a75" resname="neither">
+        <source>neither</source>
+        <target>لا هذا ولا ذاك</target>
+      </trans-unit>
+      <trans-unit id="c875cea4a817770f5420e24950022a17bd76ba49" resname="Goods left on this fulfillment and the case is closed with nothing coming back. That may be right — the goods may be lost — but it is a decision somebody has to make explicitly, not one to reach by silence (ADR-177).">
+        <source>Goods left on this fulfillment and the case is closed with nothing coming back. That may be right — the goods may be lost — but it is a decision somebody has to make explicitly, not one to reach by silence (ADR-177).</source>
+        <target>غادرت بضائع على هذا التنفيذ وأُغلق الملف دون أن يعود أي شيء. قد يكون ذلك صحيحاً — فقد تكون البضائع ضائعة — لكنه قرار يجب أن يتخذه أحدٌ صراحةً، لا قرار يُتوصَّل إليه بالسكوت (ADR-177).</target>
+      </trans-unit>
+      <trans-unit id="9435f2d9f7f200f4076d603255c0c0b0cbb09074" resname="a cancellation case">
+        <source>a cancellation case</source>
+        <target>ملف إلغاء</target>
+      </trans-unit>
+      <trans-unit id="8008b577bfb1606498d991857940f12bd94fe1f9" resname="This order is in a state that looks like a cancellation and TWIZA has no case for it. A case is SUGGESTED, never opened automatically: a status can be clicked back and stock cannot (ADR-183).">
+        <source>This order is in a state that looks like a cancellation and TWIZA has no case for it. A case is SUGGESTED, never opened automatically: a status can be clicked back and stock cannot (ADR-183).</source>
+        <target>هذه الطلبية في حالة تشبه الإلغاء وليس لدى تويزا أي ملف لها. الملف يُقترَح فقط، ولا يُفتح تلقائياً أبداً: فالحالة يمكن إرجاعها بنقرة، أما المخزون فلا (ADR-183).</target>
+      </trans-unit>
+      <trans-unit id="7088a2ff6cc1ab411d06bfc808cf9e04d9ce4081" resname="an order TWIZA fulfilled">
+        <source>an order TWIZA fulfilled</source>
+        <target>طلبية نفّذتها تويزا</target>
+      </trans-unit>
+      <trans-unit id="af9786349cf8e0de4eab64cba96916a21fb70acf" resname="This case is against an order TWIZA never fulfilled. There is no reservation, no allocation and no settlement line behind it, so nothing here can be reversed.">
+        <source>This case is against an order TWIZA never fulfilled. There is no reservation, no allocation and no settlement line behind it, so nothing here can be reversed.</source>
+        <target>هذا الملف يخصّ طلبية لم تنفّذها تويزا قطّ. لا يوجد وراءها حجز ولا تخصيص ولا سطر تسوية، لذا لا شيء هنا يمكن عكسه.</target>
+      </trans-unit>
+      <trans-unit id="639c7dcb72602f25ab10ae005051ca57f9866d07" resname="More units have come back than ever left on this allocation, which means stock has been created out of nothing. Deciding which return is wrong is not something to guess at.">
+        <source>More units have come back than ever left on this allocation, which means stock has been created out of nothing. Deciding which return is wrong is not something to guess at.</source>
+        <target>عادت وحدات أكثر مما غادر يوماً على هذا التخصيص، ما يعني أن مخزوناً قد خُلق من لا شيء. وتحديد أيّ مرتجع هو الخاطئ ليس أمراً يُحزَر.</target>
+      </trans-unit>
+      <trans-unit id="5f27867fc22815cfaaba3921e78af432a32ca111" resname="Every unit that came back has to be somewhere. These do not add up, which means somebody is holding units the system does not know about.">
+        <source>Every unit that came back has to be somewhere. These do not add up, which means somebody is holding units the system does not know about.</source>
+        <target>كل وحدة عادت يجب أن تكون في مكان ما. هذه الأرقام لا تتطابق، ما يعني أن أحداً يحوز وحدات لا يعلم بها النظام.</target>
+      </trans-unit>
+      <trans-unit id="821297c3d18a678e4af2d21e9df55da24e000fb9" resname="a completed inspection">
+        <source>a completed inspection</source>
+        <target>فحص مكتمل</target>
+      </trans-unit>
+      <trans-unit id="58f77bb43ec72ecb30055762c1ea1dbba6c09541" resname="These units are on a shelf customers buy from and nobody looked at them. Returned goods are never sellable because they arrived (ADR-175).">
+        <source>These units are on a shelf customers buy from and nobody looked at them. Returned goods are never sellable because they arrived (ADR-175).</source>
+        <target>هذه الوحدات على رفّ يشتري منه الزبائن ولم يفحصها أحد. البضائع المرتجعة لا تصبح قابلة للبيع أبداً لمجرد أنها وصلت (ADR-175).</target>
+      </trans-unit>
+      <trans-unit id="058b03532955ad3b8ba5d03c312a5b0e8bc0ede9" resname="not on sale">
+        <source>not on sale</source>
+        <target>ليست للبيع</target>
+      </trans-unit>
+      <trans-unit id="b0ee8b37986bc4e2c89652d752867029af9c627d" resname="Somebody inspected these, recorded a critical finding, and they are on a shelf anyway. Moving them is a physical act, not a database one.">
+        <source>Somebody inspected these, recorded a critical finding, and they are on a shelf anyway. Moving them is a physical act, not a database one.</source>
+        <target>فحصها أحدٌ وسجّل ملاحظة حرجة، ومع ذلك فهي على الرف. نقلها فعل مادي، لا عملية في قاعدة البيانات.</target>
+      </trans-unit>
+      <trans-unit id="4836aacdaeb21e87286bad5b683779a21238e05e" resname="The line and the batch disagree about what product this is, so the units coming back are not the units that left.">
+        <source>The line and the batch disagree about what product this is, so the units coming back are not the units that left.</source>
+        <target>السطر والدفعة مختلفان حول هوية هذا المنتج، لذا فالوحدات العائدة ليست هي الوحدات التي غادرت.</target>
+      </trans-unit>
+      <trans-unit id="8135ac4b00728d9ee5a956a522db405091288aaf" resname="ready_to_commit">
+        <source>ready_to_commit</source>
+        <target>جاهز للاعتماد</target>
+      </trans-unit>
+      <trans-unit id="e7a95f6b2ac8b3870593f27aed404b35a92d451c" resname="Every line has been inspected but the return still reads as under inspection. That is a derived status, so recomputing it creates nothing.">
+        <source>Every line has been inspected but the return still reads as under inspection. That is a derived status, so recomputing it creates nothing.</source>
+        <target>فُحصت كل الأسطر لكن المرتجع ما زال يظهر قيد الفحص. هذه حالة مشتقّة، لذا فإعادة احتسابها لا تُنشئ شيئاً.</target>
+      </trans-unit>
+      <trans-unit id="ec64f85753cd1ea73743ad5396ffa7a7a0a64ea8" resname="The authorization status disagrees with what has actually come back against it. The status is derived, so recomputing it moves no stock.">
+        <source>The authorization status disagrees with what has actually come back against it. The status is derived, so recomputing it moves no stock.</source>
+        <target>حالة الترخيص لا تتطابق مع ما عاد فعلاً بموجبه. الحالة مشتقّة، لذا فإعادة احتسابها لا تحرّك أي مخزون.</target>
+      </trans-unit>
+      <trans-unit id="325a028c950d01576f5e93142be6ef58e5acfe9a" resname="at least one return movement">
+        <source>at least one return movement</source>
+        <target>حركة إرجاع واحدة على الأقل</target>
+      </trans-unit>
+      <trans-unit id="de1720496082ba2531d7e5b991b9415afefad67d" resname="This return says it was committed and the ledger has nothing. Posting the missing movements is creating stock, and stock is created by an operator committing a return, never by a reconciliation.">
+        <source>This return says it was committed and the ledger has nothing. Posting the missing movements is creating stock, and stock is created by an operator committing a return, never by a reconciliation.</source>
+        <target>يقول هذا المرتجع إنه اعتُمد بينما لا يحوي السجل شيئاً. تسجيل الحركات المفقودة هو خلقٌ للمخزون، والمخزون يُخلق حين يعتمد مشغّلٌ مرتجعاً، ولا يُخلق عبر المطابقة أبداً.</target>
+      </trans-unit>
+      <trans-unit id="3d996233bc4413e2dca3525a8e5b560b221b880c" resname="a returned line">
+        <source>a returned line</source>
+        <target>سطر مرتجَع</target>
+      </trans-unit>
+      <trans-unit id="47b272bb288abfd141e6723e9c2607f8d71530fc" resname="Stock entered the ledger as a return with no return behind it. The ledger is append-only, so this is reported and never removed.">
+        <source>Stock entered the ledger as a return with no return behind it. The ledger is append-only, so this is reported and never removed.</source>
+        <target>دخل مخزونٌ السجلَّ كمرتجع دون أي مرتجع وراءه. السجل بالإضافة فقط، لذا يُبلَّغ عن هذا ولا يُحذف أبداً.</target>
+      </trans-unit>
+      <trans-unit id="dd1985af1b53d30912c8b212cc80c6f4e96bb49b" resname="The units are not where the inspection said they should be. Moving them is a physical act.">
+        <source>The units are not where the inspection said they should be. Moving them is a physical act.</source>
+        <target>الوحدات ليست حيث قال الفحص إنها يجب أن تكون. نقلها فعل مادي.</target>
+      </trans-unit>
+      <trans-unit id="aaef97f4cf077e8f0447ea0db08d2d85e1f6e569" resname="The same disposition entered the ledger more than once, so the same units were counted back in twice.">
+        <source>The same disposition entered the ledger more than once, so the same units were counted back in twice.</source>
+        <target>دخل المآل نفسه السجلَّ أكثر من مرة، لذا احتُسبت الوحدات نفسها عائدةً مرتين.</target>
+      </trans-unit>
+      <trans-unit id="f05402d511034e9b1450a77d22d0211c8488c415" resname="an original settlement line">
+        <source>an original settlement line</source>
+        <target>سطر تسوية أصلي</target>
+      </trans-unit>
+      <trans-unit id="8c2f0d2e86a57818e1c43cdfc889a3fb3b6ddb39" resname="This credit reverses a line that no longer exists, so the figure it credits cannot be checked against anything.">
+        <source>This credit reverses a line that no longer exists, so the figure it credits cannot be checked against anything.</source>
+        <target>هذا الإشعار الدائن يعكس سطراً لم يعد موجوداً، لذا لا يمكن التحقق من المبلغ الذي يقيّده مقابل أي شيء.</target>
+      </trans-unit>
+      <trans-unit id="d1e8469c228dfc8e06403e5e455a9994a163e540" resname="More units have been credited than were ever settled on this line, so a cooperative is being asked to give back more than it was paid for.">
+        <source>More units have been credited than were ever settled on this line, so a cooperative is being asked to give back more than it was paid for.</source>
+        <target>قُيِّدت لصالح هذا السطر وحدات دائنة أكثر مما سُوّي عليه يوماً، لذا يُطلب من شريك أن يردّ أكثر مما دُفع له.</target>
+      </trans-unit>
+      <trans-unit id="6fa4b0cc4f8701fbb507d30611b8d9347bde39a0" resname="1 credit">
+        <source>1 credit</source>
+        <target>1 إشعار دائن</target>
+      </trans-unit>
+      <trans-unit id="5cde37587f4f10ad51a737580c0e50561f7f541c" resname="One physical return has been credited more than once. The unique key should have stopped this, so if it is here the key is gone.">
+        <source>One physical return has been credited more than once. The unique key should have stopped this, so if it is here the key is gone.</source>
+        <target>مرتجع مادي واحد صدر له إشعار دائن أكثر من مرة. كان ينبغي للمفتاح الفريد أن يمنع ذلك، فإن ظهر هنا فالمفتاح قد زال.</target>
+      </trans-unit>
+      <trans-unit id="060bed8e19e29ebd67ea1754078ea34cdfd027be" resname="a financial credit">
+        <source>a financial credit</source>
+        <target>إشعار دائن مالي</target>
+      </trans-unit>
+      <trans-unit id="ddcb3641e8240efa1358eb833f94197e3400841e" resname="a committed return movement">
+        <source>a committed return movement</source>
+        <target>حركة إرجاع معتمدة</target>
+      </trans-unit>
+      <trans-unit id="142e17c5a89171b521f47bcbbcfc436a23d56bb6" resname="a downstream statement to carry the credit">
+        <source>a downstream statement to carry the credit</source>
+        <target>كشف لاحق يحمل الإشعار الدائن</target>
+      </trans-unit>
+      <trans-unit id="5df2bad2446a68c2aa8900199d52f0c3c2493601" resname="That is not a safe reconciliation action. Posting a movement, approving a credit, executing a refund, altering an order and deciding how many units came back are all decisions a person makes.">
+        <source>That is not a safe reconciliation action. Posting a movement, approving a credit, executing a refund, altering an order and deciding how many units came back are all decisions a person makes.</source>
+        <target>هذا ليس إجراء مطابقة آمناً. تسجيل حركة، واعتماد إشعار دائن، وتنفيذ استرداد، وتعديل طلبية، وتحديد عدد الوحدات التي عادت، كلها قرارات يتخذها إنسان.</target>
+      </trans-unit>
+      <trans-unit id="39e74695a9d14939a30d0d1de597cd26003f1bf1" resname="No such return.">
+        <source>No such return.</source>
+        <target>لا يوجد مرتجع كهذا.</target>
+      </trans-unit>
+      <trans-unit id="45bb9447272b1ef6f858b260375087ee9571539b" resname="That return was already committed.">
+        <source>That return was already committed.</source>
+        <target>هذا المرتجع اعتُمد من قبل.</target>
+      </trans-unit>
+      <trans-unit id="b6af79822a514a3c9d1b83d97409c1cb6bbee280" resname="That return has no authorization.">
+        <source>That return has no authorization.</source>
+        <target>هذا المرتجع بلا ترخيص.</target>
+      </trans-unit>
+      <trans-unit id="321daa1284d4fa383fa1c350c880fc13b07adc0b" resname="That return has no lines.">
+        <source>That return has no lines.</source>
+        <target>هذا المرتجع بلا أسطر.</target>
+      </trans-unit>
+      <trans-unit id="578ccce4d1b94c0011268fbb0f246febc1ba6fd6" resname="A return batch could not be created.">
+        <source>A return batch could not be created.</source>
+        <target>تعذّر إنشاء دفعة إرجاع.</target>
+      </trans-unit>
+      <trans-unit id="80728852563a5fa81dfda19f0f4880174edf85aa" resname="The return could not be marked committed.">
+        <source>The return could not be marked committed.</source>
+        <target>تعذّر تأشير المرتجع كمعتمد.</target>
+      </trans-unit>
+      <trans-unit id="b9bca1f4961e869140fae2debf17b8de77fbaee7" resname="Return committed to stock.">
+        <source>Return committed to stock.</source>
+        <target>اعتُمد المرتجع في المخزون.</target>
+      </trans-unit>
+      <trans-unit id="57b1e13dd7491688944fb13e335d547bd2eb305f" resname="A commit must name the employee who made it.">
+        <source>A commit must name the employee who made it.</source>
+        <target>يجب أن يحدّد الاعتماد الموظف الذي أجراه.</target>
+      </trans-unit>
+      <trans-unit id="f390ef294d06c2bd2a7ada9e06b1cb833d283b80" resname="No such return authorization.">
+        <source>No such return authorization.</source>
+        <target>لا يوجد ترخيص إرجاع كهذا.</target>
+      </trans-unit>
+      <trans-unit id="930ab748f6c71502b0a14fc66638880c67886b03" resname="A return must record a positive quantity.">
+        <source>A return must record a positive quantity.</source>
+        <target>يجب أن يسجّل المرتجع كمية موجبة.</target>
+      </trans-unit>
+      <trans-unit id="68bcbb687b2338af49348613381c0bc5dae3b424" resname="The return could not be written.">
+        <source>The return could not be written.</source>
+        <target>تعذّرت كتابة المرتجع.</target>
+      </trans-unit>
+      <trans-unit id="6c55f33ca579fbb4691e626042959ae4f99d6c57" resname="Every return line needs an allocation and a positive quantity.">
+        <source>Every return line needs an allocation and a positive quantity.</source>
+        <target>كل سطر مرتجع يحتاج إلى تخصيص وكمية موجبة.</target>
+      </trans-unit>
+      <trans-unit id="f1d79c83c203a71ff9b830f060123e5348e06daf" resname="A return line could not be written.">
+        <source>A return line could not be written.</source>
+        <target>تعذّر تسجيل سطر مرتجع.</target>
+      </trans-unit>
+      <trans-unit id="8e577bd76cf990195750f3b35ab3e612477878e0" resname="Return received and awaiting inspection.">
+        <source>Return received and awaiting inspection.</source>
+        <target>استُلم المرتجع وهو بانتظار الفحص.</target>
+      </trans-unit>
+      <trans-unit id="864e06bd5891f926ade2d5c7777d81b3fc20a237" resname="An inspection must name the inspector.">
+        <source>An inspection must name the inspector.</source>
+        <target>يجب أن يذكر الفحص القائمَ به.</target>
+      </trans-unit>
+      <trans-unit id="f9714433e11c5e01d8305272682f87333cf1edeb" resname="That inspection decision is not declared.">
+        <source>That inspection decision is not declared.</source>
+        <target>قرار الفحص هذا غير مصرَّح به.</target>
+      </trans-unit>
+      <trans-unit id="81d17c6ca1f41ae848e5eaf53dc82632082977b0" resname="No such return line.">
+        <source>No such return line.</source>
+        <target>سطر المرتجع غير موجود.</target>
+      </trans-unit>
+      <trans-unit id="34946a9da9006c45cc8461ed4dfe3d7282ef368b" resname="That return can no longer be inspected.">
+        <source>That return can no longer be inspected.</source>
+        <target>لم يعد بالإمكان فحص هذا المرتجع.</target>
+      </trans-unit>
+      <trans-unit id="c0bdf8841c3b81ab055694d2dd43b5048d725e28" resname="The decision does not describe the dispositions.">
+        <source>The decision does not describe the dispositions.</source>
+        <target>القرار لا يصف المآلات.</target>
+      </trans-unit>
+      <trans-unit id="06f6cc01571fc67d872a2d02c6635e46233439b1" resname="That line has no inspection record.">
+        <source>That line has no inspection record.</source>
+        <target>لا يوجد سجل فحص لهذا السطر.</target>
+      </trans-unit>
+      <trans-unit id="2ede8966a77cf9cf225964020dbeb5350cf9a914" resname="Inspection recorded.">
+        <source>Inspection recorded.</source>
+        <target>سُجِّل الفحص.</target>
+      </trans-unit>
+      <trans-unit id="aac6a0969b4b1fdf9fc09c3ea5d55f95d58dfaf6" resname="Every line is inspected. Ready to commit.">
+        <source>Every line is inspected. Ready to commit.</source>
+        <target>فُحصت كل السطور. جاهز للاعتماد.</target>
+      </trans-unit>
+      <trans-unit id="d75ffbbd0205bc6c0b1671befb796da811bff44c" resname="Nothing to do.">
+        <source>Nothing to do.</source>
+        <target>لا شيء للقيام به.</target>
+      </trans-unit>
+      <trans-unit id="c39a051fa89e327c03cc00247988938aa9d6e9fd" resname="A receipt must name the employee who took the goods in.">
+        <source>A receipt must name the employee who took the goods in.</source>
+        <target>يجب أن يذكر الاستلام الموظفَ الذي تسلّم البضاعة.</target>
+      </trans-unit>
+      <trans-unit id="2c216ccd9a331ede8573ed076d9d84d4fd0522b8" resname="A return with no lines records nothing.">
+        <source>A return with no lines records nothing.</source>
+        <target>المرتجع الذي لا سطور له لا يسجّل شيئًا.</target>
+      </trans-unit>
+      <trans-unit id="a02c849b5b10016a8ec1d35cd05f148cbc10f7ad" resname="That return was already recorded.">
+        <source>That return was already recorded.</source>
+        <target>سُجِّل هذا المرتجع من قبل.</target>
+      </trans-unit>
+      <trans-unit id="f81f3293b4c63196045a83498dfd98b190cfe97e" resname="A credit must name the employee who created it.">
+        <source>A credit must name the employee who created it.</source>
+        <target>يجب أن يذكر الإشعار الدائن الموظفَ الذي أنشأه.</target>
+      </trans-unit>
+      <trans-unit id="f317ed82ea3c8c12d6c34eadb3d239994d2446af" resname="That reversal type is not declared.">
+        <source>That reversal type is not declared.</source>
+        <target>نوع العكس هذا غير مصرَّح به.</target>
+      </trans-unit>
+      <trans-unit id="7a8cb6c1dbf73b6adf6af4196285ed2248d6bc71" resname="A credit quantity must be positive.">
+        <source>A credit quantity must be positive.</source>
+        <target>يجب أن تكون كمية الإشعار الدائن موجبة.</target>
+      </trans-unit>
+      <trans-unit id="eb32e174b0d400e0046f7b3b3947519698281701" resname="A credit needs a reason code.">
+        <source>A credit needs a reason code.</source>
+        <target>يحتاج الإشعار الدائن إلى رمز سبب.</target>
+      </trans-unit>
+      <trans-unit id="bfec963e1f8ad4472296f649ef03949fc13a0dcc" resname="That credit already exists.">
+        <source>That credit already exists.</source>
+        <target>هذا الإشعار الدائن موجود من قبل.</target>
+      </trans-unit>
+      <trans-unit id="b4bfa431d60e5bde9967408d98bef3b13d4bf49e" resname="No such cancellation case.">
+        <source>No such cancellation case.</source>
+        <target>ملف الإلغاء غير موجود.</target>
+      </trans-unit>
+      <trans-unit id="a54d6f245f6206003e7c831b77bf44f20a713896" resname="No such settlement line.">
+        <source>No such settlement line.</source>
+        <target>سطر التسوية غير موجود.</target>
+      </trans-unit>
+      <trans-unit id="79bcaa2b5773c9deade49f0121cdb8371a86bead" resname="The credit could not be written.">
+        <source>The credit could not be written.</source>
+        <target>تعذّر تسجيل الإشعار الدائن.</target>
+      </trans-unit>
+      <trans-unit id="cfa3861d2e89c7e897fb8998ff1b6d9f1ae676b8" resname="Credit created, awaiting approval.">
+        <source>Credit created, awaiting approval.</source>
+        <target>أُنشئ الإشعار الدائن وهو بانتظار الاعتماد.</target>
+      </trans-unit>
+      <trans-unit id="46e3c46b50f365c56a4bc4dc19e3bdf6339569bf" resname="That credit was already approved.">
+        <source>That credit was already approved.</source>
+        <target>اعتُمد هذا الإشعار الدائن من قبل.</target>
+      </trans-unit>
+      <trans-unit id="03b2843dfea85e37dee421728461ff34bfadf046" resname="Credit approved.">
+        <source>Credit approved.</source>
+        <target>اعتُمد الإشعار الدائن.</target>
+      </trans-unit>
+      <trans-unit id="044cd754d936b969ae19e663bbc360af8ad6e35b" resname="Directing a credit must name the employee.">
+        <source>Directing a credit must name the employee.</source>
+        <target>يجب أن يذكر توجيهُ الإشعار الدائن الموظفَ.</target>
+      </trans-unit>
+      <trans-unit id="393517ccfca82fe385d35ba5fdc1201f2297b987" resname="No such credit.">
+        <source>No such credit.</source>
+        <target>الإشعار الدائن غير موجود.</target>
+      </trans-unit>
+      <trans-unit id="7d26342f4900cd1db39ea83f2fb182cc1b8c4fa6" resname="Only an approved credit can be directed to a statement.">
+        <source>Only an approved credit can be directed to a statement.</source>
+        <target>وحده الإشعار الدائن المعتمَد يمكن توجيهه إلى كشف.</target>
+      </trans-unit>
+      <trans-unit id="683dfbbdbe18e3619c381482dd24f9a8655fef2a" resname="A credit cannot be settled on the statement it reverses. Use the next open period or a supplemental statement.">
+        <source>A credit cannot be settled on the statement it reverses. Use the next open period or a supplemental statement.</source>
+        <target>لا يمكن تسوية إشعار دائن على الكشف الذي يعكسه. استعمل الفترة المفتوحة التالية أو كشفًا تكميليًا.</target>
+      </trans-unit>
+      <trans-unit id="c568c99d84e81d9f1d72bd2946053f90a5065cd5" resname="The credit could not be directed.">
+        <source>The credit could not be directed.</source>
+        <target>تعذّر توجيه الإشعار الدائن.</target>
+      </trans-unit>
+      <trans-unit id="d3c90fca85d41323d6b887d36cc560b7c12e4b94" resname="A credit needs a committed return or an approved cancellation behind it. A request, an authorization or an order status is not a physical event.">
+        <source>A credit needs a committed return or an approved cancellation behind it. A request, an authorization or an order status is not a physical event.</source>
+        <target>يحتاج الإشعار الدائن إلى مرتجع معتمَد أو إلغاء معتمَد يستند إليه. فالطلب أو الترخيص أو حالة الطلبية ليس حدثًا ماديًا.</target>
+      </trans-unit>
+      <trans-unit id="c8e75b38f7eb9da7fd49a6723b2cc37b1654c8b1" resname="An authorized quantity must be positive.">
+        <source>An authorized quantity must be positive.</source>
+        <target>يجب أن تكون الكمية المرخَّص بها موجبة.</target>
+      </trans-unit>
+      <trans-unit id="369c595b7f9baaa77311e839e1b2858bc5a281fe" resname="That authorization already exists.">
+        <source>That authorization already exists.</source>
+        <target>هذا الترخيص موجود من قبل.</target>
+      </trans-unit>
+      <trans-unit id="a14c15a378442d7d4e7af311090472b5b3e0d438" resname="No such fulfillment item.">
+        <source>No such fulfillment item.</source>
+        <target>عنصر التنفيذ غير موجود.</target>
+      </trans-unit>
+      <trans-unit id="5853c5db466229d10275c8f44412038197a839ec" resname="Nothing left on that line, so nothing can come back.">
+        <source>Nothing left on that line, so nothing can come back.</source>
+        <target>لم يتبقَّ شيء على هذا السطر، لذا لا يمكن أن يُرجَع شيء.</target>
+      </trans-unit>
+      <trans-unit id="7664ed5d1369d2373dd9f5592405570e88250576" resname="The authorization could not be written.">
+        <source>The authorization could not be written.</source>
+        <target>تعذّر تسجيل الترخيص.</target>
+      </trans-unit>
+      <trans-unit id="fdc5d4f41658e91277e487c7f573cbfa37b2b370" resname="Return authorized.">
+        <source>Return authorized.</source>
+        <target>رُخِّص بالمرتجع.</target>
+      </trans-unit>
+      <trans-unit id="e8efbb658bed5397a06a0f6da0d4ef0f8ad12c9b" resname="No such authorization.">
+        <source>No such authorization.</source>
+        <target>الترخيص غير موجود.</target>
+      </trans-unit>
+      <trans-unit id="9f416a2473502642dbf1dd98eed33a1bbd259f49" resname="That authorization is no longer receiving.">
+        <source>That authorization is no longer receiving.</source>
+        <target>لم يعد هذا الترخيص قيد الاستلام.</target>
+      </trans-unit>
+      <trans-unit id="0d59a123883e784d9d58210f964888f26da581f3" resname="Authorization status recomputed.">
+        <source>Authorization status recomputed.</source>
+        <target>أُعيد احتساب حالة الترخيص.</target>
+      </trans-unit>
+      <trans-unit id="e91d3727eeb437975ff2449844ccbe6f7254ecf3" resname="An authorization must name the employee who gave it.">
+        <source>An authorization must name the employee who gave it.</source>
+        <target>يجب أن يذكر الترخيص الموظفَ الذي منحه.</target>
+      </trans-unit>
+      <trans-unit id="b458a1f4c0b6fcaa2370365cf0abcc09397ddda2" resname="More was taken off than a discount at this counter may be.">
+        <source>More was taken off than a discount at this counter may be.</source>
+        <target>المبلغ المخصوم يتجاوز ما يُسمح به للخصم على هذه المنضدة.</target>
+      </trans-unit>
+      <trans-unit id="ddc0546fd4cb57f51902440fae745b32bdc2a5d5" resname="%d unit(s) have already left on that fulfillment. This is not a pre-consumption cancellation.">
+        <source>%d unit(s) have already left on that fulfillment. This is not a pre-consumption cancellation.</source>
+        <target>%d من الوحدات خرجت فعلًا ضمن عملية التنفيذ هذه. هذا ليس إلغاءً قبل الاستهلاك.</target>
+      </trans-unit>
+      <trans-unit id="dd289d05b683f15a2c1c32316e5e95952d2385bc" resname="%d unit(s) left on that line and %d are already authorized; %d may still be authorized.">
+        <source>%d unit(s) left on that line and %d are already authorized; %d may still be authorized.</source>
+        <target>خرج %d من الوحدات على هذا السطر وأُذن بإرجاع %d منها؛ ويمكن بعدُ الإذن بإرجاع %d.</target>
+      </trans-unit>
+      <trans-unit id="065bd4fbb4af4d2bb60a0d62dfd4d15a89a00f4d" resname="%d unit(s) authorized, %d already received; %d may still come back.">
+        <source>%d unit(s) authorized, %d already received; %d may still come back.</source>
+        <target>أُذن بإرجاع %d من الوحدات، واستُلمت %d منها؛ ويمكن أن تعود %d أخرى.</target>
+      </trans-unit>
+      <trans-unit id="d45de4eca28dcedb13ccc1d753f9503125ce5ae3" resname="%d unit(s) left on allocation %d and %d already came back.">
+        <source>%d unit(s) left on allocation %d and %d already came back.</source>
+        <target>خرج %d من الوحدات على التخصيص %d وعادت %d منها فعلًا.</target>
+      </trans-unit>
+      <trans-unit id="39ae4a217dbdcb8f8154c5a03163cd3a85eed134" resname="%d unit(s) came back but the dispositions add up to %d.">
+        <source>%d unit(s) came back but the dispositions add up to %d.</source>
+        <target>عاد %d من الوحدات لكن مجموع المآلات %d.</target>
+      </trans-unit>
+      <trans-unit id="ccb3e29bcc9b485e9e2b956d978578cf97ad314b" resname="These units cannot go back on sale: %s.">
+        <source>These units cannot go back on sale: %s.</source>
+        <target>لا يمكن إعادة هذه الوحدات إلى البيع: %s.</target>
+      </trans-unit>
+      <trans-unit id="4aa4bfbc4a2057bef0967109b74fa756b1e34059" resname="Allocation %d released %d unit(s); %d already came back and this return adds %d.">
+        <source>Allocation %d released %d unit(s); %d already came back and this return adds %d.</source>
+        <target>أخرج التخصيص %d ما مقداره %d من الوحدات؛ عادت %d منها فعلًا وهذا المرتجع يضيف %d.</target>
+      </trans-unit>
+      <trans-unit id="10b97bf247da68da54b22c61a9e4b31a334de442" resname="Return movement %d was already credited by %s.">
+        <source>Return movement %d was already credited by %s.</source>
+        <target>سبق أن صدر عن حركة المرتجع %d الإشعار الدائن %s.</target>
+      </trans-unit>
+      <trans-unit id="3cfbec5320648359f9912a1ab79813fa31340c8d" resname="Return movement %d brought back %d unit(s); %d cannot be credited.">
+        <source>Return movement %d brought back %d unit(s); %d cannot be credited.</source>
+        <target>أعادت حركة المرتجع %d ما مقداره %d من الوحدات؛ ولا يمكن إصدار إشعار دائن عن %d.</target>
+      </trans-unit>
+      <trans-unit id="deed9ed9c866bd0ba4a8f0d466c004fa4343fc20" resname="Line %d settled %d unit(s), %d are already credited; %d may still be credited.">
+        <source>Line %d settled %d unit(s), %d are already credited; %d may still be credited.</source>
+        <target>سوّى السطر %d ما مقداره %d من الوحدات، صدر عن %d منها إشعار دائن؛ ويمكن بعدُ إصداره عن %d.</target>
+      </trans-unit>
+      <trans-unit id="03b358f9d0a88887132e4f76f094bd471b7d0245" resname="The credit holds %s but %d x %s is %s.">
+        <source>The credit holds %s but %d x %s is %s.</source>
+        <target>يحمل الإشعار الدائن %s لكن %d × %s يساوي %s.</target>
+      </trans-unit>
+      <trans-unit id="af6a74d1b6cb2137588af3c476492170c72cb228" resname="The %s units were sent to a &quot;%s&quot; location; expected one of: %s.">
+        <source>The %s units were sent to a &quot;%s&quot; location; expected one of: %s.</source>
+        <target>أُرسلت الوحدات %s إلى موقع من نوع « %s »؛ المتوقَّع أحد الأنواع: %s.</target>
+      </trans-unit>
+      <trans-unit id="005a1eb5594e56e8174592fd5bbb57a45103fa3d" resname="every destination is the right kind of place">
+        <source>every destination is the right kind of place</source>
+        <target>كل وجهة موقعٌ من النوع الصحيح</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

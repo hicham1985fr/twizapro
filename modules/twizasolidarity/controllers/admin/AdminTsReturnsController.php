@@ -148,7 +148,16 @@ class AdminTsReturnsController extends ModuleAdminController
             'ts_immutability_notice' => $this->module->t('The sale, the settlement line and the approved statement all stay exactly as they were; what you see below explains what happened afterwards.'),
             'ts_refund_notice' => $this->module->t('TWIZA executes no refund. There is no gateway, no bank operation and no card here; a credit is a record of what is owed back, not a payment.'),
             'ts_inspection_notice' => $this->module->t('Returned goods are never sellable because they arrived. They are sellable because somebody looked at them and said so, with their name attached.'),
-            'ts_reconciliation' => $this->reconciliation->analyse(50),
+            /* expected / actual / explanation are sentences an employee reads. */
+            'ts_reconciliation' => array_map(function (array $finding): array {
+                foreach (['expected', 'actual', 'explanation'] as $key) {
+                    if (isset($finding[$key]) && is_string($finding[$key])) {
+                        $finding[$key] = $this->module->t($finding[$key]);
+                    }
+                }
+
+                return $finding;
+            }, $this->reconciliation->analyse(50)),
             'ts_counts' => [
                 'cases' => $this->repository->countCases(),
                 'authorizations' => $this->repository->countAuthorizations(),
@@ -452,7 +461,7 @@ class AdminTsReturnsController extends ModuleAdminController
         }
 
         if (!empty($result['ok'])) {
-            $this->confirmations[] = (string) ($result['message'] ?? $this->module->t('Done.'));
+            $this->confirmations[] = $this->module->t((string) ($result['message'] ?? 'Done.'));
 
             /* Said again after the fact. A green "Credit approved" is exactly
                where somebody would assume money had gone back. */
@@ -467,7 +476,7 @@ class AdminTsReturnsController extends ModuleAdminController
             return;
         }
 
-        $this->errors[] = (string) ($result['message'] ?? $this->module->t('That action could not be completed.'));
+        $this->errors[] = $this->module->t((string) ($result['message'] ?? 'That action could not be completed.'));
     }
     /**
      * The module's own stylesheet, which this screen was never given.

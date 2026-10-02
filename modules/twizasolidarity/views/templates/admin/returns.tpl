@@ -378,7 +378,7 @@
 									{$line.inspection.decision|escape:'html':'UTF-8'}
 								{/if}
 								{foreach from=$line.findings item=finding}
-									<br /><small><code>{$finding.finding_code|escape:'html':'UTF-8'}</code></small>
+									<br /><small>{$ts_finding_codes[$finding.finding_code]|default:$finding.finding_code|escape:'html':'UTF-8'}</small>
 								{/foreach}
 							{else}
 								<span class="text-muted">{l s='not inspected' d='Modules.Twizasolidarity.Admin'}</span>
