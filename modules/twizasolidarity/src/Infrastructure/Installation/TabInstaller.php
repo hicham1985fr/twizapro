@@ -327,8 +327,8 @@ class TabInstaller
                 'en' => 'Production units: workshops and floor prices',
             ],
             self::SELLER_LINKS_TAB_CLASS => [
-                'fr' => 'Liens de vente des revendeurs',
-                'ar' => 'روابط بيع معيدي البيع',
+                'fr' => 'Liens de vente des revendeurs collecteurs',
+                'ar' => 'روابط بيع الباعة الجامعين',
                 'en' => 'Resellers\' selling links',
             ],
             self::POINT_REPORTS_TAB_CLASS => [
