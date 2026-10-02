@@ -16240,6 +16240,162 @@
         <source>Assignment cancelled.</source>
         <target>أُلغي الإسناد.</target>
       </trans-unit>
+      <trans-unit id="ba869680e25d76ac8a5c9a2d256724bb56f15f82" resname="A measurement must name the employee who ran it.">
+        <source>A measurement must name the employee who ran it.</source>
+        <target>يجب أن يذكر القياسُ الموظفَ الذي أجراه.</target>
+      </trans-unit>
+      <trans-unit id="bf8d30c8042ac26f641d38dd049b5c0c55defb4a" resname="The measurement could not be recorded.">
+        <source>The measurement could not be recorded.</source>
+        <target>تعذّر تسجيل القياس.</target>
+      </trans-unit>
+      <trans-unit id="ce40a2361e89f704f496b8ca54b202751e842699" resname="Measurement recorded. Nothing was synchronised.">
+        <source>Measurement recorded. Nothing was synchronised.</source>
+        <target>سُجِّل القياس. لم تتم أي مزامنة.</target>
+      </trans-unit>
+      <trans-unit id="68fa79860a726665271e534daa597671d77fef80" resname="Changing the mode must name the employee.">
+        <source>Changing the mode must name the employee.</source>
+        <target>يجب أن يذكر تغييرُ الوضع الموظفَ.</target>
+      </trans-unit>
+      <trans-unit id="7d09bc6edbb55abaf172967b3c32f075a2a0ec9f" resname="This action must name the employee who took it.">
+        <source>This action must name the employee who took it.</source>
+        <target>يجب أن يذكر هذا الإجراءُ الموظفَ الذي قام به.</target>
+      </trans-unit>
+      <trans-unit id="69ab1e3beea249416bd92e0e8c3baadc50d87303" resname="No such publication.">
+        <source>No such publication.</source>
+        <target>لا وجود لهذا المنشور.</target>
+      </trans-unit>
+      <trans-unit id="61e41c9373e14f4cd850ab0fe66dde468ae0173b" resname="A plan must name the employee who made it.">
+        <source>A plan must name the employee who made it.</source>
+        <target>يجب أن تذكر الخطةُ الموظفَ الذي وضعها.</target>
+      </trans-unit>
+      <trans-unit id="6bde3e02b6ea0e18120ceb33e731298a5abe9ed0" resname="That publication has already been planned.">
+        <source>That publication has already been planned.</source>
+        <target>سبق تخطيط هذا المنشور.</target>
+      </trans-unit>
+      <trans-unit id="3b76217ba8d195f7167af65d7ea47b4adf55adc3" resname="The plan could not be recorded.">
+        <source>The plan could not be recorded.</source>
+        <target>تعذّر تسجيل الخطة.</target>
+      </trans-unit>
+      <trans-unit id="b728199ee9c9530685c343ac4af24322835fc3d4" resname="A plan line could not be recorded.">
+        <source>A plan line could not be recorded.</source>
+        <target>تعذّر تسجيل أحد أسطر الخطة.</target>
+      </trans-unit>
+      <trans-unit id="528d780338a96cb76ef9a038e2c4becec6c0a6bc" resname="Plan recorded. Nothing has been written to PrestaShop.">
+        <source>Plan recorded. Nothing has been written to PrestaShop.</source>
+        <target>سُجِّلت الخطة. لم يُكتب أي شيء في بريستاشوب.</target>
+      </trans-unit>
+      <trans-unit id="25df4862c07c7911a9408d0f8e0f2dbbd0037aed" resname="Plan approved. It has still not been written.">
+        <source>Plan approved. It has still not been written.</source>
+        <target>اعتُمدت الخطة. ولم تُكتب بعد.</target>
+      </trans-unit>
+      <trans-unit id="e7001482c7dbb1b8681db02642b0d70ba76a7953" resname="Plan cancelled. Nothing was written.">
+        <source>Plan cancelled. Nothing was written.</source>
+        <target>أُلغيت الخطة. لم يُكتب أي شيء.</target>
+      </trans-unit>
+      <trans-unit id="3f81276c406f00285d153a83b0d610bc32223790" resname="A publication must name the employee who applied it.">
+        <source>A publication must name the employee who applied it.</source>
+        <target>يجب أن يذكر المنشورُ الموظفَ الذي طبّقه.</target>
+      </trans-unit>
+      <trans-unit id="2811bb9b5f1b09a36ae5495d67bc00ef9772171f" resname="A recovery must name the employee who ran it.">
+        <source>A recovery must name the employee who ran it.</source>
+        <target>يجب أن يذكر الاسترجاعُ الموظفَ الذي أجراه.</target>
+      </trans-unit>
+      <trans-unit id="8c9063173f6460a0b6e9c0e9876e9aebd20b52b4" resname="The recovery attempt could not be recorded.">
+        <source>The recovery attempt could not be recorded.</source>
+        <target>تعذّر تسجيل محاولة الاسترجاع.</target>
+      </trans-unit>
+      <trans-unit id="60c6f148127b4e83f89c7d578eb65628519b8057" resname="A revert must name the employee who ran it.">
+        <source>A revert must name the employee who ran it.</source>
+        <target>يجب أن تذكر الاستعادةُ الموظفَ الذي أجراها.</target>
+      </trans-unit>
+      <trans-unit id="765698a87be8c16f26ac77234cb595bf33080501" resname="A verification must name the employee who ran it.">
+        <source>A verification must name the employee who ran it.</source>
+        <target>يجب أن يذكر التحقّقُ الموظفَ الذي أجراه.</target>
+      </trans-unit>
+      <trans-unit id="59463aa4784519eb7e1c17b1186c9d06756cdaad" resname="The verification measurement failed.">
+        <source>The verification measurement failed.</source>
+        <target>فشل قياس التحقّق.</target>
+      </trans-unit>
+      <trans-unit id="87ab238c4331eecd1e457336dc87e48859363b58" resname="Measured again after publishing.">
+        <source>Measured again after publishing.</source>
+        <target>أُعيد القياس بعد النشر.</target>
+      </trans-unit>
+      <trans-unit id="559d526dfc35eaec110cf88d07676bd42f58bf17" resname="That coexistence mode is not declared.">
+        <source>That coexistence mode is not declared.</source>
+        <target>وضع التعايش هذا غير مصرَّح به.</target>
+      </trans-unit>
+      <trans-unit id="760b59b1ad8688018bfc90b3f9329fc09e5ffa7b" resname="Advisory mode. TWIZA may publish a correction that a named employee has approved, through PrestaShop&apos;s own API, and may restore it.">
+        <source>Advisory mode. TWIZA may publish a correction that a named employee has approved, through PrestaShop&apos;s own API, and may restore it.</source>
+        <target>الوضع الاستشاري. يجوز لتويزا أن تنشر تصحيحاً وافق عليه موظف مسمّى، عبر واجهة PrestaShop البرمجية الخاصة بها، ويجوز لها استرجاعه.</target>
+      </trans-unit>
+      <trans-unit id="f4025a1578887178e0fe508087f034dab41304ff" resname="Observe mode. TWIZA measures the difference and changes nothing. Switch to advisory to propose a correction an operator can approve.">
+        <source>Observe mode. TWIZA measures the difference and changes nothing. Switch to advisory to propose a correction an operator can approve.</source>
+        <target>وضع المراقبة. تقيس تويزا الفرق ولا تغيّر شيئاً. انتقل إلى الوضع الاستشاري لاقتراح تصحيح يمكن لمشغّل أن يوافق عليه.</target>
+      </trans-unit>
+      <trans-unit id="491a805774eb128bed304a27d4d4a25f6b780b25" resname="PrestaShop. TWIZA reads it, and in advisory mode may ask PrestaShop to change it through an approved publication.">
+        <source>PrestaShop. TWIZA reads it, and in advisory mode may ask PrestaShop to change it through an approved publication.</source>
+        <target>PrestaShop. تقرؤه تويزا، ويجوز لها في الوضع الاستشاري أن تطلب من PrestaShop تغييره عبر منشور موافَق عليه.</target>
+      </trans-unit>
+      <trans-unit id="71097d32a7a42927c4a7e761056688bdb0cdbbc9" resname="TWIZA. Append-only, and PrestaShop never sees it.">
+        <source>TWIZA. Append-only, and PrestaShop never sees it.</source>
+        <target>تويزا. إضافة فقط، ولا يراه PrestaShop أبداً.</target>
+      </trans-unit>
+      <trans-unit id="df76e8ea9c39eab1414236a7b0452606516b3510" resname="TWIZA. The ledger balance, including quarantined and damaged.">
+        <source>TWIZA. The ledger balance, including quarantined and damaged.</source>
+        <target>تويزا. رصيد السجل، بما فيه الموقوف والتالف.</target>
+      </trans-unit>
+      <trans-unit id="4bcf20e4dc6a77e3c86c2ea26839caba3b466241" resname="TWIZA. Physical minus everything a customer may not buy.">
+        <source>TWIZA. Physical minus everything a customer may not buy.</source>
+        <target>تويزا. المادي ناقص كل ما لا يجوز للزبون شراؤه.</target>
+      </trans-unit>
+      <trans-unit id="1e28bd7e82cbb6899e3a4a5d80bd4638479d221b" resname="PrestaShop, from `stock_available`, today and in V1.">
+        <source>PrestaShop, from `stock_available`, today and in V1.</source>
+        <target>PrestaShop، من `stock_available`، اليوم وفي V1.</target>
+      </trans-unit>
+      <trans-unit id="db99845855b2ecbfecca9a095062b96c3e27703f" resname="remove">
+        <source>remove</source>
+        <target>حذف</target>
+      </trans-unit>
+      <trans-unit id="7eb6050d0520ac84e49c625d5487c9f0a5c2491f" resname="retain">
+        <source>retain</source>
+        <target>إبقاء</target>
+      </trans-unit>
+      <trans-unit id="2aa16802ccadac94472ae46bdca4a576e3317304" resname="Destructive purge is not implemented. P1 creates no business data, and the operation is reserved for a dedicated, separately-approved administrative screen.">
+        <source>Destructive purge is not implemented. P1 creates no business data, and the operation is reserved for a dedicated, separately-approved administrative screen.</source>
+        <target>الحذف النهائي غير منفَّذ. P1 لا تُنشئ أي بيانات تشغيلية، وهذه العملية محجوزة لشاشة إدارية مخصَّصة تُعتمد على حدة.</target>
+      </trans-unit>
+      <trans-unit id="a885e6eb22bb3be2beafe55b40d97c9aebb98e04" resname="Hook registrations owned by this module (P1 registers none)">
+        <source>Hook registrations owned by this module (P1 registers none)</source>
+        <target>تسجيلات الخطافات (hooks) التابعة لهذا الموديل (P1 لا تسجّل أياً منها)</target>
+      </trans-unit>
+      <trans-unit id="0eea00470b54ae2d0462506e3933275c9dd84fb5" resname="The module row in the module table (handled by PrestaShop core)">
+        <source>The module row in the module table (handled by PrestaShop core)</source>
+        <target>سطر الموديل في جدول الموديلات (يتولاه نواة PrestaShop)</target>
+      </trans-unit>
+      <trans-unit id="97bfdcc59ba81b12b6312dbe0ce9393fca59d924" resname="Every business table and every business row (P1 has none — P2+ will)">
+        <source>Every business table and every business row (P1 has none — P2+ will)</source>
+        <target>كل جدول تشغيلي وكل سطر تشغيلي (P1 لا تملك أياً منها — P2+ ستملك)</target>
+      </trans-unit>
+      <trans-unit id="b44aae13983b52174f111d4f62fbe5df9b877bdb" resname="Employee permission rows for retained tabs, where PrestaShop keeps them">
+        <source>Employee permission rows for retained tabs, where PrestaShop keeps them</source>
+        <target>أسطر صلاحيات الموظفين للتبويبات المُبقاة، حيث يحتفظ بها PrestaShop</target>
+      </trans-unit>
+      <trans-unit id="67e838fb7ac635d1dd495193d9410b18b38157dc" resname="Back Office tab &quot;AdminTwizaSolidarity&quot;">
+        <source>Back Office tab &quot;AdminTwizaSolidarity&quot;</source>
+        <target>تبويب لوحة التحكم « AdminTwizaSolidarity »</target>
+      </trans-unit>
+      <trans-unit id="b2c29e2762d3f9236500e7d939ad497cda814ff7" resname="Configuration keys: TS_MODULE_VERSION, TS_LOG_LEVEL, TS_DEFAULT_SALES_POINT_ID, TS_CONTRACT_ENTRY_POINT, TS_CONTRACT_REQUIRED">
+        <source>Configuration keys: TS_MODULE_VERSION, TS_LOG_LEVEL, TS_DEFAULT_SALES_POINT_ID, TS_CONTRACT_ENTRY_POINT, TS_CONTRACT_REQUIRED</source>
+        <target>مفاتيح الإعدادات: TS_MODULE_VERSION، TS_LOG_LEVEL، TS_DEFAULT_SALES_POINT_ID، TS_CONTRACT_ENTRY_POINT، TS_CONTRACT_REQUIRED</target>
+      </trans-unit>
+      <trans-unit id="38096a053ce34991a8e4c2ffd67fdcf26a795da0" resname="The schema registry table &quot;ts_schema_version&quot; and its history">
+        <source>The schema registry table &quot;ts_schema_version&quot; and its history</source>
+        <target>جدول سجلّ المخطط « ts_schema_version » وتاريخه</target>
+      </trans-unit>
+      <trans-unit id="ba1200a3572f132522b0730d77159f3b56e2c6d0" resname="Configuration keys: TS_SCHEMA_VERSION">
+        <source>Configuration keys: TS_SCHEMA_VERSION</source>
+        <target>مفاتيح الإعدادات: TS_SCHEMA_VERSION</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

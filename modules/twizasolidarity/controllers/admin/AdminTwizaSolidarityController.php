@@ -153,7 +153,7 @@ class AdminTwizaSolidarityController extends ModuleAdminController
                 : $parity->measure($employee, 0, (bool) Tools::getValue('ts_divergent_only'));
 
             if (!empty($result['ok'])) {
-                $this->confirmations[] = (string) $result['message'];
+                $this->confirmations[] = $this->module->t((string) $result['message']);
                 /* Said again after the fact. A green "Measurement recorded" is
                    where somebody would assume the two systems had been made to
                    agree (ADR-186). */
@@ -161,7 +161,7 @@ class AdminTwizaSolidarityController extends ModuleAdminController
                     'Nothing was synchronised. PrestaShop stock quantities are unchanged.',
                     [], 'Modules.Twizasolidarity.Admin');
             } else {
-                $this->errors[] = (string) $result['message'];
+                $this->errors[] = $this->module->t((string) $result['message']);
             }
         }
 
@@ -243,7 +243,7 @@ class AdminTwizaSolidarityController extends ModuleAdminController
             }
 
             if (!empty($result['ok'])) {
-                $this->confirmations[] = (string) $result['message'];
+                $this->confirmations[] = $this->module->t((string) $result['message']);
 
                 if (!empty($result['stock_available_written'])) {
                     /* Said out loud, every time. A green message is exactly
@@ -259,7 +259,7 @@ class AdminTwizaSolidarityController extends ModuleAdminController
                         (int) $result['stock_available_rows_changed']);
                 }
             } else {
-                $this->errors[] = (string) $result['message'];
+                $this->errors[] = $this->module->t((string) $result['message']);
             }
 
             break;
@@ -325,9 +325,9 @@ class AdminTwizaSolidarityController extends ModuleAdminController
             'modes' => $this->translatedModes(),
             'implemented' => CoexistenceMode::implemented(),
             'write_allowed' => (bool) $permit['allowed'],
-            'write_reason' => (string) $permit['message'],
+            'write_reason' => $this->module->t((string) $permit['message']),
             'describe' => StockAvailableCoexistencePolicy::describe(),
-            'ownership' => StockAvailableCoexistencePolicy::ownership(),
+            'ownership' => array_map([$this->module, 't'], StockAvailableCoexistencePolicy::ownership()),
             'summary' => $comparison['summary'],
             'counts' => $counts,
             'divergent' => array_slice($divergent, 0, 50),
@@ -422,7 +422,7 @@ class AdminTwizaSolidarityController extends ModuleAdminController
 
         return [
             'write_allowed' => (bool) $permit['allowed'],
-            'write_reason' => (string) $permit['message'],
+            'write_reason' => $this->module->t((string) $permit['message']),
             'open' => $open,
             'open_code' => $openCode,
             'open_status' => $open === null ? '' : (string) $open['status'],
@@ -446,6 +446,23 @@ class AdminTwizaSolidarityController extends ModuleAdminController
             'describe' => StockPublicationPolicy::describe(),
             'max_line_delta' => $service->maxLineDelta(),
         ];
+    }
+
+    /**
+     * The uninstall scope is two lists of sentences an employee reads before
+     * uninstalling; each one goes through the catalogue.
+     *
+     * @param array<string, string[]> $scope
+     *
+     * @return array<string, string[]>
+     */
+    private function translatedScope(array $scope): array
+    {
+        foreach ($scope as $side => $lines) {
+            $scope[$side] = array_map([$this->module, 't'], (array) $lines);
+        }
+
+        return $scope;
     }
 
     /**
@@ -626,9 +643,9 @@ class AdminTwizaSolidarityController extends ModuleAdminController
             'ts_hooks' => $hooks,
             'ts_hooks_count' => count($hooks),
             'ts_schema_history' => $module->getInstaller()->getSchemaVersionRepository()->history(),
-            'ts_uninstall_scope' => UninstallPolicy::standardUninstallScope(),
+            'ts_uninstall_scope' => $this->translatedScope(UninstallPolicy::standardUninstallScope()),
             'ts_purge_available' => UninstallPolicy::PURGE_IMPLEMENTED,
-            'ts_purge_reason' => UninstallPolicy::purgeUnavailableReason(),
+            'ts_purge_reason' => $this->module->t(UninstallPolicy::purgeUnavailableReason()),
             'ts_form_action' => self::$currentIndex . '&token=' . $this->token,
             'ts_module_dir' => $this->module->getPathUri(),
             /* P14 — stock coexistence. Read-only: the comparison below writes
