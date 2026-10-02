@@ -3506,7 +3506,7 @@ class Twizacontent extends Module
                 'shop' => $link->getCategoryLink($this->mapId('marketplace'), null, (int) $idLang),
                 'univers' => $link->getCMSLink($this->mapId('univers'), null, null, (int) $idLang),
                 'contact' => $link->getPageLink('contact', true, (int) $idLang),
-                'terr' => $this->context->shop->getBaseURL(true) . '#territoires',
+                'terr' => $link->getPageLink('index', true, (int) $idLang) . '#territoires',
                 // « Devenir partenaire » has its own page and its own form. The
                 // brief TWIZA_Formulaire_Devenir_Partenaire_Redirection forbids
                 // pointing that card at the customer-support contact form.
