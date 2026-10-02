@@ -46816,6 +46816,23 @@ $r->test('1022. The owner\'s words of 2026-10-02: a rank, a rayon, the kiosk, th
         }
     }
 
+    /* And nowhere else either (owner, 2026-10-02: « وحّدها على التصنيف هناك أيضًا »).
+       « فئة » survives only where it means a stock bucket, not a category. */
+    $buckets = ['Classification buckets that are not declared', 'Location types that map to no bucket',
+        'Buckets do not add up to the physical total'];
+    $stray = [];
+
+    foreach (['admin' => $ar, 'shop' => $arShop] as $domain => $catalogue) {
+        foreach ($catalogue as $source => $target) {
+            if (strpos($target, 'فئ') !== false && !in_array($source, $buckets, true)) {
+                $stray[] = $domain . ': ' . substr($source, 0, 50);
+            }
+        }
+    }
+
+    $r->assertSame([], $stray, 'a catalogue category is « التصنيف » in every Arabic unit, admin and shop');
+    $r->assertSame('التصنيف', $arShop['Category'] ?? null, 'the partner space\'s speciality field reads « التصنيف »');
+
     /* The kiosk reserves nothing. */
     $pos = (string) file_get_contents($moduleDir . '/views/templates/admin/pos.tpl');
     $r->assert(strpos($pos, "{l s='A list made at the kiosk'") !== false, 'the kiosk panel says what the kiosk does');
