@@ -5789,3 +5789,14 @@ body.lp-chrome-hidden .tw-product-more{ display:none !important; }
 #left-column .tw-facets .tw-facet__nav .custom-checkbox{ pointer-events:none; }
 #left-column .tw-facets .tw-facet__nav .magnitude{ margin-inline-start:2px; }
 
+/* price: a thin orange range between two round handles */
+#search_filters .faceted-slider li > p{ margin:0 0 .7rem; color:var(--muted); font-size:13px; }
+#search_filters .ui-slider-horizontal{ height:4px; margin:6px 9px 10px; border:0; border-radius:4px;
+  background:var(--line); }
+#search_filters .ui-slider-horizontal .ui-slider-range{ top:0; height:100%; border:0; border-radius:4px;
+  background:linear-gradient(90deg, var(--accent), var(--accent-deep)); }
+#search_filters .ui-slider-horizontal .ui-slider-handle{ top:50%; width:18px; height:18px;
+  margin-top:-9px; margin-left:-9px; border:2px solid var(--accent); border-radius:50%;
+  background:#fff; box-shadow:0 2px 6px rgba(43,37,30,.18); cursor:grab; }
+#search_filters .ui-slider-horizontal .ui-slider-handle:focus{ outline:2px solid var(--accent-soft); outline-offset:2px; }
+
