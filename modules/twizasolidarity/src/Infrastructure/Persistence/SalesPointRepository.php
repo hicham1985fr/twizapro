@@ -520,7 +520,14 @@ class SalesPointRepository
                 $id = (int) $this->db->Insert_ID();
             }
 
-            $this->db->delete(self::TABLE_LOCATION_LANG, '`id_ts_storage_location` = ' . (int) $id);
+            /* Only the languages given are rewritten: a hidden language the
+               form never drew keeps its row (FormLanguages). */
+            $scope = \Twiza\Solidarity\Infrastructure\PrestaShop\FormLanguages::scopeCondition($namesByLang);
+
+            if ($scope !== '') {
+                $this->db->delete(self::TABLE_LOCATION_LANG,
+                    '`id_ts_storage_location` = ' . (int) $id . ' AND ' . $scope);
+            }
 
             foreach ($namesByLang as $idLang => $name) {
                 $name = trim((string) $name);
@@ -742,7 +749,15 @@ class SalesPointRepository
      */
     private function writeTranslations(int $id, array $translations): void
     {
-        $this->db->delete(self::TABLE_LANG, '`id_ts_sales_point` = ' . (int) $id);
+        /* Only the languages given are rewritten: a hidden language the form
+           never drew keeps its row (FormLanguages). */
+        $scope = \Twiza\Solidarity\Infrastructure\PrestaShop\FormLanguages::scopeCondition($translations);
+
+        if ($scope === '') {
+            return;
+        }
+
+        $this->db->delete(self::TABLE_LANG, '`id_ts_sales_point` = ' . (int) $id . ' AND ' . $scope);
 
         foreach ($translations as $idLang => $values) {
             $name = trim((string) ($values['name'] ?? ''));

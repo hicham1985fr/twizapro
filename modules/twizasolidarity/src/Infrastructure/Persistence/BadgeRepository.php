@@ -188,11 +188,15 @@ final class BadgeRepository
      */
     public function saveTranslations(int $id, array $translations): void
     {
-        if ($id < 1) {
+        /* Only the languages given are rewritten: a hidden language the form
+           never drew keeps its row (FormLanguages). */
+        $scope = \Twiza\Solidarity\Infrastructure\PrestaShop\FormLanguages::scopeCondition($translations);
+
+        if ($id < 1 || $scope === '') {
             return;
         }
 
-        $this->db->delete(self::TABLE_LANG, '`id_ts_badge` = ' . $id);
+        $this->db->delete(self::TABLE_LANG, '`id_ts_badge` = ' . $id . ' AND ' . $scope);
 
         foreach ($translations as $idLang => $values) {
             $name = trim((string) ($values['name'] ?? ''));

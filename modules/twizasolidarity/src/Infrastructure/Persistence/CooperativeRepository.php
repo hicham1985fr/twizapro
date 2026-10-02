@@ -493,11 +493,15 @@ class CooperativeRepository
      */
     private function saveTranslations(int $id, array $translations): void
     {
-        if ($id <= 0) {
+        /* Only the languages given are rewritten: a hidden language the form
+           never drew keeps its row (FormLanguages). */
+        $scope = \Twiza\Solidarity\Infrastructure\PrestaShop\FormLanguages::scopeCondition($translations);
+
+        if ($id <= 0 || $scope === '') {
             return;
         }
 
-        $this->db->delete(self::TABLE_LANG, '`id_ts_cooperative` = ' . (int) $id);
+        $this->db->delete(self::TABLE_LANG, '`id_ts_cooperative` = ' . (int) $id . ' AND ' . $scope);
 
         foreach ($translations as $idLang => $values) {
             $name = trim((string) ($values['display_name'] ?? ''));

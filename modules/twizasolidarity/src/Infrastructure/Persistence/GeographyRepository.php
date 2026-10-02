@@ -15,6 +15,7 @@ namespace Twiza\Solidarity\Infrastructure\Persistence;
 
 use Twiza\Solidarity\Domain\Geography\AreaType;
 use Twiza\Solidarity\Domain\Geography\DeletionOutcome;
+use Twiza\Solidarity\Infrastructure\PrestaShop\FormLanguages;
 
 if (!defined('_PS_VERSION_')) {
     exit;
@@ -716,11 +717,15 @@ class GeographyRepository
     /* ═══════════════════════════ Internals ═══════════════════════════ */
 
     /**
-     * Replace the translation rows for one record.
+     * Replace the translation rows for one record, IN THE LANGUAGES GIVEN.
      *
      * Scoped to a single primary key, so this is not wildcard deletion — it is
      * how a multilang row is rewritten. Empty values are skipped rather than
      * stored, so a blank optional language falls back instead of masking.
+     *
+     * A language absent from `$valuesByLang` keeps its row: the forms no
+     * longer post the installed-but-inactive English, and its name must not
+     * vanish because a screen stopped drawing it (FormLanguages).
      *
      * @param array<int, string> $valuesByLang
      */
@@ -731,11 +736,13 @@ class GeographyRepository
         string $valueColumn,
         array $valuesByLang
     ): void {
-        if ($id <= 0) {
+        $scope = FormLanguages::scopeCondition($valuesByLang);
+
+        if ($id <= 0 || $scope === '') {
             return;
         }
 
-        $this->db->delete($table, '`' . bqSQL($keyColumn) . '` = ' . (int) $id);
+        $this->db->delete($table, '`' . bqSQL($keyColumn) . '` = ' . (int) $id . ' AND ' . $scope);
 
         foreach ($valuesByLang as $idLang => $value) {
             $value = trim((string) $value);
