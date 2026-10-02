@@ -17476,6 +17476,330 @@
         <source>An eligible sale (%s) with no settlement line. It will be picked up by the next calculation of a period covering it.</source>
         <target>Une vente éligible (%s) sans ligne de règlement. Elle sera prise en compte au prochain calcul d’une période qui la couvre.</target>
       </trans-unit>
+      <trans-unit id="60ac3360f93c18678353dc2cc528e0c0cb14ec71" resname="That order could not be placed.">
+        <source>That order could not be placed.</source>
+        <target>Cette commande n’a pas pu être passée.</target>
+      </trans-unit>
+      <trans-unit id="0b8a8d7ffa35dfb1982f138defb9d52f6fc6ece0" resname="A quote needs a quantity of at least one.">
+        <source>A quote needs a quantity of at least one.</source>
+        <target>Un devis exige une quantité d’au moins un.</target>
+      </trans-unit>
+      <trans-unit id="2242c7b9e69b4dfefafdec2470d7029df6ec63b1" resname="A quote needs a product.">
+        <source>A quote needs a product.</source>
+        <target>Un devis exige un produit.</target>
+      </trans-unit>
+      <trans-unit id="5d5fb9f97fe1466a710b09d8a86476742d88f4a2" resname="That product reference is not usable.">
+        <source>That product reference is not usable.</source>
+        <target>Cette référence produit n’est pas utilisable.</target>
+      </trans-unit>
+      <trans-unit id="4762c01e3300dd23226b9cdd383e8ed6b7d4e36c" resname="That product or combination does not resolve in the catalogue.">
+        <source>That product or combination does not resolve in the catalogue.</source>
+        <target>Ce produit ou cette combinaison ne correspond à rien dans le catalogue.</target>
+      </trans-unit>
+      <trans-unit id="58f0281d4e718b84fb99e61446ba60405a757f77" resname="The quote could not be stored.">
+        <source>The quote could not be stored.</source>
+        <target>Le devis n’a pas pu être enregistré.</target>
+      </trans-unit>
+      <trans-unit id="2215615b7e37b166214c1d4bd01e1ee2a92bcc46" resname="The quote line could not be stored.">
+        <source>The quote line could not be stored.</source>
+        <target>La ligne du devis n’a pas pu être enregistrée.</target>
+      </trans-unit>
+      <trans-unit id="ce8151c283b947256c264a92e50e7bcdea9bdbfb" resname="That is not a basket token.">
+        <source>That is not a basket token.</source>
+        <target>Ce n’est pas un jeton de panier.</target>
+      </trans-unit>
+      <trans-unit id="8b7248aa25d4b03d46b6d469ee3a1c9743a2fbd7" resname="A line needs a quantity of at least one.">
+        <source>A line needs a quantity of at least one.</source>
+        <target>Une ligne exige une quantité d’au moins un.</target>
+      </trans-unit>
+      <trans-unit id="4ab39379ba8f807ec59f65d7036585b0d9360240" resname="A line needs a product.">
+        <source>A line needs a product.</source>
+        <target>Une ligne exige un produit.</target>
+      </trans-unit>
+      <trans-unit id="bc9ff23f9c8bdede63cbeb223ff8686e6adafc9b" resname="No basket answers to that token.">
+        <source>No basket answers to that token.</source>
+        <target>Aucun panier ne correspond à ce jeton.</target>
+      </trans-unit>
+      <trans-unit id="e2399967fba4f1a4dea7bf7e1cdf34a39b838a67" resname="That basket has expired.">
+        <source>That basket has expired.</source>
+        <target>Ce panier a expiré.</target>
+      </trans-unit>
+      <trans-unit id="0614ccbe7d18e85af2262db0641ec0cba2717e2a" resname="That article is already in this basket; change its quantity instead.">
+        <source>That article is already in this basket; change its quantity instead.</source>
+        <target>Cet article est déjà dans ce panier ; modifiez plutôt sa quantité.</target>
+      </trans-unit>
+      <trans-unit id="36828666955574b4c3bc4211cfdbf4f635ac8d9e" resname="That line could not be added to the basket.">
+        <source>That line could not be added to the basket.</source>
+        <target>Cette ligne n’a pas pu être ajoutée au panier.</target>
+      </trans-unit>
+      <trans-unit id="0f88114c73b8bd5cf7e431d6bde4ad426fa0616a" resname="Attachment failed; the order is unaffected.">
+        <source>Attachment failed; the order is unaffected.</source>
+        <target>Le rattachement a échoué ; la commande n’est pas affectée.</target>
+      </trans-unit>
+      <trans-unit id="792544bbebf0b92871df44085ee277d850a5a7dc" resname="No order was supplied.">
+        <source>No order was supplied.</source>
+        <target>Aucune commande n’a été fournie.</target>
+      </trans-unit>
+      <trans-unit id="38e638a96555e6179e24466e3b5c25fa12aa5a5c" resname="No plan token was presented.">
+        <source>No plan token was presented.</source>
+        <target>Aucun jeton de plan n’a été présenté.</target>
+      </trans-unit>
+      <trans-unit id="540fc714674c790e7ed5ddd0e39c2d97fcd8ad0f" resname="The plan token was malformed.">
+        <source>The plan token was malformed.</source>
+        <target>Le jeton de plan était mal formé.</target>
+      </trans-unit>
+      <trans-unit id="7d8f613562049cbcf3e9144c295bdd13da3ac596" resname="That plan token is not known.">
+        <source>That plan token is not known.</source>
+        <target>Ce jeton de plan est inconnu.</target>
+      </trans-unit>
+      <trans-unit id="30a0a96a3a32d71ba269f9e8cfc8c1af5eb1f519" resname="That order already belongs to a different context.">
+        <source>That order already belongs to a different context.</source>
+        <target>Cette commande appartient déjà à un autre contexte.</target>
+      </trans-unit>
+      <trans-unit id="6ee1501271fd37f31284631a85f31d3339a9c58f" resname="That plan was already used by another order.">
+        <source>That plan was already used by another order.</source>
+        <target>Ce plan a déjà été utilisé par une autre commande.</target>
+      </trans-unit>
+      <trans-unit id="e3532b335385faaa2226b6a0aa518e3e8a5c13a6" resname="That quote had expired.">
+        <source>That quote had expired.</source>
+        <target>Ce devis avait expiré.</target>
+      </trans-unit>
+      <trans-unit id="38295fa7d0195c5ea0f9fdd6b42f2ed6eea81f19" resname="That context is not in a state that can receive an order.">
+        <source>That context is not in a state that can receive an order.</source>
+        <target>Ce contexte n’est pas dans un état qui lui permet de recevoir une commande.</target>
+      </trans-unit>
+      <trans-unit id="69b54fcb229fedc761ba94d16d867dea93aa1394" resname="That context has no plan.">
+        <source>That context has no plan.</source>
+        <target>Ce contexte n’a pas de plan.</target>
+      </trans-unit>
+      <trans-unit id="533d9eb7fa6f3cfb9ca00189a4bf739822a17181" resname="The attachment could not be saved.">
+        <source>The attachment could not be saved.</source>
+        <target>Le rattachement n’a pas pu être enregistré.</target>
+      </trans-unit>
+      <trans-unit id="365983ec7ac8f67f50abab08effe1559707c0ad4" resname="The quote went missing.">
+        <source>The quote went missing.</source>
+        <target>Le devis a disparu.</target>
+      </trans-unit>
+      <trans-unit id="65130d291efa4b13d65b8c95863c6fa4b57e1cc5" resname="The stock could not be held.">
+        <source>The stock could not be held.</source>
+        <target>Le stock n’a pas pu être retenu.</target>
+      </trans-unit>
+      <trans-unit id="f21701c4b584a1876f837b042aeebd8155e4c333" resname="The order could not be attached to its quote.">
+        <source>The order could not be attached to its quote.</source>
+        <target>La commande n’a pas pu être rattachée à son devis.</target>
+      </trans-unit>
+      <trans-unit id="f43f2eab8e777a0a3492bffa53263dc1b0d172e8" resname="The hold could not be bound to the order.">
+        <source>The hold could not be bound to the order.</source>
+        <target>La retenue n’a pas pu être liée à la commande.</target>
+      </trans-unit>
+      <trans-unit id="0ff794b5d13bee546d47eeb12f13122b04ab096e" resname="The order could not be planned.">
+        <source>The order could not be planned.</source>
+        <target>La commande n’a pas pu être planifiée.</target>
+      </trans-unit>
+      <trans-unit id="3ff4d01b8bd1491fbf868728b8b9b5a40c837bc5" resname="This employee may not hand an order over at that showroom.">
+        <source>This employee may not hand an order over at that showroom.</source>
+        <target>Cet employé n’est pas autorisé à remettre une commande dans ce showroom.</target>
+      </trans-unit>
+      <trans-unit id="fdb4ccdd3f4e1ab3b55d6d4855cbebf7fa30706c" resname="The goods could not be handed over.">
+        <source>The goods could not be handed over.</source>
+        <target>La marchandise n’a pas pu être remise.</target>
+      </trans-unit>
+      <trans-unit id="4ab9d4a3dae7c6a2812fcd222db33da693ca3ac0" resname="This employee may not take an order at that showroom.">
+        <source>This employee may not take an order at that showroom.</source>
+        <target>Cet employé n’est pas autorisé à prendre une commande dans ce showroom.</target>
+      </trans-unit>
+      <trans-unit id="0b47a077645936ce714db3ae1059a733f4e7b7ea" resname="That article could not be quoted.">
+        <source>That article could not be quoted.</source>
+        <target>Cet article n’a pas pu faire l’objet d’un devis.</target>
+      </trans-unit>
+      <trans-unit id="e8e605214aee738e081db050db3f2b2bb5d4e61b" resname="The reservation could not be confirmed.">
+        <source>The reservation could not be confirmed.</source>
+        <target>La réservation n’a pas pu être confirmée.</target>
+      </trans-unit>
+      <trans-unit id="f86b6311996675f76c33ebc058875993da32a567" resname="No live reservation for that context.">
+        <source>No live reservation for that context.</source>
+        <target>Aucune réservation en cours pour ce contexte.</target>
+      </trans-unit>
+      <trans-unit id="e140d2c71d793b804c7b125a64ebc3a521a251e1" resname="That context has no item plan.">
+        <source>That context has no item plan.</source>
+        <target>Ce contexte n’a pas de plan d’article.</target>
+      </trans-unit>
+      <trans-unit id="e8be5a2edbbbcefa4a28293201af8cb631a14c96" resname="The reservation could not be stored.">
+        <source>The reservation could not be stored.</source>
+        <target>La réservation n’a pas pu être enregistrée.</target>
+      </trans-unit>
+      <trans-unit id="7b1cc1ee1d2d99985c163281f7a2ccd274678317" resname="The reservation line could not be stored.">
+        <source>The reservation line could not be stored.</source>
+        <target>La ligne de réservation n’a pas pu être enregistrée.</target>
+      </trans-unit>
+      <trans-unit id="1ba73a8e9b7a25045d6cc16a8fc89e256c889464" resname="An allocation could not be stored.">
+        <source>An allocation could not be stored.</source>
+        <target>Une affectation n’a pas pu être enregistrée.</target>
+      </trans-unit>
+      <trans-unit id="9821f11a0cabc8e391d5c01310b3942c5b0b89ac" resname="No such cart context.">
+        <source>No such cart context.</source>
+        <target>Contexte de panier introuvable.</target>
+      </trans-unit>
+      <trans-unit id="015eb0030dd021eec6c3cacf5a9ffd47a743a926" resname="This employee is not authorized to operate that sales point.">
+        <source>This employee is not authorized to operate that sales point.</source>
+        <target>Cet employé n’est pas habilité à opérer ce point de vente.</target>
+      </trans-unit>
+      <trans-unit id="bd75aec18c2f7a4ce4746afe8cd29d5f8f5ee9f0" resname="No authenticated employee, so there is nobody to authorize.">
+        <source>No authenticated employee, so there is nobody to authorize.</source>
+        <target>Aucun employé authentifié, donc personne à habiliter.</target>
+      </trans-unit>
+      <trans-unit id="97650ed5f7a5774e0d1408ae3a4da019159732e8" resname="No sales point was named.">
+        <source>No sales point was named.</source>
+        <target>Aucun point de vente n’a été indiqué.</target>
+      </trans-unit>
+      <trans-unit id="9bf0e1c189eefa933d2ad14c215c2e7cb92e3e51" resname="That is not an operation this authorization can cover.">
+        <source>That is not an operation this authorization can cover.</source>
+        <target>Ce n’est pas une opération que cette habilitation peut couvrir.</target>
+      </trans-unit>
+      <trans-unit id="86d92f3fa58b4dc5f8510cf01f761f4a1b263e64" resname="That sales point does not exist.">
+        <source>That sales point does not exist.</source>
+        <target>Ce point de vente n’existe pas.</target>
+      </trans-unit>
+      <trans-unit id="35680ef3b6da75ebc523ce1b1fca88af0c689d98" resname="That sales point is not active.">
+        <source>That sales point is not active.</source>
+        <target>Ce point de vente n’est pas actif.</target>
+      </trans-unit>
+      <trans-unit id="7ba975f226680cdc6b7cc8b8ded5bdc2caefc457" resname="stock_movements">
+        <source>stock_movements</source>
+        <target>mouvements de stock</target>
+      </trans-unit>
+      <trans-unit id="444000f6f4b766e6cd2c078dbbfa8b23ae329e82" resname="receiving_accepted">
+        <source>receiving_accepted</source>
+        <target>lignes de réception (emplacement accepté)</target>
+      </trans-unit>
+      <trans-unit id="d23734070b0279c90ddfa32f1bf6915090b0e380" resname="receiving_quarantine">
+        <source>receiving_quarantine</source>
+        <target>lignes de réception (emplacement de quarantaine)</target>
+      </trans-unit>
+      <trans-unit id="a2c239823c16c961692080eb59214dee9be3e2e7" resname="return_accepted">
+        <source>return_accepted</source>
+        <target>articles de retour (emplacement accepté)</target>
+      </trans-unit>
+      <trans-unit id="ae419f6f8d7b4f1cebe5190443910bab7d4ded37" resname="return_quarantine">
+        <source>return_quarantine</source>
+        <target>articles de retour (emplacement de quarantaine)</target>
+      </trans-unit>
+      <trans-unit id="b7ac28d40096d77f54e228b115af5f906c8ac4a0" resname="return_damaged">
+        <source>return_damaged</source>
+        <target>articles de retour (emplacement endommagé)</target>
+      </trans-unit>
+      <trans-unit id="deec8566a7942ff096f452ecfba3160dd74d87ba" resname="batch_allocations">
+        <source>batch_allocations</source>
+        <target>allocations de lot</target>
+      </trans-unit>
+      <trans-unit id="32aa45da55a19a8510914ef39059c0cafbb6c6e5" resname="fulfillment_allocations">
+        <source>fulfillment_allocations</source>
+        <target>allocations d’exécution</target>
+      </trans-unit>
+      <trans-unit id="9ad2430fab8c284126c607e6190648479bf3e240" resname="The delete statement failed.">
+        <source>The delete statement failed.</source>
+        <target>La requête de suppression a échoué.</target>
+      </trans-unit>
+      <trans-unit id="bb6ae38209a8a5f2df7d4afe9acb9c78d16017c3" resname="Item %d is reserved for %d but allocated %d.">
+        <source>Item %d is reserved for %d but allocated %d.</source>
+        <target>L’élément %d est réservé à hauteur de %d mais %d ont été alloués.</target>
+      </trans-unit>
+      <trans-unit id="31b18aa1e23a2d3e5ef225ef2f041da5edf852f5" resname="A %s fulfillment is completed by %s, not by %s.">
+        <source>A %s fulfillment is completed by %s, not by %s.</source>
+        <target>Une exécution %s s’achève par %s, et non par %s.</target>
+      </trans-unit>
+      <trans-unit id="aeff08c87c85fe1dab6c5ade5d410404c1cc5778" resname="The items plan %d units and the allocations plan %d.">
+        <source>The items plan %d units and the allocations plan %d.</source>
+        <target>Les éléments prévoient %d unité(s) et les allocations %d.</target>
+      </trans-unit>
+      <trans-unit id="3261f7816243dc97513b240ec405ccd1d4aade3d" resname="Allocation %d already has a sale movement.">
+        <source>Allocation %d already has a sale movement.</source>
+        <target>L’allocation %d a déjà un mouvement de vente.</target>
+      </trans-unit>
+      <trans-unit id="9815719d9b07fa850b1cd371e844c06a83a7fe77" resname="Allocation %d could not be posted (%s): %s">
+        <source>Allocation %d could not be posted (%s): %s</source>
+        <target>L’allocation %d n’a pas pu être enregistrée (%s) : %s</target>
+      </trans-unit>
+      <trans-unit id="82f1a3c71579ddc52e6a51f738f67f1cfbde5be5" resname="Planned %d units but the movements account for %d.">
+        <source>Planned %d units but the movements account for %d.</source>
+        <target>%d unité(s) prévue(s), mais les mouvements en comptent %d.</target>
+      </trans-unit>
+      <trans-unit id="0c916c59f0dbfbe4dd0cd92bb1e056088563925b" resname="Batch %s holds %d in %s but %d were allocated.">
+        <source>Batch %s holds %d in %s but %d were allocated.</source>
+        <target>Le lot %s contient %d unité(s) dans %s, mais %d ont été allouées.</target>
+      </trans-unit>
+      <trans-unit id="786cbae82c25f259926c0ac3d9d89abffdb35aeb" resname="Asked for %d; %d free.">
+        <source>Asked for %d; %d free.</source>
+        <target>%d demandé(s) ; %d disponible(s).</target>
+      </trans-unit>
+      <trans-unit id="34bedec7da00e7ad2cd75aa9404f7e2704627077" resname="%s: Weekday must be between 1 (Monday) and 7 (Sunday).">
+        <source>%s: Weekday must be between 1 (Monday) and 7 (Sunday).</source>
+        <target>%s : le jour doit être compris entre 1 (lundi) et 7 (dimanche).</target>
+      </trans-unit>
+      <trans-unit id="3c32c74009197354dfdc9551bc04a301b271b40f" resname="%s: A day marked closed must not carry opening or closing times.">
+        <source>%s: A day marked closed must not carry opening or closing times.</source>
+        <target>%s : un jour marqué fermé ne doit porter ni heure d’ouverture ni heure de fermeture.</target>
+      </trans-unit>
+      <trans-unit id="8636c2f2356888e39ca4952fab97f5e399b1d1e4" resname="%s: An open day requires both an opening and a closing time.">
+        <source>%s: An open day requires both an opening and a closing time.</source>
+        <target>%s : un jour ouvert exige une heure d’ouverture et une heure de fermeture.</target>
+      </trans-unit>
+      <trans-unit id="e689c41ec5516f77c2647cfeb0da57d3f3331583" resname="%s: Opening and closing times must be valid times (HH:MM).">
+        <source>%s: Opening and closing times must be valid times (HH:MM).</source>
+        <target>%s : les heures d’ouverture et de fermeture doivent être des heures valides (HH:MM).</target>
+      </trans-unit>
+      <trans-unit id="b54931e00165e2f5f8617e036ada36b95da65bb1" resname="%s: The closing time must be later than the opening time on the same day.">
+        <source>%s: The closing time must be later than the opening time on the same day.</source>
+        <target>%s : l’heure de fermeture doit être postérieure à l’heure d’ouverture le même jour.</target>
+      </trans-unit>
+      <trans-unit id="d25337dd01637849de5a6c2196d1031f02880e5e" resname="%s appears more than once. Only one interval per weekday is supported.">
+        <source>%s appears more than once. Only one interval per weekday is supported.</source>
+        <target>%s apparaît plus d’une fois. Une seule plage horaire par jour de la semaine est prise en charge.</target>
+      </trans-unit>
+      <trans-unit id="8a718d9f2f8fce49777b50f7c44134e88e7c1247" resname="Capability &quot;%s&quot; requires &quot;%s&quot;.">
+        <source>Capability &quot;%s&quot; requires &quot;%s&quot;.</source>
+        <target>La capacité « %s » requiert « %s ».</target>
+      </trans-unit>
+      <trans-unit id="bfa5249e073b457da07d05a18d9b9993cdbd3798" resname="Permission to sell here">
+        <source>Permission to sell here</source>
+        <target>Autorisation de vendre ici</target>
+      </trans-unit>
+      <trans-unit id="386d27c0da6ba3cc0bc10cf9b92b24ffba115e7e" resname="Price and shelf check">
+        <source>Price and shelf check</source>
+        <target>Vérification du prix et du rayon</target>
+      </trans-unit>
+      <trans-unit id="2a87ca5c8fb886ecdef13a5e6d244a9fc774e746" resname="Creating the order">
+        <source>Creating the order</source>
+        <target>Création de la commande</target>
+      </trans-unit>
+      <trans-unit id="69b2730540bf4d5bbc6a425867d18d2a7f1e5016" resname="Linking the sale to the order">
+        <source>Linking the sale to the order</source>
+        <target>Rattachement de la vente à la commande</target>
+      </trans-unit>
+      <trans-unit id="684d32a513ccde0a902468de09e7609db7b09f63" resname="Holding the stock">
+        <source>Holding the stock</source>
+        <target>Blocage du stock</target>
+      </trans-unit>
+      <trans-unit id="6618cd2e2a09e5e88580e7514f20b5509970c120" resname="Preparation plan">
+        <source>Preparation plan</source>
+        <target>Plan de préparation</target>
+      </trans-unit>
+      <trans-unit id="20d3b3427fbb50a3ef2fa54198e9dcc7fe77d42f" resname="Handover">
+        <source>Handover</source>
+        <target>Remise</target>
+      </trans-unit>
+      <trans-unit id="512aabaaef338532538fd887a5ebf5319efc552b" resname="Recorded.">
+        <source>Recorded.</source>
+        <target>Enregistré.</target>
+      </trans-unit>
+      <trans-unit id="f6e8293e0d1f2c7b4a4f1e6190fe0d4bc8f2cb63" resname="The order is placed and the goods are held.">
+        <source>The order is placed and the goods are held.</source>
+        <target>La commande est passée et la marchandise est réservée.</target>
+      </trans-unit>
+      <trans-unit id="e77087fa87ccfc6cab45573e8b513b0e095143fa" resname="The order was collected.">
+        <source>The order was collected.</source>
+        <target>La commande a été retirée.</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

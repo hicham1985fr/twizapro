@@ -123,6 +123,26 @@ final class PosSaleService
      */
     public const STEP_AUTHORIZE = 'authorize';
 
+    /**
+     * What each step is called on the screen. The code stays the code; the
+     * cashier reads « Reservation », translated, rather than « reserve ».
+     *
+     * @return array<string, string>
+     */
+    public static function stepLabels(): array
+    {
+        return [
+            self::STEP_AUTHORIZE => 'Permission to sell here',
+            self::STEP_QUOTE => 'Price and shelf check',
+            self::STEP_CUSTOMER => 'Customer',
+            self::STEP_ORDER => 'Creating the order',
+            self::STEP_ATTACH => 'Linking the sale to the order',
+            self::STEP_RESERVE => 'Holding the stock',
+            self::STEP_PLAN => 'Preparation plan',
+            self::STEP_HANDOVER => 'Handover',
+        ];
+    }
+
     /** @var CartPlanService */
     private $plans;
 

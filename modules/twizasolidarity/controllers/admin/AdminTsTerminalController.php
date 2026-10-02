@@ -408,7 +408,7 @@ class AdminTsTerminalController extends ModuleAdminController
         if (empty($result['ok'])) {
             $this->errors[] = sprintf(
                 $this->module->t('The sale was not completed at step "%1$s": %2$s'),
-                (string) $result['step'],
+                $this->module->t(\Twiza\Solidarity\Application\Pos\PosSaleService::stepLabels()[(string) $result['step']] ?? (string) $result['step']),
                 $this->module->t((string) $result['message'])
             );
 
