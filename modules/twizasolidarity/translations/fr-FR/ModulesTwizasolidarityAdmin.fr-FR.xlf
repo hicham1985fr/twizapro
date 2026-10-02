@@ -17852,6 +17852,34 @@
         <source>No template renders a product tag: 35 were read and none does. Hiding is structural here, so a flag would be wired to nothing.</source>
         <target>Aucun gabarit n’affiche un mot-clé de produit : 35 ont été lus et aucun ne le fait. Le masquage est ici structurel : un indicateur ne serait relié à rien.</target>
       </trans-unit>
+      <trans-unit id="6259f0669bc30fbf7378d1993ffbe0645a747611" resname="A badge must be usable on at least one kind of thing.">
+        <source>A badge must be usable on at least one kind of thing.</source>
+        <target>Une vignette doit pouvoir s’appliquer à au moins un type d’élément.</target>
+      </trans-unit>
+      <trans-unit id="4636ad830c5e0c1119170b6ada437dc58c133024" resname="That scope carries a bit this module does not define.">
+        <source>That scope carries a bit this module does not define.</source>
+        <target>Ce périmètre comporte un bit que ce module ne définit pas.</target>
+      </trans-unit>
+      <trans-unit id="a2620cbc10f5198dd03e3f5a1569eb5dcf9a6a87" resname="day">
+        <source>day</source>
+        <target>jour</target>
+      </trans-unit>
+      <trans-unit id="c0ee32d825d6ddb4025ab74af0609969ecc419c8" resname="week">
+        <source>week</source>
+        <target>semaine</target>
+      </trans-unit>
+      <trans-unit id="021710fa7866431c1dacaa6cd31eeeb47dce64b6" resname="month">
+        <source>month</source>
+        <target>mois</target>
+      </trans-unit>
+      <trans-unit id="70f23f15847d5f380f7541557eeb42ce4622bb52" resname="This producer already has an offer for this product (%s): change its terms by a revision instead.">
+        <source>This producer already has an offer for this product (%s): change its terms by a revision instead.</source>
+        <target>Ce producteur a déjà une offre pour ce produit (%s) : modifiez plutôt ses conditions par une révision.</target>
+      </trans-unit>
+      <trans-unit id="89b8b4849bdd0a453092a8a4a965688bd39b866b" resname="This badge says who made the object, and its supplier is recorded as « %s », which does not make what it supplies. Name the actual producer first: TWIZA&apos;s own partner terms forbid presenting as handmade a production that is not.">
+        <source>This badge says who made the object, and its supplier is recorded as « %s », which does not make what it supplies. Name the actual producer first: TWIZA&apos;s own partner terms forbid presenting as handmade a production that is not.</source>
+        <target>Cette vignette indique qui a fabriqué l’objet, et son partenaire fournisseur est enregistré comme « %s », qui ne fabrique pas ce qu’il fournit. Nommez d’abord le producteur réel : les conditions partenaires de TWIZA interdisent de présenter comme fait main une production qui ne l’est pas.</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

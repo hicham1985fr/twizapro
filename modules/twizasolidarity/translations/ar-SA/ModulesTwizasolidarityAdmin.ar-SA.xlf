@@ -17852,6 +17852,34 @@
         <source>No template renders a product tag: 35 were read and none does. Hiding is structural here, so a flag would be wired to nothing.</source>
         <target>لا يعرض أي قالب الكلمةَ المفتاحية للمنتَج: قُرئ 35 قالبًا ولا يعرضها أيٌّ منها. الإخفاء هنا بنيوي، فأي مؤشر لن يكون موصولًا بشيء.</target>
       </trans-unit>
+      <trans-unit id="6259f0669bc30fbf7378d1993ffbe0645a747611" resname="A badge must be usable on at least one kind of thing.">
+        <source>A badge must be usable on at least one kind of thing.</source>
+        <target>يجب أن تكون الشارة قابلة للاستعمال على نوع واحد من العناصر على الأقل.</target>
+      </trans-unit>
+      <trans-unit id="4636ad830c5e0c1119170b6ada437dc58c133024" resname="That scope carries a bit this module does not define.">
+        <source>That scope carries a bit this module does not define.</source>
+        <target>يحمل هذا النطاق بتًّا لا تعرّفه هذه الوحدة.</target>
+      </trans-unit>
+      <trans-unit id="a2620cbc10f5198dd03e3f5a1569eb5dcf9a6a87" resname="day">
+        <source>day</source>
+        <target>يوم</target>
+      </trans-unit>
+      <trans-unit id="c0ee32d825d6ddb4025ab74af0609969ecc419c8" resname="week">
+        <source>week</source>
+        <target>أسبوع</target>
+      </trans-unit>
+      <trans-unit id="021710fa7866431c1dacaa6cd31eeeb47dce64b6" resname="month">
+        <source>month</source>
+        <target>شهر</target>
+      </trans-unit>
+      <trans-unit id="70f23f15847d5f380f7541557eeb42ce4622bb52" resname="This producer already has an offer for this product (%s): change its terms by a revision instead.">
+        <source>This producer already has an offer for this product (%s): change its terms by a revision instead.</source>
+        <target>لهذا المنتِج عرض لهذا المنتج من قبل (%s): غيّر شروطه بمراجعة بدلًا من ذلك.</target>
+      </trans-unit>
+      <trans-unit id="89b8b4849bdd0a453092a8a4a965688bd39b866b" resname="This badge says who made the object, and its supplier is recorded as « %s », which does not make what it supplies. Name the actual producer first: TWIZA&apos;s own partner terms forbid presenting as handmade a production that is not.">
+        <source>This badge says who made the object, and its supplier is recorded as « %s », which does not make what it supplies. Name the actual producer first: TWIZA&apos;s own partner terms forbid presenting as handmade a production that is not.</source>
+        <target>تقول هذه الشارة مَن صنع القطعة، وشريكها المورِّد مسجَّل بصفة « %s »، وهي صفة لا تصنع ما تورّده. سمِّ المنتِج الفعلي أولًا: شروط الشراكة لدى تويزا تمنع تقديم إنتاج على أنه مصنوع يدويًا وهو ليس كذلك.</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>
