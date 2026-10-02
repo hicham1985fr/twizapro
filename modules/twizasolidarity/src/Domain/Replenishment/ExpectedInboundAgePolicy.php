@@ -158,19 +158,19 @@ final class ExpectedInboundAgePolicy
            operator wants: how long until it is meant to arrive (ADR-152). */
         if ($days < 0) {
             return self::answer($reference, $source, $days, self::FUTURE, true,
-                'Expected in ' . abs($days) . ' day(s); not yet due.', $remaining, false);
+                sprintf('Expected in %d day(s); not yet due.', abs($days)), $remaining, false);
         }
 
         /* INCLUSIVE at the threshold: exactly thirty days is still fresh. */
         if ($days <= self::STALE_DAYS) {
             return self::answer($reference, $source, $days, self::FRESH, true,
-                'Promised ' . $days . ' day(s) ago, within the ' . self::STALE_DAYS . '-day window.',
+                sprintf('Promised %d day(s) ago, within the %d-day window.', $days, self::STALE_DAYS),
                 $remaining, false);
         }
 
         return self::answer($reference, $source, $days, self::STALE, false,
-            'Promised ' . $days . ' day(s) ago, beyond the ' . self::STALE_DAYS . '-day window; '
-            . 'not counted as supply until somebody confirms it is still coming.',
+            sprintf('Promised %d day(s) ago, beyond the %d-day window; '
+            . 'not counted as supply until somebody confirms it is still coming.', $days, self::STALE_DAYS),
             $remaining, false);
     }
 

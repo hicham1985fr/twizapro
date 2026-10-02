@@ -128,6 +128,8 @@ class AdminTsReplenishmentController extends ModuleAdminController
 
             foreach ($lines['lines'] as $line) {
                 $inbound[] = array_merge($line, [
+                    /* A sentence built with the day count: t() recognises its format. */
+                    'reason' => $this->module->t((string) ($line['reason'] ?? '')),
                     'policy_code' => (string) $policy['code'],
                     'sales_point_code' => (string) $policy['sales_point_code'],
                 ]);
@@ -238,18 +240,18 @@ class AdminTsReplenishmentController extends ModuleAdminController
         }
 
         if (!empty($result['ok'])) {
-            $this->confirmations[] = (string) ($result['message'] ?? $this->module->t('Done.'));
+            $this->confirmations[] = $this->module->t((string) ($result['message'] ?? 'Done.'));
 
             if (!empty($result['warnings'])) {
                 foreach ((array) $result['warnings'] as $warning) {
-                    $this->warnings[] = (string) $warning;
+                    $this->warnings[] = $this->module->t((string) $warning);
                 }
             }
 
             return;
         }
 
-        $this->errors[] = (string) ($result['message'] ?? $this->module->t('That action could not be completed.'));
+        $this->errors[] = $this->module->t((string) ($result['message'] ?? 'That action could not be completed.'));
 
         /* An override is offered EXPLICITLY rather than applied silently: the
            refusal says the shelf is already covered, and overriding it is a

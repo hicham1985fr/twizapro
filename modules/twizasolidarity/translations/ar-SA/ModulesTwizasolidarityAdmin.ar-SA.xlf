@@ -16988,6 +16988,170 @@
         <source>every destination is the right kind of place</source>
         <target>كل وجهة موقعٌ من النوع الصحيح</target>
       </trans-unit>
+      <trans-unit id="efdb38126e55c9691b7bf4991fe9d33badc00596" resname="A request with no lines cannot be converted.">
+        <source>A request with no lines cannot be converted.</source>
+        <target>لا يمكن تحويل طلب بلا أسطر.</target>
+      </trans-unit>
+      <trans-unit id="b7fa01883b78816beb5bff481a0a1c3000e677eb" resname="A shipment could not be created; nothing was converted.">
+        <source>A shipment could not be created; nothing was converted.</source>
+        <target>تعذّر إنشاء شحنة؛ لم يُحوَّل أي شيء.</target>
+      </trans-unit>
+      <trans-unit id="e3b2f30955f138e02af690908eaf133382706ae5" resname="A shipment line could not be created; nothing was converted.">
+        <source>A shipment line could not be created; nothing was converted.</source>
+        <target>تعذّر إنشاء سطر شحنة؛ لم يُحوَّل أي شيء.</target>
+      </trans-unit>
+      <trans-unit id="ac4cc013e9697cb6a5058f7d849b64d3100ae067" resname="A request-to-shipment link could not be written; nothing was converted.">
+        <source>A request-to-shipment link could not be written; nothing was converted.</source>
+        <target>تعذّرت كتابة رابط بين الطلب والشحنة؛ لم يُحوَّل أي شيء.</target>
+      </trans-unit>
+      <trans-unit id="3c65339a7bbf3a2f22de6369a251bbf865c6d88e" resname="The request status could not be advanced.">
+        <source>The request status could not be advanced.</source>
+        <target>تعذّر نقل حالة الطلب إلى المرحلة التالية.</target>
+      </trans-unit>
+      <trans-unit id="872982dd6b890f4dc8f077357ee90eef9c05375c" resname="A closure needs an employee and a reason.">
+        <source>A closure needs an employee and a reason.</source>
+        <target>يتطلب الإغلاق موظفاً وسبباً.</target>
+      </trans-unit>
+      <trans-unit id="039bb9960a152e42644749e78312f51ebba9bfa5" resname="No such shipment line.">
+        <source>No such shipment line.</source>
+        <target>لا يوجد سطر شحنة كهذا.</target>
+      </trans-unit>
+      <trans-unit id="b99e7d0a8a91a499c0b18a1acbccf23ab801f3fc" resname="No such shipment.">
+        <source>No such shipment.</source>
+        <target>لا توجد شحنة كهذه.</target>
+      </trans-unit>
+      <trans-unit id="be00821f50eeb27504d8b1d58c6dfdfd3e596c7a" resname="A receiving session is open on that shipment.">
+        <source>A receiving session is open on that shipment.</source>
+        <target>توجد جلسة استلام مفتوحة على هذه الشحنة.</target>
+      </trans-unit>
+      <trans-unit id="76702d8a7f78066a68d93283a6a18037a61016ea" resname="That remainder was already closed.">
+        <source>That remainder was already closed.</source>
+        <target>هذا المتبقّي أُغلق من قبل.</target>
+      </trans-unit>
+      <trans-unit id="0f50f32469bd4690da2e8946b994c43375f399ad" resname="That line has nothing outstanding.">
+        <source>That line has nothing outstanding.</source>
+        <target>لا يوجد شيء متبقٍّ على هذا السطر.</target>
+      </trans-unit>
+      <trans-unit id="67602e9ea224fe9f94a682f080c98116520b41ca" resname="The closure could not be written.">
+        <source>The closure could not be written.</source>
+        <target>تعذّرت كتابة الإغلاق.</target>
+      </trans-unit>
+      <trans-unit id="2fe1c4ab02fa47d2af287b25a3bce40cf4aec151" resname="A conversion must name the employee who made it.">
+        <source>A conversion must name the employee who made it.</source>
+        <target>يجب أن يحدّد التحويل الموظف الذي أجراه.</target>
+      </trans-unit>
+      <trans-unit id="cd57a530a987dd4ea9bdbc492289aca2d623dba3" resname="No such request.">
+        <source>No such request.</source>
+        <target>لا يوجد طلب كهذا.</target>
+      </trans-unit>
+      <trans-unit id="96a3abfa1e9d1c63026feae29777e877a7edc61b" resname="That request was already converted.">
+        <source>That request was already converted.</source>
+        <target>هذا الطلب حُوِّل من قبل.</target>
+      </trans-unit>
+      <trans-unit id="7f0cc845c45855fdb470c20e9adcc4a9b4cc1a40" resname="That policy is not active.">
+        <source>That policy is not active.</source>
+        <target>هذه السياسة غير مفعَّلة.</target>
+      </trans-unit>
+      <trans-unit id="d7a66ee0c4d6d4366d30842071c1ca4e0e69c176" resname="A request must name the employee who raised it.">
+        <source>A request must name the employee who raised it.</source>
+        <target>يجب أن يحدّد الطلب الموظف الذي رفعه.</target>
+      </trans-unit>
+      <trans-unit id="7ffe640a50652ebcdcfb43b48eddc08b3287ba8a" resname="That request source is not available in this phase.">
+        <source>That request source is not available in this phase.</source>
+        <target>مصدر الطلب هذا غير متاح في هذه المرحلة.</target>
+      </trans-unit>
+      <trans-unit id="cc0b16e3b943c8bfc0b253099a65e0f0286dda74" resname="A request needs at least one line with a positive quantity.">
+        <source>A request needs at least one line with a positive quantity.</source>
+        <target>يتطلب الطلب سطراً واحداً على الأقل بكمية موجبة.</target>
+      </trans-unit>
+      <trans-unit id="5a898b04a0fb6692b4f4c22ddb11f8194f5c0b22" resname="That request already exists.">
+        <source>That request already exists.</source>
+        <target>هذا الطلب موجود من قبل.</target>
+      </trans-unit>
+      <trans-unit id="0aa1d755164ac772664fd6d12784835cea230c12" resname="That operation key was used for a different request.">
+        <source>That operation key was used for a different request.</source>
+        <target>مفتاح العملية هذا استُعمل لطلب آخر.</target>
+      </trans-unit>
+      <trans-unit id="82d2c6085619428226f550f039d316caa3c64e6e" resname="The request could not be written.">
+        <source>The request could not be written.</source>
+        <target>تعذّرت كتابة الطلب.</target>
+      </trans-unit>
+      <trans-unit id="d0187385885d18789f8caec4a3b5d8d274f181ef" resname="A request line could not be written.">
+        <source>A request line could not be written.</source>
+        <target>تعذّرت كتابة سطر طلب.</target>
+      </trans-unit>
+      <trans-unit id="7d82ca4eaafa96f3299d5c79f99bb6ebd81e03d4" resname="Draft created.">
+        <source>Draft created.</source>
+        <target>أُنشئت المسودة.</target>
+      </trans-unit>
+      <trans-unit id="83b6b0c5c6194c5c5db76c374f86d4139c243437" resname="That request is already approved.">
+        <source>That request is already approved.</source>
+        <target>هذا الطلب معتمَد من قبل.</target>
+      </trans-unit>
+      <trans-unit id="81c3930f510d97a73940e45395efd1c65831a013" resname="A request with no lines cannot be approved.">
+        <source>A request with no lines cannot be approved.</source>
+        <target>لا يمكن اعتماد طلب بلا أسطر.</target>
+      </trans-unit>
+      <trans-unit id="44fe81566ba5e8ecee130d049274a87a4ee79af9" resname="Every line on this request is already covered by current supply.">
+        <source>Every line on this request is already covered by current supply.</source>
+        <target>كل أسطر هذا الطلب مغطّاة أصلاً بالتموين الحالي.</target>
+      </trans-unit>
+      <trans-unit id="cff468daeb8ff44c2d6c8ba9bcf36f2dc990d3ef" resname="Overriding a met need requires a reason.">
+        <source>Overriding a met need requires a reason.</source>
+        <target>تجاوز حاجة مُلبّاة يتطلب سبباً.</target>
+      </trans-unit>
+      <trans-unit id="fee0d0f1da97e6ce275d61a38e4fc08740385c34" resname="The request could not be approved.">
+        <source>The request could not be approved.</source>
+        <target>تعذّر اعتماد الطلب.</target>
+      </trans-unit>
+      <trans-unit id="88884b638c0f3c69823922a9f71104e6e03d435b" resname="That request became a shipment; cancel the shipment in receiving instead.">
+        <source>That request became a shipment; cancel the shipment in receiving instead.</source>
+        <target>تحوّل هذا الطلب إلى شحنة؛ ألغِ الشحنة من الاستلام بدلاً من ذلك.</target>
+      </trans-unit>
+      <trans-unit id="2ba004135b8f037dbbe4661b3afa3f582843f4f1" resname="A person closed the remainder explicitly.">
+        <source>A person closed the remainder explicitly.</source>
+        <target>أغلق شخصٌ المتبقّي صراحةً.</target>
+      </trans-unit>
+      <trans-unit id="35acaa9d35aeab46eea0cb761ab6e1665c818c0a" resname="Nothing is outstanding on this line.">
+        <source>Nothing is outstanding on this line.</source>
+        <target>لا شيء متبقٍّ على هذا السطر.</target>
+      </trans-unit>
+      <trans-unit id="247daf2ec2feff0755384ed0646b6e1a1bba13ea" resname="No usable date at all; treated as stale rather than assumed fresh.">
+        <source>No usable date at all; treated as stale rather than assumed fresh.</source>
+        <target>لا يوجد أي تاريخ صالح للاستعمال؛ يُعامَل كمتقادم بدل افتراض أنه حديث.</target>
+      </trans-unit>
+      <trans-unit id="a6a88c92befbf485df57c0f33d0344293b673176" resname="raised to the minimum order quantity, capped at the maximum when set">
+        <source>raised to the minimum order quantity, capped at the maximum when set</source>
+        <target>تُرفع إلى الحد الأدنى لكمية الطلب، وتُسقَّف بالحد الأقصى عند تحديده</target>
+      </trans-unit>
+      <trans-unit id="4c1d56d33f8a6627d8c95028aa17461a516596d6" resname="informational only; never reserved, never decremented">
+        <source>informational only; never reserved, never decremented</source>
+        <target>إعلامي فقط؛ لا يُحجز أبداً ولا يُنقَص أبداً</target>
+      </trans-unit>
+      <trans-unit id="d7525e324e6d83e3aee7bea23dbc686c817d7405" resname="none — V1 compares what is there against a threshold a person set">
+        <source>none — V1 compares what is there against a threshold a person set</source>
+        <target>لا شيء — V1 يقارن الموجود بعتبة حدّدها شخص</target>
+      </trans-unit>
+      <trans-unit id="1c3bfe8d2a47c27367d08c6afcf500355c6fd705" resname="above the reorder point, no need; otherwise target minus projected supply">
+        <source>above the reorder point, no need; otherwise target minus projected supply</source>
+        <target>فوق حد إعادة الطلب، لا احتياج؛ وإلا فالمستهدف ناقص التوريد المتوقَّع</target>
+      </trans-unit>
+      <trans-unit id="c2e345503df2bdbf256482f19d6e9c586914be31" resname="product + combination + sales point — never product alone when combinations exist">
+        <source>product + combination + sales point — never product alone when combinations exist</source>
+        <target>المنتج + التركيبة + المرفق — لا المنتج وحده أبداً حين توجد تركيبات</target>
+      </trans-unit>
+      <trans-unit id="95f7c88a367d08a7b60488d861e8e2f215a2593e" resname="free-to-reserve (P9) + outstanding non-stale expected inbound (P6)">
+        <source>free-to-reserve (P9) + outstanding non-stale expected inbound (P6)</source>
+        <target>المتاح للحجز (P9) + الوارد المتوقَّع المتبقّي غير المتقادم (P6)</target>
+      </trans-unit>
+      <trans-unit id="b49b23574dc1366c1366b406686e9eb916c6cb29" resname="No approved, eligible, active offer from an eligible cooperative can supply this.">
+        <source>No approved, eligible, active offer from an eligible cooperative can supply this.</source>
+        <target>لا يوجد عرض معتمَد ومؤهَّل ونشِط من شريك مؤهَّل يمكنه توريد هذا.</target>
+      </trans-unit>
+      <trans-unit id="1235a8273d58fd5f6c30e94d7b5621cc8ba67338" resname="The offer is usable.">
+        <source>The offer is usable.</source>
+        <target>العرض صالح للاستعمال.</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>
