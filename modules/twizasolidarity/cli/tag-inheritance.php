@@ -15,6 +15,13 @@
  * inclusion adds. A link nobody manages is never touched, and a product
  * never loses its default category. Only active products are read.
  *
+ * Then the shelves (ADR-326), in the same run: a product that loses a family
+ * leaves that family's shelves; within a family it is in, it goes on the
+ * shelf its Type maps to (shelve), off a shelf its Type contradicts
+ * (unshelve), or both (move). A product without a Type is never touched.
+ * Products on a shelf without its family, that this run did not cause, are
+ * listed as orphans and left alone.
+ *
  * Usage:
  *   php modules/twizasolidarity/cli/tag-inheritance.php [--apply] [--tag=ID] [--product=ID[,ID…]]
  *   php modules/twizasolidarity/cli/tag-inheritance.php --suppose=SOURCE:TAG [--suppose=…]
@@ -124,9 +131,64 @@ foreach ($report['tags'] as $idTag => $plan) {
     printf("  kept (default category) %d : %s\n", $c['kept_default'], $ids($plan['kept_default']));
 }
 
+/* ── the shelves ── */
+$shelves = $report['shelves'];
+
+foreach ($shelves['refused'] as $why) {
+    printf("\nSHELVES REFUSED: %s\n", $why);
+}
+
+foreach ($shelves['families'] as $idFamily => $plan) {
+    $moves = array_intersect_key($plan['add'], $plan['remove']);
+    $fmt = static function (array $pairs): string {
+        ksort($pairs);
+
+        return $pairs === [] ? '—' : wordwrap(implode(' ', $pairs), 100, "\n                   ");
+    };
+    $shelve = $unshelve = $move = [];
+
+    foreach ($plan['add'] as $p => $s) {
+        if (!isset($moves[$p])) {
+            $shelve[$p] = $p . '→' . $s;
+        }
+    }
+
+    foreach ($plan['remove'] as $p => $from) {
+        $what = $p . '@' . implode('+', array_keys($from)) . ' (' . implode(', ', array_unique($from)) . ')';
+
+        if (isset($moves[$p])) {
+            $move[$p] = $p . ' ' . implode('+', array_keys($from)) . '→' . $plan['add'][$p];
+        } else {
+            $unshelve[$p] = $what;
+        }
+    }
+
+    $kept = [];
+
+    foreach ($plan['kept_default'] as $p => $s) {
+        $kept[$p] = $p . '@' . $s;
+    }
+
+    $orphans = [];
+
+    foreach ($plan['orphans'] as $p => $on) {
+        $orphans[$p] = $p . '@' . implode('+', $on);
+    }
+
+    printf("\n%s — shelves\n  on the family   : %d product(s)\n", $name((int) $idFamily), (int) $plan['members']);
+    printf("  shelve    %4d : %s\n", count($shelve), $fmt($shelve));
+    printf("  unshelve  %4d : %s\n", count($unshelve), $fmt($unshelve));
+    printf("  move      %4d : %s\n", count($move), $fmt($move));
+    printf("  kept (default category) %d : %s\n", count($kept), $fmt($kept));
+    printf("  orphans (not touched)   %d : %s\n", count($orphans), $fmt($orphans));
+}
+
 $t = $report['totals'];
 printf("\nTOTAL  add %d · adopt %d · remove %d · let go %d · kept by default %d\n",
     $t['add'], $t['adopt'], $t['remove'], $t['ledger_drop'], $t['kept_default']);
+$st = $shelves['totals'];
+printf("TOTAL  shelve %d · unshelve %d · move %d · shelf kept by default %d · orphans %d\n",
+    $st['shelve'], $st['unshelve'], $st['move'], $st['kept_default'], $st['orphans']);
 
 if ($report['failed'] !== []) {
     printf("FAILED %d:\n  %s\n", count($report['failed']), implode("\n  ", $report['failed']));
