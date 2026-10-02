@@ -451,7 +451,8 @@ class TwizaSolidarity extends Module
      */
     private function renderDirectoryContentForm($directory)
     {
-        $langs = Language::getLanguages(true);
+        /* The ACTIVE languages, through the one helper every form uses. */
+        $langs = \Twiza\Solidarity\Infrastructure\PrestaShop\FormLanguages::active();
         $perLang = [];
 
         foreach ($langs as $l) {
