@@ -39,6 +39,7 @@ declare(strict_types=1);
 
 use Twiza\Solidarity\Domain\Taxonomy\TaxonomyWordPolicy;
 use Twiza\Solidarity\Infrastructure\Persistence\TaxonomyWordRepository;
+use Twiza\Solidarity\Infrastructure\PrestaShop\FormLanguages;
 
 if (!defined('_PS_VERSION_')) {
     exit;
@@ -74,10 +75,12 @@ class AdminTsTaxonomyController extends ModuleAdminController
         $words = $this->repository->words($search, 200);
 
         /* The language column shows ISO codes, not ids: « 1, 2, 3 » is a row
-           nobody can check. */
+           nobody can check. And only the ACTIVE ones: the switched-off
+           English printed « en » on every row of a column nobody can act on.
+           A word written only in a hidden language reads « — ». */
         $isoByLang = [];
 
-        foreach (Language::getLanguages(false) as $language) {
+        foreach (FormLanguages::active() as $language) {
             $isoByLang[(int) $language['id_lang']] = (string) $language['iso_code'];
         }
 
@@ -85,10 +88,12 @@ class AdminTsTaxonomyController extends ModuleAdminController
             $codes = [];
 
             foreach (explode(',', (string) $word['lang_ids']) as $id) {
-                $codes[] = $isoByLang[(int) $id] ?? (string) (int) $id;
+                if (isset($isoByLang[(int) $id])) {
+                    $codes[] = $isoByLang[(int) $id];
+                }
             }
 
-            $word['languages_label'] = implode(' · ', $codes);
+            $word['languages_label'] = $codes === [] ? '—' : implode(' · ', $codes);
         }
         unset($word);
 
