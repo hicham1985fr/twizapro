@@ -63,7 +63,7 @@ $_MODULE['<{twizasolidarity}prestashop>detail_b21ef4b5a9c6f862304c24f0852a3b8c']
 $_MODULE['<{twizasolidarity}prestashop>detail_8e1cf928fe0cdfbe34930d60a28ddc33'] = 'منتجات معروضة للبيع';
 $_MODULE['<{twizasolidarity}prestashop>detail_278cb6a84561a5278978daa725553257'] = 'اطّلع على منتجاته';
 $_MODULE['<{twizasolidarity}prestashop>detail_945aac6503b571dcc6b0babf34490ba2'] = 'منتجاته';
-$_MODULE['<{twizasolidarity}prestashop>detail_de43aeb7e4432aa3f67f297f183861b8'] = 'القطع التي يعرضها هذا الشريك اليوم على تويزا.';
+$_MODULE['<{twizasolidarity}prestashop>detail_1798e786bbedd6577da45d9b6fbc811b'] = 'القطع التي يعرضها هذا الشريك اليوم على تويزا.';
 
 /* 2026-09-27 — « coopérative » becomes « partenaire » (owner, after Profils Twiza.xlsx):
    the directory holds partners in seven roles, not cooperatives. */
