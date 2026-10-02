@@ -5800,3 +5800,19 @@ body.lp-chrome-hidden .tw-product-more{ display:none !important; }
   background:#fff; box-shadow:0 2px 6px rgba(43,37,30,.18); cursor:grab; }
 #search_filters .ui-slider-horizontal .ui-slider-handle:focus{ outline:2px solid var(--accent-soft); outline-offset:2px; }
 
+/* ---- 4 · active filters: a row of chips, « Tout effacer » at the far end ---- */
+.tw-chips-wrap{ margin:0 0 1.1rem; }
+#js-active-search-filters.tw-chips{ display:flex; align-items:center; gap:10px 16px; flex-wrap:wrap;
+  margin:0; padding:0; background:none; border:0; }
+#js-active-search-filters.hide{ display:none; }
+.tw-chips__list{ display:flex; flex-wrap:wrap; gap:8px; margin:0; padding:0; list-style:none; flex:1 1 auto; min-width:0; }
+.active_filters .tw-chips__item.filter-block{ margin:0; padding:0; background:none; border-radius:0; box-shadow:none; }
+#main .tw-chip{ display:inline-flex; align-items:center; gap:8px; padding:7px 12px 7px 14px;
+  background:var(--cream); border:1px solid var(--line); border-radius:100px;
+  color:var(--ink); font-size:13.5px; line-height:1.2; text-decoration:none;
+  transition:border-color .2s var(--ease), background .2s var(--ease); }
+#main .tw-chip:hover,#main .tw-chip:focus{ border-color:var(--accent); background:var(--orange-tint); color:var(--ink); }
+.tw-chip__x{ width:13px; height:13px; flex:none; color:var(--ink); }
+#main .tw-chips__clear{ margin-inline-start:auto; padding:0; background:none; border:0; cursor:pointer;
+  color:var(--accent-deep); font-size:14px; font-weight:600; text-decoration:underline; text-underline-offset:3px; }
+#main .tw-chips__clear:hover{ color:var(--accent); }

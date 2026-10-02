@@ -86,6 +86,14 @@
     {/if}
 {/block}
 
+{* The active-filter chips show at every width — classic hid them below 768px,
+   where a visitor most needs to see what is narrowing the list. *}
+{block name='product_list_active_filters'}
+    <div class="tw-chips-wrap">
+        {$listing.rendered_active_filters nofilter}
+    </div>
+{/block}
+
 {block name='product_list_footer'}
     {include file='catalog/_partials/category-footer.tpl' listing=$listing category=$category}
 {/block}
