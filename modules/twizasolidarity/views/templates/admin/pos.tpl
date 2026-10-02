@@ -385,7 +385,7 @@
 		   is how the wrong list gets served to the right person. *}
 		<details class="panel ts-pos-fold"{if $ts_pos_list} open{/if}>
 			<summary class="panel-heading">
-				<i class="icon-qrcode"></i> {l s='A list booked at the kiosk' d='Modules.Twizasolidarity.Admin'}
+				<i class="icon-qrcode"></i> {l s='A list made at the kiosk' d='Modules.Twizasolidarity.Admin'}
 			</summary>
 
 		<form method="get" action="{$ts_form_action|escape:'html':'UTF-8'}" class="form-inline ts-pos-code-form">
