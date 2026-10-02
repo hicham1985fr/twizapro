@@ -5746,3 +5746,23 @@ body.lp-chrome-hidden .tw-product-more{ display:none !important; }
   #js-product-list-top #search_filter_toggler.tw-ctrlbar__filters{ flex:none; width:auto; }
 }
 
+/* ---- 4 · facets as accordions ----
+   The title is a <button> now (facets.tpl); the list carries `hidden` when
+   closed, and that attribute must win over every display rule written for the
+   lists when they were always open. The chevron turns, it does not swap, so it
+   needs no mirroring in Arabic — it points down or up in both. */
+#search_filters .tw-facet__list[hidden]{ display:none !important; }
+#left-column .tw-facets .tw-facet__title{ margin:0; padding:0; font-size:inherit; cursor:auto; }
+.tw-facet__toggle{ display:flex; align-items:center; justify-content:space-between; gap:10px;
+  width:100%; margin:0; padding:.15rem 0 .55rem; background:none; border:0; border-radius:6px;
+  color:var(--ink); text-align:start; cursor:pointer; font:inherit; }
+.tw-facet__toggle .facet-title{ margin:0; font-family:var(--font-body); font-size:13.5px;
+  font-weight:700; color:var(--ink); text-transform:none; letter-spacing:0; }
+.tw-facet__chev{ width:18px; height:18px; flex:none; color:var(--muted);
+  transition:transform .25s var(--ease); }
+.tw-facet.is-open .tw-facet__chev{ transform:rotate(180deg); }
+.tw-facet__toggle:hover .tw-facet__chev,
+.tw-facet__toggle:hover .facet-title{ color:var(--accent-deep); }
+.tw-facet__toggle:focus-visible{ outline:2px solid var(--accent); outline-offset:2px; }
+.tw-facets .tw-facet{ padding:.7rem 0 .25rem; }
+.tw-facets .tw-facet.is-open{ padding-bottom:.6rem; }

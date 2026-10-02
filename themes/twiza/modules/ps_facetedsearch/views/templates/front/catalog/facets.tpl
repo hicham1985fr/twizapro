@@ -22,6 +22,13 @@
  *     muted and inert when there is nothing to reset — so it never shifts;
  *   - a single facet title instead of the module's two (one hidden-sm-down, one
  *     for mobile), which is what made the panel tall;
+ *   - each facet is an ACCORDION (mockup ex_twiza.jpeg, 2026-10-02): its title
+ *     is a real <button> with aria-expanded / aria-controls and a chevron, its
+ *     list carries `hidden` when closed. Bootstrap's data-toggle="collapse" is
+ *     gone — its own handler would fight the theme's. The first three facets
+ *     and any facet with a ticked value render open; custom.4.js ▸
+ *     facetAccordion handles clicks and restores the visitor's choices after
+ *     each ajax re-render;
  *   - no facet is filtered out here: which facets exist is a BO decision
  *     (BO ▸ Modules ▸ Recherche à facettes), and the four the brief names are
  *     the four configured today.
@@ -53,25 +60,31 @@
       </div>
     {/block}
 
-    {foreach from=$displayedFacets item="facet"}
-      <section class="facet clearfix tw-facet" data-type="{$facet.type}" data-name="{$facet.label}">
-        {assign var=_expand_id value=10|mt_rand:100000}
-        {assign var=_collapse value=true}
-        {foreach from=$facet.filters item="filter"}
-          {if $filter.active}{assign var=_collapse value=false}{/if}
-        {/foreach}
+    {foreach from=$displayedFacets item="facet" name=twFacets}
+      {assign var=_expand_id value=10|mt_rand:100000}
+      {assign var=_collapse value=true}
+      {foreach from=$facet.filters item="filter"}
+        {if $filter.active}{assign var=_collapse value=false}{/if}
+      {/foreach}
+      {* OPEN AT REST: the first three (on a family that is Catégories, Type,
+         Style), and any facet holding an active value — a ticked box must never
+         hide inside a closed panel. The visitor's own openings and closings are
+         remembered by custom.4.js ▸ facetAccordion and put back after every
+         ajax re-render, which comes through this same file. *}
+      {assign var=twFacetOpen value=(!$_collapse || $smarty.foreach.twFacets.index < 3)}
+      <section class="facet clearfix tw-facet{if $twFacetOpen} is-open{/if}{if !$_collapse} has-active{/if}" data-type="{$facet.type}" data-name="{$facet.label}">
 
-        <div class="title tw-facet__title" data-target="#facet_{$_expand_id}" data-toggle="collapse"{if !$_collapse} aria-expanded="true"{/if}>
-          <p class="h6 facet-title">{$facet.label}</p>
-          <span class="navbar-toggler collapse-icons">
-            <i class="material-icons add">&#xE313;</i>
-            <i class="material-icons remove">&#xE316;</i>
-          </span>
-        </div>
+        <h3 class="tw-facet__title">
+          <button type="button" class="tw-facet__toggle" id="facet_btn_{$_expand_id}"
+                  aria-expanded="{if $twFacetOpen}true{else}false{/if}" aria-controls="facet_{$_expand_id}">
+            <span class="h6 facet-title">{$facet.label}</span>
+            <svg class="tw-facet__chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M6 9l6 6 6-6"/></svg>
+          </button>
+        </h3>
 
         {if in_array($facet.widgetType, ['radio', 'checkbox'])}
           {block name='facet_item_other'}
-            <ul id="facet_{$_expand_id}" class="collapse{if !$_collapse} in{/if} tw-facet__list">
+            <ul id="facet_{$_expand_id}" class="tw-facet__list" aria-labelledby="facet_btn_{$_expand_id}"{if !$twFacetOpen} hidden{/if}>
               {foreach from=$facet.filters key=filter_key item="filter"}
                 {if !$filter.displayed}
                   {continue}
@@ -110,7 +123,7 @@
 
         {elseif $facet.widgetType == 'dropdown'}
           {block name='facet_item_dropdown'}
-            <ul id="facet_{$_expand_id}" class="collapse{if !$_collapse} in{/if} tw-facet__list">
+            <ul id="facet_{$_expand_id}" class="tw-facet__list" aria-labelledby="facet_btn_{$_expand_id}"{if !$twFacetOpen} hidden{/if}>
               <li>
                 <div class="col-sm-12 col-xs-12 col-md-12 facet-dropdown dropdown">
                   <a class="select-title" rel="nofollow" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
@@ -146,7 +159,7 @@
           {block name='facet_item_slider'}
             {foreach from=$facet.filters item="filter"}
               <ul id="facet_{$_expand_id}"
-                class="faceted-slider collapse{if !$_collapse} in{/if} tw-facet__list"
+                class="faceted-slider tw-facet__list" aria-labelledby="facet_btn_{$_expand_id}"{if !$twFacetOpen} hidden{/if}
                 data-slider-min="{$facet.properties.min}"
                 data-slider-max="{$facet.properties.max}"
                 data-slider-id="{$_expand_id}"

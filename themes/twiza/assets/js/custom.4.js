@@ -684,6 +684,53 @@
     paint();
   }
 
+  /* ---------------------------------------------------------------
+     Facet accordions — mockup ex_twiza.jpeg (2026-10-02).
+     The template (themes/twiza/modules/ps_facetedsearch/…/facets.tpl) renders
+     each facet title as a <button aria-expanded aria-controls> and the list
+     with `hidden` when closed: open at rest are the first three facets and any
+     facet holding a ticked value. This only does the clicking — and the
+     REMEMBERING: every filter click makes ps_facetedsearch swap #search_filters
+     for freshly rendered HTML, which knows nothing of what the visitor opened
+     or closed. The choices are kept per facet name, for this page view, and put
+     back after each swap — except that a facet with an active value is never
+     closed by a memory, so a ticked box cannot hide.
+     Delegated, for the same reason as filterToggle: the buttons are replaced.
+     --------------------------------------------------------------- */
+  function facetAccordion() {
+    if (!document.querySelector('#search_filters .tw-facet__toggle')) return;
+    var chosen = {};   // facet name → true (open) / false (closed)
+
+    function set(section, open) {
+      var btn = section.querySelector('.tw-facet__toggle');
+      var list = btn && document.getElementById(btn.getAttribute('aria-controls'));
+      if (!btn || !list) return;
+      section.classList.toggle('is-open', open);
+      btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+      if (open) list.removeAttribute('hidden'); else list.setAttribute('hidden', '');
+    }
+
+    function restore() {
+      document.querySelectorAll('#search_filters .tw-facet').forEach(function (section) {
+        var name = section.getAttribute('data-name');
+        if (!Object.prototype.hasOwnProperty.call(chosen, name)) return;
+        set(section, chosen[name] || section.classList.contains('has-active'));
+      });
+    }
+
+    document.addEventListener('click', function (e) {
+      var btn = e.target.closest && e.target.closest('#search_filters .tw-facet__toggle');
+      if (!btn) return;
+      var section = btn.closest('.tw-facet');
+      var open = btn.getAttribute('aria-expanded') !== 'true';
+      chosen[section.getAttribute('data-name')] = open;
+      set(section, open);
+    });
+
+    if (window.prestashop && window.prestashop.on) {
+      window.prestashop.on('updateProductList', function () { setTimeout(restore, 0); });
+    }
+  }
   // A CARD SHOWS UP TO TWO PILLS — BUT NEVER A CLIPPED ONE.
   // The module sends two (BadgeDisplayService::CARD_MAX = 2) and the CSS lets
   // two through. Two short ones (« Hanbel » « Tissé ») fit every width; two
@@ -725,6 +772,7 @@
     coverFrames();
     selRails();
     filterToggle();
+    facetAccordion();
     badgeFit();
   });
 })();
