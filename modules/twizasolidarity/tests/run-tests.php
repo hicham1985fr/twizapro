@@ -46391,4 +46391,103 @@ $r->test('1019. A tag link written outside a product save drops the faceted-sear
 
     $r->assert(strpos((string) file_get_contents($moduleDir . '/docs/DECISIONS.md'), 'ADR-324') !== false, 'DECISIONS.md records ADR-324');
 });
+$r->test('1020. The shelf strip shows a family whole, including the shelves that are still empty', function (TestRunner $r) use ($moduleDir) {
+    /* From the mockup `ex_twiza.jpeg`: seven tiles under the hero, the one you
+       are inside underlined. The data comes from the module — the theme carries
+       no category id — and the partial renders nothing when it is absent. */
+
+    $module = (string) file_get_contents($moduleDir . '/twizasolidarity.php');
+
+    /* ── IT KEEPS THE EMPTY SHELVES, AND THAT IS THE WHOLE POINT ──
+       `branchChildren()` excludes a branch with no products on purpose, and its
+       two callers depend on that. Poufs and Tentures murales were created EMPTY
+       on the owner's decision so the family's shape is visible before it is
+       filled; reusing `branchChildren()` here would have undone that decision
+       in a SELECT. */
+    $r->assert(strpos($module, 'protected function shelfStrip(int $idLang): array') !== false,
+        'the strip has a reader of its own');
+    $r->assert(preg_match('~shelfStrip.{0,4000}?LEFT JOIN `\' \. _DB_PREFIX_ \. \'category_product`~s', $module) === 1,
+        'and it LEFT JOINs, so a shelf with nothing on it still has a tile');
+
+    /* The other reader must stay strict — a card leading nowhere is worse than
+       no card, and TWIZA Design and TWIZA Gift are empty on purpose. */
+    /* Mutation 2 survived the first version: it looked for « JOIN », which is
+       a substring of « LEFT JOIN », so turning the strict reader lax was
+       invisible to it. The guard now reads branchChildren BODY and asserts
+       the absence of a LEFT JOIN there. */
+    $bodyAt = strpos($module, 'protected function branchChildren(int $idParent, int $idLang): array');
+    $r->assert($bodyAt !== false, 'branchChildren was found');
+    $branchBody = substr($module, $bodyAt, 1600);
+
+    $r->assert(strpos($branchBody, 'LEFT JOIN') === false,
+        'branchChildren has NO left join — a branch with no product must stay out of it');
+    $r->assert(substr_count($branchBody, 'JOIN `') >= 3,
+        'and it still joins the product tables strictly');
+
+    /* ── WHERE IT APPEARS, AND NOWHERE ELSE ── */
+    $r->assert(strpos($module, "Tools::getValue('controller') !== 'category'") !== false,
+        'it answers nothing outside a category page');
+    $r->assert(strpos($module, 'const FAMILIES_ROOT = 202;') !== false,
+        'the families branch is named once rather than repeated');
+    $r->assertSame(2, substr_count($module, 'self::FAMILIES_ROOT'),
+        'and both tests — on a family, and on one of its shelves — read that name');
+
+    /* The icon is keyed on the slug, never on the translated name: the Arabic
+       site must draw the same pictures as the French one. */
+    $r->assert(strpos($module, "'slug' => (string) \$row['link_rewrite']") !== false,
+        'each tile carries its slug, which is what the icon is chosen on');
+
+    /* ── THE PARTIAL ── */
+    $tpl = (string) file_get_contents($moduleDir . '/../../themes/twiza/templates/catalog/_partials/tw-shelf-strip.tpl');
+
+    $r->assert(strpos($tpl, '{if !empty($ts_shelf_strip)}') !== false,
+        'an absent variable renders nothing at all');
+    $r->assert(preg_match('~\$shelf\.slug == \x27tapis\x27~', $tpl) === 1,
+        'the icons branch on the slug');
+    $r->assert(strpos($tpl, '{$shelf.name|escape:\'html\':\'UTF-8\'}') !== false,
+        'and the NAME is the translated one, escaped');
+
+    /* A slug nobody drew gets the neutral icon rather than nothing: a tile with
+       no image would break the alignment of the whole row. */
+    $r->assert(preg_match('~\{else\}\s*<svg~s', $tpl) === 1,
+        'an unknown slug still gets an icon');
+
+    /* The count is printed even at zero. An empty shelf presenting itself as
+       full is the only lie this strip could tell. */
+    $r->assert(strpos($tpl, '{$shelf.count|intval}') !== false, 'the count is printed');
+    $r->assert(strpos($tpl, 'tw-shelves__count--none') !== false,
+        'and a zero is marked rather than hidden');
+
+    /* Arabic is the shop's default language. */
+    $r->assert(strpos($tpl, "tw-shelves--rtl") !== false, 'the strip knows right-to-left');
+
+    /* ── THE TRAP THE TAG ROW ALREADY DOCUMENTS ──
+       `ps_facetedsearch` re-renders `#js-product-list-header` without passing
+       through the module's header hook. Anything of ours inside it disappears
+       at the first filter click. */
+    $category = (string) file_get_contents(
+        $moduleDir . '/../../themes/twiza/templates/catalog/listing/category.tpl');
+
+    $r->assert(strpos($category, "{include file='catalog/_partials/tw-shelf-strip.tpl'}") !== false,
+        'the category page includes the strip');
+
+    $headerBlock = (string) (preg_split('~\{block name=\x27product_list_header\x27\}~', $category)[1] ?? '');
+    $r->assert($headerBlock !== '', 'the product_list_header block was found');
+    $r->assert(strpos($headerBlock, 'tw-shelf-strip.tpl') !== false,
+        'and includes it in product_list_header — outside #js-product-list-header,'
+        . ' or the faceted search would erase it on the first filter click');
+
+    /* ── THE STYLESHEET ── */
+    $css = (string) file_get_contents($moduleDir . '/../../themes/twiza/assets/css/twiza.4.css');
+
+    $r->assert(strpos($css, '.tw-shelves__list') !== false, 'the strip is styled');
+    $r->assert(strpos($css, 'overflow-x: auto') !== false,
+        'it scrolls sideways rather than wrapping — seven stacked tiles would push'
+        . ' the products below the fold on a phone');
+    $r->assert(strpos($css, 'border-bottom: 2px solid transparent') !== false,
+        'every tile reserves the active underline, so the row does not jump');
+    $r->assert(strpos($css, '.tw-shelves--rtl .tw-shelves__list') !== false,
+        'and the right-to-left case is styled, not left to the browser');
+});
+
 exit($r->summary());

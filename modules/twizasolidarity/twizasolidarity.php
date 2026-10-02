@@ -1267,6 +1267,9 @@ class TwizaSolidarity extends Module
      * Silent on failure, like the figures: a page must not fall over a list of
      * links.
      */
+    /** La branche des familles commerciales (§11.1). Lue ici et par la bande. */
+    const FAMILIES_ROOT = 202;
+
     protected function assignCommercialFamilies()
     {
         try {
@@ -1281,11 +1284,104 @@ class TwizaSolidarity extends Module
             $this->context->smarty->assign('ts_universes',
                 $this->branchChildren(194, $idLang));
             $this->context->smarty->assign('ts_families', $this->branchChildren(202, $idLang));
+            $this->context->smarty->assign('ts_shelf_strip', $this->shelfStrip($idLang));
         } catch (\Throwable $e) {
             /* silence: a list of links is not worth a 500 */
         }
     }
 
+    /**
+     * The shelves of a commercial family, for the strip under the hero.
+     *
+     * ┌────────────────────────────────────────────────────────────────────┐
+     * │  IT KEEPS THE EMPTY ONES, AND `branchChildren()` DOES NOT.          │
+     * │                                                                    │
+     * │  That method excludes a branch with no products on purpose: a CARD  │
+     * │  leading nowhere is worse than no card, and TWIZA Design and TWIZA   │
+     * │  Gift exist with nothing in them. Its two callers depend on that, so │
+     * │  it is left alone.                                                  │
+     * │                                                                    │
+     * │  This strip is the opposite case. « Poufs » and « Tentures murales » │
+     * │  were created EMPTY on the owner's decision of 2026-10-02, precisely │
+     * │  so the family's shape is visible before it is filled. Hiding them   │
+     * │  here would undo that decision in a SELECT.                         │
+     * └────────────────────────────────────────────────────────────────────┘
+     *
+     * WHERE IT APPEARS, AND NOWHERE ELSE. On a commercial family (a child of
+     * 202) it lists that family's shelves. On a shelf it lists its SIBLINGS,
+     * with itself marked — which is what the mockup draws: you are inside
+     * « Tapis » and the other six are still one click away. Anywhere else it
+     * returns an empty array and the theme renders nothing; a strip on every
+     * category in the shop is not what was asked for.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    protected function shelfStrip(int $idLang): array
+    {
+        if (Tools::getValue('controller') !== 'category') {
+            return [];
+        }
+
+        $current = (int) Tools::getValue('id_category');
+
+        if ($current < 1) {
+            return [];
+        }
+
+        $db = \Db::getInstance();
+
+        $parent = (int) $db->getValue(
+            'SELECT `id_parent` FROM `' . _DB_PREFIX_ . 'category`
+              WHERE `id_category` = ' . $current);
+
+        /* On a family: its own shelves. On a shelf: the family's shelves.
+           Anything else: nothing. FAMILIES_ROOT is 202, the branch this module
+           already reads for `ts_families` two lines above. */
+        if ($parent === self::FAMILIES_ROOT) {
+            $branch = $current;
+            $active = 0;
+        } elseif ((int) $db->getValue(
+            'SELECT `id_parent` FROM `' . _DB_PREFIX_ . 'category`
+              WHERE `id_category` = ' . $parent) === self::FAMILIES_ROOT) {
+            $branch = $parent;
+            $active = $current;
+        } else {
+            return [];
+        }
+
+        /* LEFT JOIN, so a shelf with nothing on it still has a tile. */
+        $rows = $db->executeS(
+            'SELECT c.`id_category`, cl.`name`, cl.`link_rewrite`,
+                    COUNT(DISTINCT p.`id_product`) AS total
+               FROM `' . _DB_PREFIX_ . 'category` c
+               JOIN `' . _DB_PREFIX_ . 'category_lang` cl
+                    ON cl.`id_category` = c.`id_category` AND cl.`id_lang` = ' . $idLang . '
+               LEFT JOIN `' . _DB_PREFIX_ . 'category_product` cp
+                    ON cp.`id_category` = c.`id_category`
+               LEFT JOIN `' . _DB_PREFIX_ . 'product` p
+                    ON p.`id_product` = cp.`id_product` AND p.`active` = 1
+              WHERE c.`id_parent` = ' . (int) $branch . ' AND c.`active` = 1
+              GROUP BY c.`id_category`, cl.`name`, cl.`link_rewrite`
+              ORDER BY total DESC, cl.`name` ASC');
+
+        $out = [];
+
+        foreach ((array) $rows as $row) {
+            $out[] = [
+                'id' => (int) $row['id_category'],
+                'name' => (string) $row['name'],
+                /* The icon is keyed on this, not on the translated name: the
+                   Arabic site must draw the same pictures as the French one. */
+                'slug' => (string) $row['link_rewrite'],
+                'count' => (int) $row['total'],
+                'active' => (int) $row['id_category'] === $active,
+                'url' => $this->context->link->getCategoryLink(
+                    (int) $row['id_category'], (string) $row['link_rewrite'], $idLang),
+            ];
+        }
+
+        return $out;
+    }
     /**
      * The non-empty, active children of a branch, with their counts and links.
      *

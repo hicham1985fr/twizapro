@@ -33,6 +33,16 @@
     {if !empty($ts_is_marketplace)}
         {include file='catalog/_partials/tw-entry-blocks.tpl'}
     {/if}
+    {* La bande des étagères, sous le héros. HORS de #js-product-list-header
+       pour la même raison que la rangée de vosums juste en dessous : la
+       recherche à facettes réécrit cet élément sans repasser par le hook du
+       module, et la bande disparaîtrait au premier clic sur un filtre.
+
+       Aucune condition ici : le module ne pose `ts_shelf_strip` que sur une
+       famille ou une de ses étagères, et le partial ne rend rien si la
+       variable est vide. *}
+    {include file='catalog/_partials/tw-shelf-strip.tpl'}
+
     {* The main tags placed in THIS category, each opening the tag within it.
        Outside #js-product-list-header on purpose: the faceted search re-renders
        that element without the module's header hook, and the row would vanish

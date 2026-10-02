@@ -5568,3 +5568,88 @@ body.lp-chrome-hidden .tw-product-more{ display:none !important; }
     grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr));
   }
 }
+
+/* ─────────────────────────────────────────────────────────────────────────
+   LA BANDE DES ÉTAGÈRES — sous le héros d'une famille commerciale.
+
+   Elle défile horizontalement au doigt plutôt que de se replier : sept
+   rayons empilés sur un téléphone repousseraient les produits sous la
+   ligne de flottaison, et c'est pour voir les produits qu'on arrive ici.
+
+   Aucune largeur fixe sur la tuile : le nom le plus long est « Tentures
+   murales » en français et « المعلّقات الجدارية » en arabe, et une largeur
+   choisie sur l'un coupe l'autre.
+   ───────────────────────────────────────────────────────────────────────── */
+.tw-shelves {
+  margin: 1.25rem 0 1.5rem;
+  border-bottom: 1px solid rgba(60, 42, 30, .10);
+}
+
+.tw-shelves__list {
+  display: flex;
+  gap: .25rem;
+  margin: 0;
+  padding: 0 0 .15rem;
+  list-style: none;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.tw-shelves__list::-webkit-scrollbar { display: none; }
+
+.tw-shelves__item { flex: 0 0 auto; }
+
+.tw-shelves__link {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: .3rem;
+  padding: .7rem 1.05rem .55rem;
+  min-width: 5.5rem;
+  color: #6b5745;
+  text-decoration: none;
+  text-align: center;
+  /* La ligne active est tirée par la bordure, donc chaque tuile en porte une
+     transparente : sans cela la tuile active grandirait de 2px au survol et
+     toute la rangée sauterait. */
+  border-bottom: 2px solid transparent;
+  transition: color .15s ease, border-color .15s ease;
+}
+
+.tw-shelves__link:hover,
+.tw-shelves__link:focus-visible { color: #b4541f; text-decoration: none; }
+
+.tw-shelves__icon { display: block; width: 30px; height: 30px; }
+.tw-shelves__icon svg { width: 100%; height: 100%; display: block; }
+
+.tw-shelves__name {
+  font-size: .82rem;
+  line-height: 1.25;
+  white-space: nowrap;
+}
+
+.tw-shelves__count {
+  font-size: .72rem;
+  color: #9a8471;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Un rayon vide le dit, discrètement mais sans se cacher. */
+.tw-shelves__count--none { opacity: .55; }
+
+.tw-shelves__item--on .tw-shelves__link {
+  color: #b4541f;
+  border-bottom-color: #e07b39;
+  font-weight: 600;
+}
+
+.tw-shelves__item--on .tw-shelves__count { color: #b4541f; }
+
+/* L'arabe est la langue par défaut : la bande se lit de droite à gauche. */
+.tw-shelves--rtl .tw-shelves__list { direction: rtl; }
+
+@media (max-width: 575px) {
+  .tw-shelves__link { min-width: 4.6rem; padding: .6rem .7rem .45rem; }
+  .tw-shelves__icon { width: 26px; height: 26px; }
+  .tw-shelves__name { font-size: .76rem; }
+}
