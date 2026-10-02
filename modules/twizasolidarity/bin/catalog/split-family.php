@@ -114,6 +114,10 @@ $families = [
         /* Décision de ce passage, pas de la liste approuvée — voir l'en-tête. */
         'poudres-plantes' => ['types' => ['Poudre', 'Plantes séchées'],
             'name' => ['fr' => 'Poudres & plantes', 'ar' => 'المساحيق والأعشاب', 'en' => 'Powders & herbs']],
+        /* 2026-10-02, owner: « وافق على القائمة مع رفّ Maquillage ». No product carries
+           the Type yet: the seven blushes and tints come from the approved --extra list. */
+        'maquillage' => ['types' => ['Maquillage'],
+            'name' => ['fr' => 'Maquillage', 'ar' => 'المكياج', 'en' => 'Make-up']],
         /* « Coffret » : volontairement absent. */
     ],
     215 => [

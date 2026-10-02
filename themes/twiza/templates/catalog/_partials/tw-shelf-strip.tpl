@@ -145,6 +145,12 @@
                   <path d="M5 17h22c0 6-5 9-11 9S5 23 5 17z"/>
                   <path d="M16 15c0-5 4-9 9-9 0 5-4 9-9 9zM16 15l5-5"/>
                 </svg>
+              {elseif $shelf.slug == 'maquillage'}
+                <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.4">
+                  <path d="M12 27h8V15h-8z"/>
+                  <path d="M13 15v-4l6-4v8"/>
+                  <path d="M12 20h8"/>
+                </svg>
               {* ── Produits du terroir ── *}
               {elseif $shelf.slug == 'miel'}
                 <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.4">
