@@ -47308,8 +47308,17 @@ $r->test('1025. The catalogue pages follow the mockup — a trail without the in
         'open at rest: the first three, and any facet holding an active value');
 
     /* The owner, the same day: « لا أنسى أني أريد نفس الفلتر الذي جاء في الصورة ». */
-    $r->assert(strpos($facets, '{foreach from=[0,1,2,3,4,5,6,9] item=twRank}') !== false,
-        'the column is ordered as drawn: Catégorie, Univers, Type, Style, Matière, the rest, Prix last');
+    $r->assert(strpos($facets, '{foreach from=[0,1,2,3,4,5,6,7,8,9] item=twRank}') !== false,
+        'the column is ordered as drawn: Catégorie, Univers, Type, Style, Matière, Couleur, Dimensions, the rest, Prix last');
+    /* « أضف خانتي اللون والمقاس للزرابي » — Couleur then Dimensions, right after Matière. */
+    $colourAt = strpos($facets, "['Couleur principale', 'اللون الرئيسي']");
+    $sizeAt = strpos($facets, "['Dimensions', 'المقاس']");
+    $r->assert($colourAt !== false && $sizeAt !== false && $colourAt < $sizeAt
+        && strpos($facets, '{assign var=twR value=5}', $colourAt) < $sizeAt,
+        'Couleur principale ranks 5 and Dimensions 6, in French and in Arabic');
+    $rug = (string) @file_get_contents($moduleDir . '/bin/catalog/rug-colour-size.php');
+    $r->assert(strpos($rug, 'Rien n\'est estimé d\'après une photo') !== false && strpos($rug, '--rollback') !== false,
+        'rug sizes are copied from the product sheet, never estimated, and the script can take back what it wrote');
     foreach (['Catégorie', 'التصنيف', 'Univers', 'العوالم', 'Type de tapis', 'نوع الزربية', 'Style / Collection', 'النمط / المجموعة', 'Réinitialiser tout', 'إعادة تعيين الكل'] as $label) {
         $r->assert(strpos($facets, $label) !== false, 'the column says « ' . $label . ' »');
     }
