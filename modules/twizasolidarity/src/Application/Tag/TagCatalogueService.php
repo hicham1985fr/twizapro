@@ -15,6 +15,10 @@
  * │  A product never loses its DEFAULT category through this screen: the   │
  * │  default is where its URL and breadcrumb live, and a tag is a door,    │
  * │  not an address.                                                       │
+ * │                                                                        │
+ * │  A FAMILY TAKEN AWAY TAKES ITS SHELVES WITH IT (ADR-326): removing a   │
+ * │  tag that has shelves runs ShelfSyncService for those products, so    │
+ * │  nobody is left on « Huiles » without « Beauté & Soin ».               │
  * └────────────────────────────────────────────────────────────────────────┘
  *
  * @license Proprietary
@@ -24,6 +28,7 @@ declare(strict_types=1);
 
 namespace Twiza\Solidarity\Application\Tag;
 
+use Twiza\Solidarity\Domain\Tag\ShelfMap;
 use Twiza\Solidarity\Domain\Tag\TagContext;
 use Twiza\Solidarity\Infrastructure\Persistence\TagRepository;
 use Twiza\Solidarity\Infrastructure\PrestaShop\FacetCache;
@@ -37,9 +42,13 @@ final class TagCatalogueService
     /** @var TagRepository */
     private $repository;
 
-    public function __construct(?TagRepository $repository = null)
+    /** @var ShelfSyncService|null */
+    private $shelves;
+
+    public function __construct(?TagRepository $repository = null, ?ShelfSyncService $shelves = null)
     {
         $this->repository = $repository ?: new TagRepository();
+        $this->shelves = $shelves;
     }
 
     /**
@@ -111,7 +120,7 @@ final class TagCatalogueService
     /**
      * @param int[] $productIds
      *
-     * @return array{ok: bool, message: string, changed: int}
+     * @return array{ok: bool, message: string, changed: int, shelves?: array<string, mixed>}
      */
     public function tagProducts(int $idTag, array $productIds, bool $add): array
     {
@@ -120,6 +129,7 @@ final class TagCatalogueService
         }
 
         $changed = 0;
+        $touched = [];
 
         foreach (array_unique(array_map('intval', $productIds)) as $idProduct) {
             if ($idProduct < 1) {
@@ -135,17 +145,53 @@ final class TagCatalogueService
             $has = in_array($idTag, array_map('intval', \Product::getProductCategories($idProduct)), true);
 
             if ($add && !$has) {
-                $changed += $product->addToCategories([$idTag]) ? 1 : 0;
+                if ($product->addToCategories([$idTag])) {
+                    ++$changed;
+                    $touched[] = $idProduct;
+                }
             } elseif (!$add && $has && (int) $product->id_category_default !== $idTag) {
-                $changed += $product->deleteCategory($idTag) ? 1 : 0;
+                if ($product->deleteCategory($idTag)) {
+                    ++$changed;
+                    $touched[] = $idProduct;
+                }
             }
         }
 
-        if ($changed > 0) {
+        $shelves = $this->shelve($idTag, $touched, $add);
+
+        if ($changed + (int) $shelves['written'] > 0) {
             FacetCache::invalidate();
         }
 
-        return ['ok' => true, 'message' => '', 'changed' => $changed];
+        return ['ok' => true, 'message' => '', 'changed' => $changed, 'shelves' => $shelves];
+    }
+
+    /**
+     * The family's shelves follow the links just written — the same step
+     * an inheritance run takes. Never throws: the family link is written,
+     * and a shelf that failed is reported for the next run to put right.
+     *
+     * @param int[] $productIds
+     *
+     * @return array<string, mixed>
+     */
+    private function shelve(int $idTag, array $productIds, bool $added): array
+    {
+        $none = ['written' => 0, 'failed' => [], 'totals' => []];
+
+        if ($productIds === [] || !ShelfMap::hasShelves($idTag)) {
+            return $none;
+        }
+
+        try {
+            $this->shelves = $this->shelves ?: new ShelfSyncService(null, null, $this->repository);
+
+            /* By hand, a person may tag an inactive product: its shelves follow too. */
+            return $this->shelves->sync(true,
+                [$idTag => [$added ? 'added' : 'removed' => $productIds]], $idTag, $productIds, false);
+        } catch (\Throwable $e) {
+            return ['failed' => ['shelves: ' . $e->getMessage()]] + $none;
+        }
     }
 
     /** @return array{ok: bool, message: string} */

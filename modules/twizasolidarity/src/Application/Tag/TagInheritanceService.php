@@ -15,6 +15,11 @@
  * │                                                                        │
  * │  A run is scoped to one tag, to a list of products, or to everything.  │
  * │  A product's save runs it for that one product.                        │
+ * │                                                                        │
+ * │  THEN THE SHELVES (ADR-326). Once the family links are reconciled,     │
+ * │  ShelfSyncService takes a product off the shelves of a family it just  │
+ * │  lost, and puts it on the shelf its Type maps to in every family it is │
+ * │  in — the same step for a rule, an exception, a save and the CLI.      │
  * └────────────────────────────────────────────────────────────────────────┘
  *
  * IT NEVER READS A PRICE. The link is written on a Product handle that is
@@ -29,6 +34,7 @@ declare(strict_types=1);
 
 namespace Twiza\Solidarity\Application\Tag;
 
+use Twiza\Solidarity\Domain\Tag\ShelfMap;
 use Twiza\Solidarity\Domain\Tag\TagInheritance;
 use Twiza\Solidarity\Infrastructure\Persistence\TagInheritanceRepository;
 use Twiza\Solidarity\Infrastructure\Persistence\TagRepository;
@@ -59,11 +65,16 @@ final class TagInheritanceService
     /** @var TagCatalogueService */
     private $catalogue;
 
-    public function __construct(?TagInheritanceRepository $repository = null, ?TagRepository $tags = null)
+    /** @var ShelfSyncService */
+    private $shelves;
+
+    public function __construct(?TagInheritanceRepository $repository = null, ?TagRepository $tags = null,
+        ?ShelfSyncService $shelves = null)
     {
         $this->repository = $repository ?: new TagInheritanceRepository();
         $this->tags = $tags ?: new TagRepository();
-        $this->catalogue = new TagCatalogueService($this->tags);
+        $this->shelves = $shelves ?: new ShelfSyncService(null, $this->repository, $this->tags);
+        $this->catalogue = new TagCatalogueService($this->tags, $this->shelves);
     }
 
     public static function isRunning(): bool
@@ -81,13 +92,13 @@ final class TagInheritanceService
      *                                       never written anywhere
      *
      * @return array{applied: bool, refused: string, tags: array<int, array<string, mixed>>,
-     *               totals: array<string, int>, failed: string[]}
+     *               totals: array<string, int>, failed: string[], shelves: array<string, mixed>}
      */
     public function run(bool $apply, ?int $onlyTag = null, ?array $productIds = null, array $suppose = []): array
     {
         $report = ['applied' => false, 'refused' => '', 'tags' => [],
             'totals' => ['add' => 0, 'adopt' => 0, 'remove' => 0, 'kept_default' => 0, 'ledger_drop' => 0],
-            'failed' => []];
+            'failed' => [], 'shelves' => self::NO_SHELVES];
 
         if ($apply && $suppose !== []) {
             $report['refused'] = 'A supposed rule is never applied: record it first.';
@@ -140,6 +151,9 @@ final class TagInheritanceService
 
                 $report['tags'][(int) $idTag] = $plan;
             }
+
+            $report['shelves'] = $this->shelve($apply, $report['tags'], $onlyTag, $productIds);
+            $report['failed'] = array_merge($report['failed'], $report['shelves']['failed']);
         } finally {
             if ($apply) {
                 self::$running = false;
@@ -148,15 +162,20 @@ final class TagInheritanceService
 
         $report['applied'] = $apply;
 
-        /* Adopting writes only the ledger; adding or removing changes what a
-           tag holds, which the filter counts read. */
-        if ($apply && ($report['totals']['add'] + $report['totals']['remove']) > 0) {
+        /* Adopting writes only the ledger; adding or removing a family or a
+           shelf link changes what a category holds, which the filter counts
+           read. */
+        if ($apply && ($report['totals']['add'] + $report['totals']['remove'] + $report['shelves']['written']) > 0) {
             FacetCache::invalidate();
         }
 
-        if ($apply && ($report['totals']['add'] + $report['totals']['remove'] + $report['totals']['adopt']) > 0) {
-            (new Logger())->info(sprintf('tag inheritance: %d link(s) added, %d adopted, %d removed%s.',
+        $s = $report['shelves']['totals'];
+
+        if ($apply && ($report['totals']['add'] + $report['totals']['remove'] + $report['totals']['adopt']
+            + $report['shelves']['written']) > 0) {
+            (new Logger())->info(sprintf('tag inheritance: %d link(s) added, %d adopted, %d removed; shelves: %d placed, %d taken off, %d moved%s.',
                 $report['totals']['add'], $report['totals']['adopt'], $report['totals']['remove'],
+                $s['shelve'], $s['unshelve'], $s['move'],
                 $productIds !== null ? ' on product(s) ' . implode(', ', array_slice($productIds, 0, 20)) : ''));
         }
 
@@ -167,7 +186,7 @@ final class TagInheritanceService
     public function reconcileProduct(int $idProduct): array
     {
         if ($idProduct < 1 || self::$running) {
-            return ['applied' => false, 'refused' => '', 'tags' => [], 'totals' => [], 'failed' => []];
+            return ['applied' => false, 'refused' => '', 'tags' => [], 'totals' => [], 'failed' => [], 'shelves' => self::NO_SHELVES];
         }
 
         return $this->run(true, null, [$idProduct]);
@@ -370,6 +389,47 @@ final class TagInheritanceService
     }
 
     /* ══════════════════════════ helpers ══════════════════════════ */
+
+    /** A run that touched no shelf. */
+    public const NO_SHELVES = ['families' => [],
+        'totals' => ['shelve' => 0, 'unshelve' => 0, 'move' => 0, 'kept_default' => 0, 'orphans' => 0],
+        'written' => 0, 'failed' => [], 'refused' => []];
+
+    /**
+     * The shelves, after the family links: the products each family plan
+     * adds and takes away — written already, or supposed on a dry run.
+     *
+     * A shelf error is reported, never thrown: the family links are written
+     * by now, and a product's save goes through whatever its shelves do.
+     *
+     * @param array<int, array<string, mixed>> $plans tag => its plan
+     * @param int[]|null                       $productIds
+     *
+     * @return array<string, mixed>
+     */
+    private function shelve(bool $apply, array $plans, ?int $onlyTag, ?array $productIds): array
+    {
+        if ($onlyTag !== null && !ShelfMap::hasShelves($onlyTag)) {
+            return self::NO_SHELVES;
+        }
+
+        $changes = [];
+
+        foreach ($plans as $idTag => $plan) {
+            if (ShelfMap::hasShelves((int) $idTag)) {
+                $changes[(int) $idTag] = [
+                    'added' => array_map('intval', array_keys($plan['add'] ?? [])),
+                    'removed' => array_map('intval', array_keys($plan['remove'] ?? [])),
+                ];
+            }
+        }
+
+        try {
+            return $this->shelves->sync($apply, $changes, $onlyTag, $productIds);
+        } catch (\Throwable $e) {
+            return ['failed' => ['shelves: ' . $e->getMessage()]] + self::NO_SHELVES;
+        }
+    }
 
     /**
      * @param int[]      $sources

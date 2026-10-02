@@ -46381,13 +46381,13 @@ $r->test('1019. A tag link written outside a product save drops the faceted-sear
     $r->assert(strpos($fc, 'catch (\Throwable $e)') !== false, 'and never throws: a stale count is not worth a failed save');
 
     $svc = strip_php_comments((string) file_get_contents($moduleDir . '/src/Application/Tag/TagInheritanceService.php'));
-    $r->assert((bool) preg_match('~if \(\$apply && \(\$report\[\'totals\'\]\[\'add\'\] \+ \$report\[\'totals\'\]\[\'remove\'\]\) > 0\) \{\s*FacetCache::invalidate\(\);~', $svc),
-        'an applying run drops it once, only when a link was added or removed — not for adoption, not on a dry run');
+    $r->assert((bool) preg_match('~if \(\$apply && \(\$report\[\'totals\'\]\[\'add\'\] \+ \$report\[\'totals\'\]\[\'remove\'\] \+ \$report\[\'shelves\'\]\[\'written\'\]\) > 0\) \{\s*FacetCache::invalidate\(\);~', $svc),
+        'an applying run drops it once, only when a family or shelf link was added or removed (ADR-326) — not for adoption, not on a dry run');
     $r->assertSame(1, substr_count($svc, 'FacetCache::invalidate()'), 'once per run, never per product');
 
     $cat = strip_php_comments((string) file_get_contents($moduleDir . '/src/Application/Tag/TagCatalogueService.php'));
-    $r->assert((bool) preg_match('~if \(\$changed > 0\) \{\s*FacetCache::invalidate\(\);~', $cat),
-        'the screen\'s direct add or removal drops it when it changed a link');
+    $r->assert((bool) preg_match('~if \(\$changed \+ \(int\) \$shelves\[\'written\'\] > 0\) \{\s*FacetCache::invalidate\(\);~', $cat),
+        'the screen\'s direct add or removal drops it when it changed a link — a shelf link included (ADR-326)');
 
     $r->assert(strpos((string) file_get_contents($moduleDir . '/docs/DECISIONS.md'), 'ADR-324') !== false, 'DECISIONS.md records ADR-324');
 });
