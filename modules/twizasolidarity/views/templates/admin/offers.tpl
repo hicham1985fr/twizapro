@@ -822,7 +822,7 @@
               {if $rev.revision_status == 'submitted'}
                 <span class="badge badge-warning">{l s='awaiting review' d='Modules.Twizasolidarity.Admin'}</span>
               {else}
-                <span class="badge">{$rev.revision_status|escape:'html':'UTF-8'}</span>
+                <span class="badge">{$ts_revision_status_labels[$rev.revision_status]|default:$rev.revision_status|escape:'html':'UTF-8'}</span>
               {/if}
             </td>
             <td>{if $rev.submitted_at}{$rev.submitted_at|escape:'html':'UTF-8'}{else}—{/if}</td>
@@ -916,7 +916,7 @@
       </div>
     {else}
       <div class="alert alert-info">
-        {l s='This proposal has already been decided: %state%.' sprintf=['%state%' => $ts_review.revision.revision_status] d='Modules.Twizasolidarity.Admin'}
+        {l s='This proposal has already been decided: %state%.' sprintf=['%state%' => $ts_revision_status_labels[$ts_review.revision.revision_status]|default:$ts_review.revision.revision_status] d='Modules.Twizasolidarity.Admin'}
         {if $ts_review.revision.decision_reason}
           <br>{$ts_review.revision.decision_reason|escape:'html':'UTF-8'}
         {/if}
@@ -1019,7 +1019,7 @@
       <dt>{l s='Production capacity' d='Modules.Twizasolidarity.Admin'}</dt>
       <dd>{if $ts_proposal.production_capacity_quantity === null}{l s='not stated' d='Modules.Twizasolidarity.Admin'}{else}{$ts_proposal.production_capacity_quantity|intval} / {$ts_proposal.production_capacity_period|escape:'html':'UTF-8'}{/if}</dd>
       <dt>{l s='Supply mode' d='Modules.Twizasolidarity.Admin'}</dt>
-      <dd>{$ts_proposal.default_supply_mode|escape:'html':'UTF-8'}</dd>
+      <dd>{$ts_supply_mode_labels[$ts_proposal.default_supply_mode]|default:$ts_proposal.default_supply_mode|escape:'html':'UTF-8'}</dd>
       {if $ts_proposal.review_reason}
         <dt>{l s='Your last note' d='Modules.Twizasolidarity.Admin'}</dt>
         <dd>{$ts_proposal.review_reason|escape:'html':'UTF-8'}</dd>

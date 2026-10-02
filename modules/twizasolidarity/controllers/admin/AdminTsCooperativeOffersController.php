@@ -326,7 +326,7 @@ class AdminTsCooperativeOffersController extends ModuleAdminController
             (int) $data['id_ts_cooperative'], (string) $data['status'], (int) $id);
 
         if ($why !== '') {
-            $this->errors[] = $why;
+            $this->errors[] = $this->module->t($why);
 
             return;
         }
@@ -371,7 +371,7 @@ class AdminTsCooperativeOffersController extends ModuleAdminController
             (int) $offer['id_ts_cooperative'], $status, (int) $offer['id_ts_cooperative_product_offer']);
 
         if ($why !== '') {
-            $this->errors[] = $why;
+            $this->errors[] = $this->module->t($why);
 
             return;
         }
@@ -542,12 +542,48 @@ class AdminTsCooperativeOffersController extends ModuleAdminController
                 break;
 
             default:
-                $this->errors[] = $this->module->t('The decision was refused: ') . $result['reason'];
+                $this->errors[] = $this->module->t('The decision was refused: %s',
+                    [$this->refusalReason((string) $result['reason'])]);
 
                 foreach ($result['errors'] as $error) {
-                    $this->errors[] = $error;
+                    $this->errors[] = $this->module->t((string) $error);
                 }
         }
+    }
+
+    /**
+     * The sentence an employee reads for a refusal code of the revision or
+     * proposal review.
+     *
+     * Both services return a machine code (`rejection_reason_required`,
+     * `catalogue_product_missing`…) so a caller can branch; it used to be
+     * appended to « The decision was refused: » as it stood, in English and
+     * in snake_case, in both languages. An unknown code still prints as
+     * itself — a new one must be visible, not swallowed.
+     */
+    private function refusalReason(string $code): string
+    {
+        $sentences = [
+            RevisionReviewOutcome::REASON_NOT_FOUND => 'That revision does not exist.',
+            RevisionReviewOutcome::REASON_OFFER_MISSING => 'The offer this revision changes no longer exists.',
+            RevisionReviewOutcome::REASON_OWNERSHIP => 'That revision belongs to another offer.',
+            RevisionReviewOutcome::REASON_NOT_SUBMITTED => 'That revision has not been submitted for review.',
+            RevisionReviewOutcome::REASON_STALE_BASE => 'The offer changed after the partner prepared this revision.',
+            RevisionReviewOutcome::REASON_TERMS_INVALID => 'The proposed terms are not valid.',
+            RevisionReviewOutcome::REASON_REASON_REQUIRED => 'A reason is required.',
+            RevisionReviewOutcome::REASON_NO_EMPLOYEE => 'A decision needs an identified employee.',
+            RevisionReviewOutcome::REASON_WRITE_FAILED => 'The decision could not be saved. Nothing was changed.',
+            ProductProposalReviewService::REASON_NOT_FOUND => 'That proposal does not exist.',
+            ProductProposalReviewService::REASON_REASON_REQUIRED => 'A reason is required.',
+            ProductProposalReviewService::REASON_NOT_SUBMITTED => 'This proposal is not in a state where that is possible.',
+            ProductProposalReviewService::REASON_NOT_APPROVED => 'Only an approved proposal can be linked to a catalogue product.',
+            ProductProposalReviewService::REASON_PRODUCT_MISSING => 'There is no catalogue product with that ID.',
+            ProductProposalReviewService::REASON_OFFER_EXISTS => 'This partner already has an offer for that product.',
+            ProductProposalReviewService::REASON_PRODUCT_TAKEN => 'That product is already linked to another proposal.',
+            ProductProposalReviewService::REASON_WRITE_FAILED => 'The decision could not be saved. Nothing was changed.',
+        ];
+
+        return isset($sentences[$code]) ? $this->module->t($sentences[$code]) : $code;
     }
 
     /**
@@ -631,10 +667,11 @@ class AdminTsCooperativeOffersController extends ModuleAdminController
                 break;
 
             default:
-                $this->errors[] = $this->module->t('The decision was refused: ') . $result['reason'];
+                $this->errors[] = $this->module->t('The decision was refused: %s',
+                    [$this->refusalReason((string) $result['reason'])]);
 
                 foreach ($result['errors'] as $error) {
-                    $this->errors[] = $error;
+                    $this->errors[] = $this->module->t((string) $error);
                 }
         }
     }
@@ -697,7 +734,8 @@ class AdminTsCooperativeOffersController extends ModuleAdminController
                 );
                 $editHistory = $this->repository->priceHistory($editId);
                 $editCombinations = $this->catalogue->combinations((int) $edit['id_product'], $idLang);
-                $editBlockers = OfferValidator::activationBlockers($edit, $this->buildContext($editId, $edit));
+                $editBlockers = array_map([$this->module, 't'],
+                    OfferValidator::activationBlockers($edit, $this->buildContext($editId, $edit)));
             }
         }
 
@@ -750,6 +788,7 @@ class AdminTsCooperativeOffersController extends ModuleAdminController
             'ts_status_labels' => $this->labelMap(OfferStatus::labels()),
             'ts_eligibility_labels' => $this->labelMap(OfferEligibility::labels()),
             'ts_supply_mode_labels' => $this->labelMap(SupplyMode::labels()),
+            'ts_revision_status_labels' => $this->labelMap(\Twiza\Solidarity\Domain\Offer\OfferRevisionStatus::labels()),
             'ts_execution_mode_labels' => $this->labelMap(FulfilmentExecutionMode::labels()),
             'ts_capacity_period_labels' => $this->labelMap(CapacityPeriod::labels()),
 

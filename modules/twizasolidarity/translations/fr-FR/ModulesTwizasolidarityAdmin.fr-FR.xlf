@@ -14976,6 +14976,394 @@
         <source>A list made at the kiosk</source>
         <target>Une liste faite à la borne</target>
       </trans-unit>
+      <trans-unit id="2e8ada5acb5bb6740219faaf5ca2f5dc1ade35c4" resname="A decision needs an identified employee.">
+        <source>A decision needs an identified employee.</source>
+        <target>Une décision exige un employé identifié.</target>
+      </trans-unit>
+      <trans-unit id="8eeb613c41a9844e5b94b424f995a8d9e15d843d" resname="Revision approved. The new terms are now in force and the price change is journalled.">
+        <source>Revision approved. The new terms are now in force and the price change is journalled.</source>
+        <target>Révision approuvée. Les nouvelles conditions sont désormais en vigueur et le changement de prix est journalisé.</target>
+      </trans-unit>
+      <trans-unit id="c274d173b2057e44bf8d904a76fa39f31fde2431" resname="Revision approved. The new terms are now in force; the price did not change, so no price-history row was added.">
+        <source>Revision approved. The new terms are now in force; the price did not change, so no price-history row was added.</source>
+        <target>Révision approuvée. Les nouvelles conditions sont désormais en vigueur ; le prix n’a pas changé, donc aucune ligne n’a été ajoutée à l’historique des prix.</target>
+      </trans-unit>
+      <trans-unit id="4d31c5573b1c9158cd29c58c7be6eff9dbb72ff8" resname="Revision rejected. The offer is unchanged.">
+        <source>Revision rejected. The offer is unchanged.</source>
+        <target>Révision refusée. L’offre est inchangée.</target>
+      </trans-unit>
+      <trans-unit id="41e3b371bf2173cb6ec0bab33d9fe3e7dcc14e41" resname="This offer changed after the cooperative prepared the proposal, so nothing was promoted. The revision is closed and the cooperative can send a new one.">
+        <source>This offer changed after the cooperative prepared the proposal, so nothing was promoted. The revision is closed and the cooperative can send a new one.</source>
+        <target>Cette offre a changé après que le partenaire a préparé la proposition ; rien n’a donc été promu. La révision est close et le partenaire peut en envoyer une nouvelle.</target>
+      </trans-unit>
+      <trans-unit id="a3b08496b3cbb0b603195a670818e105e38d36c8" resname="This revision was already decided. The first decision stands.">
+        <source>This revision was already decided. The first decision stands.</source>
+        <target>Cette révision a déjà été tranchée. La première décision est maintenue.</target>
+      </trans-unit>
+      <trans-unit id="d9a93df94633ee19af64db9b0a9f4df1a9b80709" resname="This revision is not open for review.">
+        <source>This revision is not open for review.</source>
+        <target>Cette révision n’est pas ouverte à l’examen.</target>
+      </trans-unit>
+      <trans-unit id="df6556c864ccb7bdb4f89fc53c94476501f5e178" resname="Proposal opened for review.">
+        <source>Proposal opened for review.</source>
+        <target>Proposition ouverte à l’examen.</target>
+      </trans-unit>
+      <trans-unit id="e2acbefc36806efc38e7f29908595cab8595946d" resname="Changes requested. The cooperative can edit and resubmit.">
+        <source>Changes requested. The cooperative can edit and resubmit.</source>
+        <target>Modifications demandées. Le partenaire peut modifier et soumettre à nouveau.</target>
+      </trans-unit>
+      <trans-unit id="d7943511356c23bcc7633a1258aebb4874feb197" resname="Proposal approved. Create or choose the catalogue product, then link it below — nothing has been added to the catalogue.">
+        <source>Proposal approved. Create or choose the catalogue product, then link it below — nothing has been added to the catalogue.</source>
+        <target>Proposition approuvée. Créez ou choisissez le produit du catalogue, puis liez-le ci-dessous — rien n’a été ajouté au catalogue.</target>
+      </trans-unit>
+      <trans-unit id="a56ab27e922b6efb22ca7cf1711c6e788bc2ec86" resname="Proposal rejected. The cooperative can read your reason.">
+        <source>Proposal rejected. The cooperative can read your reason.</source>
+        <target>Proposition refusée. Le partenaire peut lire votre motif.</target>
+      </trans-unit>
+      <trans-unit id="59a5357cffe91749f8f42de5dc049f1aea7b354f" resname="Linked. A DRAFT offer has been created from the accepted terms — it is not approved and not eligible until it passes the ordinary offer review.">
+        <source>Linked. A DRAFT offer has been created from the accepted terms — it is not approved and not eligible until it passes the ordinary offer review.</source>
+        <target>Lié. Une offre en BROUILLON a été créée à partir des conditions acceptées — elle n’est ni approuvée ni éligible tant qu’elle n’a pas passé la revue ordinaire des offres.</target>
+      </trans-unit>
+      <trans-unit id="1a4d8526b75404f25f5076412a184a4c398efb1e" resname="That action is not available here.">
+        <source>That action is not available here.</source>
+        <target>Cette action n’est pas disponible ici.</target>
+      </trans-unit>
+      <trans-unit id="f6686d7341c24011b0450f7db7572bbe83a1fc21" resname="This proposal was already decided. The first decision stands.">
+        <source>This proposal was already decided. The first decision stands.</source>
+        <target>Cette proposition a déjà été tranchée. La première décision est maintenue.</target>
+      </trans-unit>
+      <trans-unit id="37ef4a9650a630d5c1d3a8b93f1a929ac1ebbea7" resname="This proposal is not in a state where that is possible.">
+        <source>This proposal is not in a state where that is possible.</source>
+        <target>Cette proposition n’est pas dans un état qui le permet.</target>
+      </trans-unit>
+      <trans-unit id="f67aa2e085ffe041322902ab88fe5e9647eba9a0" resname="That offer no longer exists.">
+        <source>That offer no longer exists.</source>
+        <target>Cette offre n’existe plus.</target>
+      </trans-unit>
+      <trans-unit id="42b08472ac11a1192d48edaf44d5405f989fb438" resname="That offer is for a different product.">
+        <source>That offer is for a different product.</source>
+        <target>Cette offre porte sur un autre produit.</target>
+      </trans-unit>
+      <trans-unit id="61ea293c6b132cd15d917687c5f0e81140fb7526" resname="That offer is for a different combination.">
+        <source>That offer is for a different combination.</source>
+        <target>Cette offre porte sur une autre combinaison.</target>
+      </trans-unit>
+      <trans-unit id="59a9ffbd13489f0a77f051d58ba4d806b490e420" resname="That offer is not approved, eligible and active.">
+        <source>That offer is not approved, eligible and active.</source>
+        <target>Cette offre n’est pas à la fois approuvée, éligible et active.</target>
+      </trans-unit>
+      <trans-unit id="716f2de43f93346e6a79bfc6bb35068f6651b67a" resname="That cooperative is not approved, verified and active.">
+        <source>That cooperative is not approved, verified and active.</source>
+        <target>Ce partenaire n’est pas à la fois approuvé, vérifié et actif.</target>
+      </trans-unit>
+      <trans-unit id="2525716e33f4ea70afae252be67e031aa8067b8d" resname="That offer&apos;s catalogue product no longer exists.">
+        <source>That offer&apos;s catalogue product no longer exists.</source>
+        <target>Le produit du catalogue de cette offre n’existe plus.</target>
+      </trans-unit>
+      <trans-unit id="229e217307706aca28fb92c9f2570cf2105d01b2" resname="That offer&apos;s catalogue product is currently inactive, so it cannot be supplied.">
+        <source>That offer&apos;s catalogue product is currently inactive, so it cannot be supplied.</source>
+        <target>Le produit du catalogue de cette offre est actuellement inactif ; il ne peut donc pas être fourni.</target>
+      </trans-unit>
+      <trans-unit id="4304c31b6daca1ef892755c3b14f796afb6ab56b" resname="The offer could not be judged: a required fact was missing.">
+        <source>The offer could not be judged: a required fact was missing.</source>
+        <target>L’offre n’a pas pu être évaluée : un fait requis manquait.</target>
+      </trans-unit>
+      <trans-unit id="7857bf1bb6bd616758b72be0fbce3bf53558e5f7" resname="That offer is not usable.">
+        <source>That offer is not usable.</source>
+        <target>Cette offre n’est pas utilisable.</target>
+      </trans-unit>
+      <trans-unit id="54178f3c2170980bca09836a36152f2f394bee12" resname="recommendation only — an employee attaches the offer and approves">
+        <source>recommendation only — an employee attaches the offer and approves</source>
+        <target>recommandation uniquement — un employé rattache l’offre et approuve</target>
+      </trans-unit>
+      <trans-unit id="5fcd7535c7c27b02decd038ddc04c31bce7f7cd8" resname="informational warning only; never reserved, never decremented, and absent means unknown rather than zero">
+        <source>informational warning only; never reserved, never decremented, and absent means unknown rather than zero</source>
+        <target>avertissement informatif uniquement ; jamais réservé, jamais décrémenté, et son absence signifie inconnu et non zéro</target>
+      </trans-unit>
+      <trans-unit id="8dd601f3f830e10a0209f700930784f542bd372a" resname="none — cooperative fairness is deliberately not scored in V1">
+        <source>none — cooperative fairness is deliberately not scored in V1</source>
+        <target>aucun — l’équité entre partenaires n’est délibérément pas notée en V1</target>
+      </trans-unit>
+      <trans-unit id="e6c8a9186044d8bc6ac06058b6c4dbe6b9f0d9e9" resname="exact combination first, then shortest maximum preparation, then shortest minimum, then price, then oldest offer, then lowest id">
+        <source>exact combination first, then shortest maximum preparation, then shortest minimum, then price, then oldest offer, then lowest id</source>
+        <target>combinaison exacte d’abord, puis délai de préparation maximal le plus court, puis minimal le plus court, puis prix, puis offre la plus ancienne, puis identifiant le plus bas</target>
+      </trans-unit>
+      <trans-unit id="e34e04be8a366e389e657b7ed5ff77b37c285696" resname="yes — a replenishment exists because a shelf is empty, and the cheapest jar that arrives in three weeks does not fill it">
+        <source>yes — a replenishment exists because a shelf is empty, and the cheapest jar that arrives in three weeks does not fill it</source>
+        <target>oui — un réapprovisionnement existe parce qu’un rayon est vide, et le bocal le moins cher qui arrive dans trois semaines ne le remplit pas</target>
+      </trans-unit>
+      <trans-unit id="7e06e5747ef670bd7801d758524dd8bd8bfda724" resname="The minimum preparation delay cannot be negative.">
+        <source>The minimum preparation delay cannot be negative.</source>
+        <target>Le délai de préparation minimal ne peut pas être négatif.</target>
+      </trans-unit>
+      <trans-unit id="1c1fbefc55768dcf1beb9d109746b95e73ba9220" resname="The maximum preparation delay cannot be negative.">
+        <source>The maximum preparation delay cannot be negative.</source>
+        <target>Le délai de préparation maximal ne peut pas être négatif.</target>
+      </trans-unit>
+      <trans-unit id="c2bb1994edf9c526e65d174757ba2a6693c51c4e" resname="The maximum preparation delay cannot be shorter than the minimum.">
+        <source>The maximum preparation delay cannot be shorter than the minimum.</source>
+        <target>Le délai de préparation maximal ne peut pas être inférieur au minimal.</target>
+      </trans-unit>
+      <trans-unit id="7baeb781ecb8eff808d3cc14c967571dac405f54" resname="A proposed purchase price must be greater than zero.">
+        <source>A proposed purchase price must be greater than zero.</source>
+        <target>Un prix d’achat proposé doit être supérieur à zéro.</target>
+      </trans-unit>
+      <trans-unit id="edf53261c7dc52b3a7640cd53724d47946c6f98d" resname="This code is already used by another offer.">
+        <source>This code is already used by another offer.</source>
+        <target>Ce code est déjà utilisé par une autre offre.</target>
+      </trans-unit>
+      <trans-unit id="b99c6f6a26e3a8e890209f82b76f16031c0a1ea1" resname="A cooperative is required.">
+        <source>A cooperative is required.</source>
+        <target>Un partenaire est obligatoire.</target>
+      </trans-unit>
+      <trans-unit id="e764df7b3faffa9fb5180dac870b1b6ef001a03d" resname="The selected cooperative does not exist.">
+        <source>The selected cooperative does not exist.</source>
+        <target>Le partenaire sélectionné n’existe pas.</target>
+      </trans-unit>
+      <trans-unit id="06e372eab1b4f957d3e189832667c343d7f54cf0" resname="A product is required.">
+        <source>A product is required.</source>
+        <target>Un produit est obligatoire.</target>
+      </trans-unit>
+      <trans-unit id="f71184ab54a6c54477ea6506b43f30d534c4e95e" resname="The selected product does not exist in the catalogue.">
+        <source>The selected product does not exist in the catalogue.</source>
+        <target>Le produit sélectionné n’existe pas dans le catalogue.</target>
+      </trans-unit>
+      <trans-unit id="c9d7fbd108edc4868ea0dae7fd9c60d5f098a1a7" resname="The selected combination does not exist.">
+        <source>The selected combination does not exist.</source>
+        <target>La déclinaison sélectionnée n’existe pas.</target>
+      </trans-unit>
+      <trans-unit id="d7fc0e3a8c4c339b4c970e710652e47df99a9bde" resname="The selected combination belongs to a different product.">
+        <source>The selected combination belongs to a different product.</source>
+        <target>La déclinaison sélectionnée appartient à un autre produit.</target>
+      </trans-unit>
+      <trans-unit id="d02ae43e6b409cd035538d75b70ef65dc5a43236" resname="This product has combinations, so a combination must be chosen.">
+        <source>This product has combinations, so a combination must be chosen.</source>
+        <target>Ce produit a des déclinaisons : il faut donc en choisir une.</target>
+      </trans-unit>
+      <trans-unit id="b50353330a31bb8eeffedfa755d52633b708a964" resname="This product has no combinations, so the combination must be left empty.">
+        <source>This product has no combinations, so the combination must be left empty.</source>
+        <target>Ce produit n’a pas de déclinaison : le champ déclinaison doit donc rester vide.</target>
+      </trans-unit>
+      <trans-unit id="8335705dcebd169500865167c6414ef8e2b6c339" resname="This cooperative already has an offer for this product and combination.">
+        <source>This cooperative already has an offer for this product and combination.</source>
+        <target>Ce partenaire a déjà une offre pour ce produit et cette déclinaison.</target>
+      </trans-unit>
+      <trans-unit id="39d52774db38b6c5473f95f42942065c35fc6253" resname="A currency is required.">
+        <source>A currency is required.</source>
+        <target>Une devise est obligatoire.</target>
+      </trans-unit>
+      <trans-unit id="68610f24431d4ca56781742aa262cded86b1aba6" resname="Unknown supply mode.">
+        <source>Unknown supply mode.</source>
+        <target>Mode d’approvisionnement inconnu.</target>
+      </trans-unit>
+      <trans-unit id="c116d5f513fb60bdcea31e6d15d30f5dca03e0d4" resname="Unknown offer status.">
+        <source>Unknown offer status.</source>
+        <target>Statut d’offre inconnu.</target>
+      </trans-unit>
+      <trans-unit id="8f27383d2da64e0eca9c9f9d460d0acd8f86ebda" resname="Only an approved offer may be active.">
+        <source>Only an approved offer may be active.</source>
+        <target>Seule une offre approuvée peut être active.</target>
+      </trans-unit>
+      <trans-unit id="6544928782256382e85ec930ee15d12665b0b887" resname="Only an offer marked eligible may be active.">
+        <source>Only an offer marked eligible may be active.</source>
+        <target>Seule une offre marquée éligible peut être active.</target>
+      </trans-unit>
+      <trans-unit id="f882cc6202fe143658456b4e2c42b95dddf47131" resname="The cooperative does not exist.">
+        <source>The cooperative does not exist.</source>
+        <target>Le partenaire n’existe pas.</target>
+      </trans-unit>
+      <trans-unit id="52673838d9d8a8e32db3aec0ee9d05083ce837b4" resname="The cooperative is not approved.">
+        <source>The cooperative is not approved.</source>
+        <target>Le partenaire n’est pas approuvé.</target>
+      </trans-unit>
+      <trans-unit id="0e8bd1fb26a12d8c7a2e2fa2e014ad0b3294b34f" resname="The cooperative is not verified.">
+        <source>The cooperative is not verified.</source>
+        <target>Le partenaire n’est pas vérifié.</target>
+      </trans-unit>
+      <trans-unit id="2c024b36e99f95edeb63aa866d8bc7b2f3acc17d" resname="The cooperative is not active.">
+        <source>The cooperative is not active.</source>
+        <target>Le partenaire n’est pas actif.</target>
+      </trans-unit>
+      <trans-unit id="f81310faa224ee99aea6554892cb70d7d0e00a10" resname="The product no longer exists in the catalogue.">
+        <source>The product no longer exists in the catalogue.</source>
+        <target>Le produit n’existe plus dans le catalogue.</target>
+      </trans-unit>
+      <trans-unit id="1496b6da93c01bda197e99446fd375fdedc30356" resname="The combination is not valid for this product.">
+        <source>The combination is not valid for this product.</source>
+        <target>La déclinaison n’est pas valide pour ce produit.</target>
+      </trans-unit>
+      <trans-unit id="161800785e1e1589fd791a8a10c7b64f18f5aef9" resname="An active offer needs a purchase price greater than zero.">
+        <source>An active offer needs a purchase price greater than zero.</source>
+        <target>Une offre active nécessite un prix d’achat supérieur à zéro.</target>
+      </trans-unit>
+      <trans-unit id="089a6cc82efd989b0b7a010eec894f7763004f75" resname="A purchase price is required.">
+        <source>A purchase price is required.</source>
+        <target>Un prix d’achat est obligatoire.</target>
+      </trans-unit>
+      <trans-unit id="4841d12be8494b4f3ab68d03a967102fa6ad9b38" resname="The purchase price must be a number.">
+        <source>The purchase price must be a number.</source>
+        <target>Le prix d’achat doit être un nombre.</target>
+      </trans-unit>
+      <trans-unit id="08b4448477a305fa682062b4e5e698629d1fa3d5" resname="The purchase price cannot be negative.">
+        <source>The purchase price cannot be negative.</source>
+        <target>Le prix d’achat ne peut pas être négatif.</target>
+      </trans-unit>
+      <trans-unit id="95bc263f787eb26c01aa069a3dcf676987df6022" resname="The purchase price is too large.">
+        <source>The purchase price is too large.</source>
+        <target>Le prix d’achat est trop élevé.</target>
+      </trans-unit>
+      <trans-unit id="01f29842676568fe13678994cac57f279921bee2" resname="The minimum quantity must be at least 1.">
+        <source>The minimum quantity must be at least 1.</source>
+        <target>La quantité minimale doit être d’au moins 1.</target>
+      </trans-unit>
+      <trans-unit id="537eea9f48ab3f03e5d85c03c75048b2fb304350" resname="The maximum quantity must be at least 1.">
+        <source>The maximum quantity must be at least 1.</source>
+        <target>La quantité maximale doit être d’au moins 1.</target>
+      </trans-unit>
+      <trans-unit id="64837598b2ca631ae0e4d2616daea6f85cad0969" resname="The maximum quantity cannot be lower than the minimum quantity.">
+        <source>The maximum quantity cannot be lower than the minimum quantity.</source>
+        <target>La quantité maximale ne peut pas être inférieure à la quantité minimale.</target>
+      </trans-unit>
+      <trans-unit id="12ca2fc621c0547572506a133babd6a1a44972af" resname="The production capacity must be at least 1 when it is given.">
+        <source>The production capacity must be at least 1 when it is given.</source>
+        <target>La capacité de production doit être d’au moins 1 lorsqu’elle est indiquée.</target>
+      </trans-unit>
+      <trans-unit id="5b2029288e32e405c1e7da9c5c31a669753045f4" resname="Unknown production capacity period.">
+        <source>Unknown production capacity period.</source>
+        <target>Période de capacité de production inconnue.</target>
+      </trans-unit>
+      <trans-unit id="9c63def5a01aa246bc11d38cd211cc0e8e767bbc" resname="A production capacity needs a period (day, week or month).">
+        <source>A production capacity needs a period (day, week or month).</source>
+        <target>Une capacité de production nécessite une période (jour, semaine ou mois).</target>
+      </trans-unit>
+      <trans-unit id="2bc4accf3f78129773feb99fbe1b550be758e962" resname="A capacity period needs a quantity.">
+        <source>A capacity period needs a quantity.</source>
+        <target>Une période de capacité nécessite une quantité.</target>
+      </trans-unit>
+      <trans-unit id="63614c6e1a729249d0725dd46ba93e8f702d7743" resname="The minimum preparation delay must be a whole number of days.">
+        <source>The minimum preparation delay must be a whole number of days.</source>
+        <target>Le délai de préparation minimal doit être un nombre entier de jours.</target>
+      </trans-unit>
+      <trans-unit id="2bc8bda5a208bd50f75e258111e287399e343ad9" resname="The maximum preparation delay must be a whole number of days.">
+        <source>The maximum preparation delay must be a whole number of days.</source>
+        <target>Le délai de préparation maximal doit être un nombre entier de jours.</target>
+      </trans-unit>
+      <trans-unit id="84810b31de33435928bc97fd90fc3188c1876fa5" resname="An offer code is required.">
+        <source>An offer code is required.</source>
+        <target>Un code d’offre est obligatoire.</target>
+      </trans-unit>
+      <trans-unit id="3b4698ca4949299bb19e366e0fd5e89ffd76cf8b" resname="The minimum accepted price cannot be negative.">
+        <source>The minimum accepted price cannot be negative.</source>
+        <target>Le prix minimum accepté ne peut pas être négatif.</target>
+      </trans-unit>
+      <trans-unit id="a88ab5fd830e8c38de3a856447dcc29dc5c2ce28" resname="A reason is required — the cooperative reads it.">
+        <source>A reason is required — the cooperative reads it.</source>
+        <target>Un motif est obligatoire — le partenaire le lit.</target>
+      </trans-unit>
+      <trans-unit id="240845efe8f23fd738a340474d46dce3bc9e404e" resname="The reason is too long.">
+        <source>The reason is too long.</source>
+        <target>Le motif est trop long.</target>
+      </trans-unit>
+      <trans-unit id="e24e9da9565bd1434ef6e899abdc62fd013a868a" resname="This partner is recorded as « %s », which supplies nothing to TWIZA. An offer can only be approved for a supplier.">
+        <source>This partner is recorded as « %s », which supplies nothing to TWIZA. An offer can only be approved for a supplier.</source>
+        <target>Ce partenaire est enregistré comme « %s », qui ne fournit rien à TWIZA. Une offre ne peut être approuvée que pour un partenaire fournisseur.</target>
+      </trans-unit>
+      <trans-unit id="f1d1d8bcd0cd0a413ba389e25509949e88ab8d27" resname="This partner is recorded as « %s », which does not make what it supplies. Name the actual producer before approving the offer, so the shop never presents a middleman as the maker.">
+        <source>This partner is recorded as « %s », which does not make what it supplies. Name the actual producer before approving the offer, so the shop never presents a middleman as the maker.</source>
+        <target>Ce partenaire est enregistré comme « %s », qui ne fabrique pas ce qu’il fournit. Nommez le producteur réel avant d’approuver l’offre, afin que la boutique ne présente jamais un intermédiaire comme le fabricant.</target>
+      </trans-unit>
+      <trans-unit id="59e92e555f6d6eef16bf7ddcf6d8e09b89d70f26" resname="This purchase price (%s) is below the minimum this producer accepts (%s). Volume pricing is allowed down to that figure and no further.">
+        <source>This purchase price (%s) is below the minimum this producer accepts (%s). Volume pricing is allowed down to that figure and no further.</source>
+        <target>Ce prix d’achat (%s) est inférieur au minimum accepté par ce producteur (%s). La tarification par volume est permise jusqu’à ce montant, pas en dessous.</target>
+      </trans-unit>
+      <trans-unit id="c33593e286725ebb1255f0130c7f28d0a245b7b2" resname="The decision was refused: %s">
+        <source>The decision was refused: %s</source>
+        <target>La décision a été refusée : %s</target>
+      </trans-unit>
+      <trans-unit id="e4de1733c87de6d69bd0e4edea483ce3834577c5" resname="That revision does not exist.">
+        <source>That revision does not exist.</source>
+        <target>Cette révision n’existe pas.</target>
+      </trans-unit>
+      <trans-unit id="8bfc0f988bd68314b50e1fd32cd474b417747cf9" resname="The offer this revision changes no longer exists.">
+        <source>The offer this revision changes no longer exists.</source>
+        <target>L’offre que modifie cette révision n’existe plus.</target>
+      </trans-unit>
+      <trans-unit id="708f6b4af7603fbfacc3f68a4427b017fe1c5169" resname="That revision belongs to another offer.">
+        <source>That revision belongs to another offer.</source>
+        <target>Cette révision appartient à une autre offre.</target>
+      </trans-unit>
+      <trans-unit id="55a51186bdaf728f75f93ad029e8db559321bc72" resname="That revision has not been submitted for review.">
+        <source>That revision has not been submitted for review.</source>
+        <target>Cette révision n’a pas été soumise à l’examen.</target>
+      </trans-unit>
+      <trans-unit id="92fb678027fae184b5e1043d3245919c69ed8bed" resname="The offer changed after the partner prepared this revision.">
+        <source>The offer changed after the partner prepared this revision.</source>
+        <target>L’offre a changé après que le partenaire a préparé cette révision.</target>
+      </trans-unit>
+      <trans-unit id="00da463990db68f59fdd320bd64c57d4da3bd2b8" resname="The proposed terms are not valid.">
+        <source>The proposed terms are not valid.</source>
+        <target>Les conditions proposées ne sont pas valides.</target>
+      </trans-unit>
+      <trans-unit id="6b13e944bef272a7ff6196a852b8ba6be1baac9e" resname="A reason is required.">
+        <source>A reason is required.</source>
+        <target>Un motif est requis.</target>
+      </trans-unit>
+      <trans-unit id="68640582bd67f61c46dbbfefecdd1f8be9d2b5ab" resname="The decision could not be saved. Nothing was changed.">
+        <source>The decision could not be saved. Nothing was changed.</source>
+        <target>La décision n’a pas pu être enregistrée. Rien n’a été modifié.</target>
+      </trans-unit>
+      <trans-unit id="1c715b804bbbb354d19428bac986053cc6343f90" resname="Only an approved proposal can be linked to a catalogue product.">
+        <source>Only an approved proposal can be linked to a catalogue product.</source>
+        <target>Seule une proposition approuvée peut être liée à un produit du catalogue.</target>
+      </trans-unit>
+      <trans-unit id="160a7edbfe484673ab04a1081eb1d797ecdc68be" resname="There is no catalogue product with that ID.">
+        <source>There is no catalogue product with that ID.</source>
+        <target>Aucun produit du catalogue ne porte cet identifiant.</target>
+      </trans-unit>
+      <trans-unit id="e3b0388d8eda5532d8c506e1356e100e10ca4364" resname="This partner already has an offer for that product.">
+        <source>This partner already has an offer for that product.</source>
+        <target>Ce partenaire a déjà une offre pour ce produit.</target>
+      </trans-unit>
+      <trans-unit id="d52245665f357606bf56f9e153d250bd7e33531f" resname="That product is already linked to another proposal.">
+        <source>That product is already linked to another proposal.</source>
+        <target>Ce produit est déjà lié à une autre proposition.</target>
+      </trans-unit>
+      <trans-unit id="f5a6c9bdd5cac7666ecb4086191f150769557dd0" resname="This partner no longer exists.">
+        <source>This partner no longer exists.</source>
+        <target>Ce partenaire n’existe plus.</target>
+      </trans-unit>
+      <trans-unit id="df51af2fdeca24386f7abd9c7724e0dec4459572" resname="This capability does not exist.">
+        <source>This capability does not exist.</source>
+        <target>Cette capacité n’existe pas.</target>
+      </trans-unit>
+      <trans-unit id="f5162a815009c0578058ec8f71a086c7a6d6ae92" resname="That state is not one a capability can take.">
+        <source>That state is not one a capability can take.</source>
+        <target>Cet état ne fait pas partie de ceux qu’une capacité peut prendre.</target>
+      </trans-unit>
+      <trans-unit id="7191b5353e8481d4f9a2b50167416362435b93dd" resname="This capability cannot be granted to a partner one by one.">
+        <source>This capability cannot be granted to a partner one by one.</source>
+        <target>Cette capacité ne peut pas être accordée à un partenaire individuellement.</target>
+      </trans-unit>
+      <trans-unit id="c9d36dee1da9f349e0a2a1aafb33387e0551a4d7" resname="The change could not be saved.">
+        <source>The change could not be saved.</source>
+        <target>La modification n’a pas pu être enregistrée.</target>
+      </trans-unit>
+      <trans-unit id="b49bdeb70001ad8400f6aa5a6a5f54ebb8ff0ecb" resname="This external link is already used by partner « %s ».">
+        <source>This external link is already used by partner « %s ».</source>
+        <target>Ce lien externe est déjà utilisé par le partenaire « %s ».</target>
+      </trans-unit>
+      <trans-unit id="84d64764269eb85740907f46d2298b9b0f9089cd" resname="Expected in %d day(s); not yet due.">
+        <source>Expected in %d day(s); not yet due.</source>
+        <target>Attendu dans %d jour(s) ; pas encore échu.</target>
+      </trans-unit>
+      <trans-unit id="9f1e80267c19bc2fdacaf070d3564ea16a5a0ec9" resname="Promised %d day(s) ago, within the %d-day window.">
+        <source>Promised %d day(s) ago, within the %d-day window.</source>
+        <target>Promis il y a %d jour(s), dans la fenêtre de %d jours.</target>
+      </trans-unit>
+      <trans-unit id="c879dbbcb63c5c8839dc4b290d0380913cc650b7" resname="Promised %d day(s) ago, beyond the %d-day window; not counted as supply until somebody confirms it is still coming.">
+        <source>Promised %d day(s) ago, beyond the %d-day window; not counted as supply until somebody confirms it is still coming.</source>
+        <target>Promis il y a %d jour(s), au-delà de la fenêtre de %d jours ; non compté comme approvisionnement tant que personne n’a confirmé qu’il arrive toujours.</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>
