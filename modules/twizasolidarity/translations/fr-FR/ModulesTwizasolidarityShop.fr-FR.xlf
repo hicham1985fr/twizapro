@@ -3883,6 +3883,14 @@
         <source>A proposal is already waiting for TWIZA for this point.</source>
         <target>Une proposition attend déjà TWIZA pour ce point.</target>
       </trans-unit>
+      <trans-unit id="0d4e9ae417d5bebb48a70705844c7c8555c7fa99" resname="This order could not be prepared. Please reload the page and try again.">
+        <source>This order could not be prepared. Please reload the page and try again.</source>
+        <target>Cette commande n’a pas pu être préparée. Rechargez la page et réessayez.</target>
+      </trans-unit>
+      <trans-unit id="a809f8eb36f1488d2f7b8a9ea175caaa4e35d8ef" resname="That is no longer available in the quantity requested. Please reload the page.">
+        <source>That is no longer available in the quantity requested. Please reload the page.</source>
+        <target>Ce produit n’est plus disponible dans la quantité demandée. Rechargez la page.</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

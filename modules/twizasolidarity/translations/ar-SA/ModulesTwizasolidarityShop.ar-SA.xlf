@@ -3883,6 +3883,14 @@
         <source>A proposal is already waiting for TWIZA for this point.</source>
         <target>هناك اقتراح ينتظر تويزا لهذا المرفق.</target>
       </trans-unit>
+      <trans-unit id="0d4e9ae417d5bebb48a70705844c7c8555c7fa99" resname="This order could not be prepared. Please reload the page and try again.">
+        <source>This order could not be prepared. Please reload the page and try again.</source>
+        <target>تعذّر تجهيز هذه الطلبية. أعيدوا تحميل الصفحة وحاولوا مرة أخرى.</target>
+      </trans-unit>
+      <trans-unit id="a809f8eb36f1488d2f7b8a9ea175caaa4e35d8ef" resname="That is no longer available in the quantity requested. Please reload the page.">
+        <source>That is no longer available in the quantity requested. Please reload the page.</source>
+        <target>لم يعد هذا متوفرًا بالكمية المطلوبة. أعيدوا تحميل الصفحة.</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

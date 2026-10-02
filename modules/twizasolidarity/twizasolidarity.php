@@ -135,7 +135,7 @@ class TwizaSolidarity extends Module
      */
     public function t(string $id, array $parameters = []): string
     {
-        return $this->trans($id, $parameters, 'Modules.Twizasolidarity.Admin');
+        return $this->translateMessage($id, $parameters, 'Modules.Twizasolidarity.Admin');
     }
 
     /**
@@ -148,7 +148,83 @@ class TwizaSolidarity extends Module
      */
     public function tShop(string $id, array $parameters = []): string
     {
-        return $this->trans($id, $parameters, 'Modules.Twizasolidarity.Shop');
+        return $this->translateMessage($id, $parameters, 'Modules.Twizasolidarity.Shop');
+    }
+
+    /** @var array<string, string[]> domain => sprintf-format sources of the context catalogue */
+    private $formatSources = [];
+
+    /**
+     * Translate $id — and when it has no unit of its own, recognise it as a
+     * sentence a service FILLED IN before handing it over.
+     *
+     * ┌────────────────────────────────────────────────────────────────────┐
+     * │  A SERVICE MESSAGE IS OFTEN BUILT WITH sprintf() BEFORE IT REACHES │
+     * │  t(), AND A FILLED-IN SENTENCE HAS NO UNIT.                        │
+     * │                                                                    │
+     * │  « Asked for 3; 1 free. » is `sprintf('Asked for %d; %d free.')`.  │
+     * │  When the exact sentence has no unit, FormattedMessage finds the   │
+     * │  catalogue format it came from; the format is translated and the   │
+     * │  values are put back, each value translated too when it has a      │
+     * │  unit of its own (a role label, a refusal nested in « Line #%d:    │
+     * │  %s »). One level of nesting, no more. Nothing changes for a       │
+     * │  string that has a unit, or for a call that passes parameters.     │
+     * └────────────────────────────────────────────────────────────────────┘
+     *
+     * Topic 1021.
+     */
+    private function translateMessage(string $id, array $parameters, string $domain, int $depth = 0): string
+    {
+        $translated = $this->trans($id, $parameters, $domain);
+
+        if ($parameters !== [] || $depth > 1 || $id === '' || strpos($id, ' ') === false) {
+            return $translated;
+        }
+
+        try {
+            $catalogue = $this->getTranslator()->getCatalogue();
+            $normalized = str_replace('.', '', $domain);
+
+            if ($catalogue->has($id, $normalized)) {
+                return $translated;
+            }
+
+            if (!isset($this->formatSources[$normalized])) {
+                $this->formatSources[$normalized] = array_values(array_filter(
+                    array_keys($catalogue->all($normalized)),
+                    static function ($source): bool {
+                        return \Twiza\Solidarity\Infrastructure\PrestaShop\FormattedMessage::isFormat((string) $source);
+                    }
+                ));
+            }
+
+            $match = \Twiza\Solidarity\Infrastructure\PrestaShop\FormattedMessage::match(
+                $id, $this->formatSources[$normalized]);
+        } catch (\Throwable $e) {
+            return $translated;
+        }
+
+        if ($match === null) {
+            return $translated;
+        }
+
+        $arguments = [];
+
+        foreach ($match[1] as $argument) {
+            $arguments[] = is_numeric($argument)
+                ? $argument
+                : $this->translateMessage($argument, [], $domain, $depth + 1);
+        }
+
+        $format = $this->trans($match[0], [], $domain);
+        try {
+            $filled = vsprintf($format, $arguments);
+        } catch (\Throwable $e) {
+            /* A target that lost a placeholder: the English is still true. */
+            return $translated;
+        }
+
+        return is_string($filled) && $filled !== '' ? $filled : $translated;
     }
 
     /**
@@ -545,7 +621,7 @@ class TwizaSolidarity extends Module
             $token = $resolved['token'];
 
             if ($token === null) {
-                return $this->t('This order could not be prepared. Please reload the page and try again.');
+                return $this->tShop('This order could not be prepared. Please reload the page and try again.');
             }
 
             $service = new CartPlanPreValidator();
@@ -569,7 +645,7 @@ class TwizaSolidarity extends Module
 
                 if (!$reservation['granted']) {
                     /* Out of stock, at the last honest moment. */
-                    return $this->t('That is no longer available in the quantity requested. Please reload the page.');
+                    return $this->tShop('That is no longer available in the quantity requested. Please reload the page.');
                 }
 
                 return '';
@@ -579,7 +655,7 @@ class TwizaSolidarity extends Module
                token and an unknown one are different findings for us and the
                same instruction for them, and spelling out which is which
                would tell an attacker whether a token existed (ADR-109). */
-            return $this->t('This order could not be prepared. Please reload the page and try again.');
+            return $this->tShop('This order could not be prepared. Please reload the page and try again.');
         } catch (\Throwable $e) {
             /* An error in OUR pre-check must not cost the customer a sale.
                The order proceeds, and `actionValidateOrder` will record
