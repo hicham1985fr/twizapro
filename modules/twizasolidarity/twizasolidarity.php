@@ -1361,6 +1361,15 @@ class TwizaSolidarity extends Module
                 $this->branchChildren(194, $idLang));
             $this->context->smarty->assign('ts_families', $this->branchChildren(202, $idLang));
             $this->context->smarty->assign('ts_shelf_strip', $this->shelfStrip($idLang));
+
+            /* « Familles commerciales » groups the families for the catalogue;
+               it is not a place a visitor goes, and its name means nothing to
+               one. The theme's breadcrumb drops any crumb listed here and puts
+               « Marketplace » in its stead. Handed over as URLs, so the theme
+               compares links and names no category id. */
+            $this->context->smarty->assign('ts_internal_crumbs', [
+                $this->context->link->getCategoryLink(self::FAMILIES_ROOT, null, $idLang),
+            ]);
         } catch (\Throwable $e) {
             /* silence: a list of links is not worth a 500 */
         }

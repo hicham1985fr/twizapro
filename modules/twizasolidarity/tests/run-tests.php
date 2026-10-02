@@ -46429,7 +46429,13 @@ $r->test('1020. The shelf strip shows a family whole, including the shelves that
         'it answers nothing outside a category page');
     $r->assert(strpos($module, 'const FAMILIES_ROOT = 202;') !== false,
         'the families branch is named once rather than repeated');
-    $r->assertSame(2, substr_count($module, 'self::FAMILIES_ROOT'),
+    /* Counted inside the strip's own reader: since 2026-10-02 the breadcrumb
+       reads the same constant for `ts_internal_crumbs` (topic 1025), and a
+       count over the whole file would call that third reader a copy. */
+    $stripAt = (int) strpos($module, 'protected function shelfStrip(int $idLang): array');
+    $stripEnd = strpos($module, 'function ', $stripAt + 40);
+    $stripBody = substr($module, $stripAt, $stripEnd === false ? 4000 : $stripEnd - $stripAt);
+    $r->assertSame(2, substr_count($stripBody, 'self::FAMILIES_ROOT'),
         'and both tests — on a family, and on one of its shelves — read that name');
 
     /* The icon is keyed on the slug, never on the translated name: the Arabic
