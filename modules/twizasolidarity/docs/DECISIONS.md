@@ -7964,3 +7964,62 @@ leaving them external, which P17-E4 already flagged as a durability risk.
 - **Verified.** Every admin screen rendered from the CLI in Arabic and in
   French and scanned for English: what remains is data and the items above.
   Topics 1021 and 1022.
+
+### ADR-326 — A family's shelves follow its link and the product's Type
+
+- **Date.** 2026-10-02. **Status.** **accepted** — the owner: « ووافق على تنسيق
+  الرفوف مع الوراثة ».
+- **Context.** Four families have shelves (203: 217–223; 207: 224–230; 214:
+  231–237 and « Maquillage » 245; 215: 238–244), filled by
+  `bin/catalog/split-family.php` and `split-tapis-textile.php` from the
+  product's `Type` feature (id 7), plus an approved `--extra` list for
+  products with no Type. ADR-323's engine moves FAMILY links and nothing
+  else: a product that lost its family stayed on the family's shelves (an
+  « orphan »), and a product that gained one was not shelved until somebody
+  re-ran a script. The Type → shelf map lived inside the two scripts.
+- **Decision.**
+  · **Amendment to ADR-323.** « The engine removes only what it holds » now
+    has one extension: a shelf is derived from its family link, so when the
+    engine takes a family link away — a rule withdrawn, a product moved to
+    another rayon, an exclusion — or the main-tags screen removes it
+    directly (`TagCatalogueService::tagProducts(…, false)`), the product
+    leaves that family's shelves too. An orphan the run did not cause is
+    reported, never removed.
+  · **The Type places the product**, within every family it is in that has
+    shelves: a mapped Type puts it on its shelf and takes it off any other
+    shelf that ranges Types (a changed Type MOVES it); NO Type touches
+    nothing (those links came from the owner's approved list, which only
+    ever placed products without a Type); a Type the map ranges nowhere
+    (« Coffret ») is placed on nothing, and a shelf that ranges other Types
+    is taken back as contradicting it. A shelf that ranges no Type
+    (« Poufs », « Tentures murales ») is filled by hand only and never
+    touched. The DEFAULT category is never removed. Inactive products are
+    left as they are, as the engine leaves them.
+  · **One path.** `TagInheritanceService::run()` calls
+    `ShelfSyncService::sync()` after the family links are reconciled, so a
+    rule, an exception, a product's save (both hooks) and the CLI shelve and
+    unshelve identically; `tagProducts()` calls the same service. The plan is
+    the pure `Domain\Tag\ShelfSync::plan()`; links change through
+    `Product::deleteCategory()` / `addToCategories()`, never SQL, and no
+    price is read. A shelf error is caught in the run and reported; the
+    product save is never broken. The facet cache is dropped once per
+    applying run, counting shelf links (ADR-324).
+  · **One map.** `Domain\Tag\ShelfMap` holds the shelves (id, slug, Types,
+    names). A class rather than a table: each entry is a decision with a
+    reason written beside it, the scripts must read it before a shelf exists
+    in the database, and the tests read it with no database; a table would
+    need a migration and a screen, and would hide the reasons. Shelves are
+    identified by id (the engine) and slug (the scripts, the theme's icons),
+    never by translated name. The scripts read it and their dry runs are
+    byte-identical to before. A map id that is not a child of its family, or
+    a Type ranging onto two shelves, stops the sync for that family.
+- **Dry run.** `cli/tag-inheritance.php` prints, per family, shelve /
+  unshelve / move / kept by default / orphans and a second TOTAL line. On
+  2026-10-02: every count 0.
+- **Not done.** No migration, no new hook, no version bump. A product that
+  gets a Type the map does not know is not placed; the map is extended by
+  the owner's decision, in code.
+- **Verified.** Inside rolled-back transactions on the live database: a
+  withdrawn rule unshelved the products it took off the family, and a Type
+  change moved a product between shelves; counts identical after rollback.
+  Test 1024 (and 1019, 1023 updated).
