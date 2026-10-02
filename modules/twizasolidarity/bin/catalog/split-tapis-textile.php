@@ -40,6 +40,7 @@
  */
 define('_PS_ADMIN_DIR_', '/home/u811419378/domains/twiza.pro/public_html/adminstationa');
 require_once 'config/config.inc.php';
+require_once dirname(__DIR__, 2) . '/config/autoload.php';
 while (ob_get_level() > 0) { ob_end_flush(); }
 
 register_shutdown_function(static function (): void {
@@ -55,7 +56,7 @@ $db = Db::getInstance();
 $P = _DB_PREFIX_;
 
 const PARENT = 203;
-const FEATURE_TYPE = 7;
+const FEATURE_TYPE = \Twiza\Solidarity\Domain\Tag\ShelfMap::FEATURE_TYPE;
 
 /* Les langues installées. L'anglais est installé et éteint : une catégorie
    sans nom dans une langue installée s'affiche vide si on l'allume un jour. */
@@ -71,57 +72,21 @@ foreach (Language::getLanguages(false) as $l) {
  * `types` est une liste de valeurs de la caractéristique `Type` TELLES QU'ELLES
  * SONT SAISIES. Pas de normalisation approximative : si une valeur change de
  * casse en base, ce script doit cesser de la reconnaître plutôt que de deviner.
+ *
+ * LA TABLE N'EST PLUS ICI. Elle vit dans le module, Domain\Tag\ShelfMap — la
+ * seule copie, que l'héritage des tags lit aussi (ADR-326). « Poufs » et
+ * « Tentures murales », vides par décision du propriétaire (2026-10-02), y
+ * portent `allow_empty` : une étagère sans `allow_empty` et sans produit reste
+ * une erreur que ce script refuse. CE QUE CELA NE FAIT PAS APPARAÎTRE :
+ * `ps_facetedsearch` masque toute valeur à zéro produit (règle R6 du CPS) ;
+ * seule la bande d'étagères du thème les montre.
  */
-$shelves = [
-    'tapis' => [
-        'types' => ['Zerbia', 'Tapis', 'Hanbel', 'Boucherouite'],
-        'name' => ['fr' => 'Tapis', 'ar' => 'الزرابي', 'en' => 'Rugs'],
-    ],
-    'coussins' => [
-        'types' => ['Coussin'],
-        'name' => ['fr' => 'Coussins', 'ar' => 'الوسائد', 'en' => 'Cushions'],
-    ],
-    'plaids' => [
-        'types' => ['Couverture'],
-        'name' => ['fr' => 'Plaids & couvertures', 'ar' => 'الأغطية والأردية', 'en' => 'Throws & blankets'],
-    ],
-    'tapis-de-table' => [
-        'types' => ['Nappe'],
-        'name' => ['fr' => 'Tapis de table', 'ar' => 'مفارش الطاولة', 'en' => 'Table linen'],
-    ],
-    'tissus' => [
-        'types' => ['Tissu'],
-        'name' => ['fr' => 'Tissus', 'ar' => 'الأقمشة', 'en' => 'Fabrics'],
-    ],
+$shelves = [];
 
-    /* ── LES DEUX ÉTAGÈRES VIDES, PAR DÉCISION DU PROPRIÉTAIRE (2026-10-02) ──
-
-       Ce script refusait de les créer, et la raison tient toujours : aucun
-       des 45 produits ne s'y range, `search.tpl` porte déjà la phrase
-       « proposer une étagère sans rien dessus est pire que ne rien
-       proposer », et `branchChildren()` exclut les branches vides.
-
-       Le propriétaire a tranché après avoir lu cette objection. Elles sont
-       donc créées, et `allow_empty` dit que leur vacuité est voulue plutôt
-       que subie — une étagère sans `allow_empty` et sans produit reste une
-       erreur que ce script refuse.
-
-       CE QUE CELA NE FAIT PAS APPARAÎTRE. `ps_facetedsearch` masque toute
-       valeur à zéro produit (règle R6 du CPS), et le thème n'a pas de bande
-       de sous-catégories. Ces deux rayons existeront, seront atteignables
-       par leur URL, et ne s'afficheront nulle part dans la navigation tant
-       qu'un produit ne s'y rangera pas. */
-    'poufs' => [
-        'types' => [],
-        'allow_empty' => true,
-        'name' => ['fr' => 'Poufs', 'ar' => 'المقاعد والبوف', 'en' => 'Poufs'],
-    ],
-    'tentures-murales' => [
-        'types' => [],
-        'allow_empty' => true,
-        'name' => ['fr' => 'Tentures murales', 'ar' => 'المعلّقات الجدارية', 'en' => 'Wall hangings'],
-    ],
-];
+foreach (\Twiza\Solidarity\Domain\Tag\ShelfMap::shelves(PARENT) as $slug => $shelf) {
+    unset($shelf['id']);
+    $shelves[$slug] = $shelf;
+}
 
 /* ── 1 · ce que porte 203 aujourd'hui ─────────────────────────────────────── */
 $products = (array) $db->executeS(

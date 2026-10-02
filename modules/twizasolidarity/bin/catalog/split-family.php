@@ -49,6 +49,7 @@
  */
 define('_PS_ADMIN_DIR_', '/home/u811419378/domains/twiza.pro/public_html/adminstationa');
 require_once dirname(__DIR__, 4) . '/config/config.inc.php';
+require_once dirname(__DIR__, 2) . '/config/autoload.php';
 while (ob_get_level() > 0) { ob_end_flush(); }
 
 register_shutdown_function(static function (): void {
@@ -59,7 +60,7 @@ register_shutdown_function(static function (): void {
     }
 });
 
-const FEATURE_TYPE = 7;
+const FEATURE_TYPE = \Twiza\Solidarity\Domain\Tag\ShelfMap::FEATURE_TYPE;
 const FAMILIES_ROOT = 202;
 const LANG_FR = 2;
 
@@ -80,64 +81,22 @@ foreach (array_slice($argv, 1) as $arg) {
  * QU'ELLES SONT SAISIES (français, id_lang 2). Pas de normalisation : si une
  * valeur change en base, ce script doit cesser de la reconnaître plutôt que de
  * deviner. Le slug est aussi la clé de l'icône de la bande.
+ *
+ * LA TABLE N'EST PLUS ICI. Elle vit dans le module, Domain\Tag\ShelfMap — la
+ * seule copie, que l'héritage des tags lit aussi pour garder les étagères en
+ * phase avec la famille (ADR-326). Ses décisions (« Poudres & plantes »,
+ * « Maquillage », « Coffret » absent) y sont écrites avec leur raison. Ce
+ * script en garde les étagères, le Type et les noms ; l'id, il le retrouve
+ * par le slug comme avant.
  */
-$families = [
-    207 => [
-        'djellabas-gandouras' => ['types' => ['Djellaba', 'Gandoura', 'Qamis'],
-            'name' => ['fr' => 'Djellabas & Gandouras', 'ar' => 'الجلابيب والقنادر', 'en' => 'Djellabas & gandouras']],
-        'caftans-takchitas' => ['types' => ['Caftan', 'Takchita'],
-            'name' => ['fr' => 'Caftans & Takchitas', 'ar' => 'القفاطين والتكاشط', 'en' => 'Caftans & takchitas']],
-        'robes-ensembles' => ['types' => ['Robe', 'Ensemble', 'Pyjama'],
-            'name' => ['fr' => 'Robes & Ensembles', 'ar' => 'الفساتين والأطقم', 'en' => 'Dresses & sets']],
-        'vestes-kimonos' => ['types' => ['Veste', 'Kimono', 'Hayk'],
-            'name' => ['fr' => 'Vestes & Kimonos', 'ar' => 'السترات والكيمونو', 'en' => 'Jackets & kimonos']],
-        'sacs-pochettes' => ['types' => ['Sac', 'Pochette'],
-            'name' => ['fr' => 'Sacs & Pochettes', 'ar' => 'الحقائب والمحافظ', 'en' => 'Bags & clutches']],
-        'bijoux' => ['types' => ['Collier', 'Bracelet', 'Bijou', 'Chaîne', 'Bague'],
-            'name' => ['fr' => 'Bijoux', 'ar' => 'المجوهرات', 'en' => 'Jewellery']],
-        'accessoires' => ['types' => ['Ceinture', 'Foulard', 'Babouche'],
-            'name' => ['fr' => 'Accessoires', 'ar' => 'الإكسسوارات', 'en' => 'Accessories']],
-    ],
-    214 => [
-        'huiles' => ['types' => ['Huile'],
-            'name' => ['fr' => 'Huiles', 'ar' => 'الزيوت', 'en' => 'Oils']],
-        'eaux-florales' => ['types' => ['Eau florale'],
-            'name' => ['fr' => 'Eaux florales', 'ar' => 'المياه الزهرية', 'en' => 'Floral waters']],
-        'savons-gommages' => ['types' => ['Savon', 'Gommage'],
-            'name' => ['fr' => 'Savons & Gommages', 'ar' => 'الصابون والمقشِّرات', 'en' => 'Soaps & scrubs']],
-        'cremes-serums' => ['types' => ['Crème', 'Sérum', 'Masque', 'Baume', 'Gel'],
-            'name' => ['fr' => 'Crèmes & Sérums', 'ar' => 'الكريمات والسيرومات', 'en' => 'Creams & serums']],
-        'cheveux' => ['types' => ['Shampoing', 'Henné'],
-            'name' => ['fr' => 'Cheveux', 'ar' => 'العناية بالشعر', 'en' => 'Hair']],
-        'parfums' => ['types' => ['Parfum', 'Déodorant', 'Spray'],
-            'name' => ['fr' => 'Parfums', 'ar' => 'العطور', 'en' => 'Fragrances']],
-        /* Décision de ce passage, pas de la liste approuvée — voir l'en-tête. */
-        'poudres-plantes' => ['types' => ['Poudre', 'Plantes séchées'],
-            'name' => ['fr' => 'Poudres & plantes', 'ar' => 'المساحيق والأعشاب', 'en' => 'Powders & herbs']],
-        /* 2026-10-02, owner: « وافق على القائمة مع رفّ Maquillage ». No product carries
-           the Type yet: the seven blushes and tints come from the approved --extra list. */
-        'maquillage' => ['types' => ['Maquillage'],
-            'name' => ['fr' => 'Maquillage', 'ar' => 'المكياج', 'en' => 'Make-up']],
-        /* « Coffret » : volontairement absent. */
-    ],
-    215 => [
-        'miel' => ['types' => ['Miel'],
-            'name' => ['fr' => 'Miel', 'ar' => 'العسل', 'en' => 'Honey']],
-        'couscous-cereales' => ['types' => ['Couscous', 'Céréales'],
-            'name' => ['fr' => 'Couscous & Céréales', 'ar' => 'الكسكس والحبوب', 'en' => 'Couscous & grains']],
-        'epices' => ['types' => ['Épices', 'Poudre'],
-            'name' => ['fr' => 'Épices', 'ar' => 'التوابل', 'en' => 'Spices']],
-        'thes-infusions' => ['types' => ['Thé', 'Plantes séchées'],
-            'name' => ['fr' => 'Thés & Infusions', 'ar' => 'الشاي والمنقوعات', 'en' => 'Teas & infusions']],
-        'pates-a-tartiner-confitures' => ['types' => ['Pâte à tartiner', 'Confiture'],
-            'name' => ['fr' => 'Pâtes à tartiner & Confitures', 'ar' => 'المعاجين والمربّيات', 'en' => 'Spreads & jams']],
-        'huiles-vinaigres' => ['types' => ['Huile', 'Vinaigre'],
-            'name' => ['fr' => 'Huiles & Vinaigres', 'ar' => 'الزيوت والخل', 'en' => 'Oils & vinegars']],
-        'dattes-cafe' => ['types' => ['Dattes', 'Café'],
-            'name' => ['fr' => 'Dattes & Café', 'ar' => 'التمور والقهوة', 'en' => 'Dates & coffee']],
-        /* « Coffret » : volontairement absent. */
-    ],
-];
+$families = [];
+
+foreach ([207, 214, 215] as $idFamily) {
+    foreach (\Twiza\Solidarity\Domain\Tag\ShelfMap::shelves($idFamily) as $slug => $shelf) {
+        unset($shelf['id']);
+        $families[$idFamily][$slug] = $shelf;
+    }
+}
 
 if (!isset($families[$family])) {
     exit("Préciser --family=" . implode('|', array_keys($families)) . "\n");

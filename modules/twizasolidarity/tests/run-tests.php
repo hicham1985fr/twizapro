@@ -46910,8 +46910,20 @@ $r->test('1023. Three more families become shelves — by the Type a person ente
 
     $r->assert($split !== '' && $facets !== '', 'both scripts exist');
 
+    /* The map itself moved into Domain\Tag\ShelfMap (ADR-326, topic 1024):
+       the script reads it, and these assertions read it there. */
+    $SM = \Twiza\Solidarity\Domain\Tag\ShelfMap::class;
+    $familyShelves = [];
+
+    foreach ([207, 214, 215] as $idFamily) {
+        foreach ($SM::shelves($idFamily) as $slug => $shelf) {
+            $familyShelves[$slug . '@' . $idFamily] = $shelf + ['slug' => $slug];
+        }
+    }
+
     /* ── THE DISTRIBUTION IS READ, NOT INVENTED ── */
-    $r->assert(strpos($split, 'const FEATURE_TYPE = 7;') !== false, 'it reads the Type feature, id 7');
+    $r->assert(strpos($split, 'const FEATURE_TYPE = \Twiza\Solidarity\Domain\Tag\ShelfMap::FEATURE_TYPE;') !== false
+        && $SM::FEATURE_TYPE === 7, 'it reads the Type feature, id 7');
     $r->assert(strpos($split, 'product_lang') === false,
         'and never a product NAME — the Type a person entered is the only thing that decides');
     $r->assert(strpos($split, "ARRÊT : la somme ne retombe pas sur le nombre de produits.") !== false,
@@ -46925,9 +46937,10 @@ $r->test('1023. Three more families become shelves — by the Type a person ente
         'and a row aimed at a product that carries a Type is ignored');
 
     /* ── WHAT IS DELIBERATELY NOT PLACED ── */
-    preg_match_all("~'types' => \[([^\]]*)\]~", $split, $typeLists);
-    $allTypes = implode(',', $typeLists[1]);
-    $r->assert(strpos($allTypes, "'Coffret'") === false,
+    $allTypes = array_merge(...array_values(array_map(static function (array $shelf) {
+        return $shelf['types'];
+    }, $familyShelves)));
+    $r->assert($allTypes !== [] && !in_array('Coffret', $allTypes, true),
         'a coffret holds several shelves, so it is placed on none (it stays in Cadeaux & Coffrets)');
 
     /* ── THE NESTED SET ── */
@@ -46955,11 +46968,11 @@ $r->test('1023. Three more families become shelves — by the Type a person ente
     }
 
     /* ── EVERY SHELF IS NAMED IN ARABIC ── */
-    preg_match_all("~'name' => \['fr' => '([^']+)', 'ar' => '([^']*)'~u", $split, $names, PREG_SET_ORDER);
-    $r->assertSame(22, count($names), 'twenty-two shelves are declared');
+    $r->assertSame(22, count($familyShelves), 'twenty-two shelves are declared');
 
-    foreach ($names as $n) {
-        $r->assert(preg_match('~\p{Arabic}~u', $n[2]) === 1, '« ' . $n[1] . ' » has an Arabic name');
+    foreach ($familyShelves as $shelf) {
+        $r->assert(preg_match('~\p{Arabic}~u', (string) ($shelf['name']['ar'] ?? '')) === 1,
+            '« ' . $shelf['name']['fr'] . ' » has an Arabic name');
     }
 
     /* ── THE FILTERS, AND THE COLUMN THAT MADE THEM INVISIBLE ── */
@@ -46973,10 +46986,10 @@ $r->test('1023. Three more families become shelves — by the Type a person ente
 
     /* ── EVERY NEW SLUG HAS ITS ICON ── */
     $tpl = (string) file_get_contents($moduleDir . '/../../themes/twiza/templates/catalog/_partials/tw-shelf-strip.tpl');
-    preg_match_all("~^\s+'([a-z-]+)' => \['types'~m", $split, $slugs);
-    $r->assertSame(22, count($slugs[1]), 'twenty-two slugs');
+    $slugs = array_column($familyShelves, 'slug');
+    $r->assertSame(22, count($slugs), 'twenty-two slugs');
 
-    foreach ($slugs[1] as $slug) {
+    foreach ($slugs as $slug) {
         $r->assert(strpos($tpl, "\$shelf.slug == '" . $slug . "'") !== false,
             'the strip draws an icon for « ' . $slug . ' » rather than the neutral one');
     }
