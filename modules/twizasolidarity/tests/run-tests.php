@@ -47223,4 +47223,130 @@ $r->test('1024. A family\'s shelves follow its link and the product\'s Type — 
     $r->assert(strpos((string) file_get_contents($moduleDir . '/docs/DECISIONS.md'), '### ADR-326') !== false, 'DECISIONS.md records ADR-326');
 });
 
+$r->test('1025. The catalogue pages follow the mockup — a trail without the internal grouping, one row over the products, facets that fold', function (TestRunner $r) use ($moduleDir) {
+    /* Owner, 2026-10-02: « موافق، ابدأ بالأربعة » — the four changes drawn in
+       ex_twiza.jpeg. Three of them live in the theme, one variable in this
+       module; this topic guards the seams between the two, and the traps each
+       change walked past. */
+    $theme = $moduleDir . '/../../themes/twiza/templates';
+    $read = static function (string $path): string {
+        return is_file($path) ? (string) file_get_contents($path) : '';
+    };
+    $noComments = static function (string $tpl): string {
+        return (string) preg_replace('~\{\*.*?\*\}~su', '', $tpl);
+    };
+
+    /* ── 2 · THE BREADCRUMB ──
+       « Familles commerciales » (202) is a grouping, not a place. The module
+       names it as a URL; the theme drops whatever it is handed. */
+    $main = strip_php_comments((string) file_get_contents($moduleDir . '/twizasolidarity.php'));
+    $r->assert(strpos($main, "'ts_internal_crumbs'") !== false, 'the module hands over the crumbs to drop');
+    $r->assert(preg_match('~\'ts_internal_crumbs\',\s*\[\s*\$this->context->link->getCategoryLink\(self::FAMILIES_ROOT~', $main) === 1,
+        'as the link of FAMILIES_ROOT — the same constant the shelf strip reads, not a second copy of 202');
+
+    $crumbs = $read($theme . '/_partials/tw-crumbs.tpl');
+    $r->assert($crumbs !== '', 'the trail is decided in one partial');
+    $r->assert(strpos($crumbs, '$ts_internal_crumbs|default:[]') !== false, 'it reads the module\'s list, and survives the module\'s absence');
+    $r->assert(strpos($crumbs, '$twiza_map.marketplace|default:2') !== false, 'Marketplace is the map\'s category, as everywhere else in the theme');
+    $r->assert(strpos($crumbs, "'السوق'") !== false && strpos($crumbs, "'Marketplace'") !== false,
+        'the crumb reads « السوق » in Arabic — the main menu\'s word — and « Marketplace » in French');
+    $r->assert(preg_match('~\b(202|203|186|194)\b~', $noComments($crumbs)) !== 1, 'and the partial names no category id');
+
+    $visible = $read($theme . '/_partials/breadcrumb.tpl');
+    $jsonld = $read($theme . '/_partials/microdata/head-jsonld.tpl');
+    foreach (['breadcrumb.tpl' => $visible, 'head-jsonld.tpl' => $jsonld] as $what => $tpl) {
+        $r->assert(strpos($tpl, "{include file='_partials/tw-crumbs.tpl'}") !== false && strpos($tpl, '$twCrumbs') !== false,
+            $what . ' prints the shared trail, so the page and its structured data cannot disagree');
+        $r->assert(strpos($noComments($tpl), '$breadcrumb.links') === false, $what . ' no longer reads the raw trail');
+    }
+    $r->assert(strpos($jsonld, '|json_encode:256 nofilter') !== false, 'the JSON-LD names are JSON-encoded, not HTML-escaped into the JSON');
+
+    $listing = $read($theme . '/catalog/listing/category.tpl');
+    $r->assert(strpos($listing, "{include file='_partials/breadcrumb.tpl' twBcTop=true}") !== false,
+        'below the root the trail is printed above the hero');
+    $r->assert(strpos($noComments($listing), "{block name='breadcrumb'}") === false,
+        'and the block named « breadcrumb » is never overridden: the partial declares one of that name, and the override recursed until PHP segfaulted');
+
+    /* ── 1 · THE HERO ── no copy is written, the parent's picture is borrowed
+       only below the root's children, and the badges still come through the
+       one partial (topic 963 counts that surface). */
+    $header = $read($theme . '/catalog/_partials/category-header.tpl');
+    $r->assert(strpos($header, 'tw-cat-hero--card') !== false && strpos($header, '$category.is_root_category') !== false,
+        'the card is decided on the core\'s root flag, present on the ajax re-render where no module variable is');
+    $r->assert(strpos($header, '$category.level_depth > 2') !== false && strpos($header, '$category.id_parent') !== false,
+        'a category borrows its parent\'s image only when the parent is not the Marketplace root');
+    $r->assert(strpos($header, '{$category.description nofilter}') !== false && substr_count($noComments($header), 'tw-cat-hero__desc') === 1,
+        'the description is the category\'s own field and nothing else');
+
+    /* ── 3 · « SOUS-CATÉGORIES » ── dropped where the strip or the chips
+       already show the children, kept where it is the only door. */
+    $r->assert(preg_match('~\{block name=\'subcategory_list\'\}.*?ts_shelf_strip.*?ts_is_marketplace.*?\{\$smarty\.block\.parent\}~s', $listing) === 1,
+        'the list is skipped on families, shelves and the entrance — and rendered by the parent block everywhere else');
+
+    $entry = $read($theme . '/catalog/_partials/tw-entry-blocks.tpl');
+    $r->assert(strpos($noComments($entry), "Shop by family") === false && strpos($noComments($entry), "Our universes") === false,
+        'the entrance headings are no longer English source strings the core catalogue never held');
+    $r->assert(strpos($entry, 'تصفّح حسب المجال') !== false && strpos($entry, 'عوالمنا') !== false
+        && strpos($entry, 'Parcourir par famille') !== false && strpos($entry, 'Nos univers') !== false,
+        'they read in Arabic (« مجال », the owner\'s word for a family) and in French');
+
+    /* ── 4 · THE ROW, AND THE FACETS ── both are re-rendered by
+       ps_facetedsearch at every filter click, so anything bound to them is
+       bound by delegation. */
+    $top = $read($theme . '/catalog/_partials/products-top.tpl');
+    $r->assert(strpos($top, 'tw-ctrlbar__title') !== false && strpos($top, '$category.name') !== false,
+        'the row opens with the category\'s name, read from the controller\'s own variable');
+
+    $facets = $read($moduleDir . '/../../themes/twiza/modules/ps_facetedsearch/views/templates/front/catalog/facets.tpl');
+    $js = (string) file_get_contents($moduleDir . '/../../themes/twiza/assets/js/custom.4.js');
+    $r->assert(strpos($facets, '<button type="button" class="tw-facet__toggle"') !== false
+        && strpos($facets, 'aria-expanded="{if $twFacetOpen}true{else}false{/if}"') !== false
+        && strpos($facets, 'aria-controls="facet_{$_expand_id}"') !== false,
+        'each facet title is a button with aria-expanded and aria-controls');
+    $r->assert(strpos($noComments($facets), 'data-toggle="collapse"') === false, 'bootstrap\'s collapse no longer fights the theme for it');
+    $r->assert(strpos($facets, '(!$_collapse || ($smarty.foreach.twFacets.index + $twOpenOffset) < 3)') !== false,
+        'open at rest: the first three, and any facet holding an active value');
+
+    /* The owner, the same day: « لا أنسى أني أريد نفس الفلتر الذي جاء في الصورة ». */
+    $r->assert(strpos($facets, '{foreach from=[0,1,2,3,4,5,6,9] item=twRank}') !== false,
+        'the column is ordered as drawn: Catégorie, Univers, Type, Style, Matière, the rest, Prix last');
+    foreach (['Catégorie', 'التصنيف', 'Univers', 'العوالم', 'Type de tapis', 'نوع الزربية', 'Style / Collection', 'النمط / المجموعة', 'Réinitialiser tout', 'إعادة تعيين الكل'] as $label) {
+        $r->assert(strpos($facets, $label) !== false, 'the column says « ' . $label . ' »');
+    }
+    $r->assert(strpos($noComments($facets), 'id_feature') === false,
+        'facets are recognised by type and name, never by a feature id');
+    $r->assert(strpos($facets, 'data-name="{$facet.label}"') !== false,
+        'only the visible title is renamed: data-name keeps the label the filter URLs are built from');
+    $r->assert(strpos($facets, '$ts_shelf_strip') !== false && strpos($facets, 'tw-facet--shelves') !== false,
+        'a shelf ticks itself among its siblings, from the strip\'s own list');
+    $r->assert(strpos($js, 'function keepShelves()') !== false,
+        'and the block is put back after a re-render, which has no module variable');
+    $r->assert(strpos($facets, '{if $displayedFacets|count || $activeFilters|count}') !== false,
+        'the panel and its reset stay while a filter is active, even with no facet left to offer');
+
+    $chips = $read($moduleDir . '/../../themes/twiza/modules/ps_facetedsearch/views/templates/front/catalog/active-filters.tpl');
+    $r->assert(strpos($chips, 'id="js-active-search-filters"') !== false && strpos($chips, 'class="js-search-link tw-chip"') !== false
+        && strpos($chips, 'js-search-filters-clear-all') !== false,
+        'the chips keep the id and the two hooks classic\'s script swaps and listens to');
+    $r->assert(strpos($chips, 'Tout effacer') !== false && strpos($chips, 'مسح الكل') !== false,
+        '« Tout effacer » / « مسح الكل »');
+
+    $r->assert(preg_match('~function facetAccordion\(\).*?document\.addEventListener\(\'click\'.*?prestashop\.on\(\'updateProductList\'~s', $js) === 1,
+        'the accordion clicks by delegation and restores the visitor\'s choices after each re-render');
+    $r->assert(preg_match('~function filterToggle\(\).*?document\.addEventListener\(\'click\'.*?prestashop\.on\(\'updateProductList\'~s', $js) === 1,
+        'the filter switch too — its button is replaced with #js-product-list-top at every click');
+    $r->assert(strpos($js, "btn.addEventListener('click'") === false, 'no listener is left on an element the faceted search replaces');
+
+    /* ── AND THE CHANGE REACHES THE VISITOR ── the CDN keeps one copy per
+       Accept-Encoding well past max-age, so the theme's own files carry
+       their mtime. */
+    foreach (['stylesheets.tpl', 'javascript.tpl'] as $partial) {
+        $r->assert(strpos($read($theme . '/_partials/' . $partial), "{include file='_partials/tw-asset-stamp.tpl'") !== false,
+            $partial . ' stamps the theme\'s own files');
+    }
+    $stamp = $read($theme . '/_partials/tw-asset-stamp.tpl');
+    $r->assert(strpos($stamp, "'/themes/twiza/'") !== false && strpos($stamp, 'filemtime(') !== false && strpos($stamp, '{strip}') !== false,
+        'only this theme\'s files, by their mtime, and without a stray space inside the URL');
+});
+
 exit($r->summary());
