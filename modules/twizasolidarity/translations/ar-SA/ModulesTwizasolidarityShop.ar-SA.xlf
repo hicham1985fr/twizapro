@@ -1125,7 +1125,7 @@
       </trans-unit>
       <trans-unit id="d2d4a5f7283b85acde8adaed1e8c940a89ba0b80" resname="Counter sales in the last 30 days">
         <source>Counter sales in the last 30 days</source>
-        <target>مبيعات الشبّاك في آخر 30 يومًا</target>
+        <target>مبيعات المنضدة في آخر 30 يومًا</target>
       </trans-unit>
       <trans-unit id="e14cce2651b3f698ee2d73825f210b0f30293c46" resname="Last sale recorded:">
         <source>Last sale recorded:</source>
@@ -2045,11 +2045,11 @@
       </trans-unit>
       <trans-unit id="3b607cad8e826df51e5c7c51ac8a402b01160088" resname="Counter sale collected">
         <source>Counter sale collected</source>
-        <target>بيع محصَّل في الشبّاك</target>
+        <target>بيع محصَّل على المنضدة</target>
       </trans-unit>
       <trans-unit id="5bece9b86f2810dcfeba552a7af97e75fee80672" resname="Counter sale refunded">
         <source>Counter sale refunded</source>
-        <target>بيع مسترجَع في الشبّاك</target>
+        <target>بيع مسترجَع على المنضدة</target>
       </trans-unit>
       <trans-unit id="13d697deb9c9993cca1a739521982fb2f46469c3" resname="Fixed bonus, once per activated partner">
         <source>Fixed bonus, once per activated partner</source>
@@ -2061,7 +2061,7 @@
       </trans-unit>
       <trans-unit id="e9dd0fe0eba9e86c84304433a0d0628a82948b26" resname="Percentage of net sales collected at the counter">
         <source>Percentage of net sales collected at the counter</source>
-        <target>نسبة من صافي المبيعات المحصَّلة في الشبّاك</target>
+        <target>نسبة من صافي المبيعات المحصَّلة على المنضدة</target>
       </trans-unit>
       <trans-unit id="0cf15f01ceba77beea297694b23fe30b8cfe4887" resname="Bank transfer made outside TWIZA">
         <source>Bank transfer made outside TWIZA</source>

@@ -12598,7 +12598,7 @@
       </trans-unit>
       <trans-unit id="22b5c10af20a19472ae85af52e30acd7355c37c5" resname="Sales commissions accrue on counter sales only: a digital channel may be signed, and accrues nothing until its collection is recorded.">
         <source>Sales commissions accrue on counter sales only: a digital channel may be signed, and accrues nothing until its collection is recorded.</source>
-        <target>عمولات البيع تُحتسب على مبيعات الشبّاك فقط: يمكن توقيع اتفاق على قناة رقمية، لكنه لا يولّد شيئًا حتى يُسجَّل تحصيلها.</target>
+        <target>عمولات البيع تُحتسب على مبيعات المنضدة فقط: يمكن توقيع اتفاق على قناة رقمية، لكنه لا يولّد شيئًا حتى يُسجَّل تحصيلها.</target>
       </trans-unit>
       <trans-unit id="7de7578263120d8e6c980faf1b2d61bb7f8d6df0" resname="Entitlements">
         <source>Entitlements</source>
@@ -12722,7 +12722,7 @@
       </trans-unit>
       <trans-unit id="e9dd0fe0eba9e86c84304433a0d0628a82948b26" resname="Percentage of net sales collected at the counter">
         <source>Percentage of net sales collected at the counter</source>
-        <target>نسبة من صافي المبيعات المحصَّلة في الشبّاك</target>
+        <target>نسبة من صافي المبيعات المحصَّلة على المنضدة</target>
       </trans-unit>
       <trans-unit id="9cdf3af2eb43dab45ae5903146e9822b66702cc2" resname="Everything the rule applies to">
         <source>Everything the rule applies to</source>
@@ -12758,11 +12758,11 @@
       </trans-unit>
       <trans-unit id="3b607cad8e826df51e5c7c51ac8a402b01160088" resname="Counter sale collected">
         <source>Counter sale collected</source>
-        <target>بيع شبّاك محصَّل</target>
+        <target>بيع على المنضدة محصَّل</target>
       </trans-unit>
       <trans-unit id="5bece9b86f2810dcfeba552a7af97e75fee80672" resname="Counter sale refunded">
         <source>Counter sale refunded</source>
-        <target>بيع شبّاك مسترَد</target>
+        <target>بيع على المنضدة مسترَد</target>
       </trans-unit>
       <trans-unit id="b9ddcb513860d988bb893d89c7ad4a28100c43a7" resname="Advance already paid — deducted">
         <source>Advance already paid — deducted</source>
