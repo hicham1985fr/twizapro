@@ -16,12 +16,25 @@
  * que cette page porte le numéro 2, et n'a pas à le savoir.
  *}
 {if !empty($ts_families) || !empty($ts_universes)}
+  {* The two headings used to be {l s='Shop by family'} and {l s='Our universes'}
+     in Shop.Theme.Catalog — strings the core catalogue has never held, so they
+     printed in English on the French and the Arabic page alike. Written here in
+     both languages, as the rest of the theme's own copy is. « مجال » is the
+     owner's word for a commercial family, « عوالمنا » is what the site already
+     calls « Nos univers » (twizacontent). *}
+  {if $language.iso_code == 'ar'}
+    {assign var=twEnFamilies value='تصفّح حسب المجال'}
+    {assign var=twEnUniverses value='عوالمنا'}
+  {else}
+    {assign var=twEnFamilies value='Parcourir par famille'}
+    {assign var=twEnUniverses value='Nos univers'}
+  {/if}
   <div class="tw-entry">
 
     {if !empty($ts_families)}
       <section class="tw-entry__block" aria-labelledby="tw-entry-families">
         <h2 class="tw-entry__title" id="tw-entry-families">
-          {l s='Shop by family' d='Shop.Theme.Catalog'}
+          {$twEnFamilies}
         </h2>
 
         <ul class="tw-entry__grid">
@@ -40,7 +53,7 @@
     {if !empty($ts_universes)}
       <section class="tw-entry__block tw-entry__block--universes" aria-labelledby="tw-entry-universes">
         <h2 class="tw-entry__title" id="tw-entry-universes">
-          {l s='Our universes' d='Shop.Theme.Catalog'}
+          {$twEnUniverses}
         </h2>
 
         <ul class="tw-entry__grid tw-entry__grid--universes">
