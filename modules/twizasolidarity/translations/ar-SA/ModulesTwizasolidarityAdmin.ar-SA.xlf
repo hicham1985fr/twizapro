@@ -12214,7 +12214,7 @@
       </trans-unit>
       <trans-unit id="44ed9ed82f86472d20790cc5fa57bcd907a6a771" resname="A main tag helps a visitor browse and filter — « Gifts » shows everything that makes a present. Each tag is a category under « Familles commerciales », so its page, image and description are edited in Catalogue ▸ Categories.">
         <source>A main tag helps a visitor browse and filter — « Gifts » shows everything that makes a present. Each tag is a category under « Familles commerciales », so its page, image and description are edited in Catalogue ▸ Categories.</source>
-        <target>الوسم الرئيسي يساعد الزائر على التصفّح والفلترة — «هدايا» يعرض كل ما يصلح هدية. كل وسم فئةٌ تحت «Familles commerciales»، فتُعدَّل صفحته وصورته ووصفه من الكتالوج ▸ الفئات.</target>
+        <target>الوسم الرئيسي يساعد الزائر على التصفّح والفلترة — «هدايا» يعرض كل ما يصلح هدية. كل وسم تصنيفٌ تحت «Familles commerciales»، فتُعدَّل صفحته وصورته ووصفه من الفهرس ▸ التصنيفات.</target>
       </trans-unit>
       <trans-unit id="982963c1c41cbed8cab073724749592fe35c532b" resname="Tag">
         <source>Tag</source>
@@ -12286,7 +12286,7 @@
       </trans-unit>
       <trans-unit id="5f319de0e3f887b16926b96bfb8a7031387fa444" resname="Any category">
         <source>Any category</source>
-        <target>كل الفئات</target>
+        <target>كل التصنيفات</target>
       </trans-unit>
       <trans-unit id="63c0fe8e4bb2402bd0b0308f7bd3f9944fd2fadd" resname="Product name">
         <source>Product name</source>
@@ -12310,7 +12310,7 @@
       </trans-unit>
       <trans-unit id="7f71379761db7467647439e7705bc0f1f1cfaca1" resname="Choose a category or type a name to list products.">
         <source>Choose a category or type a name to list products.</source>
-        <target>اختر فئةً أو اكتب اسمًا لعرض المنتجات.</target>
+        <target>اختر تصنيفًا أو اكتب اسمًا لعرض المنتجات.</target>
       </trans-unit>
       <trans-unit id="8d3f084bef46768767bc4402ee82b8fb4c716d3a" resname="%count% product(s) changed.">
         <source>%count% product(s) changed.</source>
@@ -12370,7 +12370,7 @@
       </trans-unit>
       <trans-unit id="391550c39476b3f57b132df7fc06ab0e53611b56" resname="That category only groups others; place the tag in one of them.">
         <source>That category only groups others; place the tag in one of them.</source>
-        <target>هذه الفئة تجمع غيرها فقط؛ ضع الوسم في إحداها.</target>
+        <target>هذا التصنيف يجمع تصنيفات أخرى فقط؛ ضع الوسم في أحدها.</target>
       </trans-unit>
       <trans-unit id="3d06ec48be55db0a6e956a9427125caa68ea38ce" resname="Rayon">
         <source>Rayon</source>
@@ -14971,6 +14971,10 @@
       <trans-unit id="4c071488920c5294129ac88b77203c8bdd62be61" resname="A tag inherits from a category of products, not from a commercial family or a univers.">
         <source>A tag inherits from a category of products, not from a commercial family or a univers.</source>
         <target>الوسم يرث من تصنيف منتجات، لا من مجال تجاري ولا من عالم.</target>
+      </trans-unit>
+      <trans-unit id="223b518a1a02354eff57ec34112aa32a718d9379" resname="Category of products">
+        <source>Category of products</source>
+        <target>التصنيف</target>
       </trans-unit>
     </body>
   </file>

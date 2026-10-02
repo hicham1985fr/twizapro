@@ -14972,6 +14972,10 @@
         <source>A tag inherits from a category of products, not from a commercial family or a univers.</source>
         <target>Un tag hérite d’une catégorie de produits, pas d’une famille commerciale ni d’un univers.</target>
       </trans-unit>
+      <trans-unit id="223b518a1a02354eff57ec34112aa32a718d9379" resname="Category of products">
+        <source>Category of products</source>
+        <target>Catégorie</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

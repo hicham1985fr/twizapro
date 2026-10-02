@@ -175,7 +175,7 @@
         <table class="table">
           <thead>
             <tr>
-              <th>{l s='Category' d='Modules.Twizasolidarity.Admin'}</th>
+              <th>{l s='Category of products' d='Modules.Twizasolidarity.Admin'}</th>
               <th class="text-center">{l s='Products it covers' d='Modules.Twizasolidarity.Admin'}</th>
               <th>{l s='Recorded' d='Modules.Twizasolidarity.Admin'}</th>
               <th class="text-center">{l s='In force' d='Modules.Twizasolidarity.Admin'}</th>
