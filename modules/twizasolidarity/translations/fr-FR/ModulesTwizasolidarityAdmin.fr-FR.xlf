@@ -13778,7 +13778,7 @@
       </trans-unit>
       <trans-unit id="5b2ba9c151c1cf24aa28a26e6365ac6a78844ef6" resname="A revendeur or an agrégateur names who makes a product and attaches the proof of provenance. Approving writes the maker on the offer, which then satisfies the rule that an intermediary offer names its producer.">
         <source>A revendeur or an agrégateur names who makes a product and attaches the proof of provenance. Approving writes the maker on the offer, which then satisfies the rule that an intermediary offer names its producer.</source>
-        <target>Un revendeur ou un agrégateur nomme le fabricant d’un produit et joint la preuve de provenance. Approuver inscrit le fabricant sur l’offre, qui satisfait alors la règle voulant qu’une offre d’intermédiaire nomme son producteur.</target>
+        <target>Un revendeur collecteur ou un agrégateur de production nomme le fabricant d’un produit et joint la preuve de provenance. Approuver inscrit le fabricant sur l’offre, qui satisfait alors la règle voulant qu’une offre d’intermédiaire nomme son producteur.</target>
       </trans-unit>
       <trans-unit id="3a24b31b3071b1eee2967254e65197dc60ea9bf8" resname="Declared maker">
         <source>Declared maker</source>
@@ -14502,11 +14502,11 @@
       </trans-unit>
       <trans-unit id="4aaceed1f39bdbce9f8aa404e2ddca0ecd4cbbc6" resname="Resellers&apos; selling links">
         <source>Resellers&apos; selling links</source>
-        <target>Liens de vente des revendeurs</target>
+        <target>Liens de vente des revendeurs collecteurs</target>
       </trans-unit>
       <trans-unit id="aa9d350faa70fa338e4350f1a90f3f34cc8c0215" resname="A revendeur asks for its link in its space. An order placed within 30 days of following it is kept with the link; the commission is set on the revendeur&apos;s agreement and recorded on delivery by the commission pass. A demonstration partner&apos;s link brings no order.">
         <source>A revendeur asks for its link in its space. An order placed within 30 days of following it is kept with the link; the commission is set on the revendeur&apos;s agreement and recorded on delivery by the commission pass. A demonstration partner&apos;s link brings no order.</source>
-        <target>Un revendeur demande son lien dans son espace. Une commande passée dans les 30 jours après l’avoir suivi reste liée au lien ; la commission est fixée dans l’accord du revendeur et enregistrée à la livraison par le calcul des commissions. Le lien d’un partenaire de démonstration n’apporte aucune commande.</target>
+        <target>Un revendeur collecteur demande son lien dans son espace. Une commande passée dans les 30 jours après l’avoir suivi reste liée au lien ; la commission est fixée dans l’accord du revendeur collecteur et enregistrée à la livraison par le calcul des commissions. Le lien d’un partenaire de démonstration n’apporte aucune commande.</target>
       </trans-unit>
       <trans-unit id="cded093321ddaa4c0eaf56ef36f84dd53a9527be" resname="Orders">
         <source>Orders</source>
@@ -14518,15 +14518,15 @@
       </trans-unit>
       <trans-unit id="69d3bfa1bb0e3e884592d7892e99dc09aaa61063" resname="Reason the revendeur reads">
         <source>Reason the revendeur reads</source>
-        <target>Motif lu par le revendeur</target>
+        <target>Motif lu par le revendeur collecteur</target>
       </trans-unit>
       <trans-unit id="e0162bc0ea9c138d63b7ae58332b0691b7e92305" resname="No revendeur has asked for its selling link yet.">
         <source>No revendeur has asked for its selling link yet.</source>
-        <target>Aucun revendeur n’a encore demandé son lien de vente.</target>
+        <target>Aucun revendeur collecteur n’a encore demandé son lien de vente.</target>
       </trans-unit>
       <trans-unit id="f5ba1bebfd20ed3269416bb3475f7b9042557330" resname="Give the revendeur a reason (3 to 255 characters): it reads it in its space.">
         <source>Give the revendeur a reason (3 to 255 characters): it reads it in its space.</source>
-        <target>Donnez un motif au revendeur (3 à 255 caractères) : il le lit dans son espace.</target>
+        <target>Donnez un motif au revendeur collecteur (3 à 255 caractères) : il le lit dans son espace.</target>
       </trans-unit>
       <trans-unit id="77315581010aa3e4fb75932ec471d5023477dc94" resname="This link is already disabled.">
         <source>This link is already disabled.</source>

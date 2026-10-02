@@ -13778,7 +13778,7 @@
       </trans-unit>
       <trans-unit id="5b2ba9c151c1cf24aa28a26e6365ac6a78844ef6" resname="A revendeur or an agrégateur names who makes a product and attaches the proof of provenance. Approving writes the maker on the offer, which then satisfies the rule that an intermediary offer names its producer.">
         <source>A revendeur or an agrégateur names who makes a product and attaches the proof of provenance. Approving writes the maker on the offer, which then satisfies the rule that an intermediary offer names its producer.</source>
-        <target>يسمّي معيد البيع أو المُجمِّع صانع المنتج ويرفق إثبات مصدره. القبول يكتب الصانع على العرض، فيستوفي قاعدة أن عرض الوسيط يسمّي منتِجه.</target>
+        <target>يسمّي البائعُ الجامع أو مُجمِّعُ الإنتاج صانعَ المنتج ويرفق إثباتَ مصدره. القبول يكتب الصانع على العرض، فيستوفي قاعدةَ أن عرض الوسيط يسمّي منتِجه.</target>
       </trans-unit>
       <trans-unit id="3a24b31b3071b1eee2967254e65197dc60ea9bf8" resname="Declared maker">
         <source>Declared maker</source>
@@ -14502,11 +14502,11 @@
       </trans-unit>
       <trans-unit id="4aaceed1f39bdbce9f8aa404e2ddca0ecd4cbbc6" resname="Resellers&apos; selling links">
         <source>Resellers&apos; selling links</source>
-        <target>روابط بيع معيدي البيع</target>
+        <target>روابط بيع الباعة الجامعين</target>
       </trans-unit>
       <trans-unit id="aa9d350faa70fa338e4350f1a90f3f34cc8c0215" resname="A revendeur asks for its link in its space. An order placed within 30 days of following it is kept with the link; the commission is set on the revendeur&apos;s agreement and recorded on delivery by the commission pass. A demonstration partner&apos;s link brings no order.">
         <source>A revendeur asks for its link in its space. An order placed within 30 days of following it is kept with the link; the commission is set on the revendeur&apos;s agreement and recorded on delivery by the commission pass. A demonstration partner&apos;s link brings no order.</source>
-        <target>يطلب معيد البيع رابطه من مساحته. الطلبية التي تُسجَّل خلال 30 يومًا من اتّباعه تبقى مربوطة به؛ وتُحدَّد العمولة في اتفاقية معيد البيع وتُسجَّل عند التسليم بحساب العمولات. رابط شريك الديمو لا يأتي بأي طلبية.</target>
+        <target>يطلب البائع الجامع رابطه من مساحته. الطلبية التي تُسجَّل خلال 30 يومًا من اتّباعه تبقى مربوطة به؛ وتُحدَّد العمولة في اتفاقية البائع الجامع وتُسجَّل عند التسليم بحساب العمولات. رابط شريك الديمو لا يأتي بأي طلبية.</target>
       </trans-unit>
       <trans-unit id="cded093321ddaa4c0eaf56ef36f84dd53a9527be" resname="Orders">
         <source>Orders</source>
@@ -14518,15 +14518,15 @@
       </trans-unit>
       <trans-unit id="69d3bfa1bb0e3e884592d7892e99dc09aaa61063" resname="Reason the revendeur reads">
         <source>Reason the revendeur reads</source>
-        <target>السبب الذي يقرؤه معيد البيع</target>
+        <target>السبب الذي يقرؤه البائع الجامع</target>
       </trans-unit>
       <trans-unit id="e0162bc0ea9c138d63b7ae58332b0691b7e92305" resname="No revendeur has asked for its selling link yet.">
         <source>No revendeur has asked for its selling link yet.</source>
-        <target>لم يطلب أي معيد بيع رابطه بعد.</target>
+        <target>لم يطلب أي بائع جامع رابطه بعد.</target>
       </trans-unit>
       <trans-unit id="f5ba1bebfd20ed3269416bb3475f7b9042557330" resname="Give the revendeur a reason (3 to 255 characters): it reads it in its space.">
         <source>Give the revendeur a reason (3 to 255 characters): it reads it in its space.</source>
-        <target>اكتبوا سببًا لمعيد البيع (من 3 إلى 255 حرفًا): يقرؤه في مساحته.</target>
+        <target>اكتبوا سببًا للبائع الجامع (من 3 إلى 255 حرفًا): يقرؤه في مساحته.</target>
       </trans-unit>
       <trans-unit id="77315581010aa3e4fb75932ec471d5023477dc94" resname="This link is already disabled.">
         <source>This link is already disabled.</source>

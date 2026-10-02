@@ -2305,7 +2305,7 @@
       </trans-unit>
       <trans-unit id="21abdae0b9aab6ca5a72393a754a415d183248f3" resname="As a revendeur, you sell TWIZA goods made by others. Each product names the workshop that made it, never you: customers are told who the maker is.">
         <source>As a revendeur, you sell TWIZA goods made by others. Each product names the workshop that made it, never you: customers are told who the maker is.</source>
-        <target>En tant que revendeur, vous vendez à TWIZA des produits fabriqués par d’autres. Chaque produit nomme l’atelier qui l’a fabriqué, jamais vous : le client sait qui en est l’auteur.</target>
+        <target>En tant que revendeur collecteur, vous vendez à TWIZA des produits fabriqués par d’autres. Chaque produit nomme l’atelier qui l’a fabriqué, jamais vous : le client sait qui en est l’auteur.</target>
       </trans-unit>
       <trans-unit id="f0392b51fbbc0f6e951907164d9a328105eedba3" resname="Who makes it?">
         <source>Who makes it?</source>
