@@ -69,6 +69,121 @@
                   <path d="M6 7c4 3 16 3 20 0v18c-4 3-16 3-20 0z"/>
                   <path d="M6 13c4 3 16 3 20 0M6 19c4 3 16 3 20 0"/>
                 </svg>
+              {* ── Mode & Accessoires (2026-10-02) ── *}
+              {elseif $shelf.slug == 'djellabas-gandouras'}
+                <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.4">
+                  <path d="M12 5h8l2 4 4 3-2 3-2-1v13H10V14l-2 1-2-3 4-3z"/>
+                  <path d="M13 5c0 3 6 3 6 0M16 9v18"/>
+                </svg>
+              {elseif $shelf.slug == 'caftans-takchitas'}
+                <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.4">
+                  <path d="M12 5h8l2 5 4 3-2 3-2-1 3 12H7l3-12-2 1-2-3 4-3z"/>
+                  <path d="M10 15h12M16 5v10"/>
+                </svg>
+              {elseif $shelf.slug == 'robes-ensembles'}
+                <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.4">
+                  <path d="M13 4l1 6h4l1-6"/>
+                  <path d="M14 10L9 27h14l-5-17"/>
+                  <path d="M12 18h8"/>
+                </svg>
+              {elseif $shelf.slug == 'vestes-kimonos'}
+                <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.4">
+                  <path d="M11 5L5 9l2 6 3-1v13h12V14l3 1 2-6-6-4"/>
+                  <path d="M11 5l5 8 5-8M16 13v14"/>
+                </svg>
+              {elseif $shelf.slug == 'sacs-pochettes'}
+                <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.4">
+                  <path d="M7 12h18l-2 14H9z"/>
+                  <path d="M12 12V9a4 4 0 0 1 8 0v3"/>
+                </svg>
+              {elseif $shelf.slug == 'bijoux'}
+                <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.4">
+                  <path d="M7 6c0 8 4 12 9 12s9-4 9-12"/>
+                  <path d="M16 18l-3 4 3 4 3-4z"/>
+                </svg>
+              {elseif $shelf.slug == 'accessoires'}
+                <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.4">
+                  <path d="M4 20c0-3 3-5 7-5h6c4 0 9 2 11 5v2H4z"/>
+                  <path d="M11 15c1-3 5-3 6 0"/>
+                </svg>
+              {* ── Beauté & Soin ── *}
+              {elseif $shelf.slug == 'huiles'}
+                <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.4">
+                  <path d="M13 4h6v4l2 3v15H11V11l2-3z"/>
+                  <path d="M13 8h6M16 15c-2 3-2 5 0 5s2-2 0-5z"/>
+                </svg>
+              {elseif $shelf.slug == 'eaux-florales'}
+                <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.4">
+                  <path d="M11 12h10v14H11z"/>
+                  <path d="M14 12V8h4v4M18 9h3"/>
+                  <circle cx="16" cy="19" r="2"/>
+                </svg>
+              {elseif $shelf.slug == 'savons-gommages'}
+                <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.4">
+                  <rect x="5" y="15" width="18" height="10" rx="3"/>
+                  <circle cx="22" cy="9" r="3"/>
+                  <circle cx="27" cy="13" r="1.5"/>
+                  <circle cx="15" cy="10" r="1.5"/>
+                </svg>
+              {elseif $shelf.slug == 'cremes-serums'}
+                <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.4">
+                  <path d="M7 14h18v10a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2z"/>
+                  <rect x="8" y="9" width="16" height="5" rx="1"/>
+                </svg>
+              {elseif $shelf.slug == 'cheveux'}
+                <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.4">
+                  <path d="M5 12h22v4H5z"/>
+                  <path d="M7 16v8M10 16v8M13 16v8M16 16v8M19 16v8M22 16v8M25 16v8"/>
+                </svg>
+              {elseif $shelf.slug == 'parfums'}
+                <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.4">
+                  <rect x="9" y="13" width="14" height="13" rx="2"/>
+                  <path d="M13 13V9h6v4M14 9V6h4v3"/>
+                </svg>
+              {elseif $shelf.slug == 'poudres-plantes'}
+                <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.4">
+                  <path d="M5 17h22c0 6-5 9-11 9S5 23 5 17z"/>
+                  <path d="M16 15c0-5 4-9 9-9 0 5-4 9-9 9zM16 15l5-5"/>
+                </svg>
+              {* ── Produits du terroir ── *}
+              {elseif $shelf.slug == 'miel'}
+                <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.4">
+                  <path d="M9 11h14v13a3 3 0 0 1-3 3h-8a3 3 0 0 1-3-3z"/>
+                  <path d="M8 8h16v3H8z"/>
+                  <path d="M12 17l4-2 4 2v4l-4 2-4-2z"/>
+                </svg>
+              {elseif $shelf.slug == 'couscous-cereales'}
+                <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.4">
+                  <path d="M16 28V8"/>
+                  <path d="M16 10c-3-1-4-4-4-6 3 1 4 3 4 6zM16 10c3-1 4-4 4-6-3 1-4 3-4 6zM16 16c-3-1-4-4-4-6 3 1 4 3 4 6zM16 16c3-1 4-4 4-6-3 1-4 3-4 6zM16 22c-3-1-4-4-4-6 3 1 4 3 4 6zM16 22c3-1 4-4 4-6-3 1-4 3-4 6z"/>
+                </svg>
+              {elseif $shelf.slug == 'epices'}
+                <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.4">
+                  <path d="M5 25h22"/>
+                  <path d="M8 25c2-8 5-12 8-14 3 2 6 6 8 14"/>
+                  <path d="M16 11V6M13 20h.01M19 18h.01M16 22h.01"/>
+                </svg>
+              {elseif $shelf.slug == 'thes-infusions'}
+                <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.4">
+                  <path d="M9 14h14v8a4 4 0 0 1-4 4h-6a4 4 0 0 1-4-4z"/>
+                  <path d="M23 16l5-3M9 16c-3 0-4 4-1 5M12 14c0-3 8-3 8 0M16 9v2"/>
+                </svg>
+              {elseif $shelf.slug == 'pates-a-tartiner-confitures'}
+                <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.4">
+                  <path d="M9 12h14v12a3 3 0 0 1-3 3h-8a3 3 0 0 1-3-3z"/>
+                  <path d="M7 8h18l-2 4H9zM12 18h8"/>
+                </svg>
+              {elseif $shelf.slug == 'huiles-vinaigres'}
+                <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.4">
+                  <path d="M8 12l2-3V5h3v4l2 3v14H8z"/>
+                  <path d="M18 14l2-3V7h3v4l2 3v12h-7z"/>
+                </svg>
+              {elseif $shelf.slug == 'dattes-cafe'}
+                <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.4">
+                  <path d="M5 15h14v5a5 5 0 0 1-5 5h-4a5 5 0 0 1-5-5z"/>
+                  <path d="M19 17h2a2 2 0 0 1 0 4h-2M9 12c0-2 2-2 2-4M13 12c0-2 2-2 2-4"/>
+                  <path d="M25 4c2 0 3 2.5 3 5s-1 5-3 5-3-2.5-3-5 1-5 3-5z"/>
+                </svg>
               {else}
                 <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.4">
                   <rect x="5" y="8" width="22" height="16" rx="2"/>
