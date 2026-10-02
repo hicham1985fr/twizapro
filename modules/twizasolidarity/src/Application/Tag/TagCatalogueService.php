@@ -72,7 +72,12 @@ final class TagCatalogueService
             return ['ok' => false, 'message' => 'A tag needs a name in at least one language.'];
         }
 
-        $fallback = reset($names);
+        /* The form posts the ACTIVE languages only. A Category still needs a
+           name and a link_rewrite in EVERY installed language, so the hidden
+           ones (English) take the default language's name — never a
+           hard-coded language id. */
+        $default = (int) \Configuration::get('PS_LANG_DEFAULT');
+        $fallback = $names[$default] ?? reset($names);
         $category = new \Category();
         $category->id_parent = $root;
         $category->active = 1;
@@ -81,7 +86,7 @@ final class TagCatalogueService
             $id = (int) $language['id_lang'];
             $name = $names[$id] ?? $fallback;
             $category->name[$id] = $name;
-            $category->link_rewrite[$id] = \Tools::str2url($names[2] ?? $fallback) ?: 'tag';
+            $category->link_rewrite[$id] = \Tools::str2url($fallback) ?: 'tag';
         }
 
         if (!$category->add()) {
