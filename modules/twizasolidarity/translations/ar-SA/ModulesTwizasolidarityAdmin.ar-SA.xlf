@@ -12066,11 +12066,11 @@
       </trans-unit>
       <trans-unit id="2cf428f147d8cfb6f2fdf424c3f0c2c6c3791257" resname="These are the words the search reads. A customer never sees one: no template on this shop renders a product tag, so a word here changes what can be FOUND and nothing about what is shown.">
         <source>These are the words the search reads. A customer never sees one: no template on this shop renders a product tag, so a word here changes what can be FOUND and nothing about what is shown.</source>
-        <target>هذه هي الكلماتُ التي يقرأها البحث. ولا يرى الزبونُ واحدةً منها: لا قالبَ في هذا المتجر يرندر وسمَ منتَج، فالكلمةُ هنا تغيّر ما **يُوجَد** لا ما يُعرَض.</target>
+        <target>هذه هي الكلماتُ التي يقرأها البحث. ولا يرى الزبونُ واحدةً منها: لا قالبَ في هذا المتجر يعرض الكلماتِ المفتاحيةَ لمنتَج، فالكلمةُ هنا تغيّر ما **يُوجَد** لا ما يُعرَض.</target>
       </trans-unit>
       <trans-unit id="fef0eb6223c56ef41ad002c4d5735b944a068d29" resname="A decision made here is applied by the inheritance pass, not by this screen. Nothing you do on this page rewrites a tag or reindexes a product.">
         <source>A decision made here is applied by the inheritance pass, not by this screen. Nothing you do on this page rewrites a tag or reindexes a product.</source>
-        <target>القرارُ المتَّخذُ هنا تطبّقه جولةُ التوارث، لا هذه الشاشة. ولا شيءَ في هذه الصفحة يعيد كتابةَ وسمٍ ولا فهرسةَ منتَج.</target>
+        <target>القرارُ المتَّخذُ هنا تطبّقه جولةُ التوارث، لا هذه الشاشة. ولا شيءَ في هذه الصفحة يعيد كتابةَ كلمةٍ مفتاحية ولا فهرسةَ منتَج.</target>
       </trans-unit>
       <trans-unit id="a774409a00c21de377cf8ed5c6a56b8547973042" resname="Flag">
         <source>Flag</source>
