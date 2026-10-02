@@ -148,8 +148,20 @@ class AdminTsCooperativesController extends ModuleAdminController
             $idEmployee, $idCooperative, $capability, $state, $reason === '' ? null : $reason);
 
         if (!$result['ok']) {
-            $this->errors[] = sprintf(
-                $this->module->t('The capability was not changed: %s'), $result['reason']);
+            /* The repository answers with a code so a caller can branch; the
+               employee reads the sentence. An unknown code prints as itself. */
+            $reasons = [
+                'no_cooperative' => 'This partner no longer exists.',
+                'no_employee' => 'No authenticated employee.',
+                'unknown_capability' => 'This capability does not exist.',
+                'invalid_state' => 'That state is not one a capability can take.',
+                'capability_not_delegable' => 'This capability cannot be granted to a partner one by one.',
+                'write_failed' => 'The change could not be saved.',
+                'exception' => 'The change could not be saved.',
+            ];
+            $code = (string) $result['reason'];
+            $this->errors[] = $this->module->t('The capability was not changed: %s',
+                [isset($reasons[$code]) ? $this->module->t($reasons[$code]) : $code]);
 
             return;
         }
@@ -335,10 +347,8 @@ class AdminTsCooperativesController extends ModuleAdminController
         $linkOwner = $this->repository->idByExternalLink($data['external_source'], $data['external_id']);
         if ($linkOwner > 0 && $linkOwner !== $id) {
             $owner = $this->repository->find($linkOwner);
-            $this->errors[] = sprintf(
-                $this->module->t('This external link is already used by cooperative "%s".'),
-                $owner !== null ? (string) $owner['code'] : ('#' . $linkOwner)
-            );
+            $this->errors[] = $this->module->t('This external link is already used by partner « %s ».',
+                [$owner !== null ? (string) $owner['code'] : ('#' . $linkOwner)]);
         }
 
         /* Status transitions are checked only when editing an existing record. */

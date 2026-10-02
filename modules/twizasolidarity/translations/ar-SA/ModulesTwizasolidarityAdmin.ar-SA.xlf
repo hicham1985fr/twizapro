@@ -15364,6 +15364,130 @@
         <source>Promised %d day(s) ago, beyond the %d-day window; not counted as supply until somebody confirms it is still coming.</source>
         <target>وُعد به قبل %d من الأيام، خارج مهلة قدرها %d من الأيام؛ لا يُحتسب تموينًا حتى يؤكّد أحدٌ أنه لا يزال في الطريق.</target>
       </trans-unit>
+      <trans-unit id="a00e0482565067bc38f0600bdbde1b3da5169112" resname="Access granted.">
+        <source>Access granted.</source>
+        <target>مُنح الوصول.</target>
+      </trans-unit>
+      <trans-unit id="b0306cf63c079749a5389df94e7607e94955d4bd" resname="Access revoked.">
+        <source>Access revoked.</source>
+        <target>سُحب الوصول.</target>
+      </trans-unit>
+      <trans-unit id="97ca308898c3c4a5ec42b4e2959a0cbadce5907c" resname="Role changed.">
+        <source>Role changed.</source>
+        <target>تغيّر الدور.</target>
+      </trans-unit>
+      <trans-unit id="bab0506ee5f954d5ed233d415f50474ac80855ef" resname="No authenticated employee.">
+        <source>No authenticated employee.</source>
+        <target>لا يوجد موظف موثَّق الهوية.</target>
+      </trans-unit>
+      <trans-unit id="647185ecf520400e34962714ce9139afa1dd1ab1" resname="Capability updated.">
+        <source>Capability updated.</source>
+        <target>تم تحديث القدرة.</target>
+      </trans-unit>
+      <trans-unit id="f721a799d5f3fce7a452a15c4fa85f8868b3934e" resname="Only an approved cooperative can be activated.">
+        <source>Only an approved cooperative can be activated.</source>
+        <target>لا يمكن تفعيل إلا الشريك المعتمَد.</target>
+      </trans-unit>
+      <trans-unit id="1f2f6968eb298f542249943dc6f583f5811d5fc8" resname="Choose a cooperative.">
+        <source>Choose a cooperative.</source>
+        <target>اختر شريكًا.</target>
+      </trans-unit>
+      <trans-unit id="3ac2892763c5aea7499af1a4cedbc9261f9dbfa5" resname="The membership could not be granted.">
+        <source>The membership could not be granted.</source>
+        <target>تعذّر منح حق الدخول.</target>
+      </trans-unit>
+      <trans-unit id="2e02d6c203cb3b9190950621459a573c3ecf40fc" resname="Unknown role.">
+        <source>Unknown role.</source>
+        <target>دور غير معروف.</target>
+      </trans-unit>
+      <trans-unit id="93cd01dce4944c07365f3e4b7a4bf4c6ebca7fbd" resname="That customer does not exist, or has been deleted.">
+        <source>That customer does not exist, or has been deleted.</source>
+        <target>هذا الزبون غير موجود، أو قد حُذف.</target>
+      </trans-unit>
+      <trans-unit id="a14c241b431b1bafe7d6d42d2ae078d0f7c8c861" resname="That customer already has access to this cooperative.">
+        <source>That customer already has access to this cooperative.</source>
+        <target>لهذا الزبون حق الدخول إلى هذا الشريك من قبل.</target>
+      </trans-unit>
+      <trans-unit id="cf60543e185d66ba8d960730be53de24e117d45b" resname="The membership could not be saved.">
+        <source>The membership could not be saved.</source>
+        <target>تعذّر حفظ حق الدخول.</target>
+      </trans-unit>
+      <trans-unit id="5de8001e7e2d4ff18ae9bf2c646c251cc97013c4" resname="A membership can only be revoked by a signed-in employee.">
+        <source>A membership can only be revoked by a signed-in employee.</source>
+        <target>لا يمكن سحب حق الدخول إلا من قِبل موظف مسجَّل الدخول.</target>
+      </trans-unit>
+      <trans-unit id="87c3f558b8a1cc6237581e0db4110a7687824914" resname="There is no such membership.">
+        <source>There is no such membership.</source>
+        <target>لا يوجد حق دخول كهذا.</target>
+      </trans-unit>
+      <trans-unit id="bec35d7886d6aed183ac24679dccc0f9cb85d9dc" resname="That membership is already revoked.">
+        <source>That membership is already revoked.</source>
+        <target>حق الدخول هذا مسحوب من قبل.</target>
+      </trans-unit>
+      <trans-unit id="2bdb2819d7080b103cb63bf35a415a3ca1e58b03" resname="The membership could not be revoked.">
+        <source>The membership could not be revoked.</source>
+        <target>تعذّر سحب حق الدخول.</target>
+      </trans-unit>
+      <trans-unit id="dc9c9f16febfe6b3297702a28c35f9b6587aa6fc" resname="A role can only be changed by a signed-in employee.">
+        <source>A role can only be changed by a signed-in employee.</source>
+        <target>لا يمكن تغيير الدور إلا من قِبل موظف مسجَّل الدخول.</target>
+      </trans-unit>
+      <trans-unit id="721014f8d0bbbd425a7291cd2c53f187fefe46f8" resname="That membership is revoked. Restore it first.">
+        <source>That membership is revoked. Restore it first.</source>
+        <target>حق الدخول هذا مسحوب. أعِده أولًا.</target>
+      </trans-unit>
+      <trans-unit id="6bc172cbe422368ad851e9e3fc9f14755179c363" resname="That is already the role.">
+        <source>That is already the role.</source>
+        <target>هذا هو الدور الحالي أصلًا.</target>
+      </trans-unit>
+      <trans-unit id="8ef7c9eb3647aac387e944707ee3119d7af59fd3" resname="The role could not be changed.">
+        <source>The role could not be changed.</source>
+        <target>تعذّر تغيير الدور.</target>
+      </trans-unit>
+      <trans-unit id="a931491d6c0159b24ad47e4b0ac055c70a8d0996" resname="A membership can only be granted by a signed-in employee.">
+        <source>A membership can only be granted by a signed-in employee.</source>
+        <target>لا يمكن منح حق الدخول إلا من قِبل موظف مسجَّل الدخول.</target>
+      </trans-unit>
+      <trans-unit id="88ec978b59a2c4158b51a4b930aec8b789c3ef0f" resname="Choose a customer.">
+        <source>Choose a customer.</source>
+        <target>اختر زبونًا.</target>
+      </trans-unit>
+      <trans-unit id="8ceb3549066fac51f0ff92bd2b235fa80d513f90" resname="this will become a number once the store records one">
+        <source>this will become a number once the store records one</source>
+        <target>سيصبح هذا رقمًا حين يسجّل المتجر رقمًا</target>
+      </trans-unit>
+      <trans-unit id="d2e82647ad54e330fe20c8c50bb5374e854e4678" resname="this will not become a number without new governed evidence">
+        <source>this will not become a number without new governed evidence</source>
+        <target>لن يصبح هذا رقمًا دون دليل جديد خاضع للحوكمة</target>
+      </trans-unit>
+      <trans-unit id="1521e1c8eb1b221d9b84403f9ade0d9d0ea73239" resname="unknown measurement state">
+        <source>unknown measurement state</source>
+        <target>حالة قياس غير معروفة</target>
+      </trans-unit>
+      <trans-unit id="6d0f24585cf132e6cb2e72a816510609dde2a234" resname="no evidence path exists">
+        <source>no evidence path exists</source>
+        <target>لا يوجد أي مسار للإثبات</target>
+      </trans-unit>
+      <trans-unit id="02f5476eeb7773c3d39832778fdaef3a77923bab" resname="nothing observed yet">
+        <source>nothing observed yet</source>
+        <target>لم يُرصَد شيء بعد</target>
+      </trans-unit>
+      <trans-unit id="046466fa001eee189855f5bce8a5db7bac164620" resname="does not apply">
+        <source>does not apply</source>
+        <target>لا ينطبق</target>
+      </trans-unit>
+      <trans-unit id="926d57f7e0051f4cf58e01723a9fd6d56761f1e1" resname="That customer already has active access to %s (%s). Revoke it first — one customer may act for one cooperative.">
+        <source>That customer already has active access to %s (%s). Revoke it first — one customer may act for one cooperative.</source>
+        <target>لهذا الزبون حق دخول نشط إلى %s (%s). ألغِه أولًا — لا يجوز للزبون أن يتصرف إلا باسم شريك واحد.</target>
+      </trans-unit>
+      <trans-unit id="0c998d0388759e2172c4eec8c21455758ae02432" resname="The capability was not changed: %s">
+        <source>The capability was not changed: %s</source>
+        <target>لم تُغيَّر القدرة: %s</target>
+      </trans-unit>
+      <trans-unit id="96a296669caea4fb5ad02e08f3dd6a406c578b40" resname="Invitation sent.">
+        <source>Invitation sent.</source>
+        <target>أُرسلت الدعوة.</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

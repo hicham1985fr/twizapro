@@ -218,7 +218,7 @@ final class CooperativeInvitationService
             );
 
             if (!($grant['ok'] ?? false)) {
-                return self::fail((string) ($grant['message'] ?? 'The membership could not be granted.'));
+                return self::fail((string) ($grant['error'] ?? $grant['message'] ?? 'The membership could not be granted.'));
             }
         }
 

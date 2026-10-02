@@ -184,7 +184,7 @@ class AdminTsCooperativeUsersController extends ModuleAdminController
         );
 
         if (!$result['ok']) {
-            $this->errors[] = $result['error'];
+            $this->errors[] = $this->module->t((string) $result['error']);
 
             return;
         }
@@ -204,7 +204,7 @@ class AdminTsCooperativeUsersController extends ModuleAdminController
         );
 
         if (!$result['ok']) {
-            $this->errors[] = $result['error'];
+            $this->errors[] = $this->module->t((string) $result['error']);
 
             return;
         }
@@ -224,7 +224,7 @@ class AdminTsCooperativeUsersController extends ModuleAdminController
         );
 
         if (!$result['ok']) {
-            $this->errors[] = $result['error'];
+            $this->errors[] = $this->module->t((string) $result['error']);
 
             return;
         }
