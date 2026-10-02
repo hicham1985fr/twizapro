@@ -6275,11 +6275,11 @@
       </trans-unit>
       <trans-unit id="7a622a352800c010a6f894679a5cab05adb14582" resname="Client injoignable">
         <source>Client injoignable</source>
-        <target>العميل غير قابل للاتصال</target>
+        <target>تعذّر الاتصال بالزبون</target>
       </trans-unit>
       <trans-unit id="02ed8add3f48baf7d1239816502ae6033a9ccc23" resname="Client a refusé">
         <source>Client a refusé</source>
-        <target>العميل رفض</target>
+        <target>رفض الزبون</target>
       </trans-unit>
       <trans-unit id="177754c471791fa3de318a669a28aa6aac918f9a" resname="Coordonnées inutilisables">
         <source>Coordonnées inutilisables</source>
@@ -6303,7 +6303,7 @@
       </trans-unit>
       <trans-unit id="00477cfcf774b26101af195a7b977436534cdf8d" resname="Déclaration du client">
         <source>Déclaration du client</source>
-        <target>تصريح العميل</target>
+        <target>تصريح الزبون</target>
       </trans-unit>
       <trans-unit id="c794cd75abd66acc711bc08db4337e57c3c8d6b2" resname="Fait établi par le système">
         <source>Fait établi par le système</source>
