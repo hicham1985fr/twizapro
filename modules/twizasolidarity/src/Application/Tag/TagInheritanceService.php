@@ -229,7 +229,7 @@ final class TagInheritanceService
 
         return ['ok' => true,
             'message' => 'The tag now inherits from this category: %add% product(s) added, %adopt% already carrying it, %remove% removed.',
-            'params' => $this->params($run)];
+            'params' => $this->params($run), 'shelves' => $this->shelfTotals($run['shelves'])];
     }
 
     /** @return array{ok: bool, message: string, params?: array<string, mixed>} */
@@ -249,7 +249,7 @@ final class TagInheritanceService
 
         return ['ok' => true,
             'message' => 'The tag no longer inherits from this category: %remove% product(s) lost it.',
-            'params' => $this->params($run)];
+            'params' => $this->params($run), 'shelves' => $this->shelfTotals($run['shelves'])];
     }
 
     /* ══════════════════════════ exceptions ══════════════════════════ */
@@ -295,7 +295,7 @@ final class TagInheritanceService
 
         return ['ok' => true,
             'message' => '%count% product(s) now carry the tag by hand; %add% link(s) written.',
-            'params' => ['%count%' => $recorded] + $this->params($run)];
+            'params' => ['%count%' => $recorded] + $this->params($run), 'shelves' => $this->shelfTotals($run['shelves'])];
     }
 
     /**
@@ -354,18 +354,22 @@ final class TagInheritanceService
             $direct[] = $idProduct;
         }
 
-        $removed = $direct === [] ? 0 : (int) $this->catalogue->tagProducts($idTag, $direct, false)['changed'];
+        $byHand = $direct === [] ? ['changed' => 0, 'shelves' => self::NO_SHELVES]
+            : $this->catalogue->tagProducts($idTag, $direct, false);
+        $removed = (int) $byHand['changed'];
         $run = $this->run(true, $idTag, $ids);
+        $shelves = $this->shelfTotals($byHand['shelves'] ?? self::NO_SHELVES, $run['shelves']);
 
         $params = ['%excluded%' => $excluded, '%removed%' => $removed + (int) $run['totals']['remove'], '%refused%' => $needReason];
 
         if ($needReason > 0) {
             return ['ok' => false,
                 'message' => '%refused% product(s) inherit this tag from their category: write a reason to exclude them. %excluded% excluded, %removed% removed.',
-                'params' => $params];
+                'params' => $params, 'shelves' => $shelves];
         }
 
-        return ['ok' => true, 'message' => '%excluded% product(s) excluded from the tag, %removed% link(s) removed.', 'params' => $params];
+        return ['ok' => true, 'message' => '%excluded% product(s) excluded from the tag, %removed% link(s) removed.', 'params' => $params,
+            'shelves' => $shelves];
     }
 
     /** @return array{ok: bool, message: string} */
@@ -381,11 +385,12 @@ final class TagInheritanceService
             return ['ok' => false, 'message' => 'The exception could not be saved.'];
         }
 
-        $this->run(true, (int) $row['id_category_tag'], [(int) $row['id_product']]);
+        $run = $this->run(true, (int) $row['id_category_tag'], [(int) $row['id_product']]);
 
         return ['ok' => true, 'message' => $row['mode'] === TagInheritance::EXCLUDE
             ? 'Exception withdrawn: the product follows its category again.'
-            : 'Exception withdrawn. The product keeps the tag as an ordinary link until somebody removes it.'];
+            : 'Exception withdrawn. The product keeps the tag as an ordinary link until somebody removes it.',
+            'shelves' => $this->shelfTotals($run['shelves'])];
     }
 
     /* ══════════════════════════ helpers ══════════════════════════ */
@@ -519,6 +524,27 @@ final class TagInheritanceService
     private function ids(array $productIds): array
     {
         return array_values(array_unique(array_filter(array_map('intval', $productIds))));
+    }
+
+    /**
+     * Shelve, unshelve and move, summed over one or more shelf steps — what
+     * the screen reports under the tag's own sentence.
+     *
+     * @param array<string, mixed> ...$steps
+     *
+     * @return array{shelve: int, unshelve: int, move: int}
+     */
+    private function shelfTotals(array ...$steps): array
+    {
+        $out = ['shelve' => 0, 'unshelve' => 0, 'move' => 0];
+
+        foreach ($steps as $step) {
+            foreach ($out as $key => $n) {
+                $out[$key] = $n + (int) ($step['totals'][$key] ?? 0);
+            }
+        }
+
+        return $out;
     }
 
     /** @return array<string, int> */

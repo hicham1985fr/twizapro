@@ -264,6 +264,7 @@ class AdminTsTagsController extends ModuleAdminController
                     $this->confirmations[] = $this->module->t('Inheritance applied: %add% product(s) added, %adopt% already carrying it, %remove% removed.', [
                         '%add%' => $run['totals']['add'], '%adopt%' => $run['totals']['adopt'], '%remove%' => $run['totals']['remove'],
                     ]);
+                    $this->reportShelves($this->shelfCounts($run['shelves'] ?? []));
                 }
 
                 break;
@@ -292,6 +293,38 @@ class AdminTsTagsController extends ModuleAdminController
         } else {
             $this->errors[] = $message;
         }
+
+        $this->reportShelves($result['shelves'] ?? []);
+    }
+
+    /**
+     * Shelve, unshelve and move counts of a run's shelf step (ADR-326).
+     *
+     * @param array<string, mixed> $shelves
+     *
+     * @return array{shelve: int, unshelve: int, move: int}
+     */
+    private function shelfCounts(array $shelves): array
+    {
+        return [
+            'shelve' => (int) ($shelves['totals']['shelve'] ?? 0),
+            'unshelve' => (int) ($shelves['totals']['unshelve'] ?? 0),
+            'move' => (int) ($shelves['totals']['move'] ?? 0),
+        ];
+    }
+
+    /** One line, only when a shelf link changed. @param array<string, int> $counts */
+    private function reportShelves(array $counts): void
+    {
+        if (array_sum(array_map('intval', $counts)) < 1) {
+            return;
+        }
+
+        $this->confirmations[] = $this->module->t('Shelves: %shelve% product(s) placed, %unshelve% taken off, %move% moved.', [
+            '%shelve%' => (int) ($counts['shelve'] ?? 0),
+            '%unshelve%' => (int) ($counts['unshelve'] ?? 0),
+            '%move%' => (int) ($counts['move'] ?? 0),
+        ]);
     }
 
     /**
@@ -338,11 +371,14 @@ class AdminTsTagsController extends ModuleAdminController
             $sources[] = ['id_category' => $id, 'path' => TagInheritanceRepository::path($tree, $id)];
         }
 
-        $plan = $this->inheritance->run(false, $idTag)['tags'][$idTag] ?? [];
+        $dry = $this->inheritance->run(false, $idTag);
+        $plan = $dry['tags'][$idTag] ?? [];
         $counts = TagInheritance::counts($plan);
         $losing = array_keys($plan['remove'] ?? []);
         $names = $this->inheritanceRepository->productNames(array_slice($losing, 0, 50), $idLang);
-        $preview = $counts + ['covered' => (int) ($plan['covered'] ?? 0), 'losing' => []];
+        $preview = $counts + ['covered' => (int) ($plan['covered'] ?? 0), 'losing' => [],
+            /* ADR-326: what the same apply would do to the family's shelves. */
+            'shelves' => $this->shelfCounts($dry['shelves'] ?? [])];
 
         foreach (array_slice($losing, 0, 50) as $idProduct) {
             $preview['losing'][] = ['id_product' => $idProduct, 'name' => $names[$idProduct] ?? ''];

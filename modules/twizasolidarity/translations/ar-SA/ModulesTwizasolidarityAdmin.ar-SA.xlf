@@ -17880,6 +17880,10 @@
         <source>This badge says who made the object, and its supplier is recorded as « %s », which does not make what it supplies. Name the actual producer first: TWIZA&apos;s own partner terms forbid presenting as handmade a production that is not.</source>
         <target>تقول هذه الشارة مَن صنع القطعة، وشريكها المورِّد مسجَّل بصفة « %s »، وهي صفة لا تصنع ما تورّده. سمِّ المنتِج الفعلي أولًا: شروط الشراكة لدى تويزا تمنع تقديم إنتاج على أنه مصنوع يدويًا وهو ليس كذلك.</target>
       </trans-unit>
+      <trans-unit id="038370876e133da36ec98b3ab6acb66072621b86" resname="Shelves: %shelve% product(s) placed, %unshelve% taken off, %move% moved.">
+        <source>Shelves: %shelve% product(s) placed, %unshelve% taken off, %move% moved.</source>
+        <target>الرفوف: وُضع %shelve% من المنتجات على رفّ، وسُحب %unshelve% منها من رفّ، ونُقل %move% منها إلى رفّ آخر.</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

@@ -17880,6 +17880,10 @@
         <source>This badge says who made the object, and its supplier is recorded as « %s », which does not make what it supplies. Name the actual producer first: TWIZA&apos;s own partner terms forbid presenting as handmade a production that is not.</source>
         <target>Cette vignette indique qui a fabriqué l’objet, et son partenaire fournisseur est enregistré comme « %s », qui ne fabrique pas ce qu’il fournit. Nommez d’abord le producteur réel : les conditions partenaires de TWIZA interdisent de présenter comme fait main une production qui ne l’est pas.</target>
       </trans-unit>
+      <trans-unit id="038370876e133da36ec98b3ab6acb66072621b86" resname="Shelves: %shelve% product(s) placed, %unshelve% taken off, %move% moved.">
+        <source>Shelves: %shelve% product(s) placed, %unshelve% taken off, %move% moved.</source>
+        <target>Étagères : %shelve% produit(s) rangé(s), %unshelve% retiré(s) d’une étagère, %move% déplacé(s).</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

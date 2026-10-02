@@ -212,6 +212,9 @@
         <strong>{l s='Applying will add %add%, remove %remove%.' d='Modules.Twizasolidarity.Admin' sprintf=['%add%' => $ts_preview.add, '%remove%' => $ts_preview.remove]}</strong>
         {l s='%adopt% product(s) already carry it and will be kept by the rule.' d='Modules.Twizasolidarity.Admin' sprintf=['%adopt%' => $ts_preview.adopt]}
         {if $ts_preview.kept_default}{l s='%kept% kept because the tag is their default category.' d='Modules.Twizasolidarity.Admin' sprintf=['%kept%' => $ts_preview.kept_default]}{/if}
+        {if $ts_preview.shelves && ($ts_preview.shelves.shelve || $ts_preview.shelves.unshelve || $ts_preview.shelves.move)}
+          {l s='Shelves: %shelve% product(s) placed, %unshelve% taken off, %move% moved.' d='Modules.Twizasolidarity.Admin' sprintf=['%shelve%' => $ts_preview.shelves.shelve, '%unshelve%' => $ts_preview.shelves.unshelve, '%move%' => $ts_preview.shelves.move]}
+        {/if}
       </p>
       {if $ts_preview.losing}
         <p class="ts-note">{l s='These products would lose the tag:' d='Modules.Twizasolidarity.Admin'}
