@@ -93,6 +93,34 @@ $shelves = [
         'types' => ['Tissu'],
         'name' => ['fr' => 'Tissus', 'ar' => 'الأقمشة', 'en' => 'Fabrics'],
     ],
+
+    /* ── LES DEUX ÉTAGÈRES VIDES, PAR DÉCISION DU PROPRIÉTAIRE (2026-10-02) ──
+
+       Ce script refusait de les créer, et la raison tient toujours : aucun
+       des 45 produits ne s'y range, `search.tpl` porte déjà la phrase
+       « proposer une étagère sans rien dessus est pire que ne rien
+       proposer », et `branchChildren()` exclut les branches vides.
+
+       Le propriétaire a tranché après avoir lu cette objection. Elles sont
+       donc créées, et `allow_empty` dit que leur vacuité est voulue plutôt
+       que subie — une étagère sans `allow_empty` et sans produit reste une
+       erreur que ce script refuse.
+
+       CE QUE CELA NE FAIT PAS APPARAÎTRE. `ps_facetedsearch` masque toute
+       valeur à zéro produit (règle R6 du CPS), et le thème n'a pas de bande
+       de sous-catégories. Ces deux rayons existeront, seront atteignables
+       par leur URL, et ne s'afficheront nulle part dans la navigation tant
+       qu'un produit ne s'y rangera pas. */
+    'poufs' => [
+        'types' => [],
+        'allow_empty' => true,
+        'name' => ['fr' => 'Poufs', 'ar' => 'المقاعد والبوف', 'en' => 'Poufs'],
+    ],
+    'tentures-murales' => [
+        'types' => [],
+        'allow_empty' => true,
+        'name' => ['fr' => 'Tentures murales', 'ar' => 'المعلّقات الجدارية', 'en' => 'Wall hangings'],
+    ],
 ];
 
 /* ── 1 · ce que porte 203 aujourd'hui ─────────────────────────────────────── */
@@ -131,8 +159,11 @@ foreach ($products as $row) {
 printf("%d produit(s) sur la famille %d\n\n", count($products), PARENT);
 
 foreach ($shelves as $slug => $shelf) {
-    printf("  %-22s %2d produit(s)  ← Type : %s\n",
-        $shelf['name']['fr'], count($byShelf[$slug] ?? []), implode(' · ', $shelf['types']));
+    printf("  %-22s %2d produit(s)  ← %s\n",
+        $shelf['name']['fr'], count($byShelf[$slug] ?? []),
+        $shelf['types'] === []
+            ? 'vide par décision du propriétaire (2026-10-02)'
+            : 'Type : ' . implode(' · ', $shelf['types']));
 }
 
 printf("\n  NON DÉPLACÉ%s :\n", count($unplaced) === 1 ? '' : 'S');
@@ -157,13 +188,36 @@ if (!$apply) {
 
 /* ── 2 · le registre de retour en arrière, AVANT toute écriture ───────────── */
 $ledgerPath = __DIR__ . '/rollback-tapis-textile.json';
-$ledger = ['created_at' => date('c'), 'parent' => PARENT, 'categories' => [], 'links' => []];
+
+/* ┌────────────────────────────────────────────────────────────────────────┐
+   │  IL S'ACCUMULE. LA PREMIÈRE VERSION L'ÉCRASAIT.                         │
+   │                                                                        │
+   │  Le premier passage avait inscrit 5 catégories et 44 liens ; le second, │
+   │  lancé pour créer deux rayons de plus, a réécrit le fichier avec ses    │
+   │  propres 2 catégories et 0 lien — et le moyen de défaire le premier     │
+   │  passage avait disparu, alors que les catégories, elles, étaient        │
+   │  toujours là. Un registre qui ne survit pas au script suivant n'est pas │
+   │  un registre.                                                          │
+   └────────────────────────────────────────────────────────────────────────┘ */
+$ledger = ['parent' => PARENT, 'runs' => [], 'categories' => [], 'links' => []];
+
+if (is_file($ledgerPath)) {
+    $previous = json_decode((string) file_get_contents($ledgerPath), true);
+
+    if (is_array($previous)) {
+        $ledger['runs'] = (array) ($previous['runs'] ?? []);
+        $ledger['categories'] = (array) ($previous['categories'] ?? []);
+        $ledger['links'] = (array) ($previous['links'] ?? []);
+    }
+}
+
+$ledger['runs'][] = date('c');
 
 /* ── 3 · les catégories, par l'objet PrestaShop ───────────────────────────── */
 /* JAMAIS un INSERT à la main : `ps_category` est un arbre imbriqué (nleft,
    nright, level_depth). Une ligne posée à la main casse tout le catalogue. */
 foreach ($shelves as $slug => $shelf) {
-    if (($byShelf[$slug] ?? []) === []) {
+    if (($byShelf[$slug] ?? []) === [] && empty($shelf['allow_empty'])) {
         printf("  %-22s ignorée : aucune pièce\n", $shelf['name']['fr']);
 
         continue;
@@ -237,6 +291,10 @@ foreach ($shelves as $slug => $shelf) {
         }
     }
 }
+
+$ledger['categories'] = array_values(array_unique($ledger['categories']));
+$ledger['links'] = array_values(array_map('json_decode',
+    array_unique(array_map('json_encode', $ledger['links'])), array_fill(0, count(array_unique(array_map('json_encode', $ledger['links']))), true)));
 
 file_put_contents($ledgerPath, json_encode($ledger, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE));
 
