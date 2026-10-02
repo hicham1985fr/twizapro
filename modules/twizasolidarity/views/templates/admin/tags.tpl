@@ -107,7 +107,7 @@
             <th>{l s='Place' d='Modules.Twizasolidarity.Admin'}</th>
             <th>{l s='Kind' d='Modules.Twizasolidarity.Admin'}</th>
             <th class="text-center">{l s='Products there' d='Modules.Twizasolidarity.Admin'}</th>
-            <th class="text-center">{l s='Order' d='Modules.Twizasolidarity.Admin'}</th>
+            <th class="text-center">{l s='Position' d='Modules.Twizasolidarity.Admin'}</th>
             <th class="text-center">{l s='Shown' d='Modules.Twizasolidarity.Admin'}</th>
             <th></th>
           </tr>
@@ -155,7 +155,7 @@
             {/foreach}
           </select>
           <input type="number" min="0" class="form-control" name="ts_position" value="0" style="width:90px"
-                 title="{l s='Order' d='Modules.Twizasolidarity.Admin'}" />
+                 title="{l s='Position' d='Modules.Twizasolidarity.Admin'}" />
           <button type="submit" name="submitTsTagAction" class="btn btn-primary">{l s='Show it there' d='Modules.Twizasolidarity.Admin'}</button>
         </form>
       {/if}
