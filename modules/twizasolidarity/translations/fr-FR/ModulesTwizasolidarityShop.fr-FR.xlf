@@ -3891,6 +3891,238 @@
         <source>That is no longer available in the quantity requested. Please reload the page.</source>
         <target>Ce produit n’est plus disponible dans la quantité demandée. Rechargez la page.</target>
       </trans-unit>
+      <trans-unit id="57f5910029b6dd5ab276a452c5913b2b50ca9112" resname="This file is incomplete.">
+        <source>This file is incomplete.</source>
+        <target>Ce dossier est incomplet.</target>
+      </trans-unit>
+      <trans-unit id="0b8a8d7ffa35dfb1982f138defb9d52f6fc6ece0" resname="A quote needs a quantity of at least one.">
+        <source>A quote needs a quantity of at least one.</source>
+        <target>Un devis nécessite une quantité d’au moins un.</target>
+      </trans-unit>
+      <trans-unit id="2242c7b9e69b4dfefafdec2470d7029df6ec63b1" resname="A quote needs a product.">
+        <source>A quote needs a product.</source>
+        <target>Un devis nécessite un produit.</target>
+      </trans-unit>
+      <trans-unit id="8331a9e09a67698eecead8b81e59e09a6661ef54" resname="That sales channel is declared but not yet operational.">
+        <source>That sales channel is declared but not yet operational.</source>
+        <target>Ce canal de vente est déclaré mais n’est pas encore opérationnel.</target>
+      </trans-unit>
+      <trans-unit id="2d79915c1e73b9ce5e397c0a906f220bc4cb8353" resname="That sales channel does not exist.">
+        <source>That sales channel does not exist.</source>
+        <target>Ce canal de vente n’existe pas.</target>
+      </trans-unit>
+      <trans-unit id="0ff90516bebde3cb4a739216b8374aeac020918b" resname="That fulfilment mode does not exist.">
+        <source>That fulfilment mode does not exist.</source>
+        <target>Ce mode d’exécution n’existe pas.</target>
+      </trans-unit>
+      <trans-unit id="334418f7fa848ccdfed93892f58bd70b331f8862" resname="A kiosk quote must name its device.">
+        <source>A kiosk quote must name its device.</source>
+        <target>Un devis de kiosque doit indiquer son appareil.</target>
+      </trans-unit>
+      <trans-unit id="28751dd190a0de3d8cdca54e78895635b64ac02b" resname="That kiosk may not take an order here.">
+        <source>That kiosk may not take an order here.</source>
+        <target>Ce kiosque ne peut pas prendre de commande ici.</target>
+      </trans-unit>
+      <trans-unit id="5d5fb9f97fe1466a710b09d8a86476742d88f4a2" resname="That product reference is not usable.">
+        <source>That product reference is not usable.</source>
+        <target>Cette référence produit n’est pas utilisable.</target>
+      </trans-unit>
+      <trans-unit id="4762c01e3300dd23226b9cdd383e8ed6b7d4e36c" resname="That product or combination does not resolve in the catalogue.">
+        <source>That product or combination does not resolve in the catalogue.</source>
+        <target>Ce produit ou cette déclinaison est introuvable dans le catalogue.</target>
+      </trans-unit>
+      <trans-unit id="58f0281d4e718b84fb99e61446ba60405a757f77" resname="The quote could not be stored.">
+        <source>The quote could not be stored.</source>
+        <target>Le devis n’a pas pu être enregistré.</target>
+      </trans-unit>
+      <trans-unit id="2215615b7e37b166214c1d4bd01e1ee2a92bcc46" resname="The quote line could not be stored.">
+        <source>The quote line could not be stored.</source>
+        <target>La ligne du devis n’a pas pu être enregistrée.</target>
+      </trans-unit>
+      <trans-unit id="ce8151c283b947256c264a92e50e7bcdea9bdbfb" resname="That is not a basket token.">
+        <source>That is not a basket token.</source>
+        <target>Ce n’est pas un jeton de panier.</target>
+      </trans-unit>
+      <trans-unit id="8b7248aa25d4b03d46b6d469ee3a1c9743a2fbd7" resname="A line needs a quantity of at least one.">
+        <source>A line needs a quantity of at least one.</source>
+        <target>Une ligne nécessite une quantité d’au moins un.</target>
+      </trans-unit>
+      <trans-unit id="4ab39379ba8f807ec59f65d7036585b0d9360240" resname="A line needs a product.">
+        <source>A line needs a product.</source>
+        <target>Une ligne nécessite un produit.</target>
+      </trans-unit>
+      <trans-unit id="bc9ff23f9c8bdede63cbeb223ff8686e6adafc9b" resname="No basket answers to that token.">
+        <source>No basket answers to that token.</source>
+        <target>Aucun panier ne correspond à ce jeton.</target>
+      </trans-unit>
+      <trans-unit id="36828666955574b4c3bc4211cfdbf4f635ac8d9e" resname="That line could not be added to the basket.">
+        <source>That line could not be added to the basket.</source>
+        <target>Cette ligne n’a pas pu être ajoutée au panier.</target>
+      </trans-unit>
+      <trans-unit id="8c62b283f3292f6192ad01b52c564639dc462665" resname="That kiosk belongs to a different sales point.">
+        <source>That kiosk belongs to a different sales point.</source>
+        <target>Ce kiosque appartient à un autre point de vente.</target>
+      </trans-unit>
+      <trans-unit id="55080a36db4c232f5e46a7682187eb5f65a765ab" resname="A kiosk quote must say which sales point it is standing in.">
+        <source>A kiosk quote must say which sales point it is standing in.</source>
+        <target>Un devis de kiosque doit indiquer dans quel point de vente il se trouve.</target>
+      </trans-unit>
+      <trans-unit id="7e06e5747ef670bd7801d758524dd8bd8bfda724" resname="The minimum preparation delay cannot be negative.">
+        <source>The minimum preparation delay cannot be negative.</source>
+        <target>Le délai de préparation minimal ne peut pas être négatif.</target>
+      </trans-unit>
+      <trans-unit id="1c1fbefc55768dcf1beb9d109746b95e73ba9220" resname="The maximum preparation delay cannot be negative.">
+        <source>The maximum preparation delay cannot be negative.</source>
+        <target>Le délai de préparation maximal ne peut pas être négatif.</target>
+      </trans-unit>
+      <trans-unit id="c2bb1994edf9c526e65d174757ba2a6693c51c4e" resname="The maximum preparation delay cannot be shorter than the minimum.">
+        <source>The maximum preparation delay cannot be shorter than the minimum.</source>
+        <target>Le délai de préparation maximal ne peut pas être inférieur au minimal.</target>
+      </trans-unit>
+      <trans-unit id="b318df7da74a9419c108bcfd9e543872fba6c309" resname="Submitted for review">
+        <source>Submitted for review</source>
+        <target>Envoyée pour examen</target>
+      </trans-unit>
+      <trans-unit id="37b3541f4af033c011bb2c6e64aee4dca7878ba2" resname="Superseded by a change to the offer">
+        <source>Superseded by a change to the offer</source>
+        <target>Caduque suite à une modification de l’offre</target>
+      </trans-unit>
+      <trans-unit id="7baeb781ecb8eff808d3cc14c967571dac405f54" resname="A proposed purchase price must be greater than zero.">
+        <source>A proposed purchase price must be greater than zero.</source>
+        <target>Un prix d’achat proposé doit être supérieur à zéro.</target>
+      </trans-unit>
+      <trans-unit id="68610f24431d4ca56781742aa262cded86b1aba6" resname="Unknown supply mode.">
+        <source>Unknown supply mode.</source>
+        <target>Mode d’approvisionnement inconnu.</target>
+      </trans-unit>
+      <trans-unit id="704eada8ab873a3ca711c920bc821ed5715f142a" resname="Unknown fulfilment execution mode.">
+        <source>Unknown fulfilment execution mode.</source>
+        <target>Mode d’exécution inconnu.</target>
+      </trans-unit>
+      <trans-unit id="996ccd875e1ba5944d80be2b7cadc9c055b34866" resname="purchase_price">
+        <source>purchase_price</source>
+        <target>Prix d’achat</target>
+      </trans-unit>
+      <trans-unit id="2bf038f41e791e35ee6ac3ecb35e49587e9fffee" resname="minimum_quantity">
+        <source>minimum_quantity</source>
+        <target>Quantité minimale</target>
+      </trans-unit>
+      <trans-unit id="ba90a27d941cd4a4d362c7fba9d7dac61c605d07" resname="preparation_days_min">
+        <source>preparation_days_min</source>
+        <target>Délai de préparation, minimum</target>
+      </trans-unit>
+      <trans-unit id="cbeac0f9305235c36d9fe5e6d8235080d62b0678" resname="preparation_days_max">
+        <source>preparation_days_max</source>
+        <target>Délai de préparation, maximum</target>
+      </trans-unit>
+      <trans-unit id="c143c399f400d94eeac5e17b39c880c4c8611ad5" resname="default_supply_mode">
+        <source>default_supply_mode</source>
+        <target>Mode d’approvisionnement par défaut</target>
+      </trans-unit>
+      <trans-unit id="089a6cc82efd989b0b7a010eec894f7763004f75" resname="A purchase price is required.">
+        <source>A purchase price is required.</source>
+        <target>Un prix d’achat est obligatoire.</target>
+      </trans-unit>
+      <trans-unit id="4841d12be8494b4f3ab68d03a967102fa6ad9b38" resname="The purchase price must be a number.">
+        <source>The purchase price must be a number.</source>
+        <target>Le prix d’achat doit être un nombre.</target>
+      </trans-unit>
+      <trans-unit id="08b4448477a305fa682062b4e5e698629d1fa3d5" resname="The purchase price cannot be negative.">
+        <source>The purchase price cannot be negative.</source>
+        <target>Le prix d’achat ne peut pas être négatif.</target>
+      </trans-unit>
+      <trans-unit id="95bc263f787eb26c01aa069a3dcf676987df6022" resname="The purchase price is too large.">
+        <source>The purchase price is too large.</source>
+        <target>Le prix d’achat est trop élevé.</target>
+      </trans-unit>
+      <trans-unit id="01f29842676568fe13678994cac57f279921bee2" resname="The minimum quantity must be at least 1.">
+        <source>The minimum quantity must be at least 1.</source>
+        <target>La quantité minimale doit être d’au moins 1.</target>
+      </trans-unit>
+      <trans-unit id="537eea9f48ab3f03e5d85c03c75048b2fb304350" resname="The maximum quantity must be at least 1.">
+        <source>The maximum quantity must be at least 1.</source>
+        <target>La quantité maximale doit être d’au moins 1.</target>
+      </trans-unit>
+      <trans-unit id="64837598b2ca631ae0e4d2616daea6f85cad0969" resname="The maximum quantity cannot be lower than the minimum quantity.">
+        <source>The maximum quantity cannot be lower than the minimum quantity.</source>
+        <target>La quantité maximale ne peut pas être inférieure à la quantité minimale.</target>
+      </trans-unit>
+      <trans-unit id="12ca2fc621c0547572506a133babd6a1a44972af" resname="The production capacity must be at least 1 when it is given.">
+        <source>The production capacity must be at least 1 when it is given.</source>
+        <target>La capacité de production doit être d’au moins 1 lorsqu’elle est indiquée.</target>
+      </trans-unit>
+      <trans-unit id="5b2029288e32e405c1e7da9c5c31a669753045f4" resname="Unknown production capacity period.">
+        <source>Unknown production capacity period.</source>
+        <target>Période de capacité de production inconnue.</target>
+      </trans-unit>
+      <trans-unit id="9c63def5a01aa246bc11d38cd211cc0e8e767bbc" resname="A production capacity needs a period (day, week or month).">
+        <source>A production capacity needs a period (day, week or month).</source>
+        <target>Une capacité de production nécessite une période (jour, semaine ou mois).</target>
+      </trans-unit>
+      <trans-unit id="2bc4accf3f78129773feb99fbe1b550be758e962" resname="A capacity period needs a quantity.">
+        <source>A capacity period needs a quantity.</source>
+        <target>Une période de capacité nécessite une quantité.</target>
+      </trans-unit>
+      <trans-unit id="63614c6e1a729249d0725dd46ba93e8f702d7743" resname="The minimum preparation delay must be a whole number of days.">
+        <source>The minimum preparation delay must be a whole number of days.</source>
+        <target>Le délai de préparation minimal doit être un nombre entier de jours.</target>
+      </trans-unit>
+      <trans-unit id="2bc8bda5a208bd50f75e258111e287399e343ad9" resname="The maximum preparation delay must be a whole number of days.">
+        <source>The maximum preparation delay must be a whole number of days.</source>
+        <target>Le délai de préparation maximal doit être un nombre entier de jours.</target>
+      </trans-unit>
+      <trans-unit id="2e00359b9802d1fa28aa05450482d8df1c0cf61f" resname="Submitted">
+        <source>Submitted</source>
+        <target>Soumise</target>
+      </trans-unit>
+      <trans-unit id="9be16685dcec8eb0ad52935a8d5e1998c30bb524" resname="Changes requested">
+        <source>Changes requested</source>
+        <target>Modifications demandées</target>
+      </trans-unit>
+      <trans-unit id="78e2b533927131401ce5d801cf871e7ca3118e7d" resname="Approved — awaiting catalogue product">
+        <source>Approved — awaiting catalogue product</source>
+        <target>Approuvée — en attente du produit au catalogue</target>
+      </trans-unit>
+      <trans-unit id="3630f6b351e3a1dd9caa4c77b79f372e81a7a796" resname="Materialised">
+        <source>Materialised</source>
+        <target>Matérialisée</target>
+      </trans-unit>
+      <trans-unit id="ef42ed63d18e36e161df9d65102d73f4a5aad5b1" resname="A product name is required.">
+        <source>A product name is required.</source>
+        <target>Le nom du produit est obligatoire.</target>
+      </trans-unit>
+      <trans-unit id="a29b6e558e2cb81ac0fa870cd9470d6ca4f13618" resname="The product name is too long.">
+        <source>The product name is too long.</source>
+        <target>Le nom du produit est trop long.</target>
+      </trans-unit>
+      <trans-unit id="1f9e50a8e3d73cf6be41b7bd976593efa903f650" resname="A description is required — TWIZA reviews this to decide whether to carry the product.">
+        <source>A description is required — TWIZA reviews this to decide whether to carry the product.</source>
+        <target>Une description est obligatoire — TWIZA l’examine pour décider de proposer ou non le produit.</target>
+      </trans-unit>
+      <trans-unit id="e2a48737ad09d217a6cef6db495711310e85bc32" resname="The description is too long.">
+        <source>The description is too long.</source>
+        <target>La description est trop longue.</target>
+      </trans-unit>
+      <trans-unit id="3af6c68e246f6174fe7ab5a65ae3278ee433ecfe" resname="The suggested category is too long.">
+        <source>The suggested category is too long.</source>
+        <target>La catégorie suggérée est trop longue.</target>
+      </trans-unit>
+      <trans-unit id="36b57928b82f89789e35d1c5c299be9367312fe5" resname="Your internal reference is too long.">
+        <source>Your internal reference is too long.</source>
+        <target>Votre référence interne est trop longue.</target>
+      </trans-unit>
+      <trans-unit id="b233f3e17908d6691d5eb5f22bcb0136ac11d638" resname="A requested purchase price must be greater than zero.">
+        <source>A requested purchase price must be greater than zero.</source>
+        <target>Un prix d’achat demandé doit être supérieur à zéro.</target>
+      </trans-unit>
+      <trans-unit id="39d52774db38b6c5473f95f42942065c35fc6253" resname="A currency is required.">
+        <source>A currency is required.</source>
+        <target>Une devise est obligatoire.</target>
+      </trans-unit>
+      <trans-unit id="59e92e555f6d6eef16bf7ddcf6d8e09b89d70f26" resname="This purchase price (%s) is below the minimum this producer accepts (%s). Volume pricing is allowed down to that figure and no further.">
+        <source>This purchase price (%s) is below the minimum this producer accepts (%s). Volume pricing is allowed down to that figure and no further.</source>
+        <target>Ce prix d’achat (%s) est inférieur au minimum accepté par ce producteur (%s). La tarification par volume est permise jusqu’à ce montant, pas en dessous.</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>
