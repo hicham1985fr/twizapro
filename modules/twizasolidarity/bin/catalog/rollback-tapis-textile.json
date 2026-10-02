@@ -1,0 +1,189 @@
+{
+    "created_at": "2026-10-02T00:55:41+00:00",
+    "parent": 203,
+    "categories": [
+        217,
+        218,
+        219,
+        220,
+        221
+    ],
+    "links": [
+        {
+            "category": 217,
+            "product": 1244
+        },
+        {
+            "category": 217,
+            "product": 1245
+        },
+        {
+            "category": 217,
+            "product": 1250
+        },
+        {
+            "category": 217,
+            "product": 1251
+        },
+        {
+            "category": 217,
+            "product": 1256
+        },
+        {
+            "category": 217,
+            "product": 1257
+        },
+        {
+            "category": 217,
+            "product": 1261
+        },
+        {
+            "category": 217,
+            "product": 1262
+        },
+        {
+            "category": 217,
+            "product": 1263
+        },
+        {
+            "category": 217,
+            "product": 1264
+        },
+        {
+            "category": 217,
+            "product": 1265
+        },
+        {
+            "category": 217,
+            "product": 1266
+        },
+        {
+            "category": 217,
+            "product": 1267
+        },
+        {
+            "category": 217,
+            "product": 1302
+        },
+        {
+            "category": 217,
+            "product": 1303
+        },
+        {
+            "category": 217,
+            "product": 1396
+        },
+        {
+            "category": 217,
+            "product": 1440
+        },
+        {
+            "category": 217,
+            "product": 1948
+        },
+        {
+            "category": 217,
+            "product": 1949
+        },
+        {
+            "category": 217,
+            "product": 2021
+        },
+        {
+            "category": 217,
+            "product": 2022
+        },
+        {
+            "category": 217,
+            "product": 2023
+        },
+        {
+            "category": 217,
+            "product": 2024
+        },
+        {
+            "category": 217,
+            "product": 2025
+        },
+        {
+            "category": 218,
+            "product": 1397
+        },
+        {
+            "category": 218,
+            "product": 1398
+        },
+        {
+            "category": 218,
+            "product": 1416
+        },
+        {
+            "category": 219,
+            "product": 1375
+        },
+        {
+            "category": 219,
+            "product": 1407
+        },
+        {
+            "category": 219,
+            "product": 1408
+        },
+        {
+            "category": 219,
+            "product": 1409
+        },
+        {
+            "category": 219,
+            "product": 1411
+        },
+        {
+            "category": 219,
+            "product": 1415
+        },
+        {
+            "category": 219,
+            "product": 1953
+        },
+        {
+            "category": 220,
+            "product": 1395
+        },
+        {
+            "category": 220,
+            "product": 1554
+        },
+        {
+            "category": 220,
+            "product": 1555
+        },
+        {
+            "category": 220,
+            "product": 1579
+        },
+        {
+            "category": 220,
+            "product": 1580
+        },
+        {
+            "category": 221,
+            "product": 1366
+        },
+        {
+            "category": 221,
+            "product": 1410
+        },
+        {
+            "category": 221,
+            "product": 1412
+        },
+        {
+            "category": 221,
+            "product": 1413
+        },
+        {
+            "category": 221,
+            "product": 1414
+        }
+    ]
+}
