@@ -813,7 +813,7 @@ class CooperativeDirectoryService
                     $this->landingDropImg($dir, $imgMap, $key);
                     $imgMap[$key] = $filename;
                 } else {
-                    $errors[] = $key . ': ' . $this->t('upload failed');
+                    $errors[] = $key . ': ' . $this->t('échec du téléversement');
                 }
             }
             if (\Tools::getValue('reset_' . $key)) {
