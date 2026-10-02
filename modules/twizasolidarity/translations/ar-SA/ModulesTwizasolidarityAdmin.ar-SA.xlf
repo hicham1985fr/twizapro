@@ -16148,6 +16148,98 @@
         <source>Refused: that table is not managed by this repository.</source>
         <target>مرفوض: هذا الجدول لا تديره طبقة البيانات هذه.</target>
       </trans-unit>
+      <trans-unit id="8c7f353d74d4b13be427f9d1f87705d633009a73" resname="That action is not supported.">
+        <source>That action is not supported.</source>
+        <target>هذا الإجراء غير مدعوم.</target>
+      </trans-unit>
+      <trans-unit id="ca8221d0f161cc2bdde731df7cb50f07f50e55b4" resname="The assigning employee could not be established from the authenticated context.">
+        <source>The assigning employee could not be established from the authenticated context.</source>
+        <target>تعذّر تحديد الموظف القائم بالإسناد انطلاقًا من سياق الدخول الموثَّق.</target>
+      </trans-unit>
+      <trans-unit id="7ce5cbec29475d2e85f97ad464b8f2cde14e923c" resname="That order line does not exist.">
+        <source>That order line does not exist.</source>
+        <target>سطر الطلبية هذا غير موجود.</target>
+      </trans-unit>
+      <trans-unit id="f785a928cab40ae4d59f106a9d7ae6b1b9c76611" resname="The employee could not be established.">
+        <source>The employee could not be established.</source>
+        <target>تعذّر تحديد الموظف.</target>
+      </trans-unit>
+      <trans-unit id="2bb6673a938a1c882d535fe72e4679029d7e5644" resname="That line has no active assignment.">
+        <source>That line has no active assignment.</source>
+        <target>لا يحمل هذا السطر أي إسناد نشط.</target>
+      </trans-unit>
+      <trans-unit id="f15baf2c93229157d122fb5e7605f378b32df6a2" resname="That assignment was changed by somebody else.">
+        <source>That assignment was changed by somebody else.</source>
+        <target>عدّل شخص آخر هذا الإسناد.</target>
+      </trans-unit>
+      <trans-unit id="ac5d33d35abc61c0f2410c5c71370d3d17a20f33" resname="Another assignment already holds this line; reload and try again.">
+        <source>Another assignment already holds this line; reload and try again.</source>
+        <target>إسناد آخر يحوز هذا السطر أصلًا؛ أعد التحميل وحاول مجددًا.</target>
+      </trans-unit>
+      <trans-unit id="475683dd32d422f77e4b64d35984f0e6fb0c9668" resname="Assignment recorded.">
+        <source>Assignment recorded.</source>
+        <target>سُجِّل الإسناد.</target>
+      </trans-unit>
+      <trans-unit id="1c7eb22495b599c81731f3bff34e8cfcb1e2a5c5" resname="That cooperative or offer is not eligible to supply this product.">
+        <source>That cooperative or offer is not eligible to supply this product.</source>
+        <target>هذا الشريك أو هذا العرض غير مؤهَّل لتوريد هذا المنتج.</target>
+      </trans-unit>
+      <trans-unit id="60d04cab92a4228c803fcd7767c9744ef895351a" resname="That offer belongs to a different cooperative.">
+        <source>That offer belongs to a different cooperative.</source>
+        <target>هذا العرض يعود إلى شريك آخر.</target>
+      </trans-unit>
+      <trans-unit id="7164efdfb548563a0ac5d6d1c3e708718d341434" resname="That offer is for a different product than the one ordered.">
+        <source>That offer is for a different product than the one ordered.</source>
+        <target>هذا العرض يخصّ منتجًا غير المنتج المطلوب في الطلبية.</target>
+      </trans-unit>
+      <trans-unit id="e1859826f471af9b00e3ba2f10deea481b306772" resname="The quantity must be greater than zero.">
+        <source>The quantity must be greater than zero.</source>
+        <target>يجب أن تكون الكمية أكبر من صفر.</target>
+      </trans-unit>
+      <trans-unit id="d1dd7637355ba8273e599571d7bed4dc25b547f0" resname="The quantity is larger than the order line.">
+        <source>The quantity is larger than the order line.</source>
+        <target>الكمية أكبر من كمية سطر الطلبية.</target>
+      </trans-unit>
+      <trans-unit id="13e6423f98035e32b21b97d09ddd4c130a559d48" resname="The quantity is larger than what remains unassigned on this line.">
+        <source>The quantity is larger than what remains unassigned on this line.</source>
+        <target>الكمية أكبر مما بقي غير مُسنَد في هذا السطر.</target>
+      </trans-unit>
+      <trans-unit id="7f5a68af595b1b722257c992ed990bdde8f773e1" resname="This line already has an active assignment; reassign it instead.">
+        <source>This line already has an active assignment; reassign it instead.</source>
+        <target>لهذا السطر إسناد نشط أصلًا؛ أعد إسناده بدل ذلك.</target>
+      </trans-unit>
+      <trans-unit id="bab2c2c8b58e0dbe95cf8ef8cded10198b9ca64a" resname="The assignment was refused.">
+        <source>The assignment was refused.</source>
+        <target>رُفض الإسناد.</target>
+      </trans-unit>
+      <trans-unit id="3672556ba46e8174a01c862af3776709d19f00d9" resname="The order has moved on since that event; the decision was not recorded against a superseded transition.">
+        <source>The order has moved on since that event; the decision was not recorded against a superseded transition.</source>
+        <target>تقدّمت الطلبية منذ ذلك الحدث؛ ولم يُسجَّل القرار على انتقال متجاوَز.</target>
+      </trans-unit>
+      <trans-unit id="fc56e41acf62897b9cdf63e872ddda1b3b5c4611" resname="That reason is not available at this stage of the order.">
+        <source>That reason is not available at this stage of the order.</source>
+        <target>هذا السبب غير متاح في هذه المرحلة من الطلبية.</target>
+      </trans-unit>
+      <trans-unit id="e7cc230816cdce604c783b1403df42c7ff477724" resname="The recording employee could not be established from the authenticated context.">
+        <source>The recording employee could not be established from the authenticated context.</source>
+        <target>تعذّر تحديد الموظف المسجِّل انطلاقًا من سياق الدخول الموثَّق.</target>
+      </trans-unit>
+      <trans-unit id="193d9842efbdb3d8d1e49138ce54029228bc2622" resname="That order-history event does not exist.">
+        <source>That order-history event does not exist.</source>
+        <target>حدث سجلّ الطلبية هذا غير موجود.</target>
+      </trans-unit>
+      <trans-unit id="a2843680c6e7f1ca356ee36953af0370cb354d26" resname="Refusing an incoherent assignment: line, cooperative, offer and quantity must all be present and positive.">
+        <source>Refusing an incoherent assignment: line, cooperative, offer and quantity must all be present and positive.</source>
+        <target>رُفض إسناد غير متّسق: يجب أن يكون السطر والشريك والعرض والكمية كلها موجودة وموجبة.</target>
+      </trans-unit>
+      <trans-unit id="181d5aaf911e6eac5d4cd0222d1d474308238dff" resname="Refusing to attribute a cancellation reason to a seller: no order in this installation can identify one.">
+        <source>Refusing to attribute a cancellation reason to a seller: no order in this installation can identify one.</source>
+        <target>رُفض تحميل سبب إلغاء لبائع: لا توجد في هذا التثبيت أي طلبية تسمح بتحديده.</target>
+      </trans-unit>
+      <trans-unit id="0438d6ec220d8245821dce3f347f1580eb3bf018" resname="Assignment cancelled.">
+        <source>Assignment cancelled.</source>
+        <target>أُلغي الإسناد.</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

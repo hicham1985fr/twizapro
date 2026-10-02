@@ -63,7 +63,7 @@
         <tbody>
         {foreach from=$ts_by_outcome key=outcome item=n}
           <tr>
-            <td><code>{$outcome|escape:'html':'UTF-8'}</code></td>
+            <td>{$ts_outcome_labels[$outcome]|default:$outcome|escape:'html':'UTF-8'}</td>
             <td>{$n|intval}</td>
           </tr>
         {/foreach}

@@ -179,7 +179,7 @@ class AdminTsOrderOutcomesController extends ModuleAdminController
             /* The order transition already happened and stays exactly as it
                was: a failure to record supplementary evidence must never undo
                an established state change (§22). */
-            $this->errors[] = $result['message'];
+            $this->errors[] = $this->module->t((string) $result['message']);
 
             return false;
         }
