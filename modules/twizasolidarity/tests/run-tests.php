@@ -46898,4 +46898,97 @@ $r->test('1022. The owner\'s words of 2026-10-02: a rank, a rayon, the kiosk, th
     $r->assertSame('تعذّر الاتصال بالزبون', $ar['Client injoignable'] ?? null, 'the cancellation reasons say « الزبون »');
 });
 
+$r->test('1023. Three more families become shelves — by the Type a person entered, never by a name', function (TestRunner $r) use ($moduleDir) {
+    /* From the mockup `ex_twiza.jpeg`, approved by the owner on 2026-10-02 for
+       Mode & Accessoires (207), Beauté & Soin (214) and Produits du terroir
+       (215). The method is the one « Tapis & Textile » proved (topic 1020 and
+       bin/catalog/split-tapis-textile.php); this guards that it was copied
+       whole, not in part. */
+
+    $split = (string) file_get_contents($moduleDir . '/bin/catalog/split-family.php');
+    $facets = (string) file_get_contents($moduleDir . '/bin/catalog/facets-family.php');
+
+    $r->assert($split !== '' && $facets !== '', 'both scripts exist');
+
+    /* ── THE DISTRIBUTION IS READ, NOT INVENTED ── */
+    $r->assert(strpos($split, 'const FEATURE_TYPE = 7;') !== false, 'it reads the Type feature, id 7');
+    $r->assert(strpos($split, 'product_lang') === false,
+        'and never a product NAME — the Type a person entered is the only thing that decides');
+    $r->assert(strpos($split, "ARRÊT : la somme ne retombe pas sur le nombre de produits.") !== false,
+        'placed + unplaced must equal the family, or it stops before writing');
+    $r->assert(strpos($split, 'range sur {$seen[$t]} et sur {$slug}') !== false,
+        'a Type that ranges onto two shelves stops it — the order of an array must not decide');
+
+    /* The approved list completes the Type; it never contradicts it. */
+    $r->assert(strpos($split, "--extra=") !== false, 'an approved list can be applied later with --extra');
+    $r->assert(strpos($split, 'la liste ne le contredit pas') !== false,
+        'and a row aimed at a product that carries a Type is ignored');
+
+    /* ── WHAT IS DELIBERATELY NOT PLACED ── */
+    preg_match_all("~'types' => \[([^\]]*)\]~", $split, $typeLists);
+    $allTypes = implode(',', $typeLists[1]);
+    $r->assert(strpos($allTypes, "'Coffret'") === false,
+        'a coffret holds several shelves, so it is placed on none (it stays in Cadeaux & Coffrets)');
+
+    /* ── THE NESTED SET ── */
+    $r->assert(strpos($split, 'new Category()') !== false && preg_match('~INSERT\s+INTO\s+`?\{?\$?P?\}?category`~i', $split) === 0,
+        'categories are created through the Category object, never an INSERT');
+    $regen = strpos($split, 'Category::regenerateEntireNtree();');
+    $r->assert($regen !== false, 'the tree is regenerated');
+    $r->assert($regen !== false && strpos($split, 'ARBRE INCOHÉRENT', $regen) !== false,
+        'and ASSERTED afterwards: inverted nodes, duplicate nleft, a child outside its parent');
+
+    /* ── THE LEDGER COMES FIRST ── */
+    $ledgerAt = strpos($split, '$saveLedger();');
+    $createAt = strpos($split, '$category->add()');
+    $r->assert($ledgerAt !== false && $createAt !== false && $ledgerAt < $createAt,
+        'the rollback ledger is written before the first category is created');
+    $r->assert(strpos($split, "\$ledger['runs'] = (array) (\$previous['runs'] ?? []);") !== false,
+        'and it accumulates — the 203 ledger was once overwritten by its own second run');
+
+    foreach ([207, 214, 215] as $family) {
+        $ledger = json_decode((string) @file_get_contents($moduleDir . '/bin/catalog/rollback-family-' . $family . '.json'), true);
+        $r->assert(is_array($ledger) && (int) ($ledger['parent'] ?? 0) === $family
+            && count((array) ($ledger['categories'] ?? [])) === 7 && count((array) ($ledger['links'] ?? [])) > 0,
+            'the ledger of ' . $family . ' records its seven shelves and their links');
+    }
+
+    /* ── EVERY SHELF IS NAMED IN ARABIC ── */
+    preg_match_all("~'name' => \['fr' => '([^']+)', 'ar' => '([^']*)'~u", $split, $names, PREG_SET_ORDER);
+    $r->assertSame(21, count($names), 'twenty-one shelves are declared');
+
+    foreach ($names as $n) {
+        $r->assert(preg_match('~\p{Arabic}~u', $n[2]) === 1, '« ' . $n[1] . ' » has an Arabic name');
+    }
+
+    /* ── THE FILTERS, AND THE COLUMN THAT MADE THEM INVISIBLE ── */
+    $r->assert(strpos($facets, "'controller' => 'category',") !== false,
+        "every layered_category row carries controller = 'category', or the front reads none of them");
+    $r->assert(strpos($facets, 'invalidateLayeredFilterBlockCache()') !== false
+        && stripos($facets, 'DELETE FROM') === false,
+        "the faceted search's cache is invalidated through its own API, never by a DELETE of ours");
+    $r->assert(strpos($facets, "'type' => 'category', 'id_value' => 0, 'position' => 0") !== false,
+        'the family gains « Catégories » at the top');
+
+    /* ── EVERY NEW SLUG HAS ITS ICON ── */
+    $tpl = (string) file_get_contents($moduleDir . '/../../themes/twiza/templates/catalog/_partials/tw-shelf-strip.tpl');
+    preg_match_all("~^\s+'([a-z-]+)' => \['types'~m", $split, $slugs);
+    $r->assertSame(21, count($slugs[1]), 'twenty-one slugs');
+
+    foreach ($slugs[1] as $slug) {
+        $r->assert(strpos($tpl, "\$shelf.slug == '" . $slug . "'") !== false,
+            'the strip draws an icon for « ' . $slug . ' » rather than the neutral one');
+    }
+
+    /* ── THE SHELVES ARE NOT TAGS ──
+       Tag inheritance (ADR-323) feeds the FAMILIES from the rayons. A shelf is
+       a grandchild of 202; were it a tag, a rule could be pointed at it and
+       the engine would start adding and taking back shelf links. */
+    $repo = (string) file_get_contents($moduleDir . '/src/Infrastructure/Persistence/TagRepository.php');
+    $at = strpos($repo, 'public function isTag(int $idCategory): bool');
+    $body = $at === false ? '' : substr($repo, $at, 500);
+    $r->assert(strpos($body, '`id_parent` = \' . $root') !== false && strpos($body, 'nleft') === false,
+        'isTag() is the DIRECT children of the tag root only — never its subtree');
+});
+
 exit($r->summary());
