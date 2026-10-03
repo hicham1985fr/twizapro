@@ -1,0 +1,906 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xliff xmlns="urn:oasis:names:tc:xliff:document:1.2" version="1.2">
+  <file source-language="en-US" target-language="ar-SA" datatype="plaintext" original="not.available">
+    <header>
+      <tool tool-id="twizabadges" tool-name="TWIZA Badges"/>
+    </header>
+    <body>
+      <trans-unit id="816c52fd2bdd94a63cd0944823a6c0aa9384c103" resname="No">
+        <source>No</source>
+        <target>لا</target>
+      </trans-unit>
+      <trans-unit id="4e9f7a31eef4c69e0aacb643f6856372cd6e3247" resname="Present">
+        <source>Present</source>
+        <target>موجود</target>
+      </trans-unit>
+      <trans-unit id="c67dd20ee842986086a0a915ddc2a279490130ed" resname="Key">
+        <source>Key</source>
+        <target>المفتاح</target>
+      </trans-unit>
+      <trans-unit id="8dce170de238b1feda2ecd9674ea3ca0d068fbcb" resname="Value">
+        <source>Value</source>
+        <target>القيمة</target>
+      </trans-unit>
+      <trans-unit id="adac69379a626c2436948a4ef1792c7d719ef929" resname="Code">
+        <source>Code</source>
+        <target>الرمز</target>
+      </trans-unit>
+      <trans-unit id="709a23220f2c3d64d1e1d6d18c4d5280f8d82fca" resname="Name">
+        <source>Name</source>
+        <target>الاسم</target>
+      </trans-unit>
+      <trans-unit id="3deb7456519697ecf4eefc455516c969a3681bae" resname="Type">
+        <source>Type</source>
+        <target>النوع</target>
+      </trans-unit>
+      <trans-unit id="cf1c85adba548e8d681255278976584a7e4a44de" resname="Position">
+        <source>Position</source>
+        <target>الترتيب</target>
+      </trans-unit>
+      <trans-unit id="a733b809d2f1233496ab516eed0f3ef75cf3791a" resname="Active">
+        <source>Active</source>
+        <target>مفعَّل</target>
+      </trans-unit>
+      <trans-unit id="5301648dcf6b53cefc9ed52999aaa92d4603cae0" resname="Edit">
+        <source>Edit</source>
+        <target>تعديل</target>
+      </trans-unit>
+      <trans-unit id="bce06414177f72ab70e6387b6af9f8ceef0d6049" resname="Search">
+        <source>Search</source>
+        <target>بحث</target>
+      </trans-unit>
+      <trans-unit id="6a72085653e4c5be8c7640c868ef787cbcf063d1" resname="All">
+        <source>All</source>
+        <target>الكل</target>
+      </trans-unit>
+      <trans-unit id="77dfd2135f4db726c47299bb55be26f7f4525a46" resname="Cancel">
+        <source>Cancel</source>
+        <target>إلغاء</target>
+      </trans-unit>
+      <trans-unit id="bae7d5be70820ed56467bd9a63744e23b47bd711" resname="Status">
+        <source>Status</source>
+        <target>الحالة</target>
+      </trans-unit>
+      <trans-unit id="03128bed906297aaae20f8f5b84b2c5ec6e0f459" resname="Verification">
+        <source>Verification</source>
+        <target>التحقق</target>
+      </trans-unit>
+      <trans-unit id="8ad8302d110b05d7e02330dac58628134fdcff02" resname="Translations">
+        <source>Translations</source>
+        <target>الترجمات</target>
+      </trans-unit>
+      <trans-unit id="396c2137a0b503759e5d4930af8a16aa28ce3ee7" resname="Short description">
+        <source>Short description</source>
+        <target>وصف مختصر</target>
+      </trans-unit>
+      <trans-unit id="97e6907b70a51197746c7a59244053494e95092c" resname="ICE">
+        <source>ICE</source>
+        <target>ICE</target>
+      </trans-unit>
+      <trans-unit id="aed3b8c6a7c0fbbdbffa59a082415b138a87a6a6" resname="Verified">
+        <source>Verified</source>
+        <target>مُتحقَّق منها</target>
+      </trans-unit>
+      <trans-unit id="f08605a1639da1e426ca505efff4e647e37c1608" resname="Verification expired">
+        <source>Verification expired</source>
+        <target>التحقق منتهي الصلاحية</target>
+      </trans-unit>
+      <trans-unit id="4b5e84be0e45d1f4cc38276a4ec0e7fdea116bcf" resname="Check">
+        <source>Check</source>
+        <target>الفحص</target>
+      </trans-unit>
+      <trans-unit id="55de88709232ec03a7618ceae9b2248419fdc862" resname="Shop">
+        <source>Shop</source>
+        <target>معرض</target>
+      </trans-unit>
+      <trans-unit id="7505d64a54e061b7acd54ccd58b49dc43500b635" resname="default">
+        <source>default</source>
+        <target>افتراضي</target>
+      </trans-unit>
+      <trans-unit id="f6fdbe48dc54dd86f63097a03bd24094dedd713a" resname="Delete">
+        <source>Delete</source>
+        <target>حذف</target>
+      </trans-unit>
+      <trans-unit id="11c0e9b8b4b018e187453af4f8c164ab5e1f5ba1" resname="Cooperative">
+        <source>Cooperative</source>
+        <target>الشريك</target>
+      </trans-unit>
+      <trans-unit id="dd3b86d1ef21b9fb2e1edc30f524e7afb491b1ad" resname="Product">
+        <source>Product</source>
+        <target>المنتج</target>
+      </trans-unit>
+      <trans-unit id="5a013c49508291c6816ac388f93a2c11973086ed" resname="missing">
+        <source>missing</source>
+        <target>مفقودة</target>
+      </trans-unit>
+      <trans-unit id="1c80e107b822e406e379b4dc153b1a2ccde1511c" resname="Made to order">
+        <source>Made to order</source>
+        <target>حسب الطلب</target>
+      </trans-unit>
+      <trans-unit id="3898b9aa06204b6c19b999c3411e15a3ba8c987b" resname="Offer">
+        <source>Offer</source>
+        <target>العرض</target>
+      </trans-unit>
+      <trans-unit id="d219c68101f532de10add2cf42fb9dbeca73d3be" resname="Location">
+        <source>Location</source>
+        <target>الموقع</target>
+      </trans-unit>
+      <trans-unit id="89f89c02cf47e091e726a4e07b88af0966806897" resname="ID">
+        <source>ID</source>
+        <target>المعرّف</target>
+      </trans-unit>
+      <trans-unit id="db1c784524e1b54011a95823026161f7c8517fe0" resname="Reference">
+        <source>Reference</source>
+        <target>المرجع</target>
+      </trans-unit>
+      <trans-unit id="aef36502d67b0520654deb764dd055a7e905cfdd" resname="In">
+        <source>In</source>
+        <target>دخول</target>
+      </trans-unit>
+      <trans-unit id="220e06ba2fee80b4bcad90f5feda8bd52bbc2667" resname="Out">
+        <source>Out</source>
+        <target>خروج</target>
+      </trans-unit>
+      <trans-unit id="3f66052a107eaf9bae7cad0f61fb462f47ec2c47" resname="From">
+        <source>From</source>
+        <target>من</target>
+      </trans-unit>
+      <trans-unit id="ae79ea1e9c6391a9ed83a2e18a031b835feec0c9" resname="To">
+        <source>To</source>
+        <target>إلى</target>
+      </trans-unit>
+      <trans-unit id="71f8e7976e4cbc4561c9d62fb283e7f788202acb" resname="none">
+        <source>none</source>
+        <target>لا شيء</target>
+      </trans-unit>
+      <trans-unit id="a99be3da0c9da2f3c64500b5ef8a8e48f503d127" resname="Expires">
+        <source>Expires</source>
+        <target>ينتهي</target>
+      </trans-unit>
+      <trans-unit id="769bb19e615b7f8e2809e5882e2d05a18f57a531" resname="When">
+        <source>When</source>
+        <target>متى</target>
+      </trans-unit>
+      <trans-unit id="67a6ff10f1b93d118b60063992189eb08923db8b" resname="Reserved">
+        <source>Reserved</source>
+        <target>المحجوز</target>
+      </trans-unit>
+      <trans-unit id="c3cd636a585b20c40ac2df5ffb403e83cb2eef51" resname="Actions">
+        <source>Actions</source>
+        <target>إجراءات</target>
+      </trans-unit>
+      <trans-unit id="782430a7aa721971ecd9c15ab0a90b194aec0ab5" resname="That action is not available.">
+        <source>That action is not available.</source>
+        <target>هذا الإجراء غير متاح.</target>
+      </trans-unit>
+      <trans-unit id="2bb6b986c5d6fb26dd9dd1054b545ce022371b0c" resname="active">
+        <source>active</source>
+        <target>نشط</target>
+      </trans-unit>
+      <trans-unit id="edb0489b235f5f39706cfdbe6ca5a79435293140" resname="needs">
+        <source>needs</source>
+        <target>حاجات</target>
+      </trans-unit>
+      <trans-unit id="7947e92e3c8e49d85a930b90886dfbfd756ad636" resname="reason">
+        <source>reason</source>
+        <target>السبب</target>
+      </trans-unit>
+      <trans-unit id="e2bcda84facb3954e32539ae66300758b6d834b2" resname="Done.">
+        <source>Done.</source>
+        <target>تم.</target>
+      </trans-unit>
+      <trans-unit id="961cb08f9102596c760c4d7c2a984345b87a5fc9" resname="That action could not be completed.">
+        <source>That action could not be completed.</source>
+        <target>تعذّر إتمام هذا الإجراء.</target>
+      </trans-unit>
+      <trans-unit id="00f554d678f26112aad9d51d7a8d2d590eb74801" resname="included">
+        <source>included</source>
+        <target>مشمول</target>
+      </trans-unit>
+      <trans-unit id="c7fb3177257942197ffaf1f26b2e8b00b4f667b2" resname="Entity">
+        <source>Entity</source>
+        <target>الكيان</target>
+      </trans-unit>
+      <trans-unit id="7f2f6a15cf8da2b27e5a4af47b58e7ad71c0b3d9" resname="Error">
+        <source>Error</source>
+        <target>خطأ</target>
+      </trans-unit>
+      <trans-unit id="e6e5bd843b82f5ed8ffeb4db41528de03331427e" resname="Internal note">
+        <source>Internal note</source>
+        <target>ملاحظة داخلية</target>
+      </trans-unit>
+      <trans-unit id="5d6200f8cf98af475edcac2c97f966ad156ed51f" resname="late">
+        <source>late</source>
+        <target>متأخر</target>
+      </trans-unit>
+      <trans-unit id="43395b32aa4ff3266a7f69c7342e8056c982b042" resname="statements">
+        <source>statements</source>
+        <target>كشوف</target>
+      </trans-unit>
+      <trans-unit id="870770a9de45cd1b7aa67b2d098582300b46a9c8" resname="Returned">
+        <source>Returned</source>
+        <target>عاد</target>
+      </trans-unit>
+      <trans-unit id="f9063c359f30d308e94e90657d6242a1241e805e" resname="cases">
+        <source>cases</source>
+        <target>ملفات</target>
+      </trans-unit>
+      <trans-unit id="9e1f1120d2eedc498808e1d855cfdbbd5564f22b" resname="paid">
+        <source>paid</source>
+        <target>مدفوع</target>
+      </trans-unit>
+      <trans-unit id="414e681ebabcd2f23de1f32468992b9c81c5f909" resname="returns">
+        <source>returns</source>
+        <target>مرتجعات</target>
+      </trans-unit>
+      <trans-unit id="cfadbd7a577133041a60f331a0e2ad6af20f3f8b" resname="By">
+        <source>By</source>
+        <target>بواسطة</target>
+      </trans-unit>
+      <trans-unit id="9550373e8b9b7e41d55edeedf28be6a9cf8674f2" resname="Measured">
+        <source>Measured</source>
+        <target>قيس في</target>
+      </trans-unit>
+      <trans-unit id="a7b93d2128e820f861fc8dfccd9f5521e89ad21f" resname="Mode">
+        <source>Mode</source>
+        <target>الوضع</target>
+      </trans-unit>
+      <trans-unit id="52d0b35277ee4b2b66ec4016620c658d99c7b57a" resname="Rows">
+        <source>Rows</source>
+        <target>السطور</target>
+      </trans-unit>
+      <trans-unit id="b1b392607deaf29a7e81453e069b7c07a32a6b18" resname="Run">
+        <source>Run</source>
+        <target>التنفيذ</target>
+      </trans-unit>
+      <trans-unit id="fd1286353570c5703799ba76999323b7c7447b06" resname="no">
+        <source>no</source>
+        <target>لا</target>
+      </trans-unit>
+      <trans-unit id="fb360f9c09ac8c5edb2f18be5de4e80ea4c430d0" resname="yes">
+        <source>yes</source>
+        <target>نعم</target>
+      </trans-unit>
+      <trans-unit id="64fbd995d3b6b156ee26ae3c03e6516434c34c12" resname="Change">
+        <source>Change</source>
+        <target>الفرق</target>
+      </trans-unit>
+      <trans-unit id="21e2caea4476d26af34541ca7c909c7ff2fa4a7f" resname="Why">
+        <source>Why</source>
+        <target>السبب</target>
+      </trans-unit>
+      <trans-unit id="e00441c49bf6cb62a4a537860a47c6b85de694f6" resname="Publication">
+        <source>Publication</source>
+        <target>المنشور</target>
+      </trans-unit>
+      <trans-unit id="4f5f2a395a391b556f039087196ab3f871c5cdb4" resname="Written">
+        <source>Written</source>
+        <target>مكتوبة</target>
+      </trans-unit>
+      <trans-unit id="5656400564f25dcbe129f43deea78952060bee36" resname="Publish">
+        <source>Publish</source>
+        <target>نشر</target>
+      </trans-unit>
+      <trans-unit id="6180960e2c7a184603a13782648731d9bd067bfb" resname="written">
+        <source>written</source>
+        <target>مكتوبة</target>
+      </trans-unit>
+      <trans-unit id="56564dcb2a15c30e0817c3d6c0d124827af84d9a" resname="Seen">
+        <source>Seen</source>
+        <target>رُصدت</target>
+      </trans-unit>
+      <trans-unit id="9ad3dc4c49e6eb44b469f74acd40a49ff511ad1f" resname="seeded">
+        <source>seeded</source>
+        <target>مُهيّأ مسبقًا</target>
+      </trans-unit>
+      <trans-unit id="a0509b7780628bd9d9abc7eb8a2163477341053a" resname="NO">
+        <source>NO</source>
+        <target>لا</target>
+      </trans-unit>
+      <trans-unit id="e00ac23f2ac2ff73ad4f3c4b263d6c5bbfb80190" resname="Kind">
+        <source>Kind</source>
+        <target>النوع</target>
+      </trans-unit>
+      <trans-unit id="37c6c57bedf4305ef41249c1794760b5cb8fad17" resname="changed">
+        <source>changed</source>
+        <target>تغيّر</target>
+      </trans-unit>
+      <trans-unit id="0e85749a6f40d4614b87411e141fe8109099bc4f" resname="Customer">
+        <source>Customer</source>
+        <target>الزبون</target>
+      </trans-unit>
+      <trans-unit id="c3b69e661eec835d1cd1e1b4efa5b43d53c6001f" resname="Choose…">
+        <source>Choose…</source>
+        <target>اختر…</target>
+      </trans-unit>
+      <trans-unit id="97c89a4d6630adeb18fa12ba9976a31413fe293e" resname="Action">
+        <source>Action</source>
+        <target>الإجراء</target>
+      </trans-unit>
+      <trans-unit id="fc8a86cd0e0346dc2f2597a0409e8fc3b0c7393f" resname="granted">
+        <source>granted</source>
+        <target>ممنوحة</target>
+      </trans-unit>
+      <trans-unit id="100ec4462dec34f6824f7e65f377076ce5d51ced" resname="evidence">
+        <source>evidence</source>
+        <target>الدليل</target>
+      </trans-unit>
+      <trans-unit id="98362e3f05e068d984409345395d028c9563e9f1" resname="offer">
+        <source>offer</source>
+        <target>عرض</target>
+      </trans-unit>
+      <trans-unit id="5a24102340b692c8b5e3c153fc978f48924f5458" resname="Catalogue">
+        <source>Catalogue</source>
+        <target>الفهرس</target>
+      </trans-unit>
+      <trans-unit id="8205aed0c460f4ecd16c764157a7dd5afa286b11" resname="per">
+        <source>per</source>
+        <target>لكل</target>
+      </trans-unit>
+      <trans-unit id="aa4a5f8125f234182e2dea92805afdfb747a86be" resname="state">
+        <source>state</source>
+        <target>حالة</target>
+      </trans-unit>
+      <trans-unit id="e24e824b68118fff14de0778b82b4c9dbfb94b46" resname="Assigned">
+        <source>Assigned</source>
+        <target>مُسنَدة</target>
+      </trans-unit>
+      <trans-unit id="d436a3f40e3ecce896010be99dcf00a577b909aa" resname="inactive">
+        <source>inactive</source>
+        <target>غير مفعَّلة</target>
+      </trans-unit>
+      <trans-unit id="85777c03b72554cd08e721b6148dc27d2a50a7a6" resname="never">
+        <source>never</source>
+        <target>أبدًا</target>
+      </trans-unit>
+      <trans-unit id="ab014c3271737b4543fd454e943e9e1066532f7a" resname="Withdrawn">
+        <source>Withdrawn</source>
+        <target>مسحوب</target>
+      </trans-unit>
+      <trans-unit id="6e157c5da4410b7e9de85f5c93026b9176e69064" resname="Create">
+        <source>Create</source>
+        <target>إنشاء</target>
+      </trans-unit>
+      <trans-unit id="47e564194604f80cad82e984d6cd5bd05bfa5033" resname="Withdraw">
+        <source>Withdraw</source>
+        <target>سحب</target>
+      </trans-unit>
+      <trans-unit id="0855009c46728a5c8cb9aa53860e3b38d932c17a" resname="At">
+        <source>At</source>
+        <target>في</target>
+      </trans-unit>
+      <trans-unit id="97211a8888128314d9ca34d1005f08cb83ed5d9c" resname="What">
+        <source>What</source>
+        <target>ماذا</target>
+      </trans-unit>
+      <trans-unit id="4d4ce73b15660f20977ad7efab2283c51bdae008" resname="Card">
+        <source>Card</source>
+        <target>بطاقة</target>
+      </trans-unit>
+      <trans-unit id="db3d405b10675998c030223177d42e71b4e7a312" resname="on">
+        <source>on</source>
+        <target>على</target>
+      </trans-unit>
+      <trans-unit id="3df8678b45938742d1fe8ab6f423e36dae5abdd0" resname="switched off in the catalogue">
+        <source>switched off in the catalogue</source>
+        <target>موقوف في الكتالوج</target>
+      </trans-unit>
+      <trans-unit id="5807e495d922e4655763072f2f3c4d96e7a44e8c" resname="Descriptive — published as soon as it is assigned">
+        <source>Descriptive — published as soon as it is assigned</source>
+        <target>وصفيّ — يُنشَر بمجرّد إسناده</target>
+      </trans-unit>
+      <trans-unit id="56b28c45cfd0d3612e3001471e02898c57f02465" resname="Claim — published only once TWIZA has verified it">
+        <source>Claim — published only once TWIZA has verified it</source>
+        <target>ادّعاء — لا يُنشَر إلّا بعد تحقّق تويزا منه</target>
+      </trans-unit>
+      <trans-unit id="4bd29139454399c996a8b055dee941aca7053b89" resname="Neutral">
+        <source>Neutral</source>
+        <target>محايد</target>
+      </trans-unit>
+      <trans-unit id="99adcab2872548992d578dae47c285cfdb1eb128" resname="Craft">
+        <source>Craft</source>
+        <target>حِرَفيّ</target>
+      </trans-unit>
+      <trans-unit id="8925f0bef8175fe97a0f260503120ef53778d905" resname="Seasonal">
+        <source>Seasonal</source>
+        <target>موسميّ</target>
+      </trans-unit>
+      <trans-unit id="89b5cb2082081bde8afd551bbef02d1b50a07d9d" resname="Visible to customers">
+        <source>Visible to customers</source>
+        <target>ظاهر للزبناء</target>
+      </trans-unit>
+      <trans-unit id="3241894c40ddbea20c5a2ad39e810e03de424728" resname="Waiting for verification">
+        <source>Waiting for verification</source>
+        <target>في انتظار التحقّق</target>
+      </trans-unit>
+      <trans-unit id="7c02db552aa01e36f077cbea3eab4db0aa9e8d60" resname="Verification withdrawn">
+        <source>Verification withdrawn</source>
+        <target>سُحب التحقّق</target>
+      </trans-unit>
+      <trans-unit id="f2c6cb5ff9ffe9aed46d65eeb906ec0c1a502549" resname="Badge switched off">
+        <source>Badge switched off</source>
+        <target>الشارة مُعطَّلة</target>
+      </trans-unit>
+      <trans-unit id="2c578dc888bc9805915a1839502adddce2592af7" resname="Badges">
+        <source>Badges</source>
+        <target>الشارات</target>
+      </trans-unit>
+      <trans-unit id="dc2942be8f170e85bd667cd079e3c4873702dfbe" resname="A badge is a short word shown to customers on a product, a cooperative or a category. It organises and explains; it never changes a price, a stock figure or who is paid.">
+        <source>A badge is a short word shown to customers on a product, a cooperative or a category. It organises and explains; it never changes a price, a stock figure or who is paid.</source>
+        <target>الشارة كلمةٌ قصيرة تُعرض على الزبناء فوق منتجٍ أو شريكٍ أو تصنيف. تُنظّم وتشرح، ولا تغيّر ثمنًا ولا مخزونًا ولا مَن يُدفع له.</target>
+      </trans-unit>
+      <trans-unit id="7ffe92219890f7f43f8b353b27951f26c2b09d57" resname="A DESCRIPTION is published as soon as you assign it. A CLAIM is not: it is something TWIZA can be asked to prove, so it stays invisible until somebody verifies it here and records what that verification rests on.">
+        <source>A DESCRIPTION is published as soon as you assign it. A CLAIM is not: it is something TWIZA can be asked to prove, so it stays invisible until somebody verifies it here and records what that verification rests on.</source>
+        <target>الوصفُ يُنشَر بمجرّد إسناده. أمّا الادّعاء فلا: هو ما قد تُطالَب تويزا بإثباته، فيبقى غير ظاهرٍ حتّى يتحقّق منه أحدٌ هنا ويسجّل ما يستند إليه ذلك التحقّق.</target>
+      </trans-unit>
+      <trans-unit id="7c2a647eaa24da521c8c2cc9daf60eb9f66f510c" resname="Nothing is inherited. A badge on a category says something about the category, and a badge on a cooperative says something about the cooperative — neither appears on a product. TWIZA is the seller; a cooperative is a supplier shown by name.">
+        <source>Nothing is inherited. A badge on a category says something about the category, and a badge on a cooperative says something about the cooperative — neither appears on a product. TWIZA is the seller; a cooperative is a supplier shown by name.</source>
+        <target>لا شيء يُورَّث. شارةُ التصنيف تتحدّث عن التصنيف، وشارةُ الشريك تتحدّث عن الشريك، ولا تظهر أيٌّ منهما على منتج. تويزا هي البائع، والشريك مورِّدٌ يُذكر باسمه.</target>
+      </trans-unit>
+      <trans-unit id="1de078d5a807d7256eb7dea3ae746252d8dd1f06" resname="You may create and assign badges. Making a claim appear to customers needs the verification permission, which you do not have here.">
+        <source>You may create and assign badges. Making a claim appear to customers needs the verification permission, which you do not have here.</source>
+        <target>يمكنك إنشاء الشارات وإسنادها. أمّا إظهار ادّعاءٍ للزبناء فيتطلّب صلاحيةَ التحقّق، وهي ليست لك هنا.</target>
+      </trans-unit>
+      <trans-unit id="03c3b2439ebe2281eafacbd0a01d5eeaaf78b586" resname="The catalogue">
+        <source>The catalogue</source>
+        <target>الكتالوج</target>
+      </trans-unit>
+      <trans-unit id="0c9d314d2bc393e3f1f05e8d542e041cf9231697" resname="Applies to">
+        <source>Applies to</source>
+        <target>يُوضع على</target>
+      </trans-unit>
+      <trans-unit id="376990dbb495e279e5f310e03b2ca591277110a1" resname="Tone">
+        <source>Tone</source>
+        <target>النبرة</target>
+      </trans-unit>
+      <trans-unit id="33a579ffc0dccbff15be01734ea4138ea4e7635c" resname="Trust">
+        <source>Trust</source>
+        <target>ثقة</target>
+      </trans-unit>
+      <trans-unit id="be0569cd2d498332ae2af072a6d8075f909bb7df" resname="Carried by">
+        <source>Carried by</source>
+        <target>يحمله</target>
+      </trans-unit>
+      <trans-unit id="69deaf7434dee12cfdfd81111f9c73724e8f3935" resname="Not named in your language">
+        <source>Not named in your language</source>
+        <target>بلا اسمٍ بلغتك</target>
+      </trans-unit>
+      <trans-unit id="bf868649f19f0e95aed7e8425528f997a2923ea4" resname="No name in:">
+        <source>No name in:</source>
+        <target>لا اسم بـ:</target>
+      </trans-unit>
+      <trans-unit id="525468ffaccfbfd3707ea8b3b31520fe5eb50216" resname="it will not appear on those pages.">
+        <source>it will not appear on those pages.</source>
+        <target>فلن يظهر في تلك الصفحات.</target>
+      </trans-unit>
+      <trans-unit id="d61b7f2364ca1a8f5d26413c9e6be87808adf244" resname="Switch off">
+        <source>Switch off</source>
+        <target>تعطيل</target>
+      </trans-unit>
+      <trans-unit id="bcdb919b512be22272f481fa467f5202992e87c4" resname="Switch on">
+        <source>Switch on</source>
+        <target>تفعيل</target>
+      </trans-unit>
+      <trans-unit id="01668b149c370f583f3cb3a9df27c624804f3006" resname="No badge has been created. This module ships none: what TWIZA says about its own catalogue is a decision, not a default.">
+        <source>No badge has been created. This module ships none: what TWIZA says about its own catalogue is a decision, not a default.</source>
+        <target>لم تُنشَأ أيُّ شارة. والوحدة لا تأتي بأيٍّ منها: ما تقوله تويزا عن كتالوجها قرارٌ لا إعدادٌ مسبق.</target>
+      </trans-unit>
+      <trans-unit id="94246fdebcf74c86b59dd033047590d61c29399b" resname="Edit this badge">
+        <source>Edit this badge</source>
+        <target>تعديل هذه الشارة</target>
+      </trans-unit>
+      <trans-unit id="45c51bd2818d4b34c3aa94423f6e30b663a539b8" resname="Create a badge">
+        <source>Create a badge</source>
+        <target>إنشاء شارة</target>
+      </trans-unit>
+      <trans-unit id="051e82e065eef7fdca24789352d94f98639d1c4d" resname="Never shown to a customer. Templates and data name the badge by this, so it keeps working when the wording is improved.">
+        <source>Never shown to a customer. Templates and data name the badge by this, so it keeps working when the wording is improved.</source>
+        <target>لا يُعرض على زبونٍ أبدًا. القوالبُ والبيانات تنادي الشارةَ به، فيبقى عاملًا حين تتحسّن الصياغة.</target>
+      </trans-unit>
+      <trans-unit id="1bfe40003ab54f66599fad73ba5121a40fc3924c" resname="A claim carried by something cannot be turned back into a description: every waiting assignment would publish at once, unverified.">
+        <source>A claim carried by something cannot be turned back into a description: every waiting assignment would publish at once, unverified.</source>
+        <target>الادّعاءُ المحمول لا يعود وصفًا: فكلّ إسنادٍ ينتظر سيُنشَر دفعةً واحدة بلا تحقّق.</target>
+      </trans-unit>
+      <trans-unit id="5361a5f3cf2ca12c064455279737d0b90ae753cd" resname="Emphasis only. Every badge shows its name, so it still reads correctly in greyscale and to a screen reader.">
+        <source>Emphasis only. Every badge shows its name, so it still reads correctly in greyscale and to a screen reader.</source>
+        <target>تشديدٌ لا أكثر. كلُّ شارةٍ تعرض اسمَها، فتُقرأ صحيحةً بالأبيض والأسود ولقارئ الشاشة.</target>
+      </trans-unit>
+      <trans-unit id="716f63b96e0c263222949a3b8a00cdb4f46d3183" resname="Icon">
+        <source>Icon</source>
+        <target>الأيقونة</target>
+      </trans-unit>
+      <trans-unit id="7eb313ae3ba3839a53a338de94b9c766de8f3af8" resname="Shown wherever it is assigned">
+        <source>Shown wherever it is assigned</source>
+        <target>يظهر حيثما أُسنِد</target>
+      </trans-unit>
+      <trans-unit id="6c641665db20e1d16b8cb5d8bf4ef2ebb140c645" resname="Save the badge">
+        <source>Save the badge</source>
+        <target>حفظ الشارة</target>
+      </trans-unit>
+      <trans-unit id="8b5ca959c0881ab0ff7a774d46bbb401c005c018" resname="Put a badge on something">
+        <source>Put a badge on something</source>
+        <target>ضع شارةً على شيء</target>
+      </trans-unit>
+      <trans-unit id="6d12c8adbefeaeacac0d48274df3a195ca9a1d17" resname="Badge">
+        <source>Badge</source>
+        <target>الشارة</target>
+      </trans-unit>
+      <trans-unit id="ffac6043c63ea7b264dd91f0ae18a853501f1623" resname="On a">
+        <source>On a</source>
+        <target>على</target>
+      </trans-unit>
+      <trans-unit id="aed798cb7985aedeefc3c0aaf5ad4e16764594a2" resname="Its id">
+        <source>Its id</source>
+        <target>معرّفه</target>
+      </trans-unit>
+      <trans-unit id="2444928438f54ef4414cddff39193096c12629aa" resname="Assign">
+        <source>Assign</source>
+        <target>إسناد</target>
+      </trans-unit>
+      <trans-unit id="6dc09d6efc8c527a4732b9435a6a7803641fbd9a" resname="The badge is checked against what it is meant for, and against the thing actually existing. The name of what you chose appears in the list below, so a wrong id is visible immediately.">
+        <source>The badge is checked against what it is meant for, and against the thing actually existing. The name of what you chose appears in the list below, so a wrong id is visible immediately.</source>
+        <target>تُفحص الشارةُ في ما وُضعت له، وفي وجود الشيء فعلًا. واسمُ ما اخترته يظهر في القائمة أسفله، فيبين المعرّفُ الخاطئ في الحال.</target>
+      </trans-unit>
+      <trans-unit id="3e244f8c863be595d955978bb1268d4055eca757" resname="What carries what">
+        <source>What carries what</source>
+        <target>ما يحمل ماذا</target>
+      </trans-unit>
+      <trans-unit id="e0049a66519cae71159800bb77a35007bc2d76d3" resname="On">
+        <source>On</source>
+        <target>على</target>
+      </trans-unit>
+      <trans-unit id="5e9d6582efdc5fdcec099cebf22dd5cb0dc1174d" resname="Seen by customers">
+        <source>Seen by customers</source>
+        <target>ما يراه الزبناء</target>
+      </trans-unit>
+      <trans-unit id="826c24b184c62ea4a03903c999338b46a904e450" resname="Not a claim — nothing to verify">
+        <source>Not a claim — nothing to verify</source>
+        <target>ليس ادّعاءً — لا شيء للتحقّق منه</target>
+      </trans-unit>
+      <trans-unit id="a3875597950005a8e5d11f5af60ed06cbc95b7fb" resname="Verified on">
+        <source>Verified on</source>
+        <target>تُحقِّق منه في</target>
+      </trans-unit>
+      <trans-unit id="b310f4d4d89b8570184b9777ad7d90fc1df20457" resname="until">
+        <source>until</source>
+        <target>إلى</target>
+      </trans-unit>
+      <trans-unit id="87ec0b2bedeabb411c1af5a0441e49347198581f" resname="Withdrawn on">
+        <source>Withdrawn on</source>
+        <target>سُحب في</target>
+      </trans-unit>
+      <trans-unit id="cca910241ce4236fcf5e883cfc966ad811550196" resname="Nobody has verified this yet">
+        <source>Nobody has verified this yet</source>
+        <target>لم يتحقّق منه أحدٌ بعد</target>
+      </trans-unit>
+      <trans-unit id="b5c9367d6211ee258274d9350ccc795f5c45bcd9" resname="What does this rest on?">
+        <source>What does this rest on?</source>
+        <target>على أيّ شيءٍ يستند هذا؟</target>
+      </trans-unit>
+      <trans-unit id="ca8ba5264764eacaf67457d78d391a92b31a672a" resname="Where the document is">
+        <source>Where the document is</source>
+        <target>أين توجد الوثيقة</target>
+      </trans-unit>
+      <trans-unit id="dda6ac27b9d3b234a68e8b2c412e90ab5a03a4e1" resname="Verify">
+        <source>Verify</source>
+        <target>تحقَّق</target>
+      </trans-unit>
+      <trans-unit id="f254722a711ee8dd40ba2b2bd35a3cdd5f21b33d" resname="Why is it being withdrawn?">
+        <source>Why is it being withdrawn?</source>
+        <target>لماذا يُسحب؟</target>
+      </trans-unit>
+      <trans-unit id="54b96fa4a10a8f7970daba3b621c46b4119554c1" resname="Take it off">
+        <source>Take it off</source>
+        <target>انزعه</target>
+      </trans-unit>
+      <trans-unit id="6d05ac3b912da98bb5795fa4f4cfe2aa1eeb3582" resname="Verified once — withdraw instead, so the record survives">
+        <source>Verified once — withdraw instead, so the record survives</source>
+        <target>تُحقِّق منه مرّةً — اسحب التحقّق بدل ذلك ليبقى السجلّ</target>
+      </trans-unit>
+      <trans-unit id="70f3e75da24e19bfd313b28eff10f7c68977c1e5" resname="Nothing carries a badge yet.">
+        <source>Nothing carries a badge yet.</source>
+        <target>لا شيء يحمل شارةً بعد.</target>
+      </trans-unit>
+      <trans-unit id="3a04a2d2d263a24c60bf0ce32e9a9172ebb033f6" resname="This no longer exists">
+        <source>This no longer exists</source>
+        <target>لم يعد هذا موجودًا</target>
+      </trans-unit>
+      <trans-unit id="a3c686e711e4720f99b4562bb3dbaae7ab658cf2" resname="Category">
+        <source>Category</source>
+        <target>التصنيف</target>
+      </trans-unit>
+      <trans-unit id="4f712be2849e1250578d52f96dffcb807cd33015" resname="You may assign badges, but not verify what they claim.">
+        <source>You may assign badges, but not verify what they claim.</source>
+        <target>يمكنك إسناد الشارات، لا التحقّق ممّا تدّعيه.</target>
+      </trans-unit>
+      <trans-unit id="22f7f062a19a5b61deb1101cdcbd2574dd93a528" resname="You do not have permission to do that here.">
+        <source>You do not have permission to do that here.</source>
+        <target>لا تملك صلاحيةَ فعل ذلك هنا.</target>
+      </trans-unit>
+      <trans-unit id="82be70101da37e37e712110a808f1088fb8e97c7" resname="A badge either describes something or claims something.">
+        <source>A badge either describes something or claims something.</source>
+        <target>الشارةُ إمّا تصف شيئًا وإمّا تدّعيه.</target>
+      </trans-unit>
+      <trans-unit id="5c83c26c5d1e36781ade8779c02a3f31b8e0e906" resname="A badge goes on a product, a cooperative or a category.">
+        <source>A badge goes on a product, a cooperative or a category.</source>
+        <target>الشارةُ تُوضع على منتجٍ أو شريكٍ أو تصنيف.</target>
+      </trans-unit>
+      <trans-unit id="002ae36eebb3d208670946e3d23883d95516dbff" resname="A badge needs a name in at least one language.">
+        <source>A badge needs a name in at least one language.</source>
+        <target>تحتاج الشارةُ اسمًا بلغةٍ واحدةٍ على الأقلّ.</target>
+      </trans-unit>
+      <trans-unit id="e9f2b5d2a84dcbf7dc1a7603f6f0b5b286360c98" resname="A badge needs a code, so templates and data can name it.">
+        <source>A badge needs a code, so templates and data can name it.</source>
+        <target>تحتاج الشارةُ رمزًا لتناديها به القوالبُ والبيانات.</target>
+      </trans-unit>
+      <trans-unit id="6b94fbbcf8698941f03a4aac336d7f1d71ebfe3e" resname="A badge code is A–Z, 0–9, - and _, starting with a letter.">
+        <source>A badge code is A–Z, 0–9, - and _, starting with a letter.</source>
+        <target>رمزُ الشارة من A–Z و0–9 و- و_، ويبدأ بحرف.</target>
+      </trans-unit>
+      <trans-unit id="5abc18304e967db72aa6678bbd3b47ea08554d9a" resname="A verification records the employee who made it.">
+        <source>A verification records the employee who made it.</source>
+        <target>يسجّل التحقّقُ الموظّفَ الذي قام به.</target>
+      </trans-unit>
+      <trans-unit id="6729dd9da12a20fa132a88968be1d9224688a525" resname="A withdrawal records who made it.">
+        <source>A withdrawal records who made it.</source>
+        <target>يسجّل السحبُ مَن قام به.</target>
+      </trans-unit>
+      <trans-unit id="13426753334f4c6a5e567d1d27cdbe79435cb8fc" resname="An assignment records who made it.">
+        <source>An assignment records who made it.</source>
+        <target>يسجّل الإسنادُ مَن قام به.</target>
+      </trans-unit>
+      <trans-unit id="aeeaaf0874d5e7a6fa4adaf093a5b2299c6336a7" resname="Another badge already uses that code.">
+        <source>Another badge already uses that code.</source>
+        <target>رمزٌ تستعمله شارةٌ أخرى.</target>
+      </trans-unit>
+      <trans-unit id="20660760d6372c537441853a7f698a378eb708ed" resname="Assigned, and visible to customers now.">
+        <source>Assigned, and visible to customers now.</source>
+        <target>أُسنِد، وهو ظاهرٌ للزبناء الآن.</target>
+      </trans-unit>
+      <trans-unit id="3ac7be69d03f68989616cc52be55403377aa151b" resname="Assigned. It stays invisible to customers until somebody verifies it.">
+        <source>Assigned. It stays invisible to customers until somebody verifies it.</source>
+        <target>أُسنِد. ويبقى غيرَ ظاهرٍ للزبناء حتّى يتحقّق منه أحد.</target>
+      </trans-unit>
+      <trans-unit id="798c996e88150e222f4f1134016210521640a0e9" resname="Badge created.">
+        <source>Badge created.</source>
+        <target>أُنشئت الشارة.</target>
+      </trans-unit>
+      <trans-unit id="be0988b56196c4d2f402395245d23d8bb8764f04" resname="Badge saved.">
+        <source>Badge saved.</source>
+        <target>حُفظت الشارة.</target>
+      </trans-unit>
+      <trans-unit id="90f39ca94d79c021f370c125266851326db0c337" resname="Badge removed.">
+        <source>Badge removed.</source>
+        <target>حُذفت الشارة.</target>
+      </trans-unit>
+      <trans-unit id="a41bb62219cac9fa079e8337d4c84053f1cfc137" resname="Badge removed from it.">
+        <source>Badge removed from it.</source>
+        <target>نُزعت الشارة عنه.</target>
+      </trans-unit>
+      <trans-unit id="b8387962ce2ef4ea45b3418957a56aadd3640c0d" resname="Badge switched off everywhere.">
+        <source>Badge switched off everywhere.</source>
+        <target>عُطِّلت الشارة في كلّ مكان.</target>
+      </trans-unit>
+      <trans-unit id="9ea46f3b1d19869078dc3bcec9c5800233137d8e" resname="Badge switched on.">
+        <source>Badge switched on.</source>
+        <target>فُعِّلت الشارة.</target>
+      </trans-unit>
+      <trans-unit id="51698c06c52f90b7f78d7d6f87fb99125d31e01e" resname="Nothing exists with that id.">
+        <source>Nothing exists with that id.</source>
+        <target>لا شيء بهذا المعرّف.</target>
+      </trans-unit>
+      <trans-unit id="f465ee43d326e4ef45a82ccb1226fd950c197d6f" resname="Say what this verification rests on.">
+        <source>Say what this verification rests on.</source>
+        <target>بيّن ما يستند إليه هذا التحقّق.</target>
+      </trans-unit>
+      <trans-unit id="4d89d7d2d50b139f94cb84483316dad4d19597e7" resname="Say why the verification is being withdrawn.">
+        <source>Say why the verification is being withdrawn.</source>
+        <target>بيّن لماذا يُسحب التحقّق.</target>
+      </trans-unit>
+      <trans-unit id="b1c48bd65ee730618174b643a17b3bee9e72f2a8" resname="That assignment no longer exists.">
+        <source>That assignment no longer exists.</source>
+        <target>لم يعد هذا الإسناد موجودًا.</target>
+      </trans-unit>
+      <trans-unit id="332f0a8c13c18926328c926c955638054c61013b" resname="That badge does not exist.">
+        <source>That badge does not exist.</source>
+        <target>هذه الشارة غير موجودة.</target>
+      </trans-unit>
+      <trans-unit id="c4ebbf172e28fb83b77e0b76f2a87d5176f27bf7" resname="That badge is already on it.">
+        <source>That badge is already on it.</source>
+        <target>هذه الشارة عليه سلفًا.</target>
+      </trans-unit>
+      <trans-unit id="2735d9889a5e56acb1c715dec54f58ba2e459c07" resname="That badge is not meant for that kind of thing.">
+        <source>That badge is not meant for that kind of thing.</source>
+        <target>هذه الشارة ليست موضوعةً لهذا النوع من الأشياء.</target>
+      </trans-unit>
+      <trans-unit id="280b6fca1dad85fd00d8f22702dcf71cd53ce248" resname="That badge no longer exists.">
+        <source>That badge no longer exists.</source>
+        <target>لم تعد هذه الشارة موجودة.</target>
+      </trans-unit>
+      <trans-unit id="eb31d7345ccd24d23ff6b323e954a8907cd2c1a1" resname="That expiry date has already passed.">
+        <source>That expiry date has already passed.</source>
+        <target>تاريخُ الانتهاء هذا قد مضى.</target>
+      </trans-unit>
+      <trans-unit id="ec8cd228b9c8d4c4a7bb177aa8814bd848ca2e38" resname="That tone is not one the theme knows how to draw.">
+        <source>That tone is not one the theme knows how to draw.</source>
+        <target>هذه النبرة لا يعرف القالبُ رسمَها.</target>
+      </trans-unit>
+      <trans-unit id="06ea94f5d668c4d2d2358f50c1149ed6673e2375" resname="The assignment could not be removed.">
+        <source>The assignment could not be removed.</source>
+        <target>تعذّر نزعُ الإسناد.</target>
+      </trans-unit>
+      <trans-unit id="f9f763c6ba60a117b5a210750eaeb3f392563bdb" resname="The assignment could not be written.">
+        <source>The assignment could not be written.</source>
+        <target>تعذّرت كتابةُ الإسناد.</target>
+      </trans-unit>
+      <trans-unit id="8826c726e0e1375f837b29fa0dcc050e0c3f4909" resname="The badge could not be removed.">
+        <source>The badge could not be removed.</source>
+        <target>تعذّر حذفُ الشارة.</target>
+      </trans-unit>
+      <trans-unit id="8eea8551cd5e45ee335d338c1d5a19073ceccd0a" resname="The badge could not be written.">
+        <source>The badge could not be written.</source>
+        <target>تعذّرت كتابةُ الشارة.</target>
+      </trans-unit>
+      <trans-unit id="087108e846746ded17941df5af013a7ac201347f" resname="The verification could not be written.">
+        <source>The verification could not be written.</source>
+        <target>تعذّرت كتابةُ التحقّق.</target>
+      </trans-unit>
+      <trans-unit id="e224ec82d15927de39cf4825f0fe19e46e49d579" resname="The withdrawal could not be written.">
+        <source>The withdrawal could not be written.</source>
+        <target>تعذّرت كتابةُ السحب.</target>
+      </trans-unit>
+      <trans-unit id="d71c4e471f91bf098af6b6810a69bd8983974385" resname="There is no live verification to withdraw.">
+        <source>There is no live verification to withdraw.</source>
+        <target>لا يوجد تحقّقٌ سارٍ ليُسحب.</target>
+      </trans-unit>
+      <trans-unit id="9fd2fc7396f381758a0360b41f75114a97ae8239" resname="This one is already verified. Withdraw that first.">
+        <source>This one is already verified. Withdraw that first.</source>
+        <target>هذا مُتحقَّقٌ منه سلفًا. اسحب ذلك أوّلًا.</target>
+      </trans-unit>
+      <trans-unit id="57a3c0acc39042558efd5cb11448d599040e58d5" resname="Verified, and visible to customers now.">
+        <source>Verified, and visible to customers now.</source>
+        <target>تُحقِّق منه، وهو ظاهرٌ للزبناء الآن.</target>
+      </trans-unit>
+      <trans-unit id="47c37ec7f31a4d466dbf23e2cb62c0dac032ea36" resname="Withdrawn. The badge has stopped showing and the record stays.">
+        <source>Withdrawn. The badge has stopped showing and the record stays.</source>
+        <target>سُحب. توقّفت الشارة عن الظهور وبقي السجلّ.</target>
+      </trans-unit>
+      <trans-unit id="95553ba8a4056a6f9817d2dbbf0be4c66d9eacd7" resname="No icon">
+        <source>No icon</source>
+        <target>بلا أيقونة</target>
+      </trans-unit>
+      <trans-unit id="c65d489c9e64ec071a65ea2983cc50df6979d1c8" resname="Hand">
+        <source>Hand</source>
+        <target>يد</target>
+      </trans-unit>
+      <trans-unit id="00fe42c277c791c1af0a26beeb86d0033cae571e" resname="Leaf">
+        <source>Leaf</source>
+        <target>ورقة</target>
+      </trans-unit>
+      <trans-unit id="04f6b3ea183eb9d70981161c4424a6cf525afd9f" resname="Clock">
+        <source>Clock</source>
+        <target>ساعة</target>
+      </trans-unit>
+      <trans-unit id="b37554f695b15005fd23907b9488e0a8ad4bca5f" resname="People">
+        <source>People</source>
+        <target>أشخاص</target>
+      </trans-unit>
+      <trans-unit id="7431e3df243c5be33cffa0b28ca2a76b93f0538c" resname="Package">
+        <source>Package</source>
+        <target>صندوق</target>
+      </trans-unit>
+      <trans-unit id="e43912c47784bce787ac46208ef645cf2229123a" resname="A closed list. A shape must never say what the name does not, so it appears only once the badge is published.">
+        <source>A closed list. A shape must never say what the name does not, so it appears only once the badge is published.</source>
+        <target>قائمةٌ مغلقة. والشكلُ لا يقول ما لا يقوله الاسم، فلا يظهر إلّا بعد نشر الشارة.</target>
+      </trans-unit>
+      <trans-unit id="26b846c22775632300a1c237f946288caa46f2ed" resname="That icon is not one the theme knows how to draw.">
+        <source>That icon is not one the theme knows how to draw.</source>
+        <target>هذه الأيقونة لا يعرف القالبُ رسمَها.</target>
+      </trans-unit>
+      <trans-unit id="37abb998ea3398730905f53d62ec54eeb516ae90" resname="Check mark">
+        <source>Check mark</source>
+        <target>علامة صحّ</target>
+      </trans-unit>
+      <trans-unit id="44363ccb8230b892c5ab09c35a02a4ea41ff9976" resname="Word">
+        <source>Word</source>
+        <target>الكلمة</target>
+      </trans-unit>
+      <trans-unit id="fe0a091fdbfb3e9c31b7a1bd7975974938e702fa" resname="Products">
+        <source>Products</source>
+        <target>المنتجات</target>
+      </trans-unit>
+      <trans-unit id="db07be184479f34078cd4fc76d248dc0975720e9" resname="Languages">
+        <source>Languages</source>
+        <target>اللغات</target>
+      </trans-unit>
+      <trans-unit id="efc007a393f66cdb14d57d385822a3d9e36ef873" resname="Save">
+        <source>Save</source>
+        <target>حفظ</target>
+      </trans-unit>
+      <trans-unit id="c32a0147f2e47a52e082fe2dd4b6aaa36084a4cb" resname="Place">
+        <source>Place</source>
+        <target>المكان</target>
+      </trans-unit>
+      <trans-unit id="a70f2efcefa60414dbb64c021f32aa77010ef049" resname="Shown">
+        <source>Shown</source>
+        <target>ظاهر</target>
+      </trans-unit>
+      <trans-unit id="4651a34e4df9619783ad372f905d6d3b84e9d76d" resname="Scope">
+        <source>Scope</source>
+        <target>النطاق</target>
+      </trans-unit>
+      <trans-unit id="a4aefa35c3b5ad26cd56f18c500001b89f66a9ce" resname="Valid">
+        <source>Valid</source>
+        <target>السريان</target>
+      </trans-unit>
+      <trans-unit id="8d183dbdcea3b29906090bd83fa6fa37923cc8ec" resname="Subject">
+        <source>Subject</source>
+        <target>الموضوع</target>
+      </trans-unit>
+      <trans-unit id="483bf2075c12023a5e849d12a42027be89c5e94b" resname="Published">
+        <source>Published</source>
+        <target>تاريخ النشر</target>
+      </trans-unit>
+      <trans-unit id="1bb7985fdb52ea51b373e9bf8e525b871be65afa" resname="Asked">
+        <source>Asked</source>
+        <target>المدعوّون</target>
+      </trans-unit>
+      <trans-unit id="f7880600348a091a43e2a84906d6002820643108" resname="For">
+        <source>For</source>
+        <target>الغرض</target>
+      </trans-unit>
+      <trans-unit id="02499f03f937aaecbae067ceef49c84753a7d2e2" resname="withdrawn">
+        <source>withdrawn</source>
+        <target>مسحوبة</target>
+      </trans-unit>
+      <trans-unit id="3c97299cad5df4817486fc63cf38194f90a5f3e1" resname="cooperatives">
+        <source>cooperatives</source>
+        <target>من الشركاء</target>
+      </trans-unit>
+      <trans-unit id="db99845855b2ecbfecca9a095062b96c3e27703f" resname="remove">
+        <source>remove</source>
+        <target>حذف</target>
+      </trans-unit>
+      <trans-unit id="f1078caaa8ebb366b67b96006d6eecd7ee492a75" resname="neither">
+        <source>neither</source>
+        <target>لا هذا ولا ذاك</target>
+      </trans-unit>
+      <trans-unit id="6259f0669bc30fbf7378d1993ffbe0645a747611" resname="A badge must be usable on at least one kind of thing.">
+        <source>A badge must be usable on at least one kind of thing.</source>
+        <target>يجب أن تكون الشارة قابلة للاستعمال على نوع واحد من العناصر على الأقل.</target>
+      </trans-unit>
+      <trans-unit id="4636ad830c5e0c1119170b6ada437dc58c133024" resname="That scope carries a bit this module does not define.">
+        <source>That scope carries a bit this module does not define.</source>
+        <target>يحمل هذا النطاق بتًّا لا تعرّفه هذه الوحدة.</target>
+      </trans-unit>
+      <trans-unit id="a2620cbc10f5198dd03e3f5a1569eb5dcf9a6a87" resname="day">
+        <source>day</source>
+        <target>يوم</target>
+      </trans-unit>
+      <trans-unit id="021710fa7866431c1dacaa6cd31eeeb47dce64b6" resname="month">
+        <source>month</source>
+        <target>شهر</target>
+      </trans-unit>
+      <trans-unit id="61d6924e18ce5e09ee4b5ab35aead5204627b551" resname="TWIZA Badges">
+        <source>TWIZA Badges</source>
+        <target>تويزا للشارات</target>
+      </trans-unit>
+      <trans-unit id="8574ae38c3c5cfb27b158b96bce1397c9c59b4ad" resname="The badges a product, a partner or a category carries: their names, icons, attestations and expiry, and how a customer sees them.">
+        <source>The badges a product, a partner or a category carries: their names, icons, attestations and expiry, and how a customer sees them.</source>
+        <target>الشارات التي يحملها منتج أو شريك أو تصنيف: أسماؤها وأيقوناتها وإثباتاتها وصلاحيتها، وما يراه الزبون منها.</target>
+      </trans-unit>
+      <trans-unit id="0fee466719b7da17d8bfe0b74b4e3ddd89737430" resname="Uninstalling removes the screen and the hooks only. Every badge, assignment and attestation is kept. Continue?">
+        <source>Uninstalling removes the screen and the hooks only. Every badge, assignment and attestation is kept. Continue?</source>
+        <target>إلغاء التثبيت يزيل الشاشة والخطّافات فقط، وتبقى كل شارة وتعيين وإثبات. هل تتابع؟</target>
+      </trans-unit>
+      <trans-unit id="7661c0cd4737d6f5c6a81c8defc5f689cace13cc" resname="Something carries this badge. Switch it off to hide it; deleting it would erase what was said.">
+        <source>Something carries this badge. Switch it off to hide it; deleting it would erase what was said.</source>
+        <target>ثمّة ما يحمل هذه الشارة. عطّلها لإخفائها، فحذفُها يمحو ما قيل.</target>
+      </trans-unit>
+      <trans-unit id="ed2eb14422e56a3d574791d277274e1ab8010f19" resname="This claim has been verified at least once. Withdraw the verification to stop showing it; the record of who verified it, and who withdrew it, has to survive.">
+        <source>This claim has been verified at least once. Withdraw the verification to stop showing it; the record of who verified it, and who withdrew it, has to survive.</source>
+        <target>هذا الادّعاء تُحقِّق منه مرّةً على الأقلّ. اسحب التحقّقَ ليكفّ عن الظهور؛ فسجلُّ مَن تحقّق ومَن سحب يجب أن يبقى.</target>
+      </trans-unit>
+    </body>
+  </file>
+</xliff>
