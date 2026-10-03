@@ -8023,3 +8023,88 @@ leaving them external, which P17-E4 already flagged as a durability risk.
   withdrawn rule unshelved the products it took off the family, and a Type
   change moved a product between shelves; counts identical after rollback.
   Test 1024 (and 1019, 1023 updated).
+
+### ADR-327 — Badges become their own module: a holder's badge expires, a product's badge can require it, and a partner's badge is never shown to a customer
+
+- **Date.** 2026-10-03. **Status.** **accepted, not yet built** — the owner:
+  « أريد البدء بتطوير موديل twizabadges … الشارة لها تاريخ صلاحية طبعا …
+  وزن يرجّح ولا يحسم … سيتم إنشاء منتجين واحد يحمل الشارة والآخر لا
+  يحملها » and « موافق على اقتراحاتك الثلاثة ».
+- **Context.** Badges live inside twizasolidarity (`ts_badge`, `_lang`,
+  `_assignment`, `_attestation`; `Domain\Badge`; `Application\Badge`;
+  AdminTsBadges; the `actionPresentProduct*` and search hooks). They hold 19
+  DESCRIPTIVE product badges on 740 products, and the CLAIMS CERT-ONSSA and
+  CERT-BIO, which are assigned to nothing. A claim is published only with an
+  attestation that an employee approved; an attestation already carries
+  `expires_at`. A badge's holder may be a product, a partner (`cooperative`)
+  or a category. No badge has any EFFECT: the allocator reads none.
+  The owner wants a badge to be granted to a product or a partner, with a
+  name, an icon, eligibility conditions and an expiry, and to be able to
+  carry effects, e.g. a partner holding ONSSA gets priority on orders.
+- **Decision.**
+  1. **A module of its own: `twizabadges`.** It owns the badge, its
+     names and icon, who may hold it (product, partner, category), its
+     semantics (description or claim), eligibility, attestations, expiry,
+     the history of every grant and withdrawal, and the card display
+     (at most two pills, `CARD_MAX`). It knows nothing about partners,
+     offers or orders. twizasolidarity depends on it; never the reverse.
+     A partner holder is a type that twizasolidarity REGISTERS through a
+     hook the badges module declares, and that module answers « may this
+     be shown here? » for its own type. The first step is a MOVE, with
+     nothing changing for a customer; tables keep their data (renamed, with
+     a rollback), screens keep their place, translations are copied (an
+     XLIFF id is sha1 of its source), tests move with their code.
+  2. **Every claim expires.** Eligibility is manual, by attestation
+     (certificate number, issuing body, expiry date), or by a rule on
+     product data (a feature value, as the 19 descriptive badges already
+     are). A claim with no valid attestation is not held: expiry takes the
+     badge and every effect away by itself, and an employee is warned
+     before the date.
+  3. **The badge proves; the owner of a decision decides.** The badges
+     module records a badge's EFFECTS as a declarative list — which effect,
+     within which catalogue categories — and answers « does holder X carry
+     a valid badge B today? ». It never allocates, prices or refuses
+     anything itself. Each effect is implemented in the module that owns
+     that decision.
+  4. **Two kinds of effect.**
+     · **Requirement (a gate).** A PRODUCT badge may require a PARTNER
+       badge. « Huile d'argan — certifiée ONSSA » and « Huile d'argan » are
+       TWO products: only partners holding a valid ONSSA may compete for
+       the first; everyone who makes argan oil competes for the second. The
+       gate holds at every step of twizasolidarity: a supply call suggests
+       only holders and warns when an employee adds another; an offer by a
+       non-holder is not approved; stock of the product is received only
+       from a holder; the allocator sees only holders. That is what makes
+       the badge on the product TRUE for every order.
+     · **Weight.** A partner badge that needs no separate product (for
+       example « coopérative féminine ») tips the allocation towards its
+       holder without deciding it: the allocation stays solidary. It is
+       scoped to the categories it concerns. It is added to the allocator
+       as an indicator and observed in the shadow run before it touches a
+       real order.
+  5. **A partner's badge is never shown to a customer.** It is shown in
+     the partner's space and the back office, and acts through its effects.
+     A product page never names its maker (owner, 2026-09-30); a product
+     badge drawn from ONE supplier's certificate would be false the day
+     an order goes to another. Only a product badge reaches the shop.
+  6. **Expiry of a partner's certificate, decided:**
+     · its offers on products that require the badge are SUSPENDED
+       automatically, and come back when the certificate is renewed;
+     · stock received while the certificate was valid stays sellable — it
+       was produced certified;
+     · when no partner holds the badge any more, the product is withdrawn
+       from sale automatically once its stock is gone.
+  7. **The two products are separate products**, with separate prices that
+     are not linked. Each names the badge in its title, and each page
+     points to the other (« also available without certification »), so
+     that neither a customer nor a search engine mistakes one for a
+     duplicate.
+- **Order of work.** (1) Move the existing badges into `twizabadges`,
+  nothing changing for a customer. (2) Partner badges with attestation and
+  expiry, and the warning before expiry. (3) The requirement gate across
+  supply call, offer approval, receiving and allocation. (4) The weight,
+  in the allocator's shadow run first. Each step ships with FR + AR.
+- **Not decided here.** The size of a weight; which categories each badge
+  concerns (ONSSA: local produce, beauty & care); whether ONSSA and BIO stay
+  the only claims. No certificate is recorded without a real number from
+  the owner (see the badge catalogue's rule on unattested claims).
