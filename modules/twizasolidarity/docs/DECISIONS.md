@@ -8108,3 +8108,33 @@ leaving them external, which P17-E4 already flagged as a durability risk.
   concerns (ONSSA: local produce, beauty & care); whether ONSSA and BIO stay
   the only claims. No certificate is recorded without a real number from
   the owner (see the badge catalogue's rule on unattested claims).
+- **Step 1 done — 2026-10-03 (twizasolidarity 1.72.0, twizabadges 1.0.0).**
+  · `modules/twizabadges` holds the domain, services, repositories, the
+    screen (AdminTwizaBadges, same place in الإعداد, the old screen's
+    permission rows copied), the storefront hooks (`actionPresentProduct*`,
+    the listing prefetch, the category header in `displayHeader`), the
+    partial `views/templates/hook/badges.tpl`, the catalogue scripts and their
+    ledger, and 224 FR + AR units in `Modules.Twizabadges.Admin`.
+  · **The tables kept their names** (`ts_badge`, `_lang`, `_assignment`,
+    `_attestation`): no row moved, so there is nothing to roll back in data.
+    twizasolidarity's schema history still records schema 39 — history is
+    not rewritten. A rename to the module's own prefix is left for when the
+    owner decides the prefix.
+  · **The extension point.** `actionTwizaBadgesProviders` returns
+    `Extension\HolderProvider` objects; twizasolidarity answers with
+    `PartnerBadgeProvider` (a partner's table, its name, the maker gate of
+    ADR-291). `BadgeEntityType` no longer names `ts_cooperative`.
+  · twizasolidarity reads badges (partner page, partner space, diagnostics,
+    demo seeder) only after `BadgesModule::available()`; its autoloader
+    reaches twizabadges' classes when that module is on disk.
+  · Upgrade 1.72.0 installs twizabadges, registers the provider hook,
+    unregisters the listing prefetch and deletes AdminTsBadges.
+  · **Tests**: the badge topics (960–971 and parts of 979, 980, 983, 1021,
+    1026) still run in twizasolidarity's suite, reading twizabadges' files
+    through `twiza_badges_dir()`; a harness of twizabadges' own is a later
+    step. Tab, hook and template pins moved by one.
+  · **Verified.** Suite: 29,985 assertions, 0 failed. The badges drawn on
+    49 storefront pages (home, listings, 12 products, category headers, in FR
+    and AR) are byte-identical before and after. The new screen renders in AR
+    and FR with its 34 badges and names partners through the provider. The
+    catalogue-v1 dry run is identical from both locations.
