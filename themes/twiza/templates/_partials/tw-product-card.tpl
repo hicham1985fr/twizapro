@@ -191,7 +191,7 @@
      * language, so this line cannot show an unverified claim by accident. *}
     {if $twcIsRTL}{assign var=twcBadgeLabel value='ما تقوله تويزا عن هذا المنتج'}
     {else}{assign var=twcBadgeLabel value='Ce que TWIZA dit de ce produit'}{/if}
-    {include file='module:twizasolidarity/views/templates/hook/badges.tpl'
+    {include file='module:twizabadges/views/templates/hook/badges.tpl'
              badges=$product.ts_badges_card|default:$product.ts_badges|default:[] label=$twcBadgeLabel}
 
     <div class="product__foot">

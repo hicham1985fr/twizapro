@@ -41,7 +41,7 @@
 {block name='page_header_container' append}
   {if $language.iso_code == 'ar'}{assign var=twBadgeLabel value='ما تقوله تويزا عن هذا المنتج'}
   {else}{assign var=twBadgeLabel value='Ce que TWIZA dit de ce produit'}{/if}
-  {include file='module:twizasolidarity/views/templates/hook/badges.tpl'
+  {include file='module:twizabadges/views/templates/hook/badges.tpl'
            badges=$product.ts_badges|default:[] label=$twBadgeLabel}
 {/block}
 

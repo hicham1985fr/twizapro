@@ -59,7 +59,7 @@
                  * on a category page, and only with what is published. *}
                 {if $twIsRTL}{assign var=twBadgeLabel value='ما تقوله تويزا عن هذه الفئة'}
                 {else}{assign var=twBadgeLabel value='Ce que TWIZA dit de cette catégorie'}{/if}
-                {include file='module:twizasolidarity/views/templates/hook/badges.tpl'
+                {include file='module:twizabadges/views/templates/hook/badges.tpl'
                          badges=$ts_category_badges|default:[] label=$twBadgeLabel}
             </div>
         </div>
