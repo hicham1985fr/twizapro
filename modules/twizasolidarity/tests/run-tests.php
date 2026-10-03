@@ -18,6 +18,12 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/bootstrap.php';
 
+/** ADR-327 — badges are twizabadges'; their topics read that module's files. */
+function twiza_badges_dir(): string
+{
+    return dirname(__DIR__, 2) . '/twizabadges';
+}
+
 use Twiza\Solidarity\Domain\Cooperative\CooperativeStatus;
 use Twiza\Solidarity\Domain\Cooperative\CooperativeValidator;
 use Twiza\Solidarity\Domain\Cooperative\ExternalLink;
@@ -334,8 +340,9 @@ $r->test('6. Tab definition is deterministic', function (TestRunner $r) {
     /* THIRTY since 1.61.0: « عرابين المنتِجين » (ADR-312). */
     /* THIRTY-ONE since 1.62.0: « ورش وحدات الإنتاج وأسعارها الدنيا » (ADR-314). */
     /* THIRTY-TWO since 1.63.0: « روابط بيع معيدي البيع » (ADR-315). */
-    $r->assertSame(32, count(TabInstaller::tabs()),
-        'thirty-two tabs: the root, three groups, and twenty-eight screens');
+    /* THIRTY-ONE since 1.72.0: the badges screen left for twizabadges (ADR-327). */
+    $r->assertSame(31, count(TabInstaller::tabs()),
+        'thirty-one tabs: the root, three groups, and twenty-seven screens');
     $r->assertSame(TabInstaller::tabs(), TabInstaller::tabs(), 'tabs() is deterministic');
     $r->assertSame(
         [
@@ -352,7 +359,7 @@ $r->test('6. Tab definition is deterministic', function (TestRunner $r) {
             'AdminTsSettlements', 'AdminTsCommissions', 'AdminTsPartnerMessages', 'AdminTsPartnerProfiles', 'AdminTsPartnerDocuments', 'AdminTsReferrals', 'AdminTsPointReports', 'AdminTsSupplyCalls', 'AdminTsAdvances', 'AdminTsProductionUnits', 'AdminTsSellerLinks', 'AdminTsReplenishment',
             /* الإعداد */
             'AdminTsSalesPoints', 'AdminTsGeography', 'AdminTsReceiving',
-            'AdminTsBadges',
+            /* AdminTsBadges left for twizabadges at 1.72.0 (ADR-327). */
             /* CPS §16-2 — the vocabulary the search inherits. Beside the badge
                catalogue for the same reason: decided rarely, read constantly. */
             'AdminTsTaxonomy',
@@ -815,13 +822,9 @@ $r->test('13. P1 contains no business behaviour', function (TestRunner $r) use (
             'hookActionAdminProductsControllerSaveAfter', 'hookActionAfterUpdateProductFormHandler',
             'hookActionOrderStatusPostUpdate', 'hookActionPresentProduct',
             'hookActionPresentProductListing',
-            /* BADGE-1 adds the seventh, and it was argued for: a listing hook
-               that fires once per product would read badges one card at a
-               time, so this one fires with the whole result set before any
-               of them. It READS, and if it never fires the same badges show
-               anyway. */
-            'hookActionProductSearchProviderRunQueryAfter',
             'hookActionQuickOrderBeforeValidateOrder',
+            /* ADR-327: badges left for twizabadges; the provider answers for a partner. */
+            'hookActionTwizaBadgesProviders',
             'hookActionValidateOrder', 'hookDisplayAdminOrderMainBottom',
             'hookDisplayCooperativesHome', 'hookDisplayCustomerAccount',
             'hookDisplayHeader', 'hookDisplayProductAdditionalInfo'],
@@ -1793,13 +1796,9 @@ $r->test('36. No P6 entity, hook or front-office output has appeared', function 
             'hookActionAdminProductsControllerSaveAfter', 'hookActionAfterUpdateProductFormHandler',
             'hookActionOrderStatusPostUpdate', 'hookActionPresentProduct',
             'hookActionPresentProductListing',
-            /* BADGE-1 adds the seventh, and it was argued for: a listing hook
-               that fires once per product would read badges one card at a
-               time, so this one fires with the whole result set before any
-               of them. It READS, and if it never fires the same badges show
-               anyway. */
-            'hookActionProductSearchProviderRunQueryAfter',
             'hookActionQuickOrderBeforeValidateOrder',
+            /* ADR-327: badges left for twizabadges; the provider answers for a partner. */
+            'hookActionTwizaBadgesProviders',
             'hookActionValidateOrder', 'hookDisplayAdminOrderMainBottom',
             'hookDisplayCooperativesHome', 'hookDisplayCustomerAccount',
             'hookDisplayHeader', 'hookDisplayProductAdditionalInfo'],
@@ -1953,10 +1952,10 @@ function p85_declared_hooks(): array
         'actionPresentProduct',
         'actionPresentProductListing',
 
-        /* BADGE-1. A PREFETCH, not a display hook: it fires with a whole
-           result set before any product is presented, so one query answers
-           a page of badges instead of one per card. It reads. */
-        'actionProductSearchProviderRunQueryAfter',
+        /* ADR-327. Badges are twizabadges'; this module answers who owns a
+           partner holder (PartnerBadgeProvider). It returns an object and
+           draws nothing. */
+        'actionTwizaBadgesProviders',
 
         /* ADR-323. A main tag inherited from a rayon follows a saved product.
            Both fire AFTER the category associations are written — the Symfony
@@ -1981,7 +1980,7 @@ function p85_registers_only_declared_hooks(string $path, string $code): bool
         preg_match_all("/'(action[A-Za-z]+|display[A-Za-z]+)'/", $code, $names);
 
         foreach ($names[1] as $hook) {
-            if (!in_array($hook, p85_declared_hooks(), true)) {
+            if (!in_array($hook, p85_declared_hooks(), true) && !p85_retired_in_upgrade($name, $hook)) {
                 return false;
             }
         }
@@ -1990,12 +1989,23 @@ function p85_registers_only_declared_hooks(string $path, string $code): bool
     }
 
     foreach ($m[1] as $hook) {
-        if (!in_array($hook, p85_declared_hooks(), true)) {
+        if (!in_array($hook, p85_declared_hooks(), true) && !p85_retired_in_upgrade($name, $hook)) {
             return false;
         }
     }
 
     return true;
+}
+
+/**
+ * A hook this module once held and handed on. Only a migration may still name
+ * it — the one that registered it then, and the one that let it go.
+ * ADR-327: BADGE-1's listing priming left with the badges for twizabadges.
+ */
+function p85_retired_in_upgrade(string $fileName, string $hook): bool
+{
+    return strpos($fileName, 'upgrade-') === 0
+        && in_array($hook, ['actionProductSearchProviderRunQueryAfter'], true);
 }
 
 /** Does this file declare only the three handlers P8.5 declared? */
@@ -2316,15 +2326,10 @@ function accepted_module_hooks(): array
         'actionPresentProduct',
         'actionPresentProductListing',
 
-        /* BADGE-1. A PREFETCH. `actionPresentProductListing` fires once per
-           product, so reading badges there alone is a query per card; this
-           one fires with the whole result set before any of them. It READS,
-           and a surface that never reaches it shows exactly the same badges
-           — one query at a time. Sorted position matters: the callers sort()
-           before comparing. */
-        'actionProductSearchProviderRunQueryAfter',
 
         'actionQuickOrderBeforeValidateOrder',
+        /* ADR-327: badges left for twizabadges; the provider answers for a partner. */
+        'actionTwizaBadgesProviders',
         'actionValidateOrder',
 
         /* P17-B.1RU. The operator capture panel on the order page. A
@@ -5636,8 +5641,8 @@ $r->test('123. The offers tab is labelled in French, Arabic and English', functi
         'the Arabic label is in Arabic script'
     );
 
-    $r->assertSame(32, count(TabInstaller::tabs()),
-        'thirty-two tabs: twenty-eight screens, three groups and the root (ADR-305 the référenceurs\' files, ADR-307 the point reports, ADR-310 the product calls, ADR-312 the advances, ADR-314 the production units, ADR-315 the selling links)');
+    $r->assertSame(31, count(TabInstaller::tabs()),
+        'thirty-one tabs: twenty-seven screens, three groups and the root (ADR-305 the référenceurs\' files, ADR-307 the point reports, ADR-310 the product calls, ADR-312 the advances, ADR-314 the production units, ADR-315 the selling links; ADR-327 the badges left)');
     $r->assert(
         in_array('AdminTsCooperativeOffers', TabInstaller::tabClasses(), true),
         'and the offers tab is registered'
@@ -7226,8 +7231,8 @@ $r->test('161. The stock ledger tab is labelled in French, Arabic and English', 
         'the Arabic label is in Arabic script'
     );
 
-    $r->assertSame(32, count(TabInstaller::tabs()),
-        'thirty-two tabs: twenty-eight screens, three groups and the root (ADR-305 the référenceurs\' files, ADR-307 the point reports, ADR-310 the product calls, ADR-312 the advances, ADR-314 the production units, ADR-315 the selling links)');
+    $r->assertSame(31, count(TabInstaller::tabs()),
+        'thirty-one tabs: twenty-seven screens, three groups and the root (ADR-305 the référenceurs\' files, ADR-307 the point reports, ADR-310 the product calls, ADR-312 the advances, ADR-314 the production units, ADR-315 the selling links; ADR-327 the badges left)');
     $r->assert(in_array('AdminTsStockLedger', TabInstaller::tabClasses(), true), 'and the ledger tab is registered');
     $r->assert(in_array('AdminTsReceiving', TabInstaller::tabClasses(), true), 'and so is the receiving tab');
     $r->assert(
@@ -7826,11 +7831,7 @@ $r->test('179. P5.5 adds no receiving, no availability and no stock_available wr
        not a number, not a badge (ADR-114). Anything else on the front is
        still a boundary crossing. */
     $r->assertSame(['_revision-form.tpl',
-            /* BADGE-1. One partial, drawn on four surfaces. It renders words
-               TWIZA chose about a product, a category or a cooperative — and
-               still publishes no availability: not a number, not a stock
-               figure, not a hint of one. */
-            'badges.tpl',
+            /* badges.tpl, BADGE-1's partial, left for twizabadges (ADR-327). */
             'contract.tpl', 'cooperativespace.tpl',
             'customer_account.tpl', 'detail.tpl', 'home_cooperatives.tpl',
             'kiosk.tpl', 'list.tpl', 'product_badge.tpl',
@@ -8305,11 +8306,7 @@ $r->test('190. P5.75 touches no business data, no hook and no front office', fun
     /* The module still produces no front-office output. */
     $module = strip_php_comments((string) file_get_contents($moduleDir . '/twizasolidarity.php'));
     $r->assertSame(['_revision-form.tpl',
-            /* BADGE-1. One partial, drawn on four surfaces. It renders words
-               TWIZA chose about a product, a category or a cooperative — and
-               still publishes no availability: not a number, not a stock
-               figure, not a hint of one. */
-            'badges.tpl',
+            /* badges.tpl, BADGE-1's partial, left for twizabadges (ADR-327). */
             'contract.tpl', 'cooperativespace.tpl',
             'customer_account.tpl', 'detail.tpl', 'home_cooperatives.tpl',
             'kiosk.tpl', 'list.tpl', 'product_badge.tpl',
@@ -13941,9 +13938,9 @@ $r->test('361. P10 stays inside its boundaries', function (TestRunner $r) use ($
             'ActionAdminProductsControllerSaveAfter', 'ActionAfterUpdateProductFormHandler',
             'ActionOrderStatusPostUpdate', 'ActionPresentProduct',
             'ActionPresentProductListing',
-            /* BADGE-1: the prefetch, sorted into place. */
-            'ActionProductSearchProviderRunQueryAfter',
             'ActionQuickOrderBeforeValidateOrder',
+            /* ADR-327: badges left for twizabadges; the provider answers for a partner. */
+            'ActionTwizaBadgesProviders',
             'ActionValidateOrder', 'DisplayAdminOrderMainBottom',
             'DisplayCooperativesHome', 'DisplayCustomerAccount',
             'DisplayHeader', 'DisplayProductAdditionalInfo'],
@@ -18141,7 +18138,7 @@ $r->test('530. P14 changed no frozen rule, and P15 is unbuilt', function (TestRu
        and to 16 when POS-TERMINAL T1 added the terminal: different phases,
        different surfaces, and the point of this assertion is that NONE of them
        is P15's. */
-    $r->assertSame(32, count(TabInstaller::tabs()),
+    $r->assertSame(31, count(TabInstaller::tabs()),  /* ADR-327: one fewer — the badges screen left. */
         'P15 adds no tab; the last four screens belong to P17-B.1, P18, POS-CASH-4'
         . ' and POS-TERMINAL, the three groups to the 2026-09-24 regrouping, the'
         . ' twentieth to BADGE-1, the twenty-first to CPS §16-2 and the twenty-second'
@@ -20629,9 +20626,9 @@ function (TestRunner $r) use ($moduleDir) {
             'ActionAdminProductsControllerSaveAfter', 'ActionAfterUpdateProductFormHandler',
             'ActionOrderStatusPostUpdate', 'ActionPresentProduct',
             'ActionPresentProductListing',
-            /* BADGE-1: the prefetch, sorted into place. */
-            'ActionProductSearchProviderRunQueryAfter',
             'ActionQuickOrderBeforeValidateOrder',
+            /* ADR-327: badges left for twizabadges; the provider answers for a partner. */
+            'ActionTwizaBadgesProviders',
             'ActionValidateOrder', 'DisplayAdminOrderMainBottom',
             'DisplayCooperativesHome', 'DisplayCustomerAccount',
             'DisplayHeader', 'DisplayProductAdditionalInfo'],
@@ -40634,8 +40631,9 @@ function (TestRunner $r) {
        badge catalogue in الإعداد. The sum is checked rather than each door,
        because a screen that slipped out of every group is the defect — and
        part 1 above already proves none is loose. */
-    $r->assertSame(28, array_sum($byGroup),
-        'and all twenty-eight screens are accounted for');
+    /* TWENTY-SEVEN since 1.72.0: the badges screen is twizabadges' (ADR-327). */
+    $r->assertSame(27, array_sum($byGroup),
+        'and all twenty-seven screens are accounted for');
 
     /* ── 3. A GROUP IS CREATED BEFORE ANYTHING POINTS AT IT ──
        `installOne()` resolves the parent by class name, so a child listed
@@ -42273,10 +42271,10 @@ function (TestRunner $r) use ($moduleDir) {
        │  verified », which is a different claim — and worse when a        │
        │  product has TWO cooperatives, which this catalogue already has.  │
        └──────────────────────────────────────────────────────────────────┘ */
-    $entity = 'Twiza\\Solidarity\\Domain\\Badge\\BadgeEntityType';
-    $scope = 'Twiza\\Solidarity\\Domain\\Badge\\BadgeScope';
-    $semantics = 'Twiza\\Solidarity\\Domain\\Badge\\BadgeSemantics';
-    $tone = 'Twiza\\Solidarity\\Domain\\Badge\\BadgeTone';
+    $entity = 'Twiza\\Badges\\Domain\\BadgeEntityType';
+    $scope = 'Twiza\\Badges\\Domain\\BadgeScope';
+    $semantics = 'Twiza\\Badges\\Domain\\BadgeSemantics';
+    $tone = 'Twiza\\Badges\\Domain\\BadgeTone';
 
     foreach ([$entity, $scope, $semantics, $tone] as $class) {
         $r->assert(class_exists($class), $class . ' exists');
@@ -42287,6 +42285,14 @@ function (TestRunner $r) use ($moduleDir) {
         'a badge sits on a product, a cooperative or a category');
 
     foreach ($entity::all() as $type) {
+        if ($type === 'cooperative') {
+            /* ADR-327 — a partner is twizasolidarity's: its provider names it. */
+            $held = (new \Twiza\Solidarity\Infrastructure\Badges\PartnerBadgeProvider())->holderTypes()['cooperative'] ?? [];
+            $r->assertSame('', $entity::tableFor($type), 'twizabadges does not know where a partner lives');
+            $r->assertSame(['table' => 'ts_cooperative', 'key' => 'id_ts_cooperative'], $held,
+                'cooperative names its table and key — through the partner provider');
+            continue;
+        }
         $r->assert($entity::tableFor($type) !== '', $type . ' names its table');
         $r->assert($entity::keyFor($type) !== '', $type . ' names its key');
     }
@@ -42344,7 +42350,7 @@ function (TestRunner $r) use ($moduleDir) {
 
     /* THE NAME DECIDES NOTHING. Read off the domain: no file in it may
        match a word to work out whether something is a claim. */
-    $domainFiles = glob($moduleDir . '/src/Domain/Badge/*.php') ?: [];
+    $domainFiles = glob(twiza_badges_dir() . '/src/Domain/*.php') ?: [];
 
     /* A list written by hand stops covering the file somebody adds next
        week, and an empty glob would make every assertion below pass by
@@ -42417,18 +42423,18 @@ function (TestRunner $r) use ($moduleDir) {
        │  So `BadgePublication` decides and nothing else does. This reads │
        │  the repository to make sure no SQL in it has an opinion.        │
        └──────────────────────────────────────────────────────────────────┘ */
-    $publication = 'Twiza\\Solidarity\\Domain\\Badge\\BadgePublication';
-    $code = 'Twiza\\Solidarity\\Domain\\Badge\\BadgeCode';
-    $semantics = 'Twiza\\Solidarity\\Domain\\Badge\\BadgeSemantics';
+    $publication = 'Twiza\\Badges\\Domain\\BadgePublication';
+    $code = 'Twiza\\Badges\\Domain\\BadgeCode';
+    $semantics = 'Twiza\\Badges\\Domain\\BadgeSemantics';
 
     foreach ([
         $publication,
         $code,
-        'Twiza\\Solidarity\\Infrastructure\\Persistence\\BadgeRepository',
-        'Twiza\\Solidarity\\Application\\Badge\\BadgeCatalogueService',
-        'Twiza\\Solidarity\\Application\\Badge\\BadgeAssignmentService',
-        'Twiza\\Solidarity\\Application\\Badge\\BadgeAttestationService',
-        'Twiza\\Solidarity\\Application\\Badge\\BadgeDisplayService',
+        'Twiza\\Badges\\Infrastructure\\BadgeRepository',
+        'Twiza\\Badges\\Application\\BadgeCatalogueService',
+        'Twiza\\Badges\\Application\\BadgeAssignmentService',
+        'Twiza\\Badges\\Application\\BadgeAttestationService',
+        'Twiza\\Badges\\Application\\BadgeDisplayService',
     ] as $class) {
         $r->assert(class_exists($class), $class . ' exists');
     }
@@ -42505,7 +42511,7 @@ function (TestRunner $r) use ($moduleDir) {
 
     /* And the service does not keep its own copy of that rule. */
     $catalogueSource = strip_php_comments((string) file_get_contents(
-        $moduleDir . '/src/Application/Badge/BadgeCatalogueService.php'));
+        twiza_badges_dir() . '/src/Application/BadgeCatalogueService.php'));
 
     $r->assert(strlen($catalogueSource) > 1000, 'the catalogue service was actually read');
     $r->assert(stripos($catalogueSource, 'strtoupper') === false,
@@ -42518,7 +42524,7 @@ function (TestRunner $r) use ($moduleDir) {
 
     /* ── 3. THE REPOSITORY HAS NO OPINION ABOUT PUBLISHING ─────────────*/
     $repository = strip_php_comments((string) file_get_contents(
-        $moduleDir . '/src/Infrastructure/Persistence/BadgeRepository.php'));
+        twiza_badges_dir() . '/src/Infrastructure/BadgeRepository.php'));
 
     $r->assert(strlen($repository) > 2000, 'the repository was actually read');
 
@@ -42550,7 +42556,7 @@ function (TestRunner $r) use ($moduleDir) {
        a boolean position, and the ONLY thing appended to the output is a row
        that came back from this entity's own assignments. */
     $displayRaw = strip_php_comments((string) file_get_contents(
-        $moduleDir . '/src/Application/Badge/BadgeDisplayService.php'));
+        twiza_badges_dir() . '/src/Application/BadgeDisplayService.php'));
 
     $r->assert(strlen($displayRaw) > 1000, 'the display service was actually read');
 
@@ -42559,9 +42565,10 @@ function (TestRunner $r) use ($moduleDir) {
        reports the word it was hiding. */
     $exempt = [
         '$entityType === BadgeEntityType::PRODUCT',
-        '(new ProducerDisclosureGate())->mayDrawMakerBadge($wanted)',
-        'use Twiza\Solidarity\Application\Offer\ProducerDisclosureGate;',
-        'use Twiza\Solidarity\Domain\Badge\BadgeEntityType;',
+        /* ADR-327: the maker gate is the partner module's, asked through the providers. */
+        'Providers::mayDrawMakerBadges($wanted)',
+        'use Twiza\Badges\Extension\Providers;',
+        'use Twiza\Badges\Domain\BadgeEntityType;',
     ];
 
     $display = $displayRaw;
@@ -42582,7 +42589,7 @@ function (TestRunner $r) use ($moduleDir) {
        and the suppression is a `continue` rather than a second source. */
     $r->assertSame(1, substr_count($displayRaw, 'self::$cache[$bucket][(int) $id][] ='),
         'exactly one place appends a badge, and it is this entity own assignments');
-    $r->assert(preg_match('~mayDrawMakerBadge\(\$wanted\)~', $displayRaw) === 1,
+    $r->assert(preg_match('~mayDrawMakerBadges\(\$wanted\)~', $displayRaw) === 1,
         'the gate is called once, for the batch');
     $r->assert(preg_match('~\$mayDrawMaker\[[^]]+\] \?\? true\) === false\s*\)\s*\{\s*continue;~s', $displayRaw) === 1,
         'and its answer can only skip a row — never introduce one');
@@ -42591,7 +42598,7 @@ function (TestRunner $r) use ($moduleDir) {
        Not an input to stock, price, allocation or settlement — and not a
        reason to send anybody anything. This store sends nothing outward
        and the capability is not built, not even behind a flag. */
-    $services = glob($moduleDir . '/src/Application/Badge/*.php') ?: [];
+    $services = glob(twiza_badges_dir() . '/src/Application/*.php') ?: [];
 
     $r->assert(count($services) >= 4, 'every badge service is read, off the directory');
 
@@ -42630,8 +42637,8 @@ function (TestRunner $r) use ($moduleDir) {
        │  Collapse the two onto one permission and the rule is gone, with │
        │  nothing on any screen to show it went.                          │
        └──────────────────────────────────────────────────────────────────┘ */
-    $controllerPath = $moduleDir . '/controllers/admin/AdminTsBadgesController.php';
-    $templatePath = $moduleDir . '/views/templates/admin/badges.tpl';
+    $controllerPath = twiza_badges_dir() . '/controllers/admin/AdminTwizaBadgesController.php';
+    $templatePath = twiza_badges_dir() . '/views/templates/admin/badges.tpl';
 
     $r->assert(is_file($controllerPath), 'the badge screen has a controller');
     $r->assert(is_file($templatePath), 'and a template');
@@ -42736,21 +42743,18 @@ function (TestRunner $r) use ($moduleDir) {
 
     /* ── 8. THE TAB EXISTS, AND IS NAMED IN BOTH LANGUAGES ─────────────
        A controller with no tab is a screen nobody can open. */
-    $r->assert(in_array(TabInstaller::BADGES_TAB_CLASS, TabInstaller::tabClasses(), true),
-        'the badge tab is installed');
-    $r->assertSame('AdminTsBadges', TabInstaller::BADGES_TAB_CLASS,
-        'under the class name its permission rows are attached to');
-
-    $labels = TabInstaller::labelsByTab()[TabInstaller::BADGES_TAB_CLASS] ?? [];
-
-    foreach (['fr', 'ar', 'en'] as $iso) {
-        $r->assert(!empty($labels[$iso]), 'the tab is named in ' . $iso);
+    /* ADR-327 — the screen is twizabadges' (AdminTwizaBadges), and it inherits
+       the old one's rights; twizasolidarity no longer lists AdminTsBadges. */
+    $r->assert(!in_array(TabInstaller::BADGES_TAB_CLASS, TabInstaller::tabClasses(), true),
+        'the old badge tab is no longer twizasolidarity\'s');
+    $badgesMain = (string) file_get_contents(twiza_badges_dir() . '/twizabadges.php');
+    $r->assert(strpos($badgesMain, "TAB_CLASS = 'AdminTwizaBadges'") !== false, 'the badge tab is installed by twizabadges');
+    $r->assert(strpos($badgesMain, "LEGACY_TAB_CLASS = 'AdminTsBadges'") !== false
+        && strpos($badgesMain, 'inheritAccess(self::LEGACY_TAB_CLASS, self::TAB_CLASS)') !== false,
+        'and it takes over the permission rows of AdminTsBadges');
+    foreach (['fr' => 'Vignettes produits', 'ar' => 'شارات المنتجات', 'en' => 'Product badges'] as $iso => $name) {
+        $r->assert(strpos($badgesMain, "'" . $iso . "' => '" . $name . "'") !== false, 'the tab is named in ' . $iso);
     }
-
-    /* And its Arabic name is not the cooperative-accounts one, which the
-       menu already carries an icon for. */
-    $r->assert($labels['ar'] !== (TabInstaller::labelsByTab()[TabInstaller::COOPERATIVE_USERS_TAB_CLASS]['ar'] ?? ''),
-        'and is not the same word as another tab in the same menu');
 });$r->test('963. A product shows its own badges, and there is no path to anyone else\'s',
 function (TestRunner $r) use ($moduleDir) {
     /* ┌──────────────────────────────────────────────────────────────────┐
@@ -42766,8 +42770,8 @@ function (TestRunner $r) use ($moduleDir) {
        │                                                                  │
        │  So the injection takes a product id and asks about a PRODUCT.   │
        └──────────────────────────────────────────────────────────────────┘ */
-    $modulePath = $moduleDir . '/twizasolidarity.php';
-    $partialPath = $moduleDir . '/views/templates/hook/badges.tpl';
+    $modulePath = twiza_badges_dir() . '/twizabadges.php';  /* ADR-327 */
+    $partialPath = twiza_badges_dir() . '/views/templates/hook/badges.tpl';
 
     $r->assert(is_file($partialPath), 'there is one badge partial');
 
@@ -42775,7 +42779,7 @@ function (TestRunner $r) use ($moduleDir) {
     $partial = (string) file_get_contents($partialPath);
     $markup = strip_smarty_comments($partial);
 
-    $r->assert(strlen($module) > 20000, 'the module file was actually read');
+    $r->assert(strlen($module) > 3000, 'the module file was actually read');
     $r->assert(strlen($markup) > 300 && strlen($markup) < strlen($partial),
         'and the partial, with its Smarty comments stripped');
 
@@ -42854,16 +42858,15 @@ function (TestRunner $r) use ($moduleDir) {
        still shows, one query at a time. */
     $r->assert(strpos($module, 'hookActionProductSearchProviderRunQueryAfter') !== false,
         'the module primes a whole listing before it is presented');
-    $installer = strip_php_comments((string) file_get_contents(
-        $moduleDir . '/src/Infrastructure/Installation/Installer.php'));
-
-    $r->assert(strpos($installer, 'actionProductSearchProviderRunQueryAfter') !== false,
+    /* ADR-327 — twizabadges registers it; twizasolidarity let it go. */
+    $r->assert(strpos($module, '"actionProductSearchProviderRunQueryAfter"') !== false
+        || strpos($module, "'actionProductSearchProviderRunQueryAfter'") !== false,
         'and the installer registers it');
-    $r->assert(in_array('actionProductSearchProviderRunQueryAfter', p85_declared_hooks(), true),
-        'and it is on the accepted hook list, not registered behind the suite');
+    $r->assert(!in_array('actionProductSearchProviderRunQueryAfter', p85_declared_hooks(), true),
+        'and twizasolidarity no longer holds it');
 
     $display = strip_php_comments((string) file_get_contents(
-        $moduleDir . '/src/Application/Badge/BadgeDisplayService.php'));
+        twiza_badges_dir() . '/src/Application/BadgeDisplayService.php'));
 
     $r->assert(strpos($display, 'private static $cache') !== false,
         'the cache lives for one request');
@@ -42884,7 +42887,7 @@ function (TestRunner $r) use ($moduleDir) {
        │  otherwise the only honest answer to « why is my badge not on    │
        │  my page » lives in an employee's screen — and asks a person.    │
        └──────────────────────────────────────────────────────────────────┘ */
-    $tone = 'Twiza\\Solidarity\\Domain\\Badge\\BadgeTone';
+    $tone = 'Twiza\\Badges\\Domain\\BadgeTone';
 
     /* ── 1. THE COLOUR DOES NOT ARRIVE BEFORE THE DECISION ─────────────
        Customers only ever see published badges, so this question never
@@ -43005,11 +43008,11 @@ function (TestRunner $r) use ($moduleDir) {
        │  product at that id, and TWIZA would then be saying « صناعة       │
        │  يدوية » about something nobody looked at, in its own name.      │
        └──────────────────────────────────────────────────────────────────┘ */
-    $class = 'Twiza\\Solidarity\\Infrastructure\\Persistence\\BadgeIntegrityRepository';
+    $class = 'Twiza\\Badges\\Infrastructure\\BadgeIntegrityRepository';
     $r->assert(class_exists($class), 'the badge integrity repository exists');
 
     $source = strip_php_comments((string) file_get_contents(
-        $moduleDir . '/src/Infrastructure/Persistence/BadgeIntegrityRepository.php'));
+        twiza_badges_dir() . '/src/Infrastructure/BadgeIntegrityRepository.php'));
 
     $r->assert(strlen($source) > 4000, 'and was actually read');
 
@@ -43032,7 +43035,7 @@ function (TestRunner $r) use ($moduleDir) {
     $r->assert(strpos($runBody, 'foreach (BadgeEntityType::all() as') !== false,
         'the orphan checks are built from the closed list of entity types');
 
-    foreach (\Twiza\Solidarity\Domain\Badge\BadgeEntityType::all() as $type) {
+    foreach (\Twiza\Badges\Domain\BadgeEntityType::all() as $type) {
         $r->assert(strpos($source, "'badge_assignment_orphan_" . $type . "'") !== false,
             'and ' . $type . ' has an orphan check of its own');
     }
@@ -43110,7 +43113,7 @@ function (TestRunner $r) use ($moduleDir) {
        │  glyph — harder to notice than a colour and impossible to        │
        │  translate away. It waits, exactly as the colour does.           │
        └──────────────────────────────────────────────────────────────────┘ */
-    $icon = 'Twiza\\Solidarity\\Domain\\Badge\\BadgeIcon';
+    $icon = 'Twiza\\Badges\\Domain\\BadgeIcon';
     $r->assert(class_exists($icon), 'the icon vocabulary exists');
 
     /* ── 1. CLOSED, AND THE EMPTY ONE IS IN IT ─────────────────────────
@@ -43194,7 +43197,7 @@ function (TestRunner $r) use ($moduleDir) {
     $r->assertSame(3, $read, 'all three stylesheets were found and read');
 
     /* ── 5. THE SCREEN OFFERS THE LIST, NOT A TEXT BOX ─────────────────*/
-    $admin = (string) file_get_contents($moduleDir . '/views/templates/admin/badges.tpl');
+    $admin = (string) file_get_contents(twiza_badges_dir() . '/views/templates/admin/badges.tpl');
 
     $r->assert(strpos($admin, 'name="ts_icon"') !== false, 'the form has an icon field');
     $r->assert(strpos($admin, '<input type="text" class="form-control" name="ts_icon"') === false,
@@ -43203,7 +43206,7 @@ function (TestRunner $r) use ($moduleDir) {
 
     /* ── 6. AND THE TEMPLATES DRAW THE CLASS, NEVER THE STORED KEY ─────*/
     $partial = strip_smarty_comments((string) file_get_contents(
-        $moduleDir . '/views/templates/hook/badges.tpl'));
+        twiza_badges_dir() . '/views/templates/hook/badges.tpl'));
 
     $r->assert(strpos($partial, 'icon_class') !== false,
         'the partial draws the class the service handed it');
@@ -43214,7 +43217,7 @@ function (TestRunner $r) use ($moduleDir) {
 
     /* And the catalogue refuses anything that is not a key. */
     $catalogue = strip_php_comments((string) file_get_contents(
-        $moduleDir . '/src/Application/Badge/BadgeCatalogueService.php'));
+        twiza_badges_dir() . '/src/Application/BadgeCatalogueService.php'));
 
     $r->assert(strpos($catalogue, 'BadgeIcon::isValid(') !== false,
         'the catalogue refuses an icon the theme cannot draw');
@@ -43492,7 +43495,7 @@ $r->test('969. A badge that guarantees something is a claim, and the migration c
     /* 5 · the rule it relies on still exists in the service. Without this, the
            migration would be tightening into a door that no longer locks. */
     $service = (string) file_get_contents(
-        $moduleDir . '/src/Application/Badge/BadgeCatalogueService.php');
+        twiza_badges_dir() . '/src/Application/BadgeCatalogueService.php');
 
     $r->assert(strpos($service, 'BadgeSemantics::requiresAttestation($was)') !== false,
         'the service still compares the outgoing semantics');
@@ -43501,7 +43504,7 @@ $r->test('969. A badge that guarantees something is a claim, and the migration c
 
     /* 6 · and the two semantics remain a closed pair, so « tightening » has a
            single meaning. */
-    $semantics = (string) file_get_contents($moduleDir . '/src/Domain/Badge/BadgeSemantics.php');
+    $semantics = (string) file_get_contents(twiza_badges_dir() . '/src/Domain/BadgeSemantics.php');
     $r->assertSame(2, preg_match_all('~public const (DESCRIPTIVE|CLAIM) =~', $semantics),
         'descriptive and claim are the only two');
 });
@@ -43520,7 +43523,7 @@ $r->test('970. A warning about a language nobody reads is noise, and a claim is 
        2026-10-02 it offers the ACTIVE ones only (topic 1026); the WARNING
        keeps its own list of public languages either way. */
     $controller = (string) file_get_contents(
-        $moduleDir . '/controllers/admin/AdminTsBadgesController.php');
+        twiza_badges_dir() . '/controllers/admin/AdminTwizaBadgesController.php');
 
     $r->assert(strpos($controller, 'Language::getLanguages(true)') !== false,
         'the screen asks for the ACTIVE languages');
@@ -43563,7 +43566,7 @@ $r->test('970. A warning about a language nobody reads is noise, and a claim is 
 
     /* The withdrawal itself records who and why, and refuses without either. */
     $service = (string) file_get_contents(
-        $moduleDir . '/src/Application/Badge/BadgeAttestationService.php');
+        twiza_badges_dir() . '/src/Application/BadgeAttestationService.php');
 
     $r->assert(strpos($service, 'A withdrawal records who made it.') !== false,
         'a withdrawal without an employee is refused');
@@ -43571,7 +43574,7 @@ $r->test('970. A warning about a language nobody reads is noise, and a claim is 
         'and one without a reason is refused');
 
     /* (b) The review list is a LIST. It must not be able to decide anything. */
-    $script = $moduleDir . '/bin/badges/review-handmade.php';
+    $script = twiza_badges_dir() . '/bin/review-handmade.php';  /* ADR-327 */
     $r->assert(is_file($script), 'the handmade review script exists');
 
     $body = strip_php_comments((string) file_get_contents($script));
@@ -43604,10 +43607,10 @@ $r->test('971. A card draws one pill, and the page draws them all', function (Te
        would pass on a slice of the wrong length or the wrong end. */
     require_once $moduleDir . '/tests/InMemoryDb.php';
 
-    $display = new \Twiza\Solidarity\Application\Badge\BadgeDisplayService(
-        new \Twiza\Solidarity\Infrastructure\Persistence\BadgeRepository(new InMemoryDb([])));
+    $display = new \Twiza\Badges\Application\BadgeDisplayService(
+        new \Twiza\Badges\Infrastructure\BadgeRepository(new InMemoryDb([])));
 
-    $r->assertSame(2, \Twiza\Solidarity\Application\Badge\BadgeDisplayService::CARD_MAX,
+    $r->assertSame(2, \Twiza\Badges\Application\BadgeDisplayService::CARD_MAX,
         'a card takes two');
 
     $four = [
@@ -43637,14 +43640,14 @@ $r->test('971. A card draws one pill, and the page draws them all', function (Te
        « first one » would be whatever the database felt like returning and the
        card would change between page loads. */
     $repo = (string) file_get_contents(
-        $moduleDir . '/src/Infrastructure/Persistence/BadgeRepository.php');
+        twiza_badges_dir() . '/src/Infrastructure/BadgeRepository.php');
     $r->assert(strpos($repo, 'ORDER BY b.`position` ASC, b.`id_ts_badge` ASC') !== false,
         'the batch read orders by position AND id');
 
     /* The limit is applied in PHP, once, and handed to the card as its own
        list — four surfaces include the same partial, so a limit written in a
        template is a limit the other three do not have. */
-    $main = (string) file_get_contents($moduleDir . '/twizasolidarity.php');
+    $main = (string) file_get_contents(twiza_badges_dir() . '/twizabadges.php');  /* ADR-327 */
     $r->assert(strpos($main, "['ts_badges_card'] =") !== false,
         'the presented product carries a separate card list');
     $r->assert(strpos($main, '->forCard($badges)') !== false,
@@ -43653,7 +43656,7 @@ $r->test('971. A card draws one pill, and the page draws them all', function (Te
         'while the full list stays for the page');
 
     $partial = (string) file_get_contents(
-        $moduleDir . '/views/templates/hook/badges.tpl');
+        twiza_badges_dir() . '/views/templates/hook/badges.tpl');
     $r->assert(strpos($partial, 'CARD_MAX') === false
         && strpos($partial, 'array_slice') === false
         && strpos($partial, '|slice') === false,
@@ -43676,7 +43679,7 @@ $r->test('971. A card draws one pill, and the page draws them all', function (Te
 
     if (is_file($css)) {
         $cssBody = (string) file_get_contents($css);
-        $hideFrom = \Twiza\Solidarity\Application\Badge\BadgeDisplayService::CARD_MAX + 1;
+        $hideFrom = \Twiza\Badges\Application\BadgeDisplayService::CARD_MAX + 1;
         $r->assert(preg_match('/\.product \.tw-badges__list \.tw-badge:nth-child\(n\+(\d+)\)/', $cssBody, $m) === 1
             && (int) $m[1] === $hideFrom,
             'and the theme hides card pills from exactly CARD_MAX + 1');
@@ -44311,13 +44314,13 @@ $r->test('979. A middleman is not a maker, and the shop now refuses to say other
         'the multi-supplier ordering surfaces an intermediary that is silent, not merely an empty column');
 
     $attestation = (string) file_get_contents(
-        $moduleDir . '/src/Application/Badge/BadgeAttestationService.php');
+        twiza_badges_dir() . '/src/Application/BadgeAttestationService.php');
     /* Mutation 8 survived the first version of this guard, which only asked
        whether the CALL was present: `$unbacked = ''; $ignored = (new Gate)->...`
        keeps the call and throws the answer away. The guard now follows the
        value from the call to the refusal. */
     $r->assert(preg_match(
-        '~\$unbacked = \(new ProducerDisclosureGate\(\)\)->refuseMakerClaim\(~', $attestation) === 1,
+        '~\$unbacked = Providers::refuseMakerClaim\(~', $attestation) === 1,  /* ADR-327 */
         'and an attestation — the only thing that makes a claim visible — asks it too');
     $r->assert(preg_match('~if \(\$unbacked[^)]*\)[^}]*return \$unbacked;~s', $attestation) === 1,
         'and the answer is returned as the refusal, not merely computed');
@@ -44471,9 +44474,9 @@ $r->test('980. The page tells the truth about who made the thing, or says nothin
         'and only a partner that named nobody at all is suppressed — both forms empty');
 
     /* ── the display service consults it, once per batch ── */
-    $display = (string) file_get_contents($moduleDir . '/src/Application/Badge/BadgeDisplayService.php');
+    $display = (string) file_get_contents(twiza_badges_dir() . '/src/Application/BadgeDisplayService.php');
 
-    $r->assert(substr_count($display, 'mayDrawMakerBadge($wanted)') === 1,
+    $r->assert(substr_count($display, 'mayDrawMakerBadges($wanted)') === 1,  /* ADR-327 */
         'the display service asks once for the page — the N+1 it exists to prevent');
     $r->assert(strpos($display, "BadgeEntityType::PRODUCT") !== false,
         'and only for products: « who made this » is a question about an object');
@@ -44483,7 +44486,7 @@ $r->test('980. The page tells the truth about who made the thing, or says nothin
         'and an id missing from the verdict draws, rather than vanishing');
 
     /* The flag must reach the row, or every badge draws whatever it asserts. */
-    $repo = (string) file_get_contents($moduleDir . '/src/Infrastructure/Persistence/BadgeRepository.php');
+    $repo = (string) file_get_contents(twiza_badges_dir() . '/src/Infrastructure/BadgeRepository.php');
     $r->assertSame(2, substr_count($repo, '`asserts_maker`'),
         'both badge selects carry the flag — one without it would draw everything');
 
@@ -44979,9 +44982,8 @@ $r->test('983. A badge is a شارة in Arabic, because a وسم is a tag', func
     $r->assertSame([], $wrong, 'and none of it still calls a badge a وسم');
 
     /* The tab name is not in a catalogue: it lives in tab_lang, written once. */
-    $labels = \Twiza\Solidarity\Infrastructure\Installation\TabInstaller::labelsByTab();
-    $r->assertSame('شارات المنتجات',
-        $labels[\Twiza\Solidarity\Infrastructure\Installation\TabInstaller::BADGES_TAB_CLASS]['ar'],
+    /* ADR-327 — named by twizabadges now. */
+    $r->assert(strpos((string) file_get_contents(twiza_badges_dir() . '/twizabadges.php'), "'ar' => 'شارات المنتجات'") !== false,
         'the badges tab is شارات المنتجات');
 
     $migration = (string) file_get_contents($moduleDir . '/upgrade/upgrade-1.46.0.php');
@@ -46670,7 +46672,8 @@ $r->test('1021. The back office speaks Arabic and French — a service sentence 
         }
     }
 
-    $r->assert(count($found['Admin']) > 1800 && count($found['Shop']) > 480,
+    /* ADR-327: about 120 badge literals left with the badges for twizabadges. */
+    $r->assert(count($found['Admin']) > 1650 && count($found['Shop']) > 480,
         'the literals are found (' . count($found['Admin']) . ' Admin, ' . count($found['Shop']) . ' Shop)');
     $r->assertSame([], array_slice($missing, 0, 10), 'every one has a French and an Arabic unit (' . count($missing) . ' missing)');
 
@@ -46896,7 +46899,7 @@ $r->test('1022. The owner\'s words of 2026-10-02: a rank, a rayon, the kiosk, th
     $r->assert(strpos($migration, 'renameToCurrentLabels([') !== false
         && strpos($migration, 'TabInstaller::SELLER_LINKS_TAB_CLASS') !== false,
         '1.71.0 renames that one tab, by name');
-    $r->assertSame('1.71.0', \TwizaSolidarity::MODULE_VERSION, 'and the module is at 1.71.0');
+    $r->assert(version_compare(\TwizaSolidarity::MODULE_VERSION, '1.71.0', '>='), 'and the module is at 1.71.0 or later');
 
     /* The counter, in the commissions screen and the partner space. */
     $r->assert(mb_strpos($ar['Counter sale collected'] ?? '', 'المنضدة') !== false
@@ -47398,7 +47401,6 @@ $r->test('1026. No screen of the module draws the switched-off English, and no s
         'AdminTsGeographyController' => ['FormLanguages::forTemplate(', 'FormLanguages::activeIds()'],
         'AdminTsSalesPointsController' => ['FormLanguages::forTemplate(', 'FormLanguages::activeIds()'],
         'AdminTsCooperativesController' => ['FormLanguages::forTemplate(', 'FormLanguages::activeIds()'],
-        'AdminTsBadgesController' => ['FormLanguages::active()', 'FormLanguages::activeIds()'],
         'AdminTsTagsController' => ["'ts_languages' => FormLanguages::active()", 'FormLanguages::activeIds()'],
         'AdminTsTaxonomyController' => ['FormLanguages::active()'],
     ];
@@ -47423,7 +47425,7 @@ $r->test('1026. No screen of the module draws the switched-off English, and no s
     }
 
     /* The badge warning still counts the PUBLIC languages, separately. */
-    $badges = $code($read($moduleDir . '/controllers/admin/AdminTsBadgesController.php'));
+    $badges = $code($read(twiza_badges_dir() . '/controllers/admin/AdminTwizaBadgesController.php'));
     $r->assert(preg_match('~\$publicLanguages = Language::getLanguages\(true\);~', $badges) === 1
         && strpos($badges, 'foreach ($publicLanguages as $language)') !== false,
         'the « no name in a public language » warning keeps its own list');
@@ -47446,11 +47448,17 @@ $r->test('1026. No screen of the module draws the switched-off English, and no s
     /* A creation is the only caller of completeNewRecord, everywhere. */
     foreach (['AdminTsGeographyController' => '~submittedNames\(\x27(region|province|city)_name\x27, \$id <= 0\)~',
               'AdminTsSalesPointsController' => '~if \(\$id <= 0\) \{\s*\$translations = FormLanguages::completeNewRecord~',
-              'AdminTsCooperativesController' => '~if \(\$id <= 0\) \{\s*\$translations = FormLanguages::completeNewRecord~',
-              'AdminTsBadgesController' => '~if \(\$id <= 0\) \{\s*\$translations = FormLanguages::completeNewRecord~'] as $name => $pattern) {
+              'AdminTsCooperativesController' => '~if \(\$id <= 0\) \{\s*\$translations = FormLanguages::completeNewRecord~'] as $name => $pattern) {
         $src = $code($read($moduleDir . '/controllers/admin/' . $name . '.php'));
         $r->assert(preg_match($pattern, $src) === 1, $name . ' completes the hidden languages on creation only');
     }
+    /* ADR-327 — the badges screen moved to twizabadges with the same rules. */
+    $badgesController = $code($read(twiza_badges_dir() . '/controllers/admin/AdminTwizaBadgesController.php'));
+    foreach (['FormLanguages::active()', 'FormLanguages::activeIds()'] as $needle) {
+        $r->assert(strpos($badgesController, $needle) !== false, 'AdminTwizaBadgesController draws and reads through ' . $needle);
+    }
+    $r->assert(preg_match('~if \(\$id <= 0\) \{\s*\$translations = FormLanguages::completeNewRecord~', $badgesController) === 1,
+        'AdminTwizaBadgesController completes the hidden languages on creation only');
     $r->assert(preg_match_all('~completeNewRecord\(~', $code($read($moduleDir . '/controllers/admin/AdminTsGeographyController.php'))) === 1,
         'geography calls it once, behind the $isNew switch');
     $tagService = $code($read($moduleDir . '/src/Application/Tag/TagCatalogueService.php'));
@@ -47528,7 +47536,7 @@ $r->test('1026. No screen of the module draws the switched-off English, and no s
     $r->assert(count($db->rows['ts_cooperative_lang']) === 4, 'and nobody else\'s row is touched');
 
     $seed('ts_badge_lang', 'id_ts_badge', 4, 'name');
-    (new \Twiza\Solidarity\Infrastructure\Persistence\BadgeRepository($db))->saveTranslations(4,
+    (new \Twiza\Badges\Infrastructure\BadgeRepository($db))->saveTranslations(4,
         [2 => ['name' => 'nouveau'], 3 => ['name' => 'جديد']]);
     $r->assertSame([1 => 'English kept', 2 => 'nouveau', 3 => 'جديد'], $db->by('ts_badge_lang', 'name'),
         'a badge edit keeps the English name');
