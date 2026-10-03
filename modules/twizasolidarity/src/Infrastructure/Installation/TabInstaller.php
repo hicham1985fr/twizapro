@@ -64,6 +64,10 @@ class TabInstaller
         `add` assigns a badge, `edit` verifies what it claims. */
     public const BADGES_TAB_CLASS = 'AdminTsBadges';
 
+    /* ADR-327 — RETIRED. The screen moved to twizabadges (AdminTwizaBadges),
+       which inherits this one's access rights; upgrade 1.72.0 deletes this
+       tab. Kept as a name so the upgrade and the tests can say so. */
+
     /* CPS §16-2 — « gestion back-office des tags avec visible_front /
        searchable / inheritable / language ».
 
@@ -200,7 +204,6 @@ class TabInstaller
             ['class' => self::SALES_POINTS_TAB_CLASS, 'parent' => self::SETUP_GROUP_CLASS, 'icon' => 'store'],
             ['class' => self::GEOGRAPHY_TAB_CLASS, 'parent' => self::SETUP_GROUP_CLASS, 'icon' => 'public'],
             ['class' => self::RECEIVING_TAB_CLASS, 'parent' => self::SETUP_GROUP_CLASS, 'icon' => 'local_shipping'],
-            ['class' => self::BADGES_TAB_CLASS, 'parent' => self::SETUP_GROUP_CLASS, 'icon' => 'sell'],
             ['class' => self::TAXONOMY_TAB_CLASS, 'parent' => self::SETUP_GROUP_CLASS, 'icon' => 'label'],
             ['class' => self::TAGS_TAB_CLASS, 'parent' => self::SETUP_GROUP_CLASS, 'icon' => 'local_offer'],
         ];
@@ -281,17 +284,6 @@ class TabInstaller
                 'fr' => 'Réceptions',
                 'ar' => 'الاستلامات',
                 'en' => 'Receiving',
-            ],
-            /* « Vignettes » rather than « Badges »: a badge in French is
-               what a person wears, and the coopérative accounts tab already
-               carries that icon. These are labels on a shelf.
-               « شارات » rather than « أوسمة » (owner, 2026-09-27): a وسم is
-               a TAG — the commercial families a visitor browses and filters
-               by — and these pills are not that. */
-            self::BADGES_TAB_CLASS => [
-                'fr' => 'Vignettes produits',
-                'ar' => 'شارات المنتجات',
-                'en' => 'Product badges',
             ],
             /* « Mots-clés » rather than « Tags »: the screen is about the
                vocabulary the search inherits, and a « tag » in this shop is
