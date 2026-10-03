@@ -162,12 +162,11 @@ class Installer
                     'actionPresentProduct',
                     'actionPresentProductListing',
 
-                    /* BADGE-1. Not a display hook: it fires with a whole
-                       result set BEFORE any product is presented, so one
-                       query answers a page of badges instead of twelve.
-                       Priming is an optimisation — a surface that never
-                       reaches this hook shows exactly the same badges. */
-                    'actionProductSearchProviderRunQueryAfter',
+                    /* ADR-327. Badges are twizabadges' now, and it asks who
+                       owns a partner: this module answers with
+                       PartnerBadgeProvider. (BADGE-1's listing priming left
+                       with the badges.) */
+                    'actionTwizaBadgesProviders',
 
                     /* ADR-323. A main tag inherited from a rayon follows the
                        product when it is saved. These two fire AFTER the

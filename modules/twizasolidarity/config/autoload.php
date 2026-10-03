@@ -24,6 +24,16 @@ define('TWIZA_SOLIDARITY_AUTOLOAD_REGISTERED', true);
 
 $twizaSolidarityDir = dirname(__DIR__);
 
+/* ADR-327 — badges are twizabadges'. This module reads them (the partner
+   space, the demo seeder, the diagnostics), so its classes are reachable
+   here whenever that module is on disk; every reader still checks that the
+   module is enabled before using them. */
+$twizaBadgesAutoload = dirname($twizaSolidarityDir) . '/twizabadges/config/autoload.php';
+
+if (is_file($twizaBadgesAutoload)) {
+    require_once $twizaBadgesAutoload;
+}
+
 /* 1. Composer autoloader, if the module was installed with dependencies. */
 if (is_file($twizaSolidarityDir . '/vendor/autoload.php')) {
     require_once $twizaSolidarityDir . '/vendor/autoload.php';
