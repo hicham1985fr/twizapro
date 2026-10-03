@@ -1745,7 +1745,11 @@ class TwizasolidarityCooperativespaceModuleFrontController extends ModuleFrontCo
     {
         $out = [];
 
-        foreach (\Twiza\Solidarity\Domain\Badge\BadgePublication::labels() as $key => $label) {
+        if (!\Twiza\Solidarity\Infrastructure\Badges\BadgesModule::available()) {
+            return $out;
+        }
+
+        foreach (\Twiza\Badges\Domain\BadgePublication::labels() as $key => $label) {
             $out[$key] = $this->module->tShop($label);
         }
 

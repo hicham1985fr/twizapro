@@ -36,8 +36,9 @@ use Twiza\Solidarity\Domain\Access\CooperativeContext;
 use Twiza\Solidarity\Domain\Access\OwnedResource;
 use Twiza\Solidarity\Domain\Offer\OfferStatus;
 use Twiza\Solidarity\Domain\Offer\OfferRevisionStatus;
-use Twiza\Solidarity\Application\Badge\BadgeDisplayService;
-use Twiza\Solidarity\Domain\Badge\BadgeEntityType;
+use Twiza\Badges\Application\BadgeDisplayService;
+use Twiza\Badges\Domain\BadgeEntityType;
+use Twiza\Solidarity\Infrastructure\Badges\BadgesModule;
 use Twiza\Solidarity\Domain\Offer\OfferRevisionValidator;
 use Twiza\Solidarity\Domain\Offer\OfferSupplyEligibility;
 use Twiza\Solidarity\Domain\Offer\OfferTermsFingerprint;
@@ -678,6 +679,11 @@ final class CooperativeSpaceReadModel
      */
     private function badgeView(int $idCooperative, int $idLang): array
     {
+        /* ADR-327 — badges are twizabadges'; without it, none to show. */
+        if (!BadgesModule::available()) {
+            return ['rows' => [], 'total' => 0, 'published' => 0, 'read_only' => true];
+        }
+
         $rows = (new BadgeDisplayService())->statusOn(
             BadgeEntityType::COOPERATIVE, $idCooperative, $idLang);
 
@@ -856,7 +862,7 @@ final class CooperativeSpaceReadModel
             }
         }
 
-        if ($ids === []) {
+        if ($ids === [] || !BadgesModule::available()) {
             foreach ($lines as $index => $line) {
                 $lines[$index]['badges'] = [];
             }

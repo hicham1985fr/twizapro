@@ -34,7 +34,7 @@
 
 declare(strict_types=1);
 
-use Twiza\Solidarity\Domain\Badge\BadgeSemantics;
+use Twiza\Badges\Domain\BadgeSemantics;
 use Twiza\Solidarity\Infrastructure\PrestaShop\Logger;
 
 if (!defined('_PS_VERSION_')) {

@@ -50,7 +50,7 @@
                  cooperative — a product here can be supplied by two, and the
                  badge belongs to the jar. Only what a customer actually sees
                  is shown, so this row and the storefront never disagree. *}
-              {include file='module:twizasolidarity/views/templates/hook/badges.tpl'
+              {include file='module:twizabadges/views/templates/hook/badges.tpl'
                        badges=$line.badges|default:[]
                        label={l s='What TWIZA says about this product' d='Modules.Twizasolidarity.Shop'}}
             </td>

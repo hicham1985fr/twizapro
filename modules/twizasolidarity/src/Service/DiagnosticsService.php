@@ -1598,8 +1598,11 @@ class DiagnosticsService
            accountable. An orphan is a WARNING because it is litter rather
            than damage; the four that mean a service was bypassed are
            errors. */
-        $badgeChecks = new \Twiza\Solidarity\Infrastructure\Persistence\BadgeIntegrityRepository();
-        $checks = array_merge($checks, $badgeChecks->runAll());
+        if (\Twiza\Solidarity\Infrastructure\Badges\BadgesModule::available()) {
+            /* ADR-327 — the checks moved with the badges; still run here. */
+            $badgeChecks = new \Twiza\Badges\Infrastructure\BadgeIntegrityRepository();
+            $checks = array_merge($checks, $badgeChecks->runAll());
+        }
 
         /* P17-D6.1 checks. An UNDECLARED mode is not a fault — every offer
            here is undeclared, deliberately — so none of these warn about

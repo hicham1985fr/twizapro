@@ -114,9 +114,14 @@ class TwizasolidarityCooperativeModuleFrontController extends ModuleFrontControl
      */
     protected function cooperativeBadges(int $idCooperative)
     {
+        /* ADR-327 — badges are twizabadges'. */
+        if (!\Twiza\Solidarity\Infrastructure\Badges\BadgesModule::available()) {
+            return [];
+        }
+
         try {
-            return (new \Twiza\Solidarity\Application\Badge\BadgeDisplayService())->forEntity(
-                \Twiza\Solidarity\Domain\Badge\BadgeEntityType::COOPERATIVE,
+            return (new \Twiza\Badges\Application\BadgeDisplayService())->forEntity(
+                \Twiza\Badges\Domain\BadgeEntityType::COOPERATIVE,
                 $idCooperative,
                 (int) $this->context->language->id
             );

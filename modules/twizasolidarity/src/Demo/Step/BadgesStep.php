@@ -39,16 +39,16 @@ declare(strict_types=1);
 
 namespace Twiza\Solidarity\Demo\Step;
 
-use Twiza\Solidarity\Application\Badge\BadgeAssignmentService;
-use Twiza\Solidarity\Application\Badge\BadgeCatalogueService;
+use Twiza\Badges\Application\BadgeAssignmentService;
+use Twiza\Badges\Application\BadgeCatalogueService;
 use Twiza\Solidarity\Demo\DemoSeedGuard;
 use Twiza\Solidarity\Demo\DemoStep;
-use Twiza\Solidarity\Domain\Badge\BadgeEntityType;
-use Twiza\Solidarity\Domain\Badge\BadgeIcon;
-use Twiza\Solidarity\Domain\Badge\BadgeScope;
-use Twiza\Solidarity\Domain\Badge\BadgeSemantics;
-use Twiza\Solidarity\Domain\Badge\BadgeTone;
-use Twiza\Solidarity\Infrastructure\Persistence\BadgeRepository;
+use Twiza\Badges\Domain\BadgeEntityType;
+use Twiza\Badges\Domain\BadgeIcon;
+use Twiza\Badges\Domain\BadgeScope;
+use Twiza\Badges\Domain\BadgeSemantics;
+use Twiza\Badges\Domain\BadgeTone;
+use Twiza\Badges\Infrastructure\BadgeRepository;
 
 final class BadgesStep implements DemoStep
 {

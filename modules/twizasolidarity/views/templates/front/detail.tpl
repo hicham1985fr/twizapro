@@ -106,7 +106,7 @@
              every description into a claim of verification. Whether a
              particular badge was verified is `BadgePublication`'s answer and
              is already why it is on the page at all. *}
-          {include file='module:twizasolidarity/views/templates/hook/badges.tpl'
+          {include file='module:twizabadges/views/templates/hook/badges.tpl'
                    badges=$ts_cooperative_badges|default:[]
                    heading=$ts_partner_badge_heading
                    label=$ts_partner_badge_heading}
