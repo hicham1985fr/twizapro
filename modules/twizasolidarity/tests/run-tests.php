@@ -46333,9 +46333,15 @@ $r->test('1018. A main tag inherits from a rayon, with manual exceptions — and
     foreach ([$svc, $repo, $ctrl] as $code) {
         $r->assert(stripos($code, 'price') === false, 'nothing of tag inheritance reads a price');
     }
+    /* ADR-328 — inheritance is retired: the screen records no rule and no exception. */
     foreach (['add_rule', 'withdraw_rule', 'apply_inheritance', 'withdraw_override'] as $action) {
-        $r->assert(strpos($ctrl, "'" . $action . "' => 'edit'") !== false, $action . ' needs the screen\'s edit permission');
+        $r->assert(strpos($ctrl, "'" . $action . "'") === false, $action . ' is no longer an action of the screen (ADR-328)');
     }
+    $r->assert(strpos($ctrl, '$this->service->tagProducts($idTag,') !== false && strpos($ctrl, 'includeProducts') === false,
+        'a product is put in or taken out of a collection directly (ADR-328)');
+    $r->assert((bool) preg_match('~public function addRule\([^)]*\): array\s*\{\s*return \[\'ok\' => false, \'message\' => self::RETIRED\];\s*\}~', $svc)
+        && (bool) preg_match('~public function includeProducts\([^)]*\): array\s*\{\s*return \[\'ok\' => false, \'message\' => self::RETIRED\];\s*\}~', $svc),
+        'the service refuses a new rule and a new include, whoever asks (ADR-328)');
 
     /* ── a product's save: after its categories, and never broken by a tag ── */
     $main = strip_php_comments((string) file_get_contents($moduleDir . '/twizasolidarity.php'));
@@ -46371,6 +46377,7 @@ $r->test('1018. A main tag inherits from a rayon, with manual exceptions — and
     /* ── every new word has FR and AR ── */
     $sources = [];
     $tpl = (string) file_get_contents($moduleDir . '/views/templates/admin/tags.tpl');
+    $sources[\Twiza\Solidarity\Application\Tag\TagInheritanceService::RETIRED] = true;
     preg_match_all("~\\{l s='((?:[^'\\\\]|\\\\.)*)'[^}]*d='Modules\\.Twizasolidarity\\.Admin'~", $tpl, $mm);
     foreach ($mm[1] as $s) { $sources[stripslashes($s)] = true; }
     foreach ([$svc, $ctrl] as $code) {
@@ -46387,7 +46394,8 @@ $r->test('1018. A main tag inherits from a rayon, with manual exceptions — and
             if (strpos($xlf, 'id="' . sha1($s) . '"') === false) { $missing[] = $loc . ': ' . $s; }
         }
     }
-    $r->assert(count($sources) > 60, 'the inheritance panels\' strings are read');
+    /* Fewer since ADR-328 retired the rule and exception panels. */
+    $r->assert(count($sources) > 40, 'the tags screen\'s strings are read');
     $r->assertSame([], $missing, 'and every one has a unit in French and in Arabic');
 
     $r->assert(strpos((string) file_get_contents($moduleDir . '/docs/DECISIONS.md'), 'ADR-323') !== false, 'DECISIONS.md records ADR-323');
@@ -47228,8 +47236,9 @@ $r->test('1024. A family\'s shelves follow its link and the product\'s Type — 
         'the CLI dry run totals shelve, unshelve and move');
 
     $sentence = 'Shelves: %shelve% product(s) placed, %unshelve% taken off, %move% moved.';
-    $r->assert(strpos((string) file_get_contents($moduleDir . '/views/templates/admin/tags.tpl'), "{l s='" . $sentence . "'") !== false,
-        'the preview says what an apply would do to the shelves');
+    /* ADR-328: no preview panel any more — the screen says it after a direct add or removal. */
+    $r->assert(strpos((string) file_get_contents($moduleDir . '/controllers/admin/AdminTsTagsController.php'), "->t('" . $sentence . "'") !== false,
+        'the screen says what an add or a removal did to the shelves');
 
     foreach (['fr-FR', 'ar-SA'] as $locale) {
         $xlf = (string) file_get_contents($moduleDir . '/translations/' . $locale . '/ModulesTwizasolidarityAdmin.' . $locale . '.xlf');
