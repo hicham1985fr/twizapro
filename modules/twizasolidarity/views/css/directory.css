@@ -750,3 +750,14 @@ body.lang-rtl .coop-detail .cd-empty .btn:hover .cd-arr{ transform:scaleX(-1) tr
 @media (max-width:560px){
   .coop-detail .cd-more__grid{ grid-template-columns:1fr; }
 }
+
+/* An employee's preview of a demonstration partner's page (PartnerPreview). */
+.cd-preview {
+  margin: 0;
+  padding: 10px 16px;
+  background: #fff4d6;
+  border-bottom: 1px solid #e8cf86;
+  color: #6b4e00;
+  font-size: .9rem;
+  text-align: center;
+}

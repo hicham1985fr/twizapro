@@ -53,7 +53,8 @@ class TwizasolidarityCooperativeModuleFrontController extends ModuleFrontControl
         $directory = new \Twiza\Solidarity\Application\Directory\CooperativeDirectoryService();
         $row = $directory->one(
             (int) Tools::getValue('id_cooperative'),
-            (int) $this->context->language->id
+            (int) $this->context->language->id,
+            $this->isPreview()
         );
 
         if ($row === null) {
@@ -64,6 +65,16 @@ class TwizasolidarityCooperativeModuleFrontController extends ModuleFrontControl
         $this->cooperative = $prepared[0];
 
         return $this->cooperative;
+    }
+
+    /** An employee's preview of a page a visitor may not see (PartnerPreview). */
+    private function isPreview(): bool
+    {
+        return \Twiza\Solidarity\Infrastructure\PrestaShop\PartnerPreview::isValid(
+            (int) Tools::getValue('id_cooperative'),
+            (int) Tools::getValue(\Twiza\Solidarity\Infrastructure\PrestaShop\PartnerPreview::PARAM_EMPLOYEE),
+            (string) Tools::getValue(\Twiza\Solidarity\Infrastructure\PrestaShop\PartnerPreview::PARAM_TOKEN)
+        );
     }
 
     public function initContent()
@@ -98,6 +109,8 @@ class TwizasolidarityCooperativeModuleFrontController extends ModuleFrontControl
                badge describes its own subject. Nothing here reaches the
                products above it. */
             'ts_cooperative_badges' => $this->cooperativeBadges($idCooperative),
+            /* A preview says so, and is not indexed. */
+            'ts_partner_preview' => $this->isPreview(),
         ]);
 
         $this->setTemplate('module:twizasolidarity/views/templates/front/detail.tpl');
@@ -270,6 +283,11 @@ class TwizasolidarityCooperativeModuleFrontController extends ModuleFrontControl
         }
 
         $page['meta']['description'] = $text;
+
+        /* A preview is an employee's, never an index entry. */
+        if ($this->isPreview()) {
+            $page['meta']['robots'] = 'noindex,nofollow';
+        }
 
         if (!empty($coop['url'])) {
             $page['canonical'] = (string) $coop['url'];

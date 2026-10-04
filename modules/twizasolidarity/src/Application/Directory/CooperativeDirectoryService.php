@@ -63,8 +63,12 @@ class CooperativeDirectoryService
     }
 
     /** @return array<int,array<string,mixed>> */
-    public function all($idLang)
+    public function all($idLang, bool $includeDemo = false)
     {
+        /* A demonstration partner is never public (ADR-303); an employee's
+           preview (PartnerPreview) is the one reader that asks for it. */
+        $demo = $includeDemo ? '' : \Twiza\Solidarity\Domain\Cooperative\PublicVisibility::notDemoSql('c');
+
         $rows = \Db::getInstance()->executeS(
             'SELECT c.`id_ts_cooperative` AS id_cooperative, 0 AS id_territoire, c.`active`,
                     c.`partner_kind`,
@@ -86,7 +90,7 @@ class CooperativeDirectoryService
                LEFT JOIN `' . _DB_PREFIX_ . 'ts_cooperative_lang` pl
                       ON pl.`id_ts_cooperative` = p.`id_ts_cooperative`
                      AND pl.`id_lang` = ' . (int) $idLang . '
-              WHERE c.`active` = 1' . \Twiza\Solidarity\Domain\Cooperative\PublicVisibility::notDemoSql('c') . '
+              WHERE c.`active` = 1' . $demo . '
                 /* A référenceur, a vendeur exposant or an exploitant supplies
                    nothing: no page in a directory of the people who make and
                    supply (design §5, decision 8). one() reads this list, so
@@ -102,9 +106,9 @@ class CooperativeDirectoryService
     }
 
     /** @return array<string,mixed>|null */
-    public function one($id, $idLang)
+    public function one($id, $idLang, bool $includeDemo = false)
     {
-        foreach ($this->all($idLang) as $row) {
+        foreach ($this->all($idLang, $includeDemo) as $row) {
             if ((int) $row['id_cooperative'] === (int) $id) {
                 return $row;
             }

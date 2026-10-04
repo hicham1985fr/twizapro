@@ -38,6 +38,11 @@
 
 <div class="twiza-home coop-detail">
 
+  {* An employee's preview of a partner a visitor may not see (ADR-303). *}
+  {if !empty($ts_partner_preview)}
+    <p class="cd-preview" role="status">{l s='Preview for TWIZA staff: this demonstration partner is not public, and visitors cannot open this page.' d='Modules.Twizasolidarity.Shop'}</p>
+  {/if}
+
   {* ============ 1 · IDENTITÉ ============ *}
   <section class="section bg-cream cd-id">
     <div class="wrap">
