@@ -26,7 +26,9 @@
 
 declare(strict_types=1);
 
+use Twiza\Tags\Application\CompletenessService;
 use Twiza\Tags\Application\TagCatalogueService;
+use Twiza\Tags\Infrastructure\CompletenessRepository;
 use Twiza\Tags\Domain\TagContext;
 use Twiza\Tags\Infrastructure\RuleHistoryRepository;
 use Twiza\Tags\Infrastructure\TagRepository;
@@ -38,6 +40,9 @@ if (!defined('_PS_VERSION_')) {
 
 class AdminTwizaTagsController extends ModuleAdminController
 {
+    /** The most products one list draws; the count above it says how many matched. */
+    public const LIST_MAX = 300;
+
     /** @var TagRepository */
     private $repository;
 
@@ -116,10 +121,14 @@ class AdminTwizaTagsController extends ModuleAdminController
             $placements[] = $row;
         }
 
-        $rayon = (int) Tools::getValue('ts_rayon');
-        $search = trim((string) Tools::getValue('ts_search'));
-        $candidates = $selected > 0 && ($rayon > 0 || $search !== '')
-            ? $this->repository->candidates($selected, $rayon, $search, $idLang) : [];
+        /* ADR-328 §3 — the bulk tool: any category, a Type, a product badge,
+           a name, in or out of the collection. A list is drawn once at least
+           one of them narrows it; the membership choice alone does not. */
+        $filter = $this->postedFilter();
+        $narrowed = $filter['category'] > 0 || $filter['type'] > 0 || $filter['badge'] > 0 || $filter['search'] !== '';
+        $found = $selected > 0 && $narrowed
+            ? $this->repository->candidates($selected, $filter, $idLang, self::LIST_MAX) : ['rows' => [], 'total' => 0];
+        $completeness = new CompletenessRepository();
 
         $this->context->smarty->assign([
             'ts_tags' => $tags,
@@ -129,9 +138,18 @@ class AdminTwizaTagsController extends ModuleAdminController
             'ts_languages' => FormLanguages::active(),
             'ts_places' => $places,
             'ts_placements' => $placements,
-            'ts_rayon' => $rayon,
-            'ts_search' => $search,
-            'ts_candidates' => $candidates,
+            'ts_rayon' => $filter['category'],
+            'ts_search' => $filter['search'],
+            'ts_type' => $filter['type'],
+            'ts_badge' => $filter['badge'],
+            'ts_members' => $filter['members'],
+            'ts_types' => $completeness->typeValues($idLang),
+            'ts_badges' => $completeness->productBadges($idLang),
+            'ts_candidates' => $found['rows'],
+            'ts_found' => (int) $found['total'],
+            'ts_list_max' => self::LIST_MAX,
+            /* ADR-328 §3 — products in no collection, and what each is probably missing. */
+            'ts_review' => (new CompletenessService(null, $this->repository))->review($idLang, self::LIST_MAX),
             /* ADR-328 — the rules this collection once inherited by, as history. */
             'ts_rules' => $selected > 0 ? $this->ruleHistory($selected, $idLang) : [],
             'ts_can_edit' => $this->access('edit'),
@@ -182,6 +200,7 @@ class AdminTwizaTagsController extends ModuleAdminController
             'withdraw' => 'edit',
             'tag_products' => 'edit',
             'untag_products' => 'edit',
+            'accept_suggestions' => 'edit',
             /* ADR-328 — no rule, no exception: inheritance is retired. */
         ];
 
@@ -242,7 +261,59 @@ class AdminTwizaTagsController extends ModuleAdminController
                 $result['shelves'] = $this->shelfCounts($result['shelves'] ?? []);
                 $this->report($result);
                 break;
+
+            case 'accept_suggestions':
+                /* « product:collection » pairs, each ticked by a person. Grouped
+                   by collection so each goes through tagProducts() once. */
+                $byCollection = [];
+
+                foreach ((array) Tools::getValue('ts_accept', []) as $pair) {
+                    if (preg_match('~^(\d+):(\d+)$~', (string) $pair, $m)) {
+                        $byCollection[(int) $m[2]][] = (int) $m[1];
+                    }
+                }
+
+                $added = 0;
+                $shelves = ['shelve' => 0, 'unshelve' => 0, 'move' => 0];
+
+                foreach ($byCollection as $idCollection => $productIds) {
+                    $result = $this->service->tagProducts($idCollection, $productIds, true);
+
+                    if (!$result['ok']) {
+                        $this->errors[] = $this->module->t($result['message']);
+                        continue;
+                    }
+
+                    $added += (int) $result['changed'];
+
+                    foreach ($this->shelfCounts($result['shelves'] ?? []) as $key => $n) {
+                        $shelves[$key] += $n;
+                    }
+                }
+
+                $this->confirmations[] = $this->module->t('%count% suggestion(s) accepted.', ['%count%' => $added]);
+                $this->reportShelves($shelves);
+                break;
         }
+    }
+
+    /**
+     * The bulk tool's filter, from the request; every value checked.
+     *
+     * @return array{category: int, type: int, badge: int, search: string, members: string}
+     */
+    private function postedFilter(): array
+    {
+        $members = (string) Tools::getValue('ts_members', TagRepository::MEMBERS_ALL);
+
+        return [
+            'category' => max(0, (int) Tools::getValue('ts_rayon')),
+            'type' => max(0, (int) Tools::getValue('ts_type')),
+            'badge' => max(0, (int) Tools::getValue('ts_badge')),
+            'search' => trim((string) Tools::getValue('ts_search')),
+            'members' => in_array($members, [TagRepository::MEMBERS_IN, TagRepository::MEMBERS_OUT], true)
+                ? $members : TagRepository::MEMBERS_ALL,
+        ];
     }
 
     /**

@@ -7,9 +7,10 @@
  * tag holds in a place is TagRepository::countWithin() — the same numbers the
  * storefront uses to decide whether to draw the door.
  *
- * Inheritance (ADR-323): the rules, exceptions, the dry run of the next apply
- * and each product's « why » arrive computed from TagInheritance — the
- * template only prints them. No price is shown, nor read.
+ * A collection is filled directly (ADR-328): the bulk tool filters by any
+ * category, Type, badge, name and membership; the completeness panel lists
+ * products in no collection and the suggestions CompletenessService computed.
+ * The former inheritance rules are shown as history. No price is shown, nor read.
  *}
 
 <div class="ts-admin ts-tags">
@@ -65,6 +66,68 @@
         {/foreach}
         <button type="submit" name="submitTsTagAction" class="btn btn-primary">{l s='Create' d='Modules.Twizatags.Admin'}</button>
       </form>
+    {/if}
+  </div>
+
+  {* ── completeness (ADR-328 §3): products in no collection, and what a product is probably missing ── *}
+  <div class="panel ts-tag-review">
+    <div class="panel-heading">
+      <i class="icon-check-square-o"></i> {l s='Completeness' d='Modules.Twizatags.Admin'}
+      <span class="badge">{$ts_review.orphans_total|intval} / {$ts_review.active|intval}</span>
+    </div>
+    <p class="ts-note">
+      {l s='%orphans% active product(s) are in no collection. %missing% product(s) are not in a collection most products like them are in.' d='Modules.Twizatags.Admin' sprintf=['%orphans%' => $ts_review.orphans_total, '%missing%' => $ts_review.missing_total]}
+      {l s='A suggestion compares a product with the products of the same Type (or, with no Type, of the same default category). Nothing is added until you tick it; one you leave is offered again.' d='Modules.Twizatags.Admin'}
+    </p>
+
+    {if $ts_review.orphans || $ts_review.missing}
+      <form method="post" action="{$ts_form_action|escape:'html':'UTF-8'}&amp;ts_tag={$ts_selected|intval}">
+        <input type="hidden" name="ts_action" value="accept_suggestions" />
+        <input type="hidden" name="ts_tag" value="{$ts_selected|intval}" />
+        <table class="table">
+          <thead>
+            <tr>
+              <th>{l s='Product' d='Modules.Twizatags.Admin'}</th>
+              <th>{l s='Compared with' d='Modules.Twizatags.Admin'}</th>
+              <th>{l s='In' d='Modules.Twizatags.Admin'}</th>
+              <th>{l s='Suggested' d='Modules.Twizatags.Admin'}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {foreach from=$ts_review.orphans item=row}
+              <tr class="warning">
+                <td>{$row.name|escape:'html':'UTF-8'} <small class="text-muted">#{$row.id_product|intval}</small></td>
+                <td><small>{if $row.basis == 'type'}{l s='Type' d='Modules.Twizatags.Admin'}{else}{l s='Default category' d='Modules.Twizatags.Admin'}{/if} : {$row.basis_name|escape:'html':'UTF-8'}</small></td>
+                <td><span class="badge">{l s='no collection' d='Modules.Twizatags.Admin'}</span></td>
+                <td>
+                  {foreach from=$row.suggestions item=sug}
+                    <label class="ts-sug"><input type="checkbox" name="ts_accept[]" value="{$row.id_product|intval}:{$sug.id|intval}" /> {$sug.name|escape:'html':'UTF-8'} <small class="text-muted">{$sug.percent|intval}%</small></label>
+                  {foreachelse}
+                    <small class="text-muted">{l s='No clear suggestion: choose a collection with the tool below.' d='Modules.Twizatags.Admin'}</small>
+                  {/foreach}
+                </td>
+              </tr>
+            {/foreach}
+            {foreach from=$ts_review.missing item=row}
+              <tr>
+                <td>{$row.name|escape:'html':'UTF-8'} <small class="text-muted">#{$row.id_product|intval}</small></td>
+                <td><small>{if $row.basis == 'type'}{l s='Type' d='Modules.Twizatags.Admin'}{else}{l s='Default category' d='Modules.Twizatags.Admin'}{/if} : {$row.basis_name|escape:'html':'UTF-8'}</small></td>
+                <td><small>{foreach from=$row.in item=inName name=ins}{$inName|escape:'html':'UTF-8'}{if !$smarty.foreach.ins.last}, {/if}{/foreach}</small></td>
+                <td>
+                  {foreach from=$row.suggestions item=sug}
+                    <label class="ts-sug"><input type="checkbox" name="ts_accept[]" value="{$row.id_product|intval}:{$sug.id|intval}" /> {$sug.name|escape:'html':'UTF-8'} <small class="text-muted">{$sug.percent|intval}%</small></label>
+                  {/foreach}
+                </td>
+              </tr>
+            {/foreach}
+          </tbody>
+        </table>
+        {if $ts_can_edit}
+          <button type="submit" name="submitTsTagAction" value="1" class="btn btn-primary">{l s='Add the ticked suggestions' d='Modules.Twizatags.Admin'}</button>
+        {/if}
+      </form>
+    {else}
+      <p class="ts-note">{l s='Every active product is in a collection, and none is missing an obvious one.' d='Modules.Twizatags.Admin'}</p>
     {/if}
   </div>
 
@@ -205,19 +268,41 @@
             <option value="{$place.id_category|intval}"{if $place.id_category == $ts_rayon} selected{/if}>{$place.kind_label|escape:'html':'UTF-8'} — {$place.name|escape:'html':'UTF-8'}</option>
           {/foreach}
         </select>
+        <select name="ts_type" class="form-control">
+          <option value="0">{l s='Any Type' d='Modules.Twizatags.Admin'}</option>
+          {foreach from=$ts_types item=type}
+            <option value="{$type.id|intval}"{if $type.id == $ts_type} selected{/if}>{$type.name|escape:'html':'UTF-8'} ({$type.products|intval})</option>
+          {/foreach}
+        </select>
+        {if $ts_badges}
+          <select name="ts_badge" class="form-control">
+            <option value="0">{l s='Any badge' d='Modules.Twizatags.Admin'}</option>
+            {foreach from=$ts_badges item=badge}
+              <option value="{$badge.id|intval}"{if $badge.id == $ts_badge} selected{/if}>{$badge.name|escape:'html':'UTF-8'}</option>
+            {/foreach}
+          </select>
+        {/if}
+        <select name="ts_members" class="form-control">
+          <option value="all"{if $ts_members == 'all'} selected{/if}>{l s='In the collection or not' d='Modules.Twizatags.Admin'}</option>
+          <option value="out"{if $ts_members == 'out'} selected{/if}>{l s='Not in the collection yet' d='Modules.Twizatags.Admin'}</option>
+          <option value="in"{if $ts_members == 'in'} selected{/if}>{l s='Already in the collection' d='Modules.Twizatags.Admin'}</option>
+        </select>
         <input type="text" class="form-control" name="ts_search" value="{$ts_search|escape:'html':'UTF-8'}"
                placeholder="{l s='Product name' d='Modules.Twizatags.Admin'}" />
         <button type="submit" class="btn btn-default">{l s='Search' d='Modules.Twizatags.Admin'}</button>
       </form>
 
       {if $ts_candidates}
-        <form method="post" action="{$ts_form_action|escape:'html':'UTF-8'}&amp;ts_tag={$ts_selected|intval}&amp;ts_rayon={$ts_rayon|intval}&amp;ts_search={$ts_search|escape:'url'}">
+        <p class="ts-note"><strong>{l s='%count% product(s) match.' d='Modules.Twizatags.Admin' sprintf=['%count%' => $ts_found]}</strong>
+          {if $ts_found > $ts_list_max}{l s='The first %max% are listed: narrow the filter to see the others.' d='Modules.Twizatags.Admin' sprintf=['%max%' => $ts_list_max]}{/if}</p>
+        <form method="post" action="{$ts_form_action|escape:'html':'UTF-8'}&amp;ts_tag={$ts_selected|intval}&amp;ts_rayon={$ts_rayon|intval}&amp;ts_type={$ts_type|intval}&amp;ts_badge={$ts_badge|intval}&amp;ts_members={$ts_members|escape:'url'}&amp;ts_search={$ts_search|escape:'url'}">
           <input type="hidden" name="ts_tag" value="{$ts_selected|intval}" />
           <table class="table">
             <thead>
               <tr>
                 <th><input type="checkbox" onclick="document.querySelectorAll('.ts-pick').forEach(function(c){ c.checked = this.checked; }, this)" /></th>
                 <th>{l s='Product' d='Modules.Twizatags.Admin'}</th>
+                <th>{l s='Type' d='Modules.Twizatags.Admin'}</th>
                 <th class="text-center">{l s='In the collection' d='Modules.Twizatags.Admin'}</th>
               </tr>
             </thead>
@@ -226,6 +311,7 @@
                 <tr>
                   <td><input type="checkbox" class="ts-pick" name="ts_products[]" value="{$p.id_product|intval}" /></td>
                   <td>{$p.name|escape:'html':'UTF-8'} <small class="text-muted">#{$p.id_product|intval}</small></td>
+                  <td><small>{$p.type|default:''|escape:'html':'UTF-8'}</small></td>
                   <td class="text-center">{if $p.tagged}<i class="icon-check text-success"></i>{/if}</td>
                 </tr>
               {/foreach}
@@ -240,10 +326,10 @@
             <input type="hidden" name="ts_action" value="tag_products" />
           {/if}
         </form>
-      {elseif $ts_rayon || $ts_search}
+      {elseif $ts_rayon || $ts_search || $ts_type || $ts_badge}
         <p class="ts-note">{l s='No product matches.' d='Modules.Twizatags.Admin'}</p>
       {else}
-        <p class="ts-note">{l s='Choose a category or type a name to list products.' d='Modules.Twizatags.Admin'}</p>
+        <p class="ts-note">{l s='Choose a category, a Type or a badge, or type a name, to list products.' d='Modules.Twizatags.Admin'}</p>
       {/if}
     </div>
   {/if}

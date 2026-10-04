@@ -25,6 +25,7 @@ declare(strict_types=1);
 namespace Twiza\Tags\Infrastructure;
 
 use Db;
+use Twiza\Tags\Domain\ShelfMap;
 
 if (!defined('_PS_VERSION_')) {
     exit;
@@ -279,37 +280,80 @@ final class TagRepository
         ], '`id_ts_tag_placement` = ' . (int) $idPlacement);
     }
 
+    /** The membership filter of the bulk tool. */
+    public const MEMBERS_ALL = 'all';
+    public const MEMBERS_IN = 'in';
+    public const MEMBERS_OUT = 'out';
+
     /**
-     * Products for the bulk-assignment screen: filtered by rayon, by Type or by
-     * name, each saying whether it already carries the tag.
+     * Products for the bulk tool (ADR-328 §3): active ones, filtered by any
+     * category, by Type value, by product badge, by name and by whether they
+     * are already in the collection — each saying whether it is, with its
+     * Type. Never a price: the module reads none.
      *
-     * @return array<int, array<string, mixed>>
+     * @param array{category?: int, type?: int, badge?: int, search?: string, members?: string} $filter
+     *
+     * @return array{rows: array<int, array<string, mixed>>, total: int}
      */
-    public function candidates(int $idTag, int $idRayon, string $search, int $idLang, int $limit = 300): array
+    public function candidates(int $idTag, array $filter, int $idLang, int $limit = 300): array
     {
         $where = ['p.`active` = 1'];
+        $in = 'EXISTS (SELECT 1 FROM `' . _DB_PREFIX_ . 'category_product` t
+                        WHERE t.`id_product` = p.`id_product` AND t.`id_category` = ' . (int) $idTag . ')';
 
-        if ($idRayon > 0) {
+        if ((int) ($filter['category'] ?? 0) > 0) {
             $where[] = 'EXISTS (SELECT 1 FROM `' . _DB_PREFIX_ . 'category_product` r
-                                WHERE r.`id_product` = p.`id_product` AND r.`id_category` = ' . (int) $idRayon . ')';
+                                WHERE r.`id_product` = p.`id_product` AND r.`id_category` = ' . (int) $filter['category'] . ')';
         }
 
-        if ($search !== '') {
-            $where[] = 'pl.`name` LIKE \'%' . pSQL($search) . '%\'';
+        if ((int) ($filter['type'] ?? 0) > 0) {
+            $where[] = 'EXISTS (SELECT 1 FROM `' . _DB_PREFIX_ . 'feature_product` f
+                                WHERE f.`id_product` = p.`id_product` AND f.`id_feature` = ' . (int) ShelfMap::FEATURE_TYPE . '
+                                  AND f.`id_feature_value` = ' . (int) $filter['type'] . ')';
         }
 
-        $rows = $this->db->executeS(
-            'SELECT p.`id_product`, pl.`name`,
-                    (SELECT COUNT(*) FROM `' . _DB_PREFIX_ . 'category_product` t
-                      WHERE t.`id_product` = p.`id_product` AND t.`id_category` = ' . (int) $idTag . ') AS `tagged`
+        if ((int) ($filter['badge'] ?? 0) > 0) {
+            $where[] = 'EXISTS (SELECT 1 FROM `' . _DB_PREFIX_ . 'ts_badge_assignment` b
+                                WHERE b.`entity_type` = \'product\' AND b.`entity_id` = p.`id_product`
+                                  AND b.`id_ts_badge` = ' . (int) $filter['badge'] . ')';
+        }
+
+        if (trim((string) ($filter['search'] ?? '')) !== '') {
+            $where[] = 'pl.`name` LIKE \'%' . pSQL(trim((string) $filter['search'])) . '%\'';
+        }
+
+        $members = (string) ($filter['members'] ?? self::MEMBERS_ALL);
+
+        if ($members === self::MEMBERS_IN) {
+            $where[] = $in;
+        } elseif ($members === self::MEMBERS_OUT) {
+            $where[] = 'NOT ' . $in;
+        }
+
+        $from = '
                FROM `' . _DB_PREFIX_ . 'product` p
                JOIN `' . _DB_PREFIX_ . 'product_lang` pl
                     ON pl.`id_product` = p.`id_product` AND pl.`id_lang` = ' . (int) $idLang . '
                    AND pl.`id_shop` = ' . (int) \Context::getContext()->shop->id . '
-              WHERE ' . implode(' AND ', $where) . '
-              ORDER BY pl.`name` ASC
-              LIMIT ' . (int) $limit);
+              WHERE ' . implode(' AND ', $where);
 
-        return is_array($rows) ? $rows : [];
+        try {
+            $total = (int) $this->db->getValue('SELECT COUNT(*)' . $from, false);
+            $rows = $this->db->executeS(
+                'SELECT p.`id_product`, pl.`name`, (' . $in . ') AS `tagged`,
+                        (SELECT fvl.`value` FROM `' . _DB_PREFIX_ . 'feature_product` fp
+                           JOIN `' . _DB_PREFIX_ . 'feature_value_lang` fvl
+                                ON fvl.`id_feature_value` = fp.`id_feature_value` AND fvl.`id_lang` = ' . (int) $idLang . '
+                          WHERE fp.`id_product` = p.`id_product` AND fp.`id_feature` = ' . (int) ShelfMap::FEATURE_TYPE . '
+                          LIMIT 1) AS `type`'
+                . $from . '
+                  ORDER BY pl.`name` ASC
+                  LIMIT ' . max(1, (int) $limit), true, false);
+        } catch (\Throwable $e) {
+            /* The badge table is twizabadges': absent, its filter finds nothing. */
+            return ['rows' => [], 'total' => 0];
+        }
+
+        return ['rows' => is_array($rows) ? $rows : [], 'total' => $total];
     }
 }
