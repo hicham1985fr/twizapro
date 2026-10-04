@@ -8186,3 +8186,30 @@ leaving them external, which P17-E4 already flagged as a durability risk.
     and NOT_ELIGIBLE in the allocator. Product 1253, whose two suppliers
     hold stock, stayed eligible as designed. Every temporary row removed and
     the gate switched off again. Suite 30,062 assertions, 0 failed.
+- **Step 4 done — 2026-10-04 (twizabadges 1.3.0).** The preference.
+  · **Shape, chosen by the owner against E-B** (« lexicographic, not
+    weighted »): not a weight. Inside the fairness stage, a partner less than
+    `badge_band` assignments owed behind the most owed one is NEARLY as owed;
+    if any of those holds a preferring badge, the most owed HOLDER is kept.
+    Outside the band fairness decides alone. Band: « narrow » = 1.0
+    assignment (EXPECTED_SHORTFALL only). Reason `BADGE_PREFERENCE` is
+    recorded only when the badge changed the outcome.
+  · `ts_badge.allocation_preference` + `preference_category` (subtree; 0 =
+    every product), set on the badges screen; `AllocationPreference` answers
+    who holds one, valid, for a product; the materialiser carries it as the
+    measured fact `FACT.BADGE_PREFERENCE` (1/0) on each candidate.
+  · **The approved policy is untouched.** `badge_band` is a PARAMETER, absent
+    from the defaults: `solidarity-v1-offline-1/1743361d8a95` stays the
+    identity the operational allocator requires, and the band, when passed,
+    makes a different identity (`…/2a171b330863`). It is observed with
+    `cli/shadow-v1.php --all-observed --compare-badge-band`, which runs both
+    and writes nothing. Putting it on real orders = the owner approving the
+    new identity (OperationalAllocationService::APPROVED_POLICY_IDENTITY) and
+    passing the band to the operational policy.
+  · Not registered as an AllocationFeature: the registry is for seller facts
+    published by the fact catalogue; a badge is an attested declaration read
+    from twizabadges. Test 961 now allows the word « Allocation » in the
+    preference service and the catalogue column only; neither writes.
+  · Measured: 42 observed opportunities, 4 competitive, 0 would change with
+    the band — no badge is marked preferring yet. Suite 30,095 assertions, 0
+    failed (topic 1029).
