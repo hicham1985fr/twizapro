@@ -121,6 +121,18 @@
           <span class="tw-badge {$tsb.tone_class|escape:'html':'UTF-8'} {$tsb.pending_class|escape:'html':'UTF-8'}">{if $tsb.icon_class}<span class="tw-badge__icon {$tsb.icon_class|escape:'html':'UTF-8'}" aria-hidden="true"></span>{/if}{$tsb.name|escape:'html':'UTF-8'}</span>
           <span class="ts-space__badgestate{if $tsb.published} is-ok{/if}">{$ts_badge_states[$tsb.status]|escape:'html':'UTF-8'}</span>
           {if $tsb.description}<span class="ts-space__badgedesc">{$tsb.description|escape:'html':'UTF-8'}</span>{/if}
+          {* ADR-327 §2 — a certificate's end, seen coming. *}
+          {if $tsb.expires_on}
+            <span class="ts-space__badgeexpiry{if $tsb.needs_renewal} is-warn{/if}">
+              {if $tsb.expiry_state == 'expired'}
+                {l s='Certificate ended on %date%. Send TWIZA your renewed certificate.' d='Modules.Twizasolidarity.Shop' sprintf=['%date%' => $tsb.expires_on]}
+              {elseif $tsb.expiry_state == 'expiring'}
+                {l s='Certificate ends on %date%, in %days% day(s). Send TWIZA your renewed certificate before then.' d='Modules.Twizasolidarity.Shop' sprintf=['%date%' => $tsb.expires_on, '%days%' => $tsb.days_left]}
+              {else}
+                {l s='Certificate valid until %date%' d='Modules.Twizasolidarity.Shop' sprintf=['%date%' => $tsb.expires_on]}
+              {/if}
+            </span>
+          {/if}
         </li>
       {/foreach}
     </ul>

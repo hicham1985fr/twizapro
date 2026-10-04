@@ -838,6 +838,19 @@
   line-height: 1.45;
 }
 
+/* ADR-327 §2 — a certificate's end date; in the warning colour once it is
+   within the warning window or past. */
+.ts-space__badgeexpiry {
+  flex-basis: 100%;
+  color: var(--ts-muted);
+  font-size: .85rem;
+}
+
+.ts-space__badgeexpiry.is-warn {
+  color: #9a3b12;
+  font-weight: 600;
+}
+
 /* A badge nobody has published yet. Dashed, so it differs from a real pill
    even in greyscale and even to somebody who cannot see the difference
    between two greys — the border is the signal, the word beside it is the
