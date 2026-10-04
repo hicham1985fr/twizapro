@@ -135,8 +135,8 @@
         <p>{l s='Every creation comes from Moroccan artisans, cooperatives and production units, and from the know-how of their territories.' d='Modules.Twizatags.Shop'}</p>
       </div>
       <div>
-        <h3>{l s='A fairer trade' d='Modules.Twizatags.Shop'}</h3>
-        <p>{l s='Orders are shared fairly between the producers who make a product, so that each order creates an opportunity.' d='Modules.Twizatags.Shop'}</p>
+        <h3>{l s='A solidarity model' d='Modules.Twizatags.Shop'}</h3>
+        <p>{l s='For each product, TWIZA calls on the artisans and cooperatives of its speciality to supply it, so that the opportunities reach many producers rather than one.' d='Modules.Twizatags.Shop'}</p>
       </div>
       <div>
         <h3>{l s='Delivered across Morocco' d='Modules.Twizatags.Shop'}</h3>
