@@ -8489,3 +8489,10 @@ leaving them external, which P17-E4 already flagged as a durability risk.
   order was put back (both `category` and `category_shop`), TWIZA Design and
   TWIZA Gift last, before the owner's test category. One product: no filter
   column yet (the facets rule).
+- **Amendment to step 6 — 2026-10-04 (owner, after Etsy's hub pages).** The
+  « Parcourir par type » circles are a GRID that wraps — eight per row, six
+  below 1200 px or beside the filters, four on a phone — so every Type is in
+  sight; no sideways scroll. And the collection bar (ADR-330), eleven names
+  since TWIZA Gift, runs the full width, starts at its first name when it
+  does not fit (auto margins, not justify-content:center, which cut the
+  start off) and fits whole at 1440 px and wider.
