@@ -137,6 +137,7 @@ class AdminTwizaBadgesController extends ModuleAdminController
             /* ADR-327 §2 — what ends soon, or has ended, wherever it sits. */
             'ts_ending' => $this->endingRows($idLang),
             'ts_warning_days' => BadgeExpiry::WARNING_DAYS,
+            'ts_categories' => Category::getSimpleCategories($idLang),
             'ts_today' => date('Y-m-d'),
             'ts_languages' => $languages,
             'ts_entity_types' => BadgeEntityType::all(),
@@ -444,6 +445,9 @@ class AdminTwizaBadgesController extends ModuleAdminController
             'active' => (bool) Tools::getValue('ts_active'),
             /* ADR-327 §4 — only a holder may supply a product carrying it. */
             'gates_suppliers' => (bool) Tools::getValue('ts_gates_suppliers'),
+            /* ADR-327 §4 — tips the allocation, within a near-tie band. */
+            'allocation_preference' => (bool) Tools::getValue('ts_allocation_preference'),
+            'preference_category' => (int) Tools::getValue('ts_preference_category'),
             'translations' => $translations,
         ];
 

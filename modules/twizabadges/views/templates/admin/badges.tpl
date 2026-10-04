@@ -71,7 +71,7 @@
           <td>
             {foreach from=$b.scope_types item=t name=st}{$ts_entity_type_labels[$t]|escape:'html':'UTF-8'}{if !$smarty.foreach.st.last} · {/if}{/foreach}
           </td>
-          <td>{$ts_semantics[$b.semantics]|escape:'html':'UTF-8'}{if $b.gates_suppliers}<div class="ts-note-warn">{l s='Holders only supply it' d='Modules.Twizabadges.Admin'}</div>{/if}</td>
+          <td>{$ts_semantics[$b.semantics]|escape:'html':'UTF-8'}{if $b.gates_suppliers}<div class="ts-note-warn">{l s='Holders only supply it' d='Modules.Twizabadges.Admin'}</div>{/if}{if $b.allocation_preference}<div class="ts-muted">{l s='Preferred when nearly level' d='Modules.Twizabadges.Admin'}</div>{/if}</td>
           <td>
             <span class="tw-badge {$b.tone_class|escape:'html':'UTF-8'}">
               {if $b.icon_class}<span class="tw-badge__icon {$b.icon_class|escape:'html':'UTF-8'}" aria-hidden="true"></span>{/if}
@@ -234,6 +234,19 @@
               {l s='Only a partner holding it, valid, may supply a product carrying it' d='Modules.Twizabadges.Admin'}
             </label>
           </div>
+          {* ADR-327 §4 — the preference. *}
+          <div class="checkbox">
+            <label>
+              <input type="checkbox" name="ts_allocation_preference" value="1"
+                {if $ts_edit && $ts_edit.allocation_preference}checked="checked"{/if} />
+              {l s='Prefer its holder when the allocation is nearly level' d='Modules.Twizabadges.Admin'}
+            </label>
+          </div>
+          <select class="form-control input-sm" name="ts_preference_category" title="{l s='For the products of' d='Modules.Twizabadges.Admin'}">
+            <option value="0">{l s='For every product' d='Modules.Twizabadges.Admin'}</option>
+            {foreach from=$ts_categories item=cat}<option value="{$cat.id_category|intval}"{if $ts_edit && $ts_edit.preference_category == $cat.id_category} selected="selected"{/if}>{$cat.name|escape:'html':'UTF-8'}</option>{/foreach}
+          </select>
+          <p class="ts-note">{l s='Fairness comes first: among the partners nearly as owed as the most owed one, the holder is preferred. It never wins over a partner clearly more owed.' d='Modules.Twizabadges.Admin'}</p>
           <p class="ts-note">{l s='For a certificate such as ONSSA: the certified product is a separate product, and only certified partners compete for it — in product calls, offer approval, receiving and order allocation.' d='Modules.Twizabadges.Admin'}</p>
         </div>
       </div>
