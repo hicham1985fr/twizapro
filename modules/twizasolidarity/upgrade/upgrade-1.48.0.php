@@ -34,7 +34,7 @@ declare(strict_types=1);
 use Twiza\Solidarity\Infrastructure\Installation\InstallJournal;
 use Twiza\Solidarity\Infrastructure\Installation\TabInstaller;
 use Twiza\Solidarity\Infrastructure\Persistence\SchemaVersionRepository;
-use Twiza\Solidarity\Infrastructure\Persistence\TagRepository;
+use Twiza\Tags\Infrastructure\TagRepository;
 use Twiza\Solidarity\Infrastructure\PrestaShop\Logger;
 
 if (!defined('_PS_VERSION_')) {

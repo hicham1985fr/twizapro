@@ -166,18 +166,11 @@ class Installer
                        owns a partner: this module answers with
                        PartnerBadgeProvider. (BADGE-1's listing priming left
                        with the badges.) */
-                    'actionTwizaBadgesProviders',
+                    'actionTwizaBadgesProviders'];
 
-                    /* ADR-323. A main tag inherited from a rayon follows the
-                       product when it is saved. These two fire AFTER the
-                       category associations are written — on the Symfony
-                       product page (the form handler's « after update ») and
-                       on the legacy controller (its « save after ») — whereas
-                       `actionProductUpdate` fires before them on the legacy
-                       path. Each reconciles one product and swallows its own
-                       errors: a tag must never break saving a product. */
-                    'actionAfterUpdateProductFormHandler',
-                    'actionAdminProductsControllerSaveAfter'];
+                /* ADR-328. A product's save no longer reconciles main tags
+                   here: inheritance is retired, and the shelves that follow a
+                   saved product are twizatags'. */
                 $registered = [];
 
                 foreach ($wanted as $hook) {

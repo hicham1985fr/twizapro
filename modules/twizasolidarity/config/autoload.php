@@ -34,6 +34,15 @@ if (is_file($twizaBadgesAutoload)) {
     require_once $twizaBadgesAutoload;
 }
 
+/* ADR-328 — main tags are twizatags'. Old upgrades and the catalogue
+   scripts still name its classes, so they are reachable here whenever that
+   module is on disk. */
+$twizaTagsAutoload = dirname($twizaSolidarityDir) . '/twizatags/config/autoload.php';
+
+if (is_file($twizaTagsAutoload)) {
+    require_once $twizaTagsAutoload;
+}
+
 /* 1. Composer autoloader, if the module was installed with dependencies. */
 if (is_file($twizaSolidarityDir . '/vendor/autoload.php')) {
     require_once $twizaSolidarityDir . '/vendor/autoload.php';

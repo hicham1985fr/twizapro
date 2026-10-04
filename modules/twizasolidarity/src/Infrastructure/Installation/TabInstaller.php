@@ -83,6 +83,10 @@ class TabInstaller
        badges and the keywords — the three ways the catalogue is described. */
     public const TAGS_TAB_CLASS = 'AdminTsTags';
 
+    /* ADR-328 — RETIRED. The screen moved to twizatags (AdminTwizaTags),
+       which inherits this one's access rights; upgrade 1.73.0 deletes this
+       tab. Kept as a name so the upgrade and the tests can say so. */
+
     /* ADR-292 — commission agreements and the entitlements they generate,
        recorded only. In الشركاء beside the settlements they ride on. */
     public const COMMISSIONS_TAB_CLASS = 'AdminTsCommissions';
@@ -205,7 +209,6 @@ class TabInstaller
             ['class' => self::GEOGRAPHY_TAB_CLASS, 'parent' => self::SETUP_GROUP_CLASS, 'icon' => 'public'],
             ['class' => self::RECEIVING_TAB_CLASS, 'parent' => self::SETUP_GROUP_CLASS, 'icon' => 'local_shipping'],
             ['class' => self::TAXONOMY_TAB_CLASS, 'parent' => self::SETUP_GROUP_CLASS, 'icon' => 'label'],
-            ['class' => self::TAGS_TAB_CLASS, 'parent' => self::SETUP_GROUP_CLASS, 'icon' => 'local_offer'],
         ];
     }
 
@@ -342,11 +345,6 @@ class TabInstaller
                 'fr' => 'Commissions',
                 'ar' => 'العمولات',
                 'en' => 'Commissions',
-            ],
-            self::TAGS_TAB_CLASS => [
-                'fr' => 'Tags principaux',
-                'ar' => 'الأوسمة الرئيسية',
-                'en' => 'Main tags',
             ],
             self::FULFILLMENTS_TAB_CLASS => [
                 'fr' => 'Exécutions de commande',

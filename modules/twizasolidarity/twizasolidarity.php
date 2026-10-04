@@ -60,7 +60,7 @@ class TwizaSolidarity extends Module
      * Kept deliberately separate from SCHEMA_VERSION: code can change without
      * the database changing, and vice versa.
      */
-    public const MODULE_VERSION = '1.72.0';
+    public const MODULE_VERSION = '1.73.0';
 
     /**
      * Schema version — the database structure revision.
@@ -1241,8 +1241,7 @@ class TwizaSolidarity extends Module
         }
 
         $this->assignPublicFigures();
-        $this->assignCommercialFamilies();
-        $this->assignTagStrip();
+        $this->assignUniverses();
 
         $file = _PS_MODULE_DIR_ . $this->name . '/views/css/directory.css';
         $href = $this->getPathUri() . 'views/css/directory.css?v=' . (int) @filemtime($file);
@@ -1277,201 +1276,37 @@ class TwizaSolidarity extends Module
     }
 
     /**
-     * The main tags (أوسمة) offered on this page, as a row of doors.
+     * The Marketplace flag and « Nos Univers » (§11.1).
      *
-     * Home page: the tags placed on the home page, each opening the tag's own
-     * category page. A category page: the tags placed THERE, each opening the
-     * tag within that category (« هدايا » inside « زرابي بجعد »). A tag holding
-     * nothing in a place is not offered there — see TagRepository::stripFor().
-     *
-     * Silent on failure: a row of links is not worth a 500.
-     */
-    protected function assignTagStrip()
-    {
-        try {
-            $controller = (string) Tools::getValue('controller');
-            $idContext = -1;
-
-            if ($controller === 'index') {
-                $idContext = 0;
-            } elseif ($controller === 'category') {
-                $idContext = (int) Tools::getValue('id_category');
-            }
-
-            $this->context->smarty->assign('ts_tag_strip',
-                $idContext >= 0 ? $this->tagStripFor($idContext) : []);
-        } catch (\Throwable $e) {
-            /* silence: see the docblock */
-        }
-    }
-
-    /**
-     * @return array<int, array{id: int, name: string, url: string, products: int, current: bool}>
-     */
-    public function tagStripFor(int $idContext, int $currentTag = 0): array
-    {
-        $idLang = (int) $this->context->language->id;
-        $link = $this->context->link;
-        $out = [];
-
-        foreach ((new \Twiza\Solidarity\Infrastructure\Persistence\TagRepository())
-                     ->stripFor($idContext, $idLang) as $row) {
-            $idTag = (int) $row['id_category_tag'];
-            $out[] = [
-                'id' => $idTag,
-                'name' => (string) $row['name'],
-                'products' => (int) $row['products'],
-                'current' => $idTag === $currentTag,
-                'url' => $idContext === 0
-                    ? $link->getCategoryLink($idTag, (string) $row['link_rewrite'], $idLang)
-                    : $link->getModuleLink($this->name, 'tag',
-                        ['id_tag' => $idTag, 'id_context' => $idContext], null, $idLang),
-            ];
-        }
-
-        return $out;
-    }
-
-    /**
-     * The commercial families, for any page that needs to offer a way out.
-     *
-     * Branch 202 — the §5 families — with the empty ones left out: offering a
-     * customer a shelf with nothing on it is worse than offering nothing. The
-     * search page uses it when a query matches nothing, and it is the same
-     * list the Marketplace page will show.
+     * The commercial families, their shelves, the tag doors and the crumb the
+     * theme drops are twizatags' since ADR-328 (1.73.0); what stays here is
+     * the univers — origins, not collections — and the flag that says this
+     * page is the shop's root. The theme knows no id: it reads the flag.
      *
      * Silent on failure, like the figures: a page must not fall over a list of
      * links.
      */
-    /** La branche des familles commerciales (§11.1). Lue ici et par la bande. */
-    const FAMILIES_ROOT = 202;
-
-    protected function assignCommercialFamilies()
+    protected function assignUniverses()
     {
         try {
             $idLang = (int) $this->context->language->id;
 
-            /* La page d'entrée du §11.1 : la racine de la boutique. Le thème ne
-               connaît aucun identifiant en dur — il lit ce drapeau. */
             $this->context->smarty->assign('ts_is_marketplace',
                 (int) Tools::getValue('id_category') === (int) Configuration::get('PS_HOME_CATEGORY')
                 && Tools::getValue('controller') === 'category');
 
             $this->context->smarty->assign('ts_universes',
                 $this->branchChildren(194, $idLang));
-            $this->context->smarty->assign('ts_families', $this->branchChildren(202, $idLang));
-            $this->context->smarty->assign('ts_shelf_strip', $this->shelfStrip($idLang));
-
-            /* « Familles commerciales » groups the families for the catalogue;
-               it is not a place a visitor goes, and its name means nothing to
-               one. The theme's breadcrumb drops any crumb listed here and puts
-               « Marketplace » in its stead. Handed over as URLs, so the theme
-               compares links and names no category id. */
-            $this->context->smarty->assign('ts_internal_crumbs', [
-                $this->context->link->getCategoryLink(self::FAMILIES_ROOT, null, $idLang),
-            ]);
         } catch (\Throwable $e) {
             /* silence: a list of links is not worth a 500 */
         }
     }
 
     /**
-     * The shelves of a commercial family, for the strip under the hero.
-     *
-     * ┌────────────────────────────────────────────────────────────────────┐
-     * │  IT KEEPS THE EMPTY ONES, AND `branchChildren()` DOES NOT.          │
-     * │                                                                    │
-     * │  That method excludes a branch with no products on purpose: a CARD  │
-     * │  leading nowhere is worse than no card, and TWIZA Design and TWIZA   │
-     * │  Gift exist with nothing in them. Its two callers depend on that, so │
-     * │  it is left alone.                                                  │
-     * │                                                                    │
-     * │  This strip is the opposite case. « Poufs » and « Tentures murales » │
-     * │  were created EMPTY on the owner's decision of 2026-10-02, precisely │
-     * │  so the family's shape is visible before it is filled. Hiding them   │
-     * │  here would undo that decision in a SELECT.                         │
-     * └────────────────────────────────────────────────────────────────────┘
-     *
-     * WHERE IT APPEARS, AND NOWHERE ELSE. On a commercial family (a child of
-     * 202) it lists that family's shelves. On a shelf it lists its SIBLINGS,
-     * with itself marked — which is what the mockup draws: you are inside
-     * « Tapis » and the other six are still one click away. Anywhere else it
-     * returns an empty array and the theme renders nothing; a strip on every
-     * category in the shop is not what was asked for.
-     *
-     * @return array<int, array<string, mixed>>
-     */
-    protected function shelfStrip(int $idLang): array
-    {
-        if (Tools::getValue('controller') !== 'category') {
-            return [];
-        }
-
-        $current = (int) Tools::getValue('id_category');
-
-        if ($current < 1) {
-            return [];
-        }
-
-        $db = \Db::getInstance();
-
-        $parent = (int) $db->getValue(
-            'SELECT `id_parent` FROM `' . _DB_PREFIX_ . 'category`
-              WHERE `id_category` = ' . $current);
-
-        /* On a family: its own shelves. On a shelf: the family's shelves.
-           Anything else: nothing. FAMILIES_ROOT is 202, the branch this module
-           already reads for `ts_families` two lines above. */
-        if ($parent === self::FAMILIES_ROOT) {
-            $branch = $current;
-            $active = 0;
-        } elseif ((int) $db->getValue(
-            'SELECT `id_parent` FROM `' . _DB_PREFIX_ . 'category`
-              WHERE `id_category` = ' . $parent) === self::FAMILIES_ROOT) {
-            $branch = $parent;
-            $active = $current;
-        } else {
-            return [];
-        }
-
-        /* LEFT JOIN, so a shelf with nothing on it still has a tile. */
-        $rows = $db->executeS(
-            'SELECT c.`id_category`, cl.`name`, cl.`link_rewrite`,
-                    COUNT(DISTINCT p.`id_product`) AS total
-               FROM `' . _DB_PREFIX_ . 'category` c
-               JOIN `' . _DB_PREFIX_ . 'category_lang` cl
-                    ON cl.`id_category` = c.`id_category` AND cl.`id_lang` = ' . $idLang . '
-               LEFT JOIN `' . _DB_PREFIX_ . 'category_product` cp
-                    ON cp.`id_category` = c.`id_category`
-               LEFT JOIN `' . _DB_PREFIX_ . 'product` p
-                    ON p.`id_product` = cp.`id_product` AND p.`active` = 1
-              WHERE c.`id_parent` = ' . (int) $branch . ' AND c.`active` = 1
-              GROUP BY c.`id_category`, cl.`name`, cl.`link_rewrite`
-              ORDER BY total DESC, cl.`name` ASC');
-
-        $out = [];
-
-        foreach ((array) $rows as $row) {
-            $out[] = [
-                'id' => (int) $row['id_category'],
-                'name' => (string) $row['name'],
-                /* The icon is keyed on this, not on the translated name: the
-                   Arabic site must draw the same pictures as the French one. */
-                'slug' => (string) $row['link_rewrite'],
-                'count' => (int) $row['total'],
-                'active' => (int) $row['id_category'] === $active,
-                'url' => $this->context->link->getCategoryLink(
-                    (int) $row['id_category'], (string) $row['link_rewrite'], $idLang),
-            ];
-        }
-
-        return $out;
-    }
-    /**
      * The non-empty, active children of a branch, with their counts and links.
      *
-     * Used for both §11.1 blocks: the commercial families (202) and « Nos
-     * Univers » (194). EMPTY ONES ARE LEFT OUT — TWIZA Design and TWIZA Gift
+     * Used for « Nos Univers » (194); the commercial families (202) are read
+     * the same way by twizatags since ADR-328. EMPTY ONES ARE LEFT OUT — TWIZA Design and TWIZA Gift
      * exist on purpose with nothing in them yet, and a card leading to an
      * empty shelf is worse than no card.
      *
@@ -1535,68 +1370,6 @@ class TwizaSolidarity extends Module
         ]);
 
         return $this->display(__FILE__, 'views/templates/hook/home_cooperatives.tpl');
-    }
-
-    /**
-     * A product saved on the Symfony product page — the one this shop uses
-     * (`product_page_v2` is on). Its main tags inherited from a rayon follow
-     * it (ADR-323).
-     *
-     * ┌────────────────────────────────────────────────────────────────────┐
-     * │  WHY THIS HOOK. FormHandler::handleFormUpdate() fires it AFTER     │
-     * │  `dataHandler->update()` has run every command of the form —       │
-     * │  SetAssociatedProductCategoriesCommand among them — so the         │
-     * │  categories it reads are the ones just saved. `actionProductUpdate`│
-     * │  fires from Product::update(), which on the legacy path runs       │
-     * │  BEFORE the categories are written.                                │
-     * └────────────────────────────────────────────────────────────────────┘
-     */
-    public function hookActionAfterUpdateProductFormHandler($params)
-    {
-        $this->reconcileProductTags((int) ($params['id'] ?? 0));
-    }
-
-    /**
-     * A product saved by the legacy controller. AdminController fires
-     * `action<Class>SaveAfter` once processSave() has returned, and
-     * processUpdate() calls updateCategories() inside it.
-     */
-    public function hookActionAdminProductsControllerSaveAfter($params)
-    {
-        $product = $params['return'] ?? null;
-
-        if (!is_object($product) && isset($params['controller']) && is_object($params['controller'])) {
-            $product = $params['controller']->object ?? null;
-        }
-
-        $this->reconcileProductTags(is_object($product) ? (int) ($product->id ?? 0) : 0);
-    }
-
-    /**
-     * NOTHING A TAG DOES MAY BREAK SAVING A PRODUCT. Every error stops here
-     * and is logged; the product is saved whatever happens to its tags, and
-     * the CLI (`cli/tag-inheritance.php`) puts any product right later.
-     */
-    private function reconcileProductTags(int $idProduct): void
-    {
-        if ($idProduct < 1) {
-            return;
-        }
-
-        try {
-            if (\Twiza\Solidarity\Application\Tag\TagInheritanceService::isRunning()) {
-                return;
-            }
-
-            (new \Twiza\Solidarity\Application\Tag\TagInheritanceService())->reconcileProduct($idProduct);
-        } catch (\Throwable $e) {
-            try {
-                $this->getLogger()->error('tag inheritance on the save of product ' . $idProduct
-                    . ' failed: ' . $e->getMessage());
-            } catch (\Throwable $ignored) {
-                /* Not even the log may stop the save. */
-            }
-        }
     }
 
     /**

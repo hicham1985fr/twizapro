@@ -60,7 +60,7 @@ register_shutdown_function(static function (): void {
     }
 });
 
-const FEATURE_TYPE = \Twiza\Solidarity\Domain\Tag\ShelfMap::FEATURE_TYPE;
+const FEATURE_TYPE = \Twiza\Tags\Domain\ShelfMap::FEATURE_TYPE;
 const FAMILIES_ROOT = 202;
 const LANG_FR = 2;
 
@@ -82,7 +82,7 @@ foreach (array_slice($argv, 1) as $arg) {
  * valeur change en base, ce script doit cesser de la reconnaître plutôt que de
  * deviner. Le slug est aussi la clé de l'icône de la bande.
  *
- * LA TABLE N'EST PLUS ICI. Elle vit dans le module, Domain\Tag\ShelfMap — la
+ * LA TABLE N'EST PLUS ICI. Elle vit dans le module twizatags, Domain\ShelfMap — la
  * seule copie, que l'héritage des tags lit aussi pour garder les étagères en
  * phase avec la famille (ADR-326). Ses décisions (« Poudres & plantes »,
  * « Maquillage », « Coffret » absent) y sont écrites avec leur raison. Ce
@@ -92,7 +92,7 @@ foreach (array_slice($argv, 1) as $arg) {
 $families = [];
 
 foreach ([207, 214, 215] as $idFamily) {
-    foreach (\Twiza\Solidarity\Domain\Tag\ShelfMap::shelves($idFamily) as $slug => $shelf) {
+    foreach (\Twiza\Tags\Domain\ShelfMap::shelves($idFamily) as $slug => $shelf) {
         unset($shelf['id']);
         $families[$idFamily][$slug] = $shelf;
     }

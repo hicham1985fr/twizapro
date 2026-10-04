@@ -56,7 +56,7 @@ $db = Db::getInstance();
 $P = _DB_PREFIX_;
 
 const PARENT = 203;
-const FEATURE_TYPE = \Twiza\Solidarity\Domain\Tag\ShelfMap::FEATURE_TYPE;
+const FEATURE_TYPE = \Twiza\Tags\Domain\ShelfMap::FEATURE_TYPE;
 
 /* Les langues installées. L'anglais est installé et éteint : une catégorie
    sans nom dans une langue installée s'affiche vide si on l'allume un jour. */
@@ -73,7 +73,7 @@ foreach (Language::getLanguages(false) as $l) {
  * SONT SAISIES. Pas de normalisation approximative : si une valeur change de
  * casse en base, ce script doit cesser de la reconnaître plutôt que de deviner.
  *
- * LA TABLE N'EST PLUS ICI. Elle vit dans le module, Domain\Tag\ShelfMap — la
+ * LA TABLE N'EST PLUS ICI. Elle vit dans le module twizatags, Domain\ShelfMap — la
  * seule copie, que l'héritage des tags lit aussi (ADR-326). « Poufs » et
  * « Tentures murales », vides par décision du propriétaire (2026-10-02), y
  * portent `allow_empty` : une étagère sans `allow_empty` et sans produit reste
@@ -83,7 +83,7 @@ foreach (Language::getLanguages(false) as $l) {
  */
 $shelves = [];
 
-foreach (\Twiza\Solidarity\Domain\Tag\ShelfMap::shelves(PARENT) as $slug => $shelf) {
+foreach (\Twiza\Tags\Domain\ShelfMap::shelves(PARENT) as $slug => $shelf) {
     unset($shelf['id']);
     $shelves[$slug] = $shelf;
 }
