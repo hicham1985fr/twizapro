@@ -71,7 +71,7 @@
           <td>
             {foreach from=$b.scope_types item=t name=st}{$ts_entity_type_labels[$t]|escape:'html':'UTF-8'}{if !$smarty.foreach.st.last} · {/if}{/foreach}
           </td>
-          <td>{$ts_semantics[$b.semantics]|escape:'html':'UTF-8'}</td>
+          <td>{$ts_semantics[$b.semantics]|escape:'html':'UTF-8'}{if $b.gates_suppliers}<div class="ts-note-warn">{l s='Holders only supply it' d='Modules.Twizabadges.Admin'}</div>{/if}</td>
           <td>
             <span class="tw-badge {$b.tone_class|escape:'html':'UTF-8'}">
               {if $b.icon_class}<span class="tw-badge__icon {$b.icon_class|escape:'html':'UTF-8'}" aria-hidden="true"></span>{/if}
@@ -226,6 +226,15 @@
               {l s='Shown wherever it is assigned' d='Modules.Twizabadges.Admin'}
             </label>
           </div>
+          {* ADR-327 §4 — the gate. *}
+          <div class="checkbox">
+            <label>
+              <input type="checkbox" name="ts_gates_suppliers" value="1"
+                {if $ts_edit && $ts_edit.gates_suppliers}checked="checked"{/if} />
+              {l s='Only a partner holding it, valid, may supply a product carrying it' d='Modules.Twizabadges.Admin'}
+            </label>
+          </div>
+          <p class="ts-note">{l s='For a certificate such as ONSSA: the certified product is a separate product, and only certified partners compete for it — in product calls, offer approval, receiving and order allocation.' d='Modules.Twizabadges.Admin'}</p>
         </div>
       </div>
 

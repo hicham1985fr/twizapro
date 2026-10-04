@@ -442,6 +442,8 @@ class AdminTwizaBadgesController extends ModuleAdminController
             'display_icon' => (string) Tools::getValue('ts_icon'),
             'position' => (int) Tools::getValue('ts_position'),
             'active' => (bool) Tools::getValue('ts_active'),
+            /* ADR-327 §4 — only a holder may supply a product carrying it. */
+            'gates_suppliers' => (bool) Tools::getValue('ts_gates_suppliers'),
             'translations' => $translations,
         ];
 
