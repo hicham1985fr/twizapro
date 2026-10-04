@@ -29,6 +29,62 @@
         <source>All</source>
         <target>الكل</target>
       </trans-unit>
+      <trans-unit id="ffcc12edc7fbd825677a55776f0f1fc38bb1cc7d" resname="Explore the creations">
+        <source>Explore the creations</source>
+        <target>استكشف الإبداعات</target>
+      </trans-unit>
+      <trans-unit id="0936bbcca4b720262e267e4ebdcd6734f2a5a237" resname="Browse now">
+        <source>Browse now</source>
+        <target>تصفّح الآن</target>
+      </trans-unit>
+      <trans-unit id="be3dd8dc8a2ce3cd10ba469df625caf1b63396dc" resname="Our collections in the spotlight">
+        <source>Our collections in the spotlight</source>
+        <target>مجموعاتنا المميّزة</target>
+      </trans-unit>
+      <trans-unit id="f62f5d5694999096a1847c210784c02d1977df2e" resname="The univers of our territories">
+        <source>The univers of our territories</source>
+        <target>عوالم مناطقنا</target>
+      </trans-unit>
+      <trans-unit id="41603d43fc862f122e47397e05e9d7a673affded" resname="See the whole collection">
+        <source>See the whole collection</source>
+        <target>شاهد المجموعة كاملة</target>
+      </trans-unit>
+      <trans-unit id="9aabe4a3f6236c88335c57725bef10d347c16f49" resname="Most wanted">
+        <source>Most wanted</source>
+        <target>الأكثر طلباً</target>
+      </trans-unit>
+      <trans-unit id="5e98d28f3285a4a3573aaec04c3a17613c7eab86" resname="What is TWIZA?">
+        <source>What is TWIZA?</source>
+        <target>ما هي تويزا؟</target>
+      </trans-unit>
+      <trans-unit id="ccaf4780bc8c5f8ece5663b93c66e47ed4ec077f" resname="Created in Morocco">
+        <source>Created in Morocco</source>
+        <target>صُنع في المغرب</target>
+      </trans-unit>
+      <trans-unit id="49746ebc9357a2b92f29d46b60f0ff833d49e5ba" resname="Every creation comes from Moroccan artisans, cooperatives and production units, and from the know-how of their territories.">
+        <source>Every creation comes from Moroccan artisans, cooperatives and production units, and from the know-how of their territories.</source>
+        <target>كل إبداع يأتي من حرفيين وتعاونيات ووحدات إنتاج مغربية، ومن مهارات مناطقها.</target>
+      </trans-unit>
+      <trans-unit id="7274a4628704edd2b90794b31bcee0f730200e67" resname="A fairer trade">
+        <source>A fairer trade</source>
+        <target>تجارة أكثر إنصافاً</target>
+      </trans-unit>
+      <trans-unit id="9be0e659fb8c3780449fdf256c359fd38b0ad827" resname="Orders are shared fairly between the producers who make a product, so that each order creates an opportunity.">
+        <source>Orders are shared fairly between the producers who make a product, so that each order creates an opportunity.</source>
+        <target>تُوزَّع الطلبيات بإنصاف بين المنتجين الذين يصنعون المنتج، لتصير كل طلبية فرصةً لهم.</target>
+      </trans-unit>
+      <trans-unit id="c7fc06a576b477ae01c355f1df517bbc82bee699" resname="Delivered across Morocco">
+        <source>Delivered across Morocco</source>
+        <target>توصيل إلى كل المغرب</target>
+      </trans-unit>
+      <trans-unit id="46d9de1488906cb874299ed636c9f57d7fdd8f2f" resname="Delivery is free everywhere in Morocco, and you pay in cash on delivery.">
+        <source>Delivery is free everywhere in Morocco, and you pay in cash on delivery.</source>
+        <target>التوصيل مجاني في كل أنحاء المغرب، وتدفع نقداً عند الاستلام.</target>
+      </trans-unit>
+      <trans-unit id="d4c99bf7f59ffa6ae547bd15c943a4d2536df6e6" resname="All creations">
+        <source>All creations</source>
+        <target>كل الإبداعات</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>
