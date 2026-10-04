@@ -8416,3 +8416,46 @@ leaving them external, which P17-E4 already flagged as a durability risk.
   115 → Beauté & Soin 94, Terroir 21, Cadeaux 3; pagination keeps `tw_c`.
   Seen, not caused: the search page's `<link rel="prev|next">` in the head
   are malformed (`page=2?page=3`) with or without `tw_c` — left for its own fix.
+
+### ADR-329 — The Marketplace page opens as Etsy opens its home
+
+- **Date.** 2026-10-04. **Status.** **accepted** — the owner: « أريد أن أجعل
+  من صفحة الماركت بليس https://twiza.pro/fr/2-accueil نسخة قريبة من الصفحة
+  الرئيسية لموقع https://www.etsy.com/fr/ ».
+- **Context.** etsy.com/fr (read 2026-10-04): a split hero (a coloured panel
+  with a headline and a button, a photo, a side card), « interests » as big
+  photo cards, a row of curated cards, a featured theme (heading + button,
+  three photo tiles, six products with a price pill), « the deals of the
+  day » as a sideways row, local shops, « What is Etsy? ». Our Marketplace
+  was a dark photo band, two lists of text chips (families, univers), then
+  the full listing with its filters.
+- **Decision.** On the Marketplace root, FIRST PAGE and NO FILTER only,
+  twizatags (`MarketplaceShowcase`, set as `ts_market`) feeds a full-width
+  showcase that takes the photo band's place (theme `tw-market-home.tpl`):
+  1. **hero** — the Marketplace category's own description, name and photo
+     (BO ▸ Catalogue ▸ Catégories) in a split panel, and a side card for the
+     featured collection;
+  2. **« Nos collections à la une »** — the four largest other collections;
+  3. **« Les univers de nos territoires »** — the territorial univers;
+  4. **the featured collection** — in season (ADR-328 §5) when one is, else
+     « Cadeaux & Coffrets » by its slug, else the largest: three of its Types
+     as photo tiles (each opening the collection filtered by that Type) and
+     six of its most bought products with their price;
+  5. **« Les plus demandés »** — the ten most bought products, a sideways row;
+  6. **« Qu'est-ce que TWIZA ? »** — three columns stating the shop's facts:
+     created in Morocco, orders shared between producers, free delivery in
+     Morocco paid in cash on delivery.
+  The full listing with its filters follows, under « Toutes les créations ».
+  Any other page of the listing, or any filter, shows the listing as before.
+- **Rules kept.** No id and no catalogue copy in the theme; the featured
+  collection by slug, never by id. Prices only through PrestaShop's own
+  product presenter (the showcase's queries read none). No maker is named.
+  A collection's photo is the best-looking cover among its twelve most
+  bought — judged on the ORIGINAL file (short side, less a penalty for an
+  extreme ratio), because PrestaShop pads every derived size to a white
+  square and 153 of 906 covers are under 600 px — and a photo is shown once
+  on the page; products with a cover under 400 px are left out of the rows.
+- **Not done.** Etsy's local shops (our partners) are not shown here: the
+  business model names no maker beside a product. No new BO field: the hero
+  is the category's own; the featured collection follows the seasons.
+- **Verified.** FR and AR (right to left), desktop and phone, live.
