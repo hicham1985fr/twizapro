@@ -47563,4 +47563,75 @@ $r->test('1026. No screen of the module draws the switched-off English, and no s
         'a storage location edit keeps the English name');
 });
 
+/* ── 1027. ADR-327 §2 — every claim expires, and the end is seen coming ── */
+$r->test('1027. Every claim expires, and the end is seen coming — on the screen, in the partner space, in the diagnostics', function (TestRunner $r) use ($moduleDir) {
+    $E = '\\Twiza\\Badges\\Domain\\BadgeExpiry';
+    $now = '2026-10-04 10:00:00';
+
+    /* ── 1. THE STATES, ON A FIXED CLOCK ── */
+    $r->assertSame('none', $E::state(null, $now), 'no end date is « none »');
+    $r->assertSame('expired', $E::state('2026-10-03 23:59:59', $now), 'yesterday has ended');
+    $r->assertSame('expiring', $E::state('2026-10-04 23:59:59', $now), 'today still counts, and is ending');
+    $r->assertSame('expiring', $E::state('2026-11-02 23:59:59', $now), 'inside the window is ending');
+    $r->assertSame('valid', $E::state('2026-11-04 23:59:59', $now), 'past the window is valid');
+    $r->assertSame(29, $E::daysLeft('2026-11-02 23:59:59', $now), 'days are counted by calendar day');
+    $r->assertSame(-1, $E::daysLeft('2026-10-03 23:59:59', $now), 'and go negative once ended');
+    $r->assertSame(30, $E::WARNING_DAYS, 'the window is thirty days');
+    $r->assert($E::needsRenewal('expiring') && $E::needsRenewal('expired') && !$E::needsRenewal('valid'),
+        'ending and ended need renewal; valid does not');
+
+    /* ── 2. A CLAIM RESTS ON A NUMBER AND AN END DATE ── */
+    $service = strip_php_comments((string) file_get_contents(
+        twiza_badges_dir() . '/src/Application/BadgeAttestationService.php'));
+    foreach (['Give the certificate number or reference.',
+              'A claim ends on a date: give the date the certificate expires.',
+              'A renewal must end later than the certificate it replaces.',
+              'There is no verification to renew. Verify it instead.'] as $refusal) {
+        $r->assert(strpos($service, $refusal) !== false, 'the service refuses: ' . $refusal);
+    }
+    $r->assert(strpos($service, 'public function renew(') !== false, 'a certificate can be renewed');
+    $r->assert(preg_match('~refuseApproval\(\$idAssignment, \$basis, \$expiresAt, \$employee, \$evidenceReference, true\)~', $service) === 1,
+        'a renewal passes through the same refusals as a verification');
+
+    /* ── 3. RENEWAL IS ONE TRANSACTION: WITHDRAW THE OLD, WRITE THE NEW ── */
+    $repo = strip_php_comments((string) file_get_contents(twiza_badges_dir() . '/src/Infrastructure/BadgeRepository.php'));
+    $at = strpos($repo, 'public function renew(');
+    $body = substr($repo, (int) $at, (int) strpos($repo, 'public function attestationsEndingBefore(') - (int) $at);
+    $r->assert($at !== false && strpos($body, "START TRANSACTION") !== false && strpos($body, "COMMIT") !== false
+        && substr_count($body, "ROLLBACK") >= 2, 'the renewal commits both writes or neither');
+    $r->assert(strpos($body, '$this->withdraw(') < strpos($body, '$this->approve('),
+        'the old verification is withdrawn before the new one is written — one live at a time');
+    $r->assert(stripos($body, 'DELETE') === false, 'and nothing is deleted: both certificates stay on record');
+
+    /* ── 4. SEEN COMING: THE SCREEN, THE PARTNER, THE DIAGNOSTICS ── */
+    $controller = (string) file_get_contents(twiza_badges_dir() . '/controllers/admin/AdminTwizaBadgesController.php');
+    $r->assert(strpos($controller, "'renew' => 'edit'") !== false, 'renewing needs the right to verify');
+    $r->assert(strpos($controller, 'attestationsEndingBefore(BadgeExpiry::warnFrom(') !== false,
+        'the screen lists what ends within the window, wherever it sits');
+    $tpl = (string) file_get_contents(twiza_badges_dir() . '/views/templates/admin/badges.tpl');
+    $r->assert(strpos($tpl, 'ts_ending') !== false && strpos($tpl, '_renew_form.tpl') !== false,
+        'the screen has the panel and the renewal form');
+    $r->assert(preg_match('~name="ts_evidence"[^>]*required="required"~', $tpl) === 1
+        && preg_match('~name="ts_expires_at" required="required"~', $tpl) === 1,
+        'and the verification form asks for both, as the service does');
+
+    $space = (string) file_get_contents($moduleDir . '/views/templates/front/space/overview.tpl');
+    $r->assert(strpos($space, '$tsb.expires_on') !== false && strpos($space, '$tsb.needs_renewal') !== false,
+        'the partner sees its certificate\'s end in its space');
+    $r->assert(strpos((string) file_get_contents($moduleDir . '/views/css/ssp.css'), '.ts-space__badgeexpiry') !== false,
+        'and the line has a rule');
+
+    $integrity = (string) file_get_contents(twiza_badges_dir() . '/src/Infrastructure/BadgeIntegrityRepository.php');
+    $r->assert(strpos($integrity, "'badge_attestation_ending'") !== false, 'the diagnostics count what is ending');
+    $r->assert(strpos((string) file_get_contents($moduleDir . '/src/Service/DiagnosticsService.php'), "'badge_attestation_ending'") !== false,
+        'and name it in words');
+
+    /* ── 5. NOTHING IS SENT ── */
+    foreach ([$service, $repo, $controller, $tpl] as $code) {
+        foreach (['Mail::', 'whatsapp', 'curl_'] as $needle) {
+            $r->assert(stripos($code, $needle) === false, 'nothing is sent outward (' . $needle . ')');
+        }
+    }
+});
+
 exit($r->summary());
