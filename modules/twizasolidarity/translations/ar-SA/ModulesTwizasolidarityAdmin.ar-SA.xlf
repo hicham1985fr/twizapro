@@ -17908,6 +17908,46 @@
         <source>Its public page</source>
         <target>صفحته العامة</target>
       </trans-unit>
+      <trans-unit id="da1380cd5c05852f56fafa35b66bdd6b8243b55b" resname="Former inheritance (history)">
+        <source>Former inheritance (history)</source>
+        <target>الوراثة السابقة (سجلّ)</target>
+      </trans-unit>
+      <trans-unit id="ea9f72515b79e8946f30051dd75795d3ec19e35f" resname="Inheritance from categories is retired: a collection is filled directly, below. The products these rules had brought in were kept; nothing here changes them.">
+        <source>Inheritance from categories is retired: a collection is filled directly, below. The products these rules had brought in were kept; nothing here changes them.</source>
+        <target>أُلغيت الوراثة من التصنيفات: تُملأ المجموعة مباشرةً، في الأسفل. وبقيت المنتجات التي كانت هذه القواعد قد أدخلتها، ولا شيء هنا يغيّرها.</target>
+      </trans-unit>
+      <trans-unit id="45a6750e3c1315c3f34a14b8bb76356fe069e7e2" resname="Products in this collection">
+        <source>Products in this collection</source>
+        <target>منتجات هذه المجموعة</target>
+      </trans-unit>
+      <trans-unit id="e8c9dd82663a72d1e4538d391a082c8227c66311" resname="In the collection">
+        <source>In the collection</source>
+        <target>في المجموعة</target>
+      </trans-unit>
+      <trans-unit id="13b1dd10ce9aea2e9166b61712c7ca7d7cc13e5d" resname="The selected products are put in this collection, or taken out of it, at once. A product keeps its own category; its shelves in this collection follow.">
+        <source>The selected products are put in this collection, or taken out of it, at once. A product keeps its own category; its shelves in this collection follow.</source>
+        <target>تدخل المنتجات المحدَّدة هذه المجموعة أو تخرج منها فوراً. ويحتفظ المنتج بتصنيفه، وتتبعه رفوفه في هذه المجموعة.</target>
+      </trans-unit>
+      <trans-unit id="2836733c1089e84f6d0213b2e79f6472d73b2d78" resname="Add the selected products to the collection">
+        <source>Add the selected products to the collection</source>
+        <target>أضف المنتجات المحدَّدة إلى المجموعة</target>
+      </trans-unit>
+      <trans-unit id="a8895360bb364cc86f0f6d2889f1496602928a07" resname="Remove the selected products from the collection">
+        <source>Remove the selected products from the collection</source>
+        <target>أخرج المنتجات المحدَّدة من المجموعة</target>
+      </trans-unit>
+      <trans-unit id="e88392b9183c16186bc79170fd0e3eab96189319" resname="%count% product(s) added to the collection.">
+        <source>%count% product(s) added to the collection.</source>
+        <target>عدد المنتجات المضافة إلى المجموعة: %count%.</target>
+      </trans-unit>
+      <trans-unit id="900f50f15cff46fa6399490a527aff423bbba7f5" resname="%count% product(s) removed from the collection.">
+        <source>%count% product(s) removed from the collection.</source>
+        <target>عدد المنتجات المُخرَجة من المجموعة: %count%.</target>
+      </trans-unit>
+      <trans-unit id="e4460b35d6525f201eee9692d9a8cc1936eca589" resname="Inheritance is retired: put products in the collection directly.">
+        <source>Inheritance is retired: put products in the collection directly.</source>
+        <target>أُلغيت الوراثة: أضف المنتجات إلى المجموعة مباشرةً.</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>
