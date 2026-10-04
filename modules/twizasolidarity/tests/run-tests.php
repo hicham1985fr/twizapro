@@ -47927,7 +47927,8 @@ $r->test('1033. TWIZA Gift joins « Cadeaux & Coffrets », TWIZA Design becomes 
     $r->assert(strpos($body, '(int) $this->context->language->id') !== false, 'in the visitor\'s language');
     $r->assert(strpos($body, 'catch (\Throwable $e)') !== false, 'and a failure there never takes a page down');
     $r->assert(strpos((string) file_get_contents($tags . '/upgrade/upgrade-1.2.0.php'), "registerHook('actionDispatcher')") !== false
-        && strpos($main, "public const MODULE_VERSION = '1.2.0';") !== false, 'twizatags 1.2.0 registers it');
+        && preg_match("~public const MODULE_VERSION = '([0-9.]+)';~", $main, $v) === 1 && version_compare($v[1], '1.2.0', '>='),
+        'twizatags 1.2.0 registers it');
 
     /* ── the map: an old id to a different collection, nothing else ── */
     $merged = strip_php_comments((string) file_get_contents($tags . '/src/Infrastructure/MergedCollections.php'));
@@ -47954,6 +47955,76 @@ $r->test('1033. TWIZA Gift joins « Cadeaux & Coffrets », TWIZA Design becomes 
 
     $r->assert(strpos((string) file_get_contents($moduleDir . '/docs/DECISIONS.md'), 'Step 5 done') !== false,
         'DECISIONS.md records step 5');
+});
+
+$r->test('1034. A collection opens like an Etsy category, and a search narrows by collection (ADR-328 §6)', function (TestRunner $r) use ($moduleDir) {
+    $tags = twiza_tags_dir();
+    $theme = $moduleDir . '/../../themes/twiza';
+    $F = \Twiza\Tags\Domain\FacetQuery::class;
+
+    /* ── the `q=` of ps_facetedsearch, written and read the same way ── */
+    $r->assertSame('Type-Bracelet', $F::serialize(['Type' => ['Bracelet']]), 'a chip writes the « Type » filter\'s own query');
+    $r->assertSame('Type-Tapis\-de\-table/Prix-10-20', $F::serialize(['Type' => ['Tapis-de-table'], 'Prix' => ['10', '20']]),
+        'a dash inside a value is escaped, groups are split by a slash');
+    $r->assertSame(['النوع' => ['a-b', 'c']], $F::unserialize($F::serialize(['النوع' => ['a-b', 'c']])), 'and it reads back what it wrote, in Arabic too');
+    $r->assert($F::selects('Type-Bracelet/Prix-Dh-10-20', 'Type', 'Bracelet'), 'the chip of a chosen Type is marked');
+    $r->assert(!$F::selects('Type-Collier', 'Type', 'Bracelet'), 'and only that one');
+
+    /* ── the round chips: a collection with no shelves, at least two Types ── */
+    $main = strip_php_comments((string) file_get_contents($tags . '/twizatags.php'));
+    $at = strpos($main, 'protected function typeCircles(int $idLang): array');
+    $body = $at === false ? '' : substr($main, $at, 2400);
+    $r->assert(strpos($body, 'ShelfMap::hasShelves($idCollection)') !== false && strpos($body, '!== self::FAMILIES_ROOT') !== false,
+        'only on a collection, and not on one that already has its strip of shelves');
+    $r->assert(strpos($body, 'count($types) < 2') !== false, 'one Type alone is not worth a row');
+    $r->assert(strpos($body, "'home_default'") !== false && strpos($body, 'FacetQuery::serialize([$label => [$type[\'name\']]])') !== false,
+        'each chip shows a product\'s photo and opens this page filtered by its Type');
+    $repo = strip_php_comments((string) file_get_contents($tags . '/src/Infrastructure/CollectionTypesRepository.php'));
+    $r->assert(strpos($repo, 'p.`active` = 1') !== false && strpos($repo, "p.`visibility` IN (\\'both\\', \\'catalog\\')") !== false,
+        'counting only the products a visitor can see');
+    $r->assert(preg_match('~INSERT|UPDATE |DELETE|->insert\(|->update\(|->delete\(~i', $repo) === 0 && stripos($repo, 'price') === false,
+        'reading nothing but names, counts and a photo');
+
+    /* ── the search: the shop's own, narrowed ── */
+    $provider = strip_php_comments((string) file_get_contents($tags . '/src/Infrastructure/CollectionSearchProvider.php'));
+    $r->assert((bool) preg_match('~try \{\s*return \$this->narrowed\(\$context, \$query\);\s*\} catch \(\\\\Throwable \$e\) \{\s*return \$this->core->runQuery\(\$context, \$query\);~', $provider),
+        'on any failure the search answers exactly as the shop would');
+    $r->assert(strpos($provider, '$this->core->runQuery($context, $all)') !== false,
+        'the matches and their order are the shop\'s own search');
+    $r->assert(strpos($provider, "public const PARAM = 'tw_c';") !== false && strpos($provider, '$params + [self::PARAM => $idCollection]') !== false,
+        'a chip keeps the words typed and names its collection');
+    $r->assert(strpos($provider, 'array_slice($products, ($page - 1) * $perPage, $perPage)') !== false
+        && strpos($provider, 'setTotalProductsCount(count($products))') !== false, 'the page asked for is cut from what remains');
+    $r->assert(stripos(preg_replace('~/\*.*?\*/~s', '', $provider), 'price') === false, 'and no price is read');
+    $at = strpos($main, 'public function hookProductSearchProvider($params)');
+    $hook = $at === false ? '' : substr($main, $at, 900);
+    $r->assert(strpos($hook, "->getQueryType() !== 'search'") !== false, 'only a search is taken: a category stays ps_facetedsearch\'s');
+    $r->assert(strpos($main, "'productSearchProvider',") !== false
+        && strpos((string) file_get_contents($tags . '/upgrade/upgrade-1.3.0.php'), "registerHook('productSearchProvider')") !== false,
+        'twizatags 1.3.0 registers it');
+
+    /* ── the theme draws both, outside what the filters rewrite ── */
+    $category = (string) file_get_contents($theme . '/templates/catalog/listing/category.tpl');
+    $r->assert(strpos($category, "{include file='module:twizatags/views/templates/hook/type_circles.tpl' circles=\$ts_type_circles|default:[]}") !== false,
+        'the category page includes the round chips');
+    $search = (string) file_get_contents($theme . '/templates/catalog/listing/search.tpl');
+    $r->assert(strpos($search, 'tags=$ts_search_collections|default:[]') !== false, 'the search page includes the collection chips');
+    $css = (string) file_get_contents($theme . '/assets/css/twiza.4.css');
+    $r->assert(strpos($css, '.tw-circles__photo{') !== false && strpos($css, 'border-radius:50%') !== false
+        && strpos($css, 'overflow-x:auto') !== false, 'round photos, in a row that scrolls sideways');
+
+    /* ── in both languages ── */
+    $missing = [];
+    foreach (['fr-FR', 'ar-SA'] as $loc) {
+        $xlf = (string) file_get_contents($tags . '/translations/' . $loc . '/ModulesTwizatagsShop.' . $loc . '.xlf');
+        foreach (['Browse by type', 'Refine by collection', 'All', 'Browse by tag'] as $s) {
+            if (strpos($xlf, 'id="' . sha1($s) . '"') === false) { $missing[] = $loc . ': ' . $s; }
+        }
+    }
+    $r->assertSame([], $missing, 'every word a visitor reads has its French and Arabic unit');
+
+    $r->assert(strpos((string) file_get_contents($moduleDir . '/docs/DECISIONS.md'), 'Step 6 done') !== false,
+        'DECISIONS.md records step 6');
 });
 
 exit($r->summary());
