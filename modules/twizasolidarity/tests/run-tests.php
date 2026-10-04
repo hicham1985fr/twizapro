@@ -48027,4 +48027,67 @@ $r->test('1034. A collection opens like an Etsy category, and a search narrows b
         'DECISIONS.md records step 6');
 });
 
+$r->test('1035. The Marketplace opens as Etsy opens its home — every section read from the catalogue (ADR-329)', function (TestRunner $r) use ($moduleDir) {
+    $tags = twiza_tags_dir();
+    $theme = $moduleDir . '/../../themes/twiza';
+    $svc = strip_php_comments((string) file_get_contents($tags . '/src/Application/MarketplaceShowcase.php'));
+    $repo = strip_php_comments((string) file_get_contents($tags . '/src/Infrastructure/ShowcaseRepository.php'));
+    $main = strip_php_comments((string) file_get_contents($tags . '/twizatags.php'));
+
+    /* ── only on the Marketplace's first, unfiltered page; never breaks it ── */
+    $at = strpos($main, 'protected function assignShowcase()');
+    $body = $at === false ? '' : substr($main, $at, 1100);
+    $r->assert(strpos($body, "(int) Configuration::get('PS_HOME_CATEGORY')") !== false
+        && strpos($body, "(int) Tools::getValue('page', 1) > 1") !== false && strpos($body, "(string) Tools::getValue('q') !== ''") !== false,
+        'the showcase is the Marketplace\'s first page with no filter, and only that');
+    $r->assert(strpos($body, 'catch (\Throwable $e)') !== false, 'a failure there leaves the listing as it was');
+
+    /* ── read from the catalogue: no id, the featured collection by season, then by slug ── */
+    $r->assert(strpos($svc, "public const FEATURED_SLUG = 'cadeaux-coffrets';") !== false
+        && strpos($svc, 'SeasonWindow::OPEN') !== false, 'the featured collection is the one in season, else Cadeaux & Coffrets by its slug, else the largest');
+    $r->assert(preg_match('~\b(20[0-9]|21[0-9]|19[0-9])\b~', preg_replace('~/\*.*?\*/~s', '', $svc . $repo)) === 0,
+        'no category id is written in the showcase');
+    $r->assert(strpos($svc, 'TagRepository::tagRoot()') !== false && strpos($svc, 'TagRepository::universeRoot()') !== false,
+        'collections and univers come from their configured roots');
+
+    /* ── prices only through PrestaShop's presenter; the repository reads none ── */
+    $r->assert(strpos($svc, 'new \ProductPresenterFactory($this->context)') !== false && strpos($svc, 'new \ProductAssembler($this->context)') !== false,
+        'products are presented by PrestaShop\'s own presenter, as every card');
+    $r->assert(stripos($repo, 'price') === false, 'the showcase\'s queries read no price');
+    $r->assert(preg_match('~INSERT|UPDATE |DELETE|->insert\(|->update\(|->delete\(~i', $repo) === 0, 'and write nothing');
+    $r->assert(strpos($repo, "p.`visibility` IN (\\'both\\', \\'catalog\\')") !== false && strpos($repo, 'p.`active` = 1') !== false,
+        'only products a visitor can see');
+
+    /* ── photos: chosen to fill, never repeated ── */
+    $r->assert(strpos($repo, 'min(min($size[0], $size[1]), 1000) - abs(log($size[0] / $size[1])) * 300') !== false,
+        'a photo is judged on its original file: its short side, less a penalty for an extreme ratio');
+    $r->assert(strpos($svc, 'withGoodPhotos(') !== false && strpos($svc, '$this->used[] = $best;') !== false,
+        'small originals are left out, and a photo is shown once on the page');
+
+    /* ── the theme: the showcase takes the photo band's place; the listing stays ── */
+    $category = (string) file_get_contents($theme . '/templates/catalog/listing/category.tpl');
+    $r->assert(strpos($category, "{if !empty(\$category.is_root_category) && !empty(\$ts_market)}") !== false
+        && strpos($category, "{include file='catalog/_partials/tw-market-home.tpl'}") !== false, 'the Marketplace root draws the showcase');
+    $r->assert(strpos($category, "{if !empty(\$ts_is_marketplace) && empty(\$ts_market)}") !== false,
+        'and the family chips only when there is no showcase');
+    $tpl = (string) file_get_contents($theme . '/templates/catalog/_partials/tw-market-home.tpl');
+    $r->assert(preg_match('~\b(20[0-9]|19[0-9])\b~', preg_replace('~\{\*.*?\*\}~s', '', $tpl)) === 0, 'the template names no id');
+    $r->assert(strpos($tpl, "{l s='Delivery is free everywhere in Morocco, and you pay in cash on delivery.'") !== false,
+        'what TWIZA is states the commerce facts: free delivery in Morocco, cash on delivery');
+
+    /* ── every heading in both languages ── */
+    preg_match_all("~\\{l s='((?:[^'\\\\]|\\\\.)*)' d='Modules\\.Twizatags\\.Shop'~", $tpl, $m);
+    $missing = [];
+    foreach (['fr-FR', 'ar-SA'] as $loc) {
+        $xlf = (string) file_get_contents($tags . '/translations/' . $loc . '/ModulesTwizatagsShop.' . $loc . '.xlf');
+        foreach ($m[1] as $s) {
+            if (strpos($xlf, 'id="' . sha1(stripslashes($s)) . '"') === false) { $missing[] = $loc . ': ' . $s; }
+        }
+    }
+    $r->assert(count($m[1]) >= 12, 'the showcase\'s sentences are read');
+    $r->assertSame([], $missing, 'and every one has its French and Arabic unit');
+
+    $r->assert(strpos((string) file_get_contents($moduleDir . '/docs/DECISIONS.md'), 'ADR-329') !== false, 'DECISIONS.md records ADR-329');
+});
+
 exit($r->summary());
