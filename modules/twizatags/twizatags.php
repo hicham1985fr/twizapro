@@ -348,6 +348,7 @@ class TwizaTags extends Module
         $this->assignFamilies();
         $this->assignTagStrip();
         $this->assignShowcase();
+        $this->assignCollectionBar();
 
         return '';
     }
@@ -400,6 +401,51 @@ class TwizaTags extends Module
                 (new MarketplaceShowcase())->build((int) $this->context->language->id));
         } catch (\Throwable $e) {
             /* The listing is the page; the showcase is a welcome. */
+        }
+    }
+
+    /**
+     * ADR-330 — the collections as a bar under the header, as Etsy lists its
+     * sections under its own: every active collection holding a visible
+     * product, in the order of the categories in the back office (so the
+     * owner orders the bar by moving them), the one being read — or the one
+     * whose shelf is being read — marked. Beside PrestaShop's main menu,
+     * never instead of it. Silent on failure: a page without the bar is
+     * still a page.
+     */
+    protected function assignCollectionBar()
+    {
+        try {
+            $idLang = (int) $this->context->language->id;
+            $current = Tools::getValue('controller') === 'category' ? (int) Tools::getValue('id_category') : 0;
+            $rows = Db::getInstance()->executeS(
+                'SELECT c.`id_category`, cl.`name`, cl.`link_rewrite`
+                   FROM `' . _DB_PREFIX_ . 'category` c
+                   JOIN `' . _DB_PREFIX_ . 'category_lang` cl
+                        ON cl.`id_category` = c.`id_category` AND cl.`id_lang` = ' . $idLang . '
+                       AND cl.`id_shop` = ' . (int) $this->context->shop->id . '
+                  WHERE c.`id_parent` = ' . self::FAMILIES_ROOT . ' AND c.`active` = 1
+                    AND EXISTS (SELECT 1 FROM `' . _DB_PREFIX_ . 'category_product` cp
+                                  JOIN `' . _DB_PREFIX_ . 'product` p ON p.`id_product` = cp.`id_product`
+                                       AND p.`active` = 1 AND p.`visibility` IN (\'both\', \'catalog\')
+                                 WHERE cp.`id_category` = c.`id_category`)
+                  ORDER BY c.`position` ASC, c.`id_category` ASC');
+            $parent = $current > 0 ? (int) Db::getInstance()->getValue('SELECT `id_parent` FROM `' . _DB_PREFIX_ . 'category`
+                 WHERE `id_category` = ' . $current) : 0;
+            $bar = [];
+
+            foreach (is_array($rows) ? $rows : [] as $row) {
+                $id = (int) $row['id_category'];
+                $bar[] = [
+                    'name' => (string) $row['name'],
+                    'url' => $this->context->link->getCategoryLink($id, (string) $row['link_rewrite'], $idLang),
+                    'current' => $id === $current || $id === $parent,
+                ];
+            }
+
+            $this->context->smarty->assign('ts_collection_bar', $bar);
+        } catch (\Throwable $e) {
+            /* silence: see the docblock */
         }
     }
 
