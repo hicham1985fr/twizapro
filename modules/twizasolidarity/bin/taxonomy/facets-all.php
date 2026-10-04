@@ -40,6 +40,10 @@ $categories = [
     214 => 'العناية والجمال · famille', 215 => 'المنتجات المجالية · famille',
     203 => 'الزرابي والنسيج', 204 => 'البيت والديكور', 205 => 'فنّ المائدة',
     207 => 'الأزياء والإكسسوارات', 209 => 'الهدايا والأطقم',
+    /* 2026-10-04 (ADR-328): the collections the first pass left out, and
+       TWIZA Design, a univers until step 5. They get what the rule allows
+       them — today only Pièces Signature has enough to filter. */
+    206 => 'الإنارة', 208 => 'الأثاث', 210 => 'قطع مميّزة', 200 => 'TWIZA Design',
 ];
 
 /* `--only=203,204` — une page à la fois, pour la montrer avant de généraliser.
@@ -188,7 +192,9 @@ foreach ($categories as $idCategory => $label) {
                     AND c.id_parent = " . (int) $idCategory . " AND c.active = 1");
     }
 
-    if ($produits === 0) {
+    /* One product has one price: a slider over it filters nothing (the rule
+       of phase 1). Two at least. */
+    if ($produits < 2) {
         continue;
     }
 
