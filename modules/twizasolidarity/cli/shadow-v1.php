@@ -26,6 +26,12 @@
  *   php modules/twizasolidarity/cli/shadow-v1.php --opportunity=6
  *   php modules/twizasolidarity/cli/shadow-v1.php --all-observed
  *   php modules/twizasolidarity/cli/shadow-v1.php --all-observed --write
+ *   php modules/twizasolidarity/cli/shadow-v1.php --all-observed --compare-badge-band
+ *
+ * --compare-badge-band (ADR-327 §4) evaluates every opportunity twice — with
+ * the APPROVED policy and with the badge near-tie band the owner chose — and
+ * prints where the two would choose differently. It never writes: a result
+ * under an unapproved identity has no place in the shadow ledger.
  *
  * @license Proprietary
  */
@@ -52,7 +58,7 @@ use Twiza\Solidarity\Domain\Policy\V1\SolidarityV1Policy;
 
 SimulationGuard::assertAllowed();
 
-$opts = getopt('', ['opportunity::', 'all-observed', 'write', 'lang::', 'metrics']);
+$opts = getopt('', ['opportunity::', 'all-observed', 'write', 'lang::', 'metrics', 'compare-badge-band']);
 $write = isset($opts['write']);
 $idLang = (int) ($opts['lang'] ?? 2);
 
@@ -128,6 +134,41 @@ if (isset($opts['opportunity'])) {
 } else {
     echo "  Usage: --opportunity=<id> | --all-observed [--write] | --metrics\n";
     exit(1);
+}
+
+/* ── ADR-327 §4: the badge near-tie band, compared, never written ──── */
+if (isset($opts['compare-badge-band'])) {
+    if ($write) {
+        echo "  REFUSED — a comparison is never written to the shadow ledger.\n";
+        exit(2);
+    }
+
+    $candidate = new ShadowRunner(new SolidarityV1Policy(['badge_band' => SolidarityV1Policy::BADGE_BAND_NARROW]));
+    printf("  candidate: %s  (badge band %s assignment owed)\n\n", (new SolidarityV1Policy(['badge_band' => SolidarityV1Policy::BADGE_BAND_NARROW]))->identity(), SolidarityV1Policy::BADGE_BAND_NARROW);
+    $changed = 0;
+    $competitive = 0;
+
+    foreach ($ids as $id) {
+        $input = $materialiser->forOpportunity($id, $idLang);
+
+        if ($input === null) {
+            continue;
+        }
+
+        $a = $runner->evaluate($input);
+        $b = $candidate->evaluate($input);
+        $competitive += $a['competitive'] ? 1 : 0;
+
+        if ($a['selected'] !== $b['selected']) {
+            ++$changed;
+            printf("  opp %-4s approved coop %-6s  with the band coop %-6s  %s\n", $id,
+                (string) $a['selected'], (string) $b['selected'], implode(' ', array_slice($b['reasons'], 0, 4)));
+        }
+    }
+
+    printf("\n  %d opportunity(ies), %d competitive, %d would change winner with the band.\n", count($ids), $competitive, $changed);
+    echo "  Nothing was written.\n", str_repeat('═', 78), "\n";
+    exit(0);
 }
 
 $before = (int) $db->getValue('SELECT COUNT(*) FROM `' . _DB_PREFIX_ . 'ts_allocation_shadow`');
