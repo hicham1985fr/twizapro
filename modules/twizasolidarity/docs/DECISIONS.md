@@ -8443,7 +8443,7 @@ leaving them external, which P17-E4 already flagged as a durability risk.
      six of its most bought products with their price;
   5. **« Les plus demandés »** — the ten most bought products, a sideways row;
   6. **« Qu'est-ce que TWIZA ? »** — three columns stating the shop's facts:
-     created in Morocco, orders shared between producers, free delivery in
+     created in Morocco, a solidarity model (each product's speciality called on to supply it), free delivery in
      Morocco paid in cash on delivery.
   The full listing with its filters follows, under « Toutes les créations ».
   Any other page of the listing, or any filter, shows the listing as before.
