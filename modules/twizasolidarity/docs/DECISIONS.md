@@ -8459,3 +8459,23 @@ leaving them external, which P17-E4 already flagged as a durability risk.
   business model names no maker beside a product. No new BO field: the hero
   is the category's own; the featured collection follows the seasons.
 - **Verified.** FR and AR (right to left), desktop and phone, live.
+
+### ADR-330 — The collections stand under the header, as Etsy's sections
+
+- **Date.** 2026-10-04. **Status.** **accepted** — the owner: « في هيدر
+  الصفحة يجب أن تكون هناك قائمة بالوسوم الرئيسية كما في موقع etsy مع الحفاظ
+  على القائمة الرئيسية للموقع الخاصة ببريستاشوب ».
+- **Decision.** A second row inside the fixed header, under PrestaShop's main
+  menu (ps_mainmenu, unchanged): every active collection holding a visible
+  product, in the order of the categories in BO ▸ Catalogue ▸ Catégories (so
+  the owner orders the bar by moving them, and a seasonal collection appears
+  and leaves with its window), the current one — or the one whose shelf is
+  being read — underlined. Set by twizatags (`ts_collection_bar`), drawn by
+  `collection_bar.tpl`, included in the theme's header.
+- **Offsets.** The header is two rows tall only when the bar is there:
+  `--tw-top` = header + bar under `:root:has(#tw-catbar)`, else the header
+  alone; the body offset and every « below the header » offset (sticky
+  product column, the territories' anchors) read it. A page without the bar
+  (module off) keeps its old offset. The product landing pages keep their
+  own one-line header.
+- **Phone.** The bar stays, scrolling sideways; the burger drawer opens over it.
