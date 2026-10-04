@@ -8496,3 +8496,72 @@ leaving them external, which P17-E4 already flagged as a durability risk.
   since TWIZA Gift, runs the full width, starts at its first name when it
   does not fit (auto margins, not justify-content:center, which cut the
   start off) and fits whole at 1440 px and wider.
+
+### ADR-331 — Univers: a module of its own, defined by a geographic scope and categories, with Morocco as the first
+
+- **Date.** 2026-10-04. **Status.** **accepted** — the owner, over several
+  messages: « أريد أن أطور موديل العوالم »; « يمكننا أن نتصفح عوالم جهة ما،
+  و سيكون التصفح عبر خريطة المغرب SVG … 12 جهة؛ قد يكون العالم مرتبطا بمدينة
+  أو بدوار أو قرية »; « أريد أن يكون السلم الجغرافي داخل الموديل و لا يبقى
+  داخل الموديل twizasolidarity »; « المدينة أو الجهة تكون صفحة متحكم في
+  محتواها بطريقة قالب مسبق التحديد »; « يتم ربط العالم بطريقة تلقائية عندما
+  تكون هناك شريك تحت فئة منتج معينة تحت مدينة معينة (مع امكانية الاستثناءات
+  و التعيين اليدوي) »; « العوالم الأولى الخمسة الحالية و أيضا Cuivre de
+  Fès »; « العالم مثله مثل الوسم الرئيسي مستقل تماما عن الفئات … له صفحة خاصة
+  و تحديد جغرافي … قد يضم أكثر من مدينة أو جهة و قد يضم المغرب كاملا … العالم
+  الافتراضي الأول هو عالم المغرب »; « شرط الفئة يبقى مع الشرط الجغرافي »;
+  « في المرحلة الحالية » the Morocco univers is the Marketplace page.
+- **Context.** Measured 2026-10-04: five univers categories under « Nos
+  Univers », one product each, no description; a parallel feature « Origine »
+  (shown as the « Univers » filter) on 6 products; territory stories in CMS
+  pages (Bejaâd, Khémisset, « Nos univers ») unconnected to either; the
+  geography (12 regions MA-01…MA-12 + « Non renseignée », 79 provinces,
+  1 803 cities with empty latitude/longitude) in twizasolidarity, every one of
+  the 205 active partners placed in a province and a city. A dry run of the
+  linking rule (partner in the place × product in the category) gave 0–1
+  product per univers by city and at most 6 by province: the rugs sit mostly
+  in « Artisanat & Objets », and the partners near Bejaâd and Taznakht offer
+  clothing and cosmetics — the rule is sound, the data is thin.
+- **Decision.**
+  1. **A new module, twizauniverse**, owns the univers AND the geography.
+  2. **The geographic ladder lives in it**: region → province → city /
+     commune → **locality** (new: douar, village, ksar, quarter; FR + AR name,
+     its city, optional coordinates). The geography tables move from
+     twizasolidarity with their names and data (as ADR-327 and ADR-328 did);
+     twizasolidarity reads them through the new module.
+  3. **A univers is an entity, not a category** — like a main tag, independent
+     of the category tree — with its own page and a **geographic scope**: one
+     or more places at any level (localities, cities, provinces, regions), or
+     all of Morocco. Scopes nest: a univers whose scope lies inside another's
+     is shown inside it. **The first, default univers is « Maroc »**, which
+     holds every product, category and univers.
+  4. **Membership rule (automatic):** a product is in a univers when a partner
+     located INSIDE its scope offers it (approved or draft offer; archived
+     ones do not count) AND the product lies in one of the univers' allowed
+     categories (with their subtrees). **Manual inclusions and exclusions**
+     override the rule, each with who and when. The engine plans before it
+     writes (dry run), and keeps a ledger, so a run can be undone.
+  5. **The first univers:** the five current ones (Tapis de Boujaad, Tissage
+     Zemmour – Khémisset, Tapis d'Azilal, Tapis Beni Ouarain, Tapis de
+     Taznakht) and **Cuivre de Fès**. Their categories under « Nos Univers »
+     are replaced by the entities; their addresses answer 301 to the new
+     pages.
+  6. **Region and city pages** are module pages built on ONE predefined
+     template whose content is edited in the module, FR + AR: hero (photo,
+     name, one line, computed counts), the story, the univers of the place
+     (computed), crafts and know-how (cards), products of the place
+     (computed), a small map, links to the parent region and neighbours. An
+     empty section is not drawn. The owner may supply its theme later.
+  7. **Browsing by region on a map of Morocco** (SVG, 12 regions, to be
+     supplied by the owner): a region with univers is coloured and counted;
+     one without is grey.
+  8. **« Maroc » is the Marketplace page** for now (`/2-accueil`).
+- **Rules kept.** No maker is named on a product or univers page; a partner's
+  location is internal data used to place a product. Nothing is sent outward.
+  FR + AR with every string.
+- **Order of work.** (1) twizauniverse created; the geography moved into it,
+  with the locality level; (2) the univers entity, « Maroc » and the six
+  univers, the old categories redirected; (3) the membership engine — dry run,
+  apply, exceptions, manual — and the « Origine » filter fed from it;
+  (4) region / city pages on the template, and their editor; (5) the map page
+  when the SVG arrives. Each step tested, translated and committed on its own.
