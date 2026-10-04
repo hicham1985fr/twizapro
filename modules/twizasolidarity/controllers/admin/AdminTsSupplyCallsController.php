@@ -20,6 +20,7 @@ use Twiza\Solidarity\Domain\Cooperative\PartnerKind;
 use Twiza\Solidarity\Domain\SupplyCall\SupplyCallRules;
 use Twiza\Solidarity\Infrastructure\Persistence\PartnerRoleRepository;
 use Twiza\Solidarity\Infrastructure\Persistence\SupplyCallRepository;
+use Twiza\Solidarity\Infrastructure\Badges\BadgesModule;
 
 if (!defined('_PS_VERSION_')) {
     exit;
@@ -114,6 +115,21 @@ class AdminTsSupplyCallsController extends ModuleAdminController
             $suppliers[$i]['outside'] = in_array((int) $s['id'], $outside, true);
         }
 
+        /* ADR-327 §4 — a product carrying a gating badge (ONSSA) is put out to
+           the partners holding it, valid. Those who do not are marked, and a
+           suggested one is left unticked: the employee may still ask them, and
+           is told. */
+        $admitted = $idProduct > 0 ? BadgesModule::admitted($idProduct,
+            array_merge(array_column($candidates, 'id'), array_column($suppliers, 'id'))) : [];
+
+        foreach ($candidates as $i => $c) {
+            $candidates[$i]['uncertified'] = ($admitted[(int) $c['id']] ?? true) === false;
+        }
+
+        foreach ($suppliers as $i => $s) {
+            $suppliers[$i]['uncertified'] = ($admitted[(int) $s['id']] ?? true) === false;
+        }
+
         $this->context->smarty->assign([
             'ts_product' => $idProduct,
             'ts_product_name' => $idProduct > 0 ? (string) Product::getProductName($idProduct, null, $idLang) : '',
@@ -180,6 +196,17 @@ class AdminTsSupplyCallsController extends ModuleAdminController
 
                     if ($outside > 0) {
                         $this->warnings[] = sprintf($this->module->t('%d producer(s) were asked outside their approved specialities.'), $outside);
+                    }
+
+                    /* ADR-327 §4 — and how many do not hold the certificate the
+                       product requires: they cannot supply it until they do. */
+                    $uncertified = count(array_filter(BadgesModule::admitted((int) Tools::getValue('ts_product'),
+                        array_keys($recipients)), static function (bool $ok): bool {
+                            return !$ok;
+                        }));
+
+                    if ($uncertified > 0) {
+                        $this->warnings[] = sprintf($this->module->t('%d producer(s) were asked who do not hold the certificate this product requires: they cannot supply it until they do.'), $uncertified);
                     }
                 }
                 break;
