@@ -8344,3 +8344,23 @@ leaving them external, which P17-E4 already flagged as a durability risk.
   rayons, univers, 16 tag-in-place pages) byte-identical before and after,
   apart from the tag page's own address; 40 product saves wrote no link; the
   shelf dry run is 0 everywhere; suite 30 046 assertions, 0 failed.
+- **Step 3 done — 2026-10-04 (owner: « نعم، ابدأ بالخطوة الثالثة »).**
+  On the main-tags screen of twizatags:
+  · **bulk:** products filtered by any category, Type, product badge
+    (twizabadges' tables, when it is enabled), name, and in / not yet in the
+    collection; the count matched is shown and the first 300 listed; « add »
+    and « remove » go through `TagCatalogueService::tagProducts()`. No price
+    filter: the module reads no price (ADR-326's rule kept).
+  · **suggestion:** `Domain\CollectionSuggestion` — a product's peers (same
+    Type, else same default category, the product itself excluded) are
+    counted per collection; a collection at least 70 % of at least 5 peers
+    are in, and this product is not, is offered. Pure, writes nothing.
+  · **completeness:** `CompletenessService` lists the active products in no
+    collection (2 of 906 on 2026-10-04) and those missing an obvious one (10),
+    each with its suggestions as boxes to tick; « Add the ticked
+    suggestions » (edit right) fills each collection through tagProducts().
+  Measured: the 10 suggestions include edible oils offered « Beauté & Soin »
+  because most oils are there — a suggestion, rightly not a rule.
+  Note for the next test: ps_facetedsearch drops its cache with TRUNCATE,
+  which commits any open transaction; a rolled-back trial of an add is not
+  rolled back. One trial link (product 1812 → 209) was removed by hand.
