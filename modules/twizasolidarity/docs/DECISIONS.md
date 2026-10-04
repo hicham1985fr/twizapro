@@ -8378,3 +8378,18 @@ leaving them external, which P17-E4 already flagged as a durability risk.
   Verified live on the empty « Hicham Test » (249): ended → off and 404;
   open → on; upcoming → off; end before start refused; cleared → on; then
   restored exactly (active, no row). No real collection was given a season.
+- **Step 5 done — 2026-10-04 (owner: « نعم، ابدأ بالخطوة الخامسة »).**
+  `modules/twizatags/bin/gift-design.php --apply` (ledger, `--rollback`):
+  · **TWIZA Gift (201)** joined « Cadeaux & Coffrets » (209): its one
+    product (1244) was already there; its 8 doors (tags placed inside it as a
+    univers) were switched off; the category is switched off, never deleted;
+    `/fr|ar/201-twiza-gift` answers 301 to `/…/209-cadeaux-coffrets`
+    (twizatags 1.2.0, `actionDispatcher`, map in `TS_TAGS_MERGED`).
+  · **TWIZA Design (200)** moved from « Nos Univers » (194) to « Familles
+    commerciales » (202), last; same id, address and product; its 8 doors
+    stay (a door inside a family). It now shows among the collection cards.
+  · « Nos Univers » holds the five territorial univers; the public figure
+    « univers » reads 5 (it read 7).
+  Verified on the storefront, FR and AR: the 301s, TWIZA Design at 200 and
+  among the families on the Marketplace page, neither left under Nos Univers;
+  the nested tree consistent (0 children outside their parent's bounds).
