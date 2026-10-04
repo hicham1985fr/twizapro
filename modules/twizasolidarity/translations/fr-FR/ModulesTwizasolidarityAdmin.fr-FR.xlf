@@ -17900,6 +17900,14 @@
         <source>lacks the required certificate</source>
         <target>sans le certificat exigé</target>
       </trans-unit>
+      <trans-unit id="a12e0f16b80b5cbc62ac5a90bc908214309f9bdc" resname="Preview its page (not public)">
+        <source>Preview its page (not public)</source>
+        <target>Prévisualiser sa page (non publique)</target>
+      </trans-unit>
+      <trans-unit id="ae55dc3609a9254497cb86679ef4ad51e981e085" resname="Its public page">
+        <source>Its public page</source>
+        <target>Sa page publique</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

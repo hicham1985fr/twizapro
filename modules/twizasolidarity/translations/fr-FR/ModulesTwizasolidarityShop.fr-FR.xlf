@@ -4135,6 +4135,10 @@
         <source>Certificate valid until %date%</source>
         <target>Certificat valable jusqu’au %date%</target>
       </trans-unit>
+      <trans-unit id="c80db326eef42df2e7dfc1487d2f191b11adca11" resname="Preview for TWIZA staff: this demonstration partner is not public, and visitors cannot open this page.">
+        <source>Preview for TWIZA staff: this demonstration partner is not public, and visitors cannot open this page.</source>
+        <target>Aperçu réservé à l’équipe TWIZA : ce partenaire de démonstration n’est pas public, et les visiteurs ne peuvent pas ouvrir cette page.</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>
