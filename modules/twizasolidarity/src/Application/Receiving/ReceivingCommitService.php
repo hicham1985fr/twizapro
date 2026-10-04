@@ -463,6 +463,21 @@ final class ReceivingCommitService
                 continue;
             }
 
+            /* ADR-327 §4 — a product carrying a gating badge (ONSSA) is
+               received only from a partner holding it, valid TODAY. Stock
+               already received while the certificate was valid stays as it is. */
+            $gateOffer = $this->offerOf((int) $item['id_ts_cooperative_product_offer']);
+
+            if ($gateOffer !== null) {
+                $why = \Twiza\Solidarity\Infrastructure\Badges\BadgesModule::supplierRefusal(
+                    (int) $gateOffer['id_product'], (int) $gateOffer['id_ts_cooperative']);
+
+                if ($why !== '') {
+                    $this->errors[] = sprintf('Line #%d: %s', $idLine, $why);
+                    continue;
+                }
+            }
+
             foreach (DispositionType::stocked() as $disposition) {
                 $quantity = $disposition === DispositionType::ACCEPTED
                     ? $quantities['accepted']
