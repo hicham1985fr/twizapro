@@ -349,6 +349,58 @@
         <source>%count% suggestion(s) accepted.</source>
         <target>عدد الاقتراحات المقبولة: %count%.</target>
       </trans-unit>
+      <trans-unit id="62255f5671e8a384c041bbdbb113701d4016304a" resname="Season">
+        <source>Season</source>
+        <target>الموسم</target>
+      </trans-unit>
+      <trans-unit id="3f66052a107eaf9bae7cad0f61fb462f47ec2c47" resname="From">
+        <source>From</source>
+        <target>من</target>
+      </trans-unit>
+      <trans-unit id="96bdb66ba4b3ac136518a8cd97f62b29e7f12c09" resname="Until">
+        <source>Until</source>
+        <target>إلى</target>
+      </trans-unit>
+      <trans-unit id="6f903bec6d1feae09ba16eb2eb16129aad19cb4c" resname="Save the season">
+        <source>Save the season</source>
+        <target>احفظ الموسم</target>
+      </trans-unit>
+      <trans-unit id="507448f9f604144c97ddfe5dff3fa1961cbe425a" resname="Both days included. Outside them the collection is switched off — doors, menus, filters and its page — and its products are kept; it comes back by itself on the first day. Leave both empty for a collection that is always shown.">
+        <source>Both days included. Outside them the collection is switched off — doors, menus, filters and its page — and its products are kept; it comes back by itself on the first day. Leave both empty for a collection that is always shown.</source>
+        <target>اليومان داخلان في الموسم. وخارجهما تُعطَّل المجموعة — في أبواب الدخول والقوائم والفلاتر وصفحتها — وتبقى منتجاتها، ثم تعود وحدها في اليوم الأول. اترك الخانتين فارغتين لمجموعة تظهر دائماً.</target>
+      </trans-unit>
+      <trans-unit id="ea16947da2388fd7900234bf0fe4eacd27e1a026" resname="In season until %day%">
+        <source>In season until %day%</source>
+        <target>في موسمها حتى %day%</target>
+      </trans-unit>
+      <trans-unit id="67042dc007d7bfb3f8b881d01de81e4f0ee6e0df" resname="Season from %day%">
+        <source>Season from %day%</source>
+        <target>موسمها يبدأ في %day%</target>
+      </trans-unit>
+      <trans-unit id="63bd8616fdd12a82e5486346bd361fe5ea564efc" resname="Season ended on %day%">
+        <source>Season ended on %day%</source>
+        <target>انتهى موسمها في %day%</target>
+      </trans-unit>
+      <trans-unit id="15b0ea4e10d32518bad7697ace02f0cad7435ad3" resname="A date must be written as YYYY-MM-DD.">
+        <source>A date must be written as YYYY-MM-DD.</source>
+        <target>يُكتب التاريخ على شكل YYYY-MM-DD.</target>
+      </trans-unit>
+      <trans-unit id="59cbf54cedc66a67e97eac75e2a8919f607d6a93" resname="The end cannot come before the start.">
+        <source>The end cannot come before the start.</source>
+        <target>لا يمكن أن تسبق النهايةُ البداية.</target>
+      </trans-unit>
+      <trans-unit id="450b05c20e267457131fb5ea7bbeeb52cc32e57d" resname="The season could not be saved.">
+        <source>The season could not be saved.</source>
+        <target>تعذّر حفظ الموسم.</target>
+      </trans-unit>
+      <trans-unit id="eff61341cb6e7d4cbe24d10be95d75f2f42e04e9" resname="The collection is no longer seasonal.">
+        <source>The collection is no longer seasonal.</source>
+        <target>لم تعد المجموعة موسمية.</target>
+      </trans-unit>
+      <trans-unit id="99f5b0056dd00eff1e563500c46718cc564a3fc6" resname="Season saved.">
+        <source>Season saved.</source>
+        <target>حُفظ الموسم.</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>
