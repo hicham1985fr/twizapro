@@ -17884,6 +17884,10 @@
         <source>Shelves: %shelve% product(s) placed, %unshelve% taken off, %move% moved.</source>
         <target>Étagères : %shelve% produit(s) rangé(s), %unshelve% retiré(s) d’une étagère, %move% déplacé(s).</target>
       </trans-unit>
+      <trans-unit id="0a02cc7fdbae8e5f720359fa511d8d31cc828746" resname="Certificates ending within 30 days, or already ended — renew them on the badges screen">
+        <source>Certificates ending within 30 days, or already ended — renew them on the badges screen</source>
+        <target>Certificats qui expirent dans les 30 jours, ou déjà expirés — à renouveler dans l’écran des vignettes</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

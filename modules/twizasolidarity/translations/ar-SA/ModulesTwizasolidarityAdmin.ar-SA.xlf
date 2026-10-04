@@ -17884,6 +17884,10 @@
         <source>Shelves: %shelve% product(s) placed, %unshelve% taken off, %move% moved.</source>
         <target>الرفوف: وُضع %shelve% من المنتجات على رفّ، وسُحب %unshelve% منها من رفّ، ونُقل %move% منها إلى رفّ آخر.</target>
       </trans-unit>
+      <trans-unit id="0a02cc7fdbae8e5f720359fa511d8d31cc828746" resname="Certificates ending within 30 days, or already ended — renew them on the badges screen">
+        <source>Certificates ending within 30 days, or already ended — renew them on the badges screen</source>
+        <target>شهادات تنتهي صلاحيتها خلال 30 يوماً أو انتهت — جدّدوها من شاشة الشارات</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

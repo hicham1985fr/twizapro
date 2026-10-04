@@ -4123,6 +4123,18 @@
         <source>This purchase price (%s) is below the minimum this producer accepts (%s). Volume pricing is allowed down to that figure and no further.</source>
         <target>Ce prix d’achat (%s) est inférieur au minimum accepté par ce producteur (%s). La tarification par volume est permise jusqu’à ce montant, pas en dessous.</target>
       </trans-unit>
+      <trans-unit id="ddbf5a38f2e424925c815b65b519b4d7e13136e0" resname="Certificate ended on %date%. Send TWIZA your renewed certificate.">
+        <source>Certificate ended on %date%. Send TWIZA your renewed certificate.</source>
+        <target>Certificat expiré le %date%. Envoyez à TWIZA votre certificat renouvelé.</target>
+      </trans-unit>
+      <trans-unit id="03a4a6cea8af681afb02fefb25f0838f924891b6" resname="Certificate ends on %date%, in %days% day(s). Send TWIZA your renewed certificate before then.">
+        <source>Certificate ends on %date%, in %days% day(s). Send TWIZA your renewed certificate before then.</source>
+        <target>Le certificat expire le %date%, dans %days% jour(s). Envoyez à TWIZA votre certificat renouvelé avant cette date.</target>
+      </trans-unit>
+      <trans-unit id="0241affdeaa40ebbbcbf5037711f18312ba3b521" resname="Certificate valid until %date%">
+        <source>Certificate valid until %date%</source>
+        <target>Certificat valable jusqu’au %date%</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

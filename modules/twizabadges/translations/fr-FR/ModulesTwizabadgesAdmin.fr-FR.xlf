@@ -901,6 +901,78 @@
         <source>This claim has been verified at least once. Withdraw the verification to stop showing it; the record of who verified it, and who withdrew it, has to survive.</source>
         <target>Cette allégation a été vérifiée au moins une fois. Retirez la vérification pour cesser de l&apos;afficher : la trace de qui l&apos;a vérifiée, et de qui l&apos;a retirée, doit subsister.</target>
       </trans-unit>
+      <trans-unit id="e1113c529b3857ffa07f54892151b5295530e5f5" resname="Certificates ending within %days% days">
+        <source>Certificates ending within %days% days</source>
+        <target>Certificats qui expirent dans les %days% jours</target>
+      </trans-unit>
+      <trans-unit id="9682be3e1abfacb90b7edfda34f3955a0140e9de" resname="When a certificate ends, its badge stops showing and every effect it carries stops with it. Record the renewed certificate before the date.">
+        <source>When a certificate ends, its badge stops showing and every effect it carries stops with it. Record the renewed certificate before the date.</source>
+        <target>Quand un certificat expire, sa vignette cesse de s’afficher et tout ce qu’elle permet s’arrête avec elle. Enregistrez le certificat renouvelé avant la date.</target>
+      </trans-unit>
+      <trans-unit id="10de46b3b341b6f837cf6d72972b9bf2b3f6e491" resname="Certificate">
+        <source>Certificate</source>
+        <target>Certificat</target>
+      </trans-unit>
+      <trans-unit id="91856dcb7d93f9c6725649160ab6abe379d8e5c9" resname="Ends">
+        <source>Ends</source>
+        <target>Expire le</target>
+      </trans-unit>
+      <trans-unit id="c3a28b32e78f606419d9cc1da653f4199e75bc7d" resname="Ended — the badge no longer shows">
+        <source>Ended — the badge no longer shows</source>
+        <target>Expiré — la vignette ne s’affiche plus</target>
+      </trans-unit>
+      <trans-unit id="2104ea2fb96d6ec9a240c8aa01218357dcdf5c6d" resname="%days% day(s) left">
+        <source>%days% day(s) left</source>
+        <target>Encore %days% jour(s)</target>
+      </trans-unit>
+      <trans-unit id="d09d420c643bb8504a83c225b456e55f3106ede6" resname="No certificate ends in the coming days.">
+        <source>No certificate ends in the coming days.</source>
+        <target>Aucun certificat n’expire dans les jours qui viennent.</target>
+      </trans-unit>
+      <trans-unit id="9de1f554a1f0dbe0a19d03c95cc65f7fa48f3ed6" resname="New certificate number">
+        <source>New certificate number</source>
+        <target>Numéro du nouveau certificat</target>
+      </trans-unit>
+      <trans-unit id="0165f7088a87c494db214706823267e37ced6eda" resname="Renew">
+        <source>Renew</source>
+        <target>Renouveler</target>
+      </trans-unit>
+      <trans-unit id="1fc9647fd8ccc57b3da8c7c203330a8d6f3abec2" resname="Certificate number or reference">
+        <source>Certificate number or reference</source>
+        <target>Numéro ou référence du certificat</target>
+      </trans-unit>
+      <trans-unit id="ef4c505de8f5d60850bbc10c7919a48d98e7073e" resname="The date the certificate expires">
+        <source>The date the certificate expires</source>
+        <target>La date d’expiration du certificat</target>
+      </trans-unit>
+      <trans-unit id="b8be32ea9a10bb0955bedc87bbcf67a9ecf655b4" resname="Give the certificate number or reference.">
+        <source>Give the certificate number or reference.</source>
+        <target>Indiquez le numéro ou la référence du certificat.</target>
+      </trans-unit>
+      <trans-unit id="dc8b2d11d1e097b1bcdf956c4e76e77a5d9ebd8a" resname="A claim ends on a date: give the date the certificate expires.">
+        <source>A claim ends on a date: give the date the certificate expires.</source>
+        <target>Une attestation a une fin : indiquez la date d’expiration du certificat.</target>
+      </trans-unit>
+      <trans-unit id="5e7a3ce67ec947facf6e280d27ce72285dba3593" resname="This one is already verified. Renew it, or withdraw it first.">
+        <source>This one is already verified. Renew it, or withdraw it first.</source>
+        <target>Celle-ci est déjà vérifiée. Renouvelez-la, ou retirez d’abord la vérification.</target>
+      </trans-unit>
+      <trans-unit id="e9cc863f8aba70366a50e7674e9bba44518f4d70" resname="There is no verification to renew. Verify it instead.">
+        <source>There is no verification to renew. Verify it instead.</source>
+        <target>Il n’y a aucune vérification à renouveler. Vérifiez-la plutôt.</target>
+      </trans-unit>
+      <trans-unit id="d9d0e385d2e480c7b0bb15425e809eb4df59cdf4" resname="A renewal must end later than the certificate it replaces.">
+        <source>A renewal must end later than the certificate it replaces.</source>
+        <target>Un renouvellement doit expirer après le certificat qu’il remplace.</target>
+      </trans-unit>
+      <trans-unit id="bf8d1243fc09c1d49b5cd8b5893e3b8445552e67" resname="The renewal could not be written; nothing changed.">
+        <source>The renewal could not be written; nothing changed.</source>
+        <target>Le renouvellement n’a pas pu être enregistré ; rien n’a changé.</target>
+      </trans-unit>
+      <trans-unit id="e01d4d3c72ed3b070f3bc324a80a6232f62a14c6" resname="Renewed. The new certificate is on record and the badge keeps showing.">
+        <source>Renewed. The new certificate is on record and the badge keeps showing.</source>
+        <target>Renouvelé. Le nouveau certificat est enregistré et la vignette reste affichée.</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>
