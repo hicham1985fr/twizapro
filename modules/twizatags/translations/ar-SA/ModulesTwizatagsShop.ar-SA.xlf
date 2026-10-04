@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xliff xmlns="urn:oasis:names:tc:xliff:document:1.2" version="1.2">
+  <file source-language="en-US" target-language="ar-SA" datatype="plaintext" original="not.available">
+    <header>
+      <tool tool-id="twizatags" tool-name="TWIZA Tags"/>
+    </header>
+    <body>
+      <trans-unit id="ac2d479b7fdd5b7768fcc9e60c3a8f5389ad2ab5" resname="Browse by tag">
+        <source>Browse by tag</source>
+        <target>تصفّح حسب الوسم</target>
+      </trans-unit>
+      <trans-unit id="aef36502d67b0520654deb764dd055a7e905cfdd" resname="In">
+        <source>In</source>
+        <target>في</target>
+      </trans-unit>
+      <trans-unit id="4bd5d03ace62096c22a97831f2da9b0717d0e82b" resname="See the whole tag">
+        <source>See the whole tag</source>
+        <target>عرض كل منتجات الوسم</target>
+      </trans-unit>
+    </body>
+  </file>
+</xliff>

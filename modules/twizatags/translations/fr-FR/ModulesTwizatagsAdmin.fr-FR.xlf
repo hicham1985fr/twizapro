@@ -1,0 +1,262 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xliff xmlns="urn:oasis:names:tc:xliff:document:1.2" version="1.2">
+  <file source-language="en-US" target-language="fr-FR" datatype="plaintext" original="not.available">
+    <header>
+      <tool tool-id="twizatags" tool-name="TWIZA Tags"/>
+    </header>
+    <body>
+      <trans-unit id="44ed9ed82f86472d20790cc5fa57bcd907a6a771" resname="A main tag helps a visitor browse and filter — « Gifts » shows everything that makes a present. Each tag is a category under « Familles commerciales », so its page, image and description are edited in Catalogue ▸ Categories.">
+        <source>A main tag helps a visitor browse and filter — « Gifts » shows everything that makes a present. Each tag is a category under « Familles commerciales », so its page, image and description are edited in Catalogue ▸ Categories.</source>
+        <target>Un tag principal aide le visiteur à parcourir et à filtrer — « Cadeaux » montre tout ce qui peut s’offrir. Chaque tag est une catégorie sous « Familles commerciales » : sa page, son image et sa description se modifient dans Catalogue ▸ Catégories.</target>
+      </trans-unit>
+      <trans-unit id="6b4f82e7ec848d6c095c8f0391cad0629e6a1e5b" resname="A tag cannot be shown inside itself.">
+        <source>A tag cannot be shown inside itself.</source>
+        <target>Un tag ne peut pas apparaître à l’intérieur de lui-même.</target>
+      </trans-unit>
+      <trans-unit id="5aa9886c6d76c7acd7949243b4e38e9c3f467727" resname="A tag needs a name in at least one language.">
+        <source>A tag needs a name in at least one language.</source>
+        <target>Un tag doit avoir un nom dans au moins une langue.</target>
+      </trans-unit>
+      <trans-unit id="dea0a06b3ab8c4d7a4ecedc5714133120b005928" resname="A tag that holds nothing in a place is never drawn there, even when it is placed — so it is safe to place a tag widely.">
+        <source>A tag that holds nothing in a place is never drawn there, even when it is placed — so it is safe to place a tag widely.</source>
+        <target>Un tag qui ne contient rien à un endroit n’y est jamais affiché, même s’il y est placé — on peut donc le placer largement sans risque.</target>
+      </trans-unit>
+      <trans-unit id="a733b809d2f1233496ab516eed0f3ef75cf3791a" resname="Active">
+        <source>Active</source>
+        <target>Actif</target>
+      </trans-unit>
+      <trans-unit id="2836733c1089e84f6d0213b2e79f6472d73b2d78" resname="Add the selected products to the collection">
+        <source>Add the selected products to the collection</source>
+        <target>Ajouter les produits sélectionnés à la collection</target>
+      </trans-unit>
+      <trans-unit id="5f319de0e3f887b16926b96bfb8a7031387fa444" resname="Any category">
+        <source>Any category</source>
+        <target>Toutes les catégories</target>
+      </trans-unit>
+      <trans-unit id="223b518a1a02354eff57ec34112aa32a718d9379" resname="Category of products">
+        <source>Category of products</source>
+        <target>Catégorie</target>
+      </trans-unit>
+      <trans-unit id="7f71379761db7467647439e7705bc0f1f1cfaca1" resname="Choose a category or type a name to list products.">
+        <source>Choose a category or type a name to list products.</source>
+        <target>Choisissez une catégorie ou tapez un nom pour lister les produits.</target>
+      </trans-unit>
+      <trans-unit id="cbc855b06606fc4c74c59bf58cbc8760317d10e4" resname="Choose a tag.">
+        <source>Choose a tag.</source>
+        <target>Choisissez un tag.</target>
+      </trans-unit>
+      <trans-unit id="d96798b49c1450999911765dc2429ed01b01ffd6" resname="Choose where the tag is shown.">
+        <source>Choose where the tag is shown.</source>
+        <target>Choisissez où le tag apparaît.</target>
+      </trans-unit>
+      <trans-unit id="288fb08e8de9ae5d2c1e9fee7af50df63cb39603" resname="Commercial family">
+        <source>Commercial family</source>
+        <target>Famille commerciale</target>
+      </trans-unit>
+      <trans-unit id="6e157c5da4410b7e9de85f5c93026b9176e69064" resname="Create">
+        <source>Create</source>
+        <target>Créer</target>
+      </trans-unit>
+      <trans-unit id="da1380cd5c05852f56fafa35b66bdd6b8243b55b" resname="Former inheritance (history)">
+        <source>Former inheritance (history)</source>
+        <target>Ancien héritage (historique)</target>
+      </trans-unit>
+      <trans-unit id="9521dba25709a79ede4a34b50471419774c41099" resname="Home page">
+        <source>Home page</source>
+        <target>Page d’accueil</target>
+      </trans-unit>
+      <trans-unit id="e8c9dd82663a72d1e4538d391a082c8227c66311" resname="In the collection">
+        <source>In the collection</source>
+        <target>Dans la collection</target>
+      </trans-unit>
+      <trans-unit id="ea9f72515b79e8946f30051dd75795d3ec19e35f" resname="Inheritance from categories is retired: a collection is filled directly, below. The products these rules had brought in were kept; nothing here changes them.">
+        <source>Inheritance from categories is retired: a collection is filled directly, below. The products these rules had brought in were kept; nothing here changes them.</source>
+        <target>L’héritage depuis les catégories est retiré : une collection se remplit directement, ci-dessous. Les produits que ces règles avaient apportés ont été gardés ; rien ici ne les modifie.</target>
+      </trans-unit>
+      <trans-unit id="e00ac23f2ac2ff73ad4f3c4b263d6c5bbfb80190" resname="Kind">
+        <source>Kind</source>
+        <target>Nature</target>
+      </trans-unit>
+      <trans-unit id="d8885284739ea404769b778d80ebfc29451fbcb5" resname="Main tags">
+        <source>Main tags</source>
+        <target>Tags principaux</target>
+      </trans-unit>
+      <trans-unit id="bf58d17e561b1b858e35f9202f811297dac2e9db" resname="Manage">
+        <source>Manage</source>
+        <target>Gérer</target>
+      </trans-unit>
+      <trans-unit id="f37b517ac6fb7228d497ce72a8f347cf36a5e54b" resname="Name and state">
+        <source>Name and state</source>
+        <target>Nom et état</target>
+      </trans-unit>
+      <trans-unit id="0a6181aadd01a4373127752b43ea9b3e66d9fa24" resname="New tag">
+        <source>New tag</source>
+        <target>Nouveau tag</target>
+      </trans-unit>
+      <trans-unit id="394b34e67c77a20fad21301e9f72f1cb08365872" resname="No product matches.">
+        <source>No product matches.</source>
+        <target>Aucun produit ne correspond.</target>
+      </trans-unit>
+      <trans-unit id="bca3c2352bb36258757724579694e4a9911475c2" resname="Page, image &amp; description">
+        <source>Page, image &amp; description</source>
+        <target>Page, image et description</target>
+      </trans-unit>
+      <trans-unit id="c32a0147f2e47a52e082fe2dd4b6aaa36084a4cb" resname="Place">
+        <source>Place</source>
+        <target>Endroit</target>
+      </trans-unit>
+      <trans-unit id="cf1c85adba548e8d681255278976584a7e4a44de" resname="Position">
+        <source>Position</source>
+        <target>Position</target>
+      </trans-unit>
+      <trans-unit id="dd3b86d1ef21b9fb2e1edc30f524e7afb491b1ad" resname="Product">
+        <source>Product</source>
+        <target>Produit</target>
+      </trans-unit>
+      <trans-unit id="63c0fe8e4bb2402bd0b0308f7bd3f9944fd2fadd" resname="Product name">
+        <source>Product name</source>
+        <target>Nom du produit</target>
+      </trans-unit>
+      <trans-unit id="fe0a091fdbfb3e9c31b7a1bd7975974938e702fa" resname="Products">
+        <source>Products</source>
+        <target>Produits</target>
+      </trans-unit>
+      <trans-unit id="45a6750e3c1315c3f34a14b8bb76356fe069e7e2" resname="Products in this collection">
+        <source>Products in this collection</source>
+        <target>Produits de cette collection</target>
+      </trans-unit>
+      <trans-unit id="8f96f4a0bc85f922fd7c4d858cd46095cf7c9dab" resname="Products there">
+        <source>Products there</source>
+        <target>Produits à cet endroit</target>
+      </trans-unit>
+      <trans-unit id="3d06ec48be55db0a6e956a9427125caa68ea38ce" resname="Rayon">
+        <source>Rayon</source>
+        <target>Rayon</target>
+      </trans-unit>
+      <trans-unit id="d5383ea7af4c07b2179943841725c113f9a3b33d" resname="Recorded">
+        <source>Recorded</source>
+        <target>Enregistré</target>
+      </trans-unit>
+      <trans-unit id="a8895360bb364cc86f0f6d2889f1496602928a07" resname="Remove the selected products from the collection">
+        <source>Remove the selected products from the collection</source>
+        <target>Retirer les produits sélectionnés de la collection</target>
+      </trans-unit>
+      <trans-unit id="efc007a393f66cdb14d57d385822a3d9e36ef873" resname="Save">
+        <source>Save</source>
+        <target>Enregistrer</target>
+      </trans-unit>
+      <trans-unit id="bce06414177f72ab70e6387b6af9f8ceef0d6049" resname="Search">
+        <source>Search</source>
+        <target>Rechercher</target>
+      </trans-unit>
+      <trans-unit id="038370876e133da36ec98b3ab6acb66072621b86" resname="Shelves: %shelve% product(s) placed, %unshelve% taken off, %move% moved.">
+        <source>Shelves: %shelve% product(s) placed, %unshelve% taken off, %move% moved.</source>
+        <target>Étagères : %shelve% produit(s) rangé(s), %unshelve% retiré(s) d’une étagère, %move% déplacé(s).</target>
+      </trans-unit>
+      <trans-unit id="60174b8740a1361540ebce19cc8878408b88880c" resname="Show again">
+        <source>Show again</source>
+        <target>Afficher à nouveau</target>
+      </trans-unit>
+      <trans-unit id="a228043fe42884a29c6af83c1d39b5312d06445b" resname="Show it there">
+        <source>Show it there</source>
+        <target>L’afficher à cet endroit</target>
+      </trans-unit>
+      <trans-unit id="a70f2efcefa60414dbb64c021f32aa77010ef049" resname="Shown">
+        <source>Shown</source>
+        <target>Affiché</target>
+      </trans-unit>
+      <trans-unit id="520466752b71305b3a156a729943c99b0842ce40" resname="Stop showing">
+        <source>Stop showing</source>
+        <target>Ne plus afficher</target>
+      </trans-unit>
+      <trans-unit id="982963c1c41cbed8cab073724749592fe35c532b" resname="Tag">
+        <source>Tag</source>
+        <target>Tag</target>
+      </trans-unit>
+      <trans-unit id="a6dcc586fd3bd3bddc76c35b1f1abfda9e581007" resname="Tag created.">
+        <source>Tag created.</source>
+        <target>Tag créé.</target>
+      </trans-unit>
+      <trans-unit id="e84ae111e5c0ece2b203e1114721d3324de2f7af" resname="Tag saved.">
+        <source>Tag saved.</source>
+        <target>Tag enregistré.</target>
+      </trans-unit>
+      <trans-unit id="782430a7aa721971ecd9c15ab0a90b194aec0ab5" resname="That action is not available.">
+        <source>That action is not available.</source>
+        <target>Cette action n'est pas disponible.</target>
+      </trans-unit>
+      <trans-unit id="391550c39476b3f57b132df7fc06ab0e53611b56" resname="That category only groups others; place the tag in one of them.">
+        <source>That category only groups others; place the tag in one of them.</source>
+        <target>Cette catégorie ne fait que regrouper les autres ; placez le tag dans l’une d’elles.</target>
+      </trans-unit>
+      <trans-unit id="e42dff56630071ec4242cd2eb4ac49100373fcf5" resname="That is not a tag.">
+        <source>That is not a tag.</source>
+        <target>Ce n’est pas un tag.</target>
+      </trans-unit>
+      <trans-unit id="502c4660b8e4703161f94a5de20e227c39765878" resname="The placement could not be saved.">
+        <source>The placement could not be saved.</source>
+        <target>L’emplacement n’a pas pu être enregistré.</target>
+      </trans-unit>
+      <trans-unit id="13b1dd10ce9aea2e9166b61712c7ca7d7cc13e5d" resname="The selected products are put in this collection, or taken out of it, at once. A product keeps its own category; its shelves in this collection follow.">
+        <source>The selected products are put in this collection, or taken out of it, at once. A product keeps its own category; its shelves in this collection follow.</source>
+        <target>Les produits sélectionnés entrent dans cette collection, ou en sortent, immédiatement. Un produit garde sa propre catégorie ; ses étagères dans cette collection suivent.</target>
+      </trans-unit>
+      <trans-unit id="d86325d982827a3cc5d552615f26d1b861c507f4" resname="The tag branch is not configured.">
+        <source>The tag branch is not configured.</source>
+        <target>La branche des tags n’est pas configurée.</target>
+      </trans-unit>
+      <trans-unit id="f2eec028618740767aa80165059bb6ad8e35819f" resname="The tag branch is not configured. Run the module upgrade.">
+        <source>The tag branch is not configured. Run the module upgrade.</source>
+        <target>La branche des tags n’est pas configurée. Lancez la mise à jour du module.</target>
+      </trans-unit>
+      <trans-unit id="c14618c26704295050d100dd858cb74fddad6894" resname="The tag could not be created.">
+        <source>The tag could not be created.</source>
+        <target>Le tag n’a pas pu être créé.</target>
+      </trans-unit>
+      <trans-unit id="0fc996af09e589c579c700f96de692cbb5f8e8c3" resname="The tag could not be saved.">
+        <source>The tag could not be saved.</source>
+        <target>Le tag n’a pas pu être enregistré.</target>
+      </trans-unit>
+      <trans-unit id="8c6f403450ee9bb9ecb6bc3673d2d1df295d1c27" resname="The tag is no longer shown there.">
+        <source>The tag is no longer shown there.</source>
+        <target>Le tag n’est plus affiché à cet endroit.</target>
+      </trans-unit>
+      <trans-unit id="183d6ef5c2885243d9269d4ab408c9aa002e295f" resname="The tag is shown there.">
+        <source>The tag is shown there.</source>
+        <target>Le tag est affiché à cet endroit.</target>
+      </trans-unit>
+      <trans-unit id="08771266c907021de086fb4d8ef4b4f70c5d6541" resname="Univers">
+        <source>Univers</source>
+        <target>Univers</target>
+      </trans-unit>
+      <trans-unit id="de777a7fc659e01e3e4116d7a86e776b41f2d399" resname="Where this tag is shown">
+        <source>Where this tag is shown</source>
+        <target>Où ce tag apparaît</target>
+      </trans-unit>
+      <trans-unit id="ab014c3271737b4543fd454e943e9e1066532f7a" resname="Withdrawn">
+        <source>Withdrawn</source>
+        <target>Retirée</target>
+      </trans-unit>
+      <trans-unit id="22f7f062a19a5b61deb1101cdcbd2574dd93a528" resname="You do not have permission to do that here.">
+        <source>You do not have permission to do that here.</source>
+        <target>Vous n&apos;avez pas la permission de faire cela ici.</target>
+      </trans-unit>
+      <trans-unit id="e850376461b24b652abe98cb5417dc3b063d8cba" resname="empty here">
+        <source>empty here</source>
+        <target>vide ici</target>
+      </trans-unit>
+      <trans-unit id="b18712a8d605dd6e17e8fdc551b8d09d77801022" resname="TWIZA Tags">
+        <source>TWIZA Tags</source>
+        <target>TWIZA Tags principaux</target>
+      </trans-unit>
+      <trans-unit id="6dd9ed5d5f4c33d13002922dbbffd974aa5ecd84" resname="The main tags: collections of products from any category, where each is offered, its shelves, and the strips a customer browses by.">
+        <source>The main tags: collections of products from any category, where each is offered, its shelves, and the strips a customer browses by.</source>
+        <target>Les tags principaux : des collections de produits de toutes catégories, l’endroit où chacune est proposée, ses étagères et les bandeaux par lesquels le client navigue.</target>
+      </trans-unit>
+      <trans-unit id="6e6ad69d324626d54536a796247e15416b0c790f" resname="Uninstalling removes the screen and the hooks only. Every collection, product link and placement is kept. Continue?">
+        <source>Uninstalling removes the screen and the hooks only. Every collection, product link and placement is kept. Continue?</source>
+        <target>La désinstallation retire uniquement l’écran et les hooks. Chaque collection, lien produit et emplacement est conservé. Continuer ?</target>
+      </trans-unit>
+    </body>
+  </file>
+</xliff>

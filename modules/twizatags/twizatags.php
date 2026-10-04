@@ -1,0 +1,465 @@
+<?php
+/**
+ * TWIZA Tags — the main tags (Super Tags): collections a customer browses by.
+ *
+ * ┌────────────────────────────────────────────────────────────────────────┐
+ * │  ADR-328. A main tag is a COLLECTION: products of any category,        │
+ * │  gathered around what the customer wants (offer, set a table, light a  │
+ * │  room). An employee puts a product in it directly; no rule from a      │
+ * │  rayon does. It stays a PrestaShop category under « Familles           │
+ * │  commerciales », so its page, image, description, filters and manual   │
+ * │  order are the shop's own.                                             │
+ * │                                                                        │
+ * │  This module owns what a category does not know: which categories are  │
+ * │  collections, where each is offered as a door (TagContext), its        │
+ * │  shelves (ADR-326), the screen that fills it, and the storefront       │
+ * │  strips. It left twizasolidarity at 1.73.0; the tables kept their      │
+ * │  names and their data.                                                 │
+ * └────────────────────────────────────────────────────────────────────────┘
+ *
+ * The storefront contract is unchanged from the move: `ts_tag_strip`,
+ * `ts_families`, `ts_shelf_strip` and `ts_internal_crumbs` reach the theme,
+ * which includes views/templates/hook/tag_strip.tpl.
+ *
+ * NOTHING HERE SENDS ANYTHING, AND NOTHING READS A PRICE.
+ *
+ * @license Proprietary
+ */
+
+if (!defined('_PS_VERSION_')) {
+    exit;
+}
+
+require_once __DIR__ . '/config/autoload.php';
+
+use Twiza\Tags\Application\ShelfSyncService;
+use Twiza\Tags\Infrastructure\FacetCache;
+use Twiza\Tags\Infrastructure\TagRepository;
+
+class TwizaTags extends Module
+{
+    public const MODULE_VERSION = '1.0.0';
+
+    /** The back-office screen. */
+    public const TAB_CLASS = 'AdminTwizaTags';
+
+    /** The screen it replaces in twizasolidarity, whose access rights it inherits. */
+    public const LEGACY_TAB_CLASS = 'AdminTsTags';
+
+    /** Where the screen stands: the TWIZA « Setup » menu when there is one, the catalogue otherwise. */
+    public const PARENT_TABS = ['AdminTsParentSetup', 'AdminCatalog'];
+
+    /** « Familles commerciales »: the branch the collections live in. */
+    public const FAMILIES_ROOT = 202;
+
+    public const HOOKS = [
+        'displayHeader',
+        'actionAfterUpdateProductFormHandler',
+        'actionAdminProductsControllerSaveAfter',
+    ];
+
+    /** One save at a time: a shelf written during a save fires no second sync. */
+    private static $syncing = false;
+
+    public function __construct()
+    {
+        $this->name = 'twizatags';
+        $this->tab = 'front_office_features';
+        $this->version = self::MODULE_VERSION;
+        $this->author = 'TWIZA';
+        $this->need_instance = 0;
+        $this->bootstrap = true;
+
+        parent::__construct();
+
+        $this->displayName = $this->trans('TWIZA Tags', [], 'Modules.Twizatags.Admin');
+        $this->description = $this->trans(
+            'The main tags: collections of products from any category, where each is offered, its shelves, and the strips a customer browses by.',
+            [],
+            'Modules.Twizatags.Admin'
+        );
+
+        $this->ps_versions_compliancy = ['min' => '8.0.0', 'max' => '8.99.99'];
+        $this->confirmUninstall = $this->trans(
+            'Uninstalling removes the screen and the hooks only. Every collection, product link and placement is kept. Continue?',
+            [],
+            'Modules.Twizatags.Admin'
+        );
+    }
+
+    /* ═══════════════════════════ lifecycle ═══════════════════════════ */
+
+    public function install()
+    {
+        return parent::install()
+            && $this->installTables()
+            && $this->registerHook(self::HOOKS)
+            && $this->installTab();
+    }
+
+    /** The tables are business data: an uninstall never drops them. */
+    public function uninstall()
+    {
+        $idTab = (int) Tab::getIdFromClassName(self::TAB_CLASS);
+
+        if ($idTab > 0) {
+            (new Tab($idTab))->delete();
+        }
+
+        return parent::uninstall();
+    }
+
+    /** CREATE TABLE IF NOT EXISTS: on this shop the table exists already, with its data. */
+    private function installTables(): bool
+    {
+        $sql = (string) @file_get_contents(__DIR__ . '/sql/install.sql');
+        $sql = str_replace(['PREFIX_', 'ENGINE_TYPE'], [_DB_PREFIX_, _MYSQL_ENGINE_], $sql);
+
+        foreach (preg_split('/;\s*[\r\n]+/', $sql) as $statement) {
+            if (trim($statement) === '') {
+                continue;
+            }
+
+            if (!Db::getInstance()->execute($statement)) {
+                $this->_errors[] = 'A tag table could not be created: ' . Db::getInstance()->getMsgError();
+
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /**
+     * The screen, under « Setup » where the old one stood, named in every
+     * language, with the access rights the old screen had.
+     */
+    private function installTab(): bool
+    {
+        $idParent = 0;
+
+        foreach (self::PARENT_TABS as $parent) {
+            $idParent = (int) Tab::getIdFromClassName($parent);
+
+            if ($idParent > 0) {
+                break;
+            }
+        }
+
+        $idTab = (int) Tab::getIdFromClassName(self::TAB_CLASS);
+        $tab = new Tab($idTab > 0 ? $idTab : null);
+        $tab->class_name = self::TAB_CLASS;
+        $tab->module = $this->name;
+        $tab->id_parent = $idParent;
+        $tab->active = 1;
+        $tab->icon = 'local_offer';
+        $tab->name = [];
+
+        $names = ['fr' => 'Tags principaux', 'ar' => 'الأوسمة الرئيسية', 'en' => 'Main tags'];
+
+        foreach (Language::getLanguages(false) as $language) {
+            $iso = strtolower((string) $language['iso_code']);
+            $tab->name[(int) $language['id_lang']] = $names[$iso] ?? $names['en'];
+        }
+
+        $legacy = (int) Tab::getIdFromClassName(self::LEGACY_TAB_CLASS);
+
+        if ($legacy > 0) {
+            $tab->position = (int) (new Tab($legacy))->position;
+        }
+
+        if (!($idTab > 0 ? $tab->update() : $tab->add())) {
+            return false;
+        }
+
+        $this->inheritAccess(self::LEGACY_TAB_CLASS, self::TAB_CLASS);
+
+        return true;
+    }
+
+    /** Every profile that held a right on the old screen gets the same right on this one. */
+    private function inheritAccess(string $fromClass, string $toClass): void
+    {
+        $db = Db::getInstance();
+
+        foreach (['CREATE', 'READ', 'UPDATE', 'DELETE'] as $right) {
+            $from = (int) $db->getValue('SELECT `id_authorization_role` FROM `' . _DB_PREFIX_ . 'authorization_role`
+                 WHERE `slug` = \'' . pSQL('ROLE_MOD_TAB_' . strtoupper($fromClass) . '_' . $right) . '\'');
+            $to = (int) $db->getValue('SELECT `id_authorization_role` FROM `' . _DB_PREFIX_ . 'authorization_role`
+                 WHERE `slug` = \'' . pSQL('ROLE_MOD_TAB_' . strtoupper($toClass) . '_' . $right) . '\'');
+
+            if ($from < 1 || $to < 1) {
+                continue;
+            }
+
+            $db->execute('INSERT IGNORE INTO `' . _DB_PREFIX_ . 'access` (`id_profile`, `id_authorization_role`)
+                SELECT `id_profile`, ' . $to . ' FROM `' . _DB_PREFIX_ . 'access`
+                 WHERE `id_authorization_role` = ' . $from);
+        }
+    }
+
+    /** « Configurer » in the module manager opens the main-tags screen. */
+    public function getContent()
+    {
+        Tools::redirectAdmin($this->context->link->getAdminLink(self::TAB_CLASS));
+
+        return '';
+    }
+
+    /* ═══════════════════════════ translation ═══════════════════════════ */
+
+    /** A string an EMPLOYEE reads. */
+    public function t(string $id, array $parameters = []): string
+    {
+        return $this->trans($id, $parameters, 'Modules.Twizatags.Admin');
+    }
+
+    /** A string a VISITOR reads. */
+    public function tShop(string $id, array $parameters = []): string
+    {
+        return $this->trans($id, $parameters, 'Modules.Twizatags.Shop');
+    }
+
+    /* ═══════════════════════════ a product's save ═══════════════════════════ */
+
+    /**
+     * The Symfony product page. FormHandler::handleFormUpdate() fires this
+     * AFTER every command of the form — the categories included — so the
+     * links read are the ones just saved.
+     */
+    public function hookActionAfterUpdateProductFormHandler($params)
+    {
+        $this->syncShelves((int) ($params['id'] ?? 0));
+    }
+
+    /** The legacy product page: fired once processSave() has written the categories. */
+    public function hookActionAdminProductsControllerSaveAfter($params)
+    {
+        $product = $params['return'] ?? null;
+
+        if (!is_object($product) && isset($params['controller']) && is_object($params['controller'])) {
+            $product = $params['controller']->object ?? null;
+        }
+
+        $this->syncShelves(is_object($product) ? (int) ($product->id ?? 0) : 0);
+    }
+
+    /**
+     * ADR-326 after ADR-328: the saved product's shelves follow its collection
+     * links and its Type. NOTHING A SHELF DOES MAY BREAK SAVING A PRODUCT.
+     */
+    private function syncShelves(int $idProduct): void
+    {
+        if ($idProduct < 1 || self::$syncing) {
+            return;
+        }
+
+        self::$syncing = true;
+
+        try {
+            $report = (new ShelfSyncService())->sync(true, [], null, [$idProduct]);
+
+            if ((int) $report['written'] > 0) {
+                FacetCache::invalidate();
+            }
+        } catch (\Throwable $e) {
+            try {
+                PrestaShopLogger::addLog('twizatags: shelves on the save of product ' . $idProduct
+                    . ' failed: ' . $e->getMessage(), 3);
+            } catch (\Throwable $ignored) {
+                /* Not even the log may stop the save. */
+            }
+        } finally {
+            self::$syncing = false;
+        }
+    }
+
+    /* ═══════════════════════════ storefront ═══════════════════════════ */
+
+    public function hookDisplayHeader()
+    {
+        $this->assignFamilies();
+        $this->assignTagStrip();
+
+        return '';
+    }
+
+    /**
+     * The main tags offered on this page, as a row of doors.
+     *
+     * Home page: the tags placed on the home page, each opening the tag's own
+     * category page. A category page: the tags placed THERE, each opening the
+     * tag within that category (« هدايا » inside « زرابي بجعد »). A tag holding
+     * nothing in a place is not offered there — see TagRepository::stripFor().
+     *
+     * Silent on failure: a row of links is not worth a 500.
+     */
+    protected function assignTagStrip()
+    {
+        try {
+            $controller = (string) Tools::getValue('controller');
+            $idContext = -1;
+
+            if ($controller === 'index') {
+                $idContext = 0;
+            } elseif ($controller === 'category') {
+                $idContext = (int) Tools::getValue('id_category');
+            }
+
+            $this->context->smarty->assign('ts_tag_strip',
+                $idContext >= 0 ? $this->tagStripFor($idContext) : []);
+        } catch (\Throwable $e) {
+            /* silence: see the docblock */
+        }
+    }
+
+    public function tagStripFor(int $idContext, int $currentTag = 0): array
+    {
+        $idLang = (int) $this->context->language->id;
+        $link = $this->context->link;
+        $out = [];
+
+        foreach ((new TagRepository())->stripFor($idContext, $idLang) as $row) {
+            $idTag = (int) $row['id_category_tag'];
+            $out[] = [
+                'id' => $idTag,
+                'name' => (string) $row['name'],
+                'products' => (int) $row['products'],
+                'current' => $idTag === $currentTag,
+                'url' => $idContext === 0
+                    ? $link->getCategoryLink($idTag, (string) $row['link_rewrite'], $idLang)
+                    : $link->getModuleLink($this->name, 'tag',
+                        ['id_tag' => $idTag, 'id_context' => $idContext], null, $idLang),
+            ];
+        }
+
+        return $out;
+    }
+
+    /**
+     * The collections, as entry blocks; the shelves of the collection being
+     * read; and « Familles commerciales » named as a crumb the theme drops.
+     */
+    protected function assignFamilies()
+    {
+        try {
+            $idLang = (int) $this->context->language->id;
+
+            $this->context->smarty->assign('ts_families', $this->branchChildren(self::FAMILIES_ROOT, $idLang));
+            $this->context->smarty->assign('ts_shelf_strip', $this->shelfStrip($idLang));
+
+            /* « Familles commerciales » groups the families for the catalogue;
+               it is not a place a visitor goes, and its name means nothing to
+               one. The theme's breadcrumb drops any crumb listed here and puts
+               « Marketplace » in its stead. Handed over as URLs, so the theme
+               compares links and names no category id. */
+            $this->context->smarty->assign('ts_internal_crumbs', [
+                $this->context->link->getCategoryLink(self::FAMILIES_ROOT, null, $idLang),
+            ]);
+        } catch (\Throwable $e) {
+            /* silence: a list of links is not worth a 500 */
+        }
+    }
+
+    /**
+     * The shelf strip under a family's hero. On a family (child of
+     * FAMILIES_ROOT) it lists that family's shelves; on a shelf it lists its
+     * SIBLINGS, the one being read marked active. Empty shelves keep a tile.
+     */
+    protected function shelfStrip(int $idLang): array
+    {
+        if (Tools::getValue('controller') !== 'category') {
+            return [];
+        }
+
+        $current = (int) Tools::getValue('id_category');
+
+        if ($current < 1) {
+            return [];
+        }
+
+        $db = Db::getInstance();
+
+        $parent = (int) $db->getValue(
+            'SELECT `id_parent` FROM `' . _DB_PREFIX_ . 'category`
+              WHERE `id_category` = ' . $current);
+
+        /* On a family: its own shelves. On a shelf: the family's shelves.
+           Anything else: nothing. */
+        if ($parent === self::FAMILIES_ROOT) {
+            $branch = $current;
+            $active = 0;
+        } elseif ((int) $db->getValue(
+            'SELECT `id_parent` FROM `' . _DB_PREFIX_ . 'category`
+              WHERE `id_category` = ' . $parent) === self::FAMILIES_ROOT) {
+            $branch = $parent;
+            $active = $current;
+        } else {
+            return [];
+        }
+
+        /* LEFT JOIN, so a shelf with nothing on it still has a tile. */
+        $rows = $db->executeS(
+            'SELECT c.`id_category`, cl.`name`, cl.`link_rewrite`,
+                    COUNT(DISTINCT p.`id_product`) AS total
+               FROM `' . _DB_PREFIX_ . 'category` c
+               JOIN `' . _DB_PREFIX_ . 'category_lang` cl
+                    ON cl.`id_category` = c.`id_category` AND cl.`id_lang` = ' . $idLang . '
+               LEFT JOIN `' . _DB_PREFIX_ . 'category_product` cp
+                    ON cp.`id_category` = c.`id_category`
+               LEFT JOIN `' . _DB_PREFIX_ . 'product` p
+                    ON p.`id_product` = cp.`id_product` AND p.`active` = 1
+              WHERE c.`id_parent` = ' . (int) $branch . ' AND c.`active` = 1
+              GROUP BY c.`id_category`, cl.`name`, cl.`link_rewrite`
+              ORDER BY total DESC, cl.`name` ASC');
+
+        $out = [];
+
+        foreach ((array) $rows as $row) {
+            $out[] = [
+                'id' => (int) $row['id_category'],
+                'name' => (string) $row['name'],
+                /* The icon is keyed on this, not on the translated name: the
+                   Arabic site must draw the same pictures as the French one. */
+                'slug' => (string) $row['link_rewrite'],
+                'count' => (int) $row['total'],
+                'active' => (int) $row['id_category'] === $active,
+                'url' => $this->context->link->getCategoryLink(
+                    (int) $row['id_category'], (string) $row['link_rewrite'], $idLang),
+            ];
+        }
+
+        return $out;
+    }
+
+    /** The active children of a branch that hold an active product, most products first. */
+    protected function branchChildren(int $idParent, int $idLang): array
+    {
+        $rows = Db::getInstance()->executeS(
+            'SELECT c.`id_category`, cl.`name`, cl.`link_rewrite`,
+                    COUNT(DISTINCT cp.`id_product`) AS total
+               FROM `' . _DB_PREFIX_ . 'category` c
+               JOIN `' . _DB_PREFIX_ . 'category_lang` cl
+                    ON cl.`id_category` = c.`id_category` AND cl.`id_lang` = ' . (int) $idLang . '
+               JOIN `' . _DB_PREFIX_ . 'category_product` cp ON cp.`id_category` = c.`id_category`
+               JOIN `' . _DB_PREFIX_ . 'product` p
+                    ON p.`id_product` = cp.`id_product` AND p.`active` = 1
+              WHERE c.`id_parent` = ' . (int) $idParent . ' AND c.`active` = 1
+              GROUP BY c.`id_category`
+              ORDER BY total DESC');
+
+        $out = [];
+
+        foreach ((array) $rows as $row) {
+            $out[] = [
+                'id' => (int) $row['id_category'],
+                'name' => (string) $row['name'],
+                'count' => (int) $row['total'],
+                'url' => $this->context->link->getCategoryLink(
+                    (int) $row['id_category'], (string) $row['link_rewrite'], $idLang),
+            ];
+        }
+
+        return $out;
+    }
+}
