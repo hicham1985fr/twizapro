@@ -8231,3 +8231,90 @@ leaving them external, which P17-E4 already flagged as a durability risk.
     verifications (4 ending within 30 days, 2 ended). No real certification
     badge is used. `--rollback` removes exactly what was written (ledger
     committed). Topic 1030.
+
+### ADR-328 — A main tag is a collection: products are put in it directly, never inherited; it moves to twizatags
+
+- **Date.** 2026-10-04. **Status.** **accepted** — the owner, after reading
+  §3.2, §5 and §7 of « CPS_TWIZA_Taxonomie_Marketplace_Detaille final »:
+  « twizatags is the module that forms a collection gathering products of
+  different categories — e.g. « Gifts » gathers the products that make a
+  good gift »; then, to the four questions: 1. a collection has a cover, a
+  text, direct assignment, a manual order and a page with filters — yes;
+  2. seasonal collections with a start and an end — yes; 3. « TWIZA Gift »
+  and « TWIZA Design » become collections — yes; 4. start from the CPS's
+  eight — yes. Marketing tags are not decided and are not part of this.
+- **Context.**
+  · The CPS (§5) defines a Super Tag / commercial family as a navigation
+    layer « assigned directly to the product, many-to-many », separate from
+    the craft taxonomy and from the territorial univers (§2: « these two
+    layers must stay separate »). Inheritance (§7) is for SEARCH keywords,
+    from the most general level down to the product — not for Super Tags.
+  · ADR-323 made a main tag inherit from a rayon. A rule is coarser than the
+    decision it stands for: §4.2 shows one category (Dinanderie) whose Types
+    belong to different families (a tray: Art de la table; a pendant lamp:
+    Luminaires). The rule « Art du métal (133) → Tapis & Textile (203) »,
+    written on 2026-10-02, put copper cups, ewers and bracelets under rugs.
+  · Today: 10 families under « Familles commerciales » (202), 9 rules,
+    917 links held by the ledger (143 added, 774 adopted), 22 manual
+    exceptions; shelves on four families (ADR-326); placements of a tag on
+    the home page, a rayon, a family or a univers (TagContext).
+- **Decision.**
+  1. **A main tag (Super Tag) is a COLLECTION**: products of any category
+     gathered around what the customer wants (offer, set a table, light a
+     room), not around what the product is. A product may be in several;
+     a collection is never shown as a pill on a product card (§5).
+  2. **A product is put in a collection directly**, by an employee. No rule
+     from a category, a rayon or a univers puts it there; nothing takes it
+     out but an employee. What a parent category or a univers page shows
+     (« shop by: Luminaires, Art de la table ») is COUNTED from its products
+     at display time and never stored.
+  3. **The work is made light by tools, not by inheritance:**
+     · bulk: filter products (category, Type, univers, badge, price), tick,
+       « add to / remove from collection » — a one-off act, no living rule;
+     · a suggestion on a product with no collection: « products of this
+       Type are usually in … », computed from existing links, accepted or
+       ignored with one click;
+     · completeness: the list of active products in no collection.
+  4. **A collection stays a PrestaShop category** under « Familles
+     commerciales » — not a new entity. It keeps its id, URL, cover image,
+     description, SEO fields, ps_facetedsearch filters and the theme's
+     listing; the manual order is `category_product.position`. twizatags
+     owns what a category does not know: which categories are collections,
+     their seasonal window, their placements, their shelves, the tools above.
+  5. **Seasonal collections** carry a start and an end. Outside its window a
+     collection is not shown (doors, menus, listing) and its page answers as
+     an inactive category does; its products are kept. No cron: the window
+     is read when the collection is shown.
+  6. **TWIZA Gift (201) and TWIZA Design (200) leave « Nos Univers »**:
+     TWIZA Gift joins « Cadeaux & Coffrets » (209) — its product moves
+     there and its URL redirects (301); TWIZA Design becomes a collection
+     under 202 (same id, so its URL keeps working). Univers are origins and
+     identities only (Boujaad, Zemmour, Fès…).
+  7. **The first list is the CPS's eight** (203–210). « Beauté & Soin »
+     (214) and « Produits du terroir » (215) exist with 255 and 216 products
+     and their shelves; they are KEPT as they are until the owner decides,
+     because removing them would empty pages customers reach. « Hicham
+     Test » (249, empty) is the owner's.
+  8. **Inheritance is retired, its links are kept (« frozen »).** Every
+     link the ledger holds becomes an ordinary direct link: rules are
+     withdrawn WITHOUT taking their links back (release reason
+     `adr328_frozen`), exceptions are closed, the save hooks stop
+     reconciling. The three tables stay, read-only, as history. The copper
+     products that rule 203 ← 133 brought into « Tapis & Textile » are
+     listed for the owner to move in bulk, not moved silently.
+  9. **Shelves (ADR-326) stay**: a shelf is still derived from the product's
+     family link and its Type; only the family link's origin changes (direct
+     instead of inherited). Placements (TagContext) stay. ADR-324 (facet
+     cache dropped on every link change) applies to the bulk tool.
+  10. **Module.** twizatags takes from twizasolidarity the main-tags screen,
+      the catalogue, placement, shelf and collection code and their tables
+      (names kept, data not moved), as twizabadges did (ADR-327). Search
+      keywords and their §7 inheritance are a later module (twizakeywords);
+      marketing tags are undecided.
+- **Supersedes** ADR-323 (inheritance), keeping its tables as history.
+  **Amends** ADR-326 (a shelf follows a DIRECT family link).
+- **Order of work.** (1) freeze inheritance and list the copper products;
+  (2) move the code into twizatags; (3) bulk tool, suggestion, completeness;
+  (4) seasonal window; (5) TWIZA Gift / TWIZA Design; (6) storefront:
+  collection doors and the « shop by category » chips on a collection page.
+  Each step FR + AR, tested, committed on its own.
