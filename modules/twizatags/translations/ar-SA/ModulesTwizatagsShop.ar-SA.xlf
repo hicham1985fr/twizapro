@@ -17,6 +17,18 @@
         <source>See the whole tag</source>
         <target>عرض كل منتجات الوسم</target>
       </trans-unit>
+      <trans-unit id="5cf813a10b5d25451f0e9b36f5ed5a8885c576c0" resname="Browse by type">
+        <source>Browse by type</source>
+        <target>تصفّح حسب النوع</target>
+      </trans-unit>
+      <trans-unit id="8c2d342d3b0bbaa392afc449367c26d873ac6200" resname="Refine by collection">
+        <source>Refine by collection</source>
+        <target>حصر النتائج حسب المجموعة</target>
+      </trans-unit>
+      <trans-unit id="6a72085653e4c5be8c7640c868ef787cbcf063d1" resname="All">
+        <source>All</source>
+        <target>الكل</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>
