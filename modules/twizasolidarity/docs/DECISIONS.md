@@ -8393,3 +8393,26 @@ leaving them external, which P17-E4 already flagged as a durability risk.
   Verified on the storefront, FR and AR: the 301s, TWIZA Design at 200 and
   among the families on the Marketplace page, neither left under Nos Univers;
   the nested tree consistent (0 children outside their parent's bounds).
+- **Step 6 done — 2026-10-04 (owner: « ابدأ بالخطوة السادسة: خذ من طريقة
+  موقع Etsy في طريقة العرض و البحث »).** Two things Etsy does, in twizatags
+  1.3.0 and the theme:
+  · **« Parcourir par type »** — Etsy opens a category with round photos of
+    what it holds. On a collection with no shelves (a shelved one keeps its
+    icon strip), one round photo per Type it holds (a recent product's
+    cover), its name and count, most first, scrolling sideways; each opens
+    THE SAME page filtered by that Type — the « Type » filter's own `q=`
+    (`Domain\FacetQuery`, ps_facetedsearch's grammar), so the chips and the
+    left filters agree and the chosen one is marked. Not drawn under two
+    Types. The craft categories were measured and rejected as the basis:
+    « Maison & Décoration » falls 125 of 125 in « Artisanat & Objets ».
+  · **« Affiner par collection »** — Etsy refines a search without losing
+    it. On the search page, « All » and each collection the matches fall in,
+    with its count; a chip keeps the words typed and adds `tw_c`.
+    `CollectionSearchProvider` wraps PrestaShop's own search (same matches,
+    same order), filters, and cuts the page; on any failure it answers as the
+    shop would. Only a SEARCH query is taken.
+  Verified on the storefront, FR and AR, desktop and phone: the chips' link
+  equals the filter's link (« Sac »: 28; « صينية »: 12, marked); « huile »:
+  115 → Beauté & Soin 94, Terroir 21, Cadeaux 3; pagination keeps `tw_c`.
+  Seen, not caused: the search page's `<link rel="prev|next">` in the head
+  are malformed (`page=2?page=3`) with or without `tw_c` — left for its own fix.
