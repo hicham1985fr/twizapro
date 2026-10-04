@@ -47886,7 +47886,8 @@ $r->test('1032. A seasonal collection opens and closes on its days, and the modu
     $repo = strip_php_comments((string) file_get_contents($tags . '/src/Infrastructure/SeasonRepository.php'));
     $r->assert(stripos($repo, 'DELETE') === false && strpos($repo, '->delete(') === false, 'a season is cleared by emptying its days, never deleted');
     $r->assert(strpos((string) file_get_contents($tags . '/upgrade/upgrade-1.1.0.php'), 'ts_tag_season') !== false
-        && strpos($main, "public const MODULE_VERSION = '1.1.0';") !== false, 'twizatags 1.1.0 creates it on upgrade');
+        && preg_match("~public const MODULE_VERSION = '([0-9.]+)';~", $main, $v) === 1 && version_compare($v[1], '1.1.0', '>='),
+        'twizatags 1.1.0 creates it on upgrade');
 
     /* ── the screen, in both languages ── */
     $tpl = (string) file_get_contents($tags . '/views/templates/admin/tags.tpl');
@@ -47908,6 +47909,51 @@ $r->test('1032. A seasonal collection opens and closes on its days, and the modu
 
     $r->assert(strpos((string) file_get_contents($moduleDir . '/docs/DECISIONS.md'), 'Step 4 done') !== false,
         'DECISIONS.md records step 4');
+});
+
+$r->test('1033. TWIZA Gift joins « Cadeaux & Coffrets », TWIZA Design becomes a collection — a univers is an origin (ADR-328 §6)', function (TestRunner $r) use ($moduleDir) {
+    $tags = twiza_tags_dir();
+
+    /* ── the old address of a merged category answers 301, in its language ── */
+    $main = strip_php_comments((string) file_get_contents($tags . '/twizatags.php'));
+    $r->assert(strpos($main, "'actionDispatcher',") !== false, 'twizatags listens to the dispatcher');
+    $at = strpos($main, 'public function hookActionDispatcher($params)');
+    $body = $at === false ? '' : substr($main, $at, 1300);
+    $r->assert(strpos($body, "!== Dispatcher::FC_FRONT") !== false && strpos($body, "!== 'CategoryController'") !== false,
+        'only on a storefront category page');
+    $r->assert(strpos($body, 'MergedCollections::target((int) Tools::getValue(\'id_category\'))') !== false
+        && strpos($body, "'HTTP/1.1 301 Moved Permanently'") !== false,
+        'a merged category is sent on, permanently');
+    $r->assert(strpos($body, '(int) $this->context->language->id') !== false, 'in the visitor\'s language');
+    $r->assert(strpos($body, 'catch (\Throwable $e)') !== false, 'and a failure there never takes a page down');
+    $r->assert(strpos((string) file_get_contents($tags . '/upgrade/upgrade-1.2.0.php'), "registerHook('actionDispatcher')") !== false
+        && strpos($main, "public const MODULE_VERSION = '1.2.0';") !== false, 'twizatags 1.2.0 registers it');
+
+    /* ── the map: an old id to a different collection, nothing else ── */
+    $merged = strip_php_comments((string) file_get_contents($tags . '/src/Infrastructure/MergedCollections.php'));
+    $r->assert(strpos($merged, '(int) $from > 0 && (int) $to > 0 && (int) $from !== (int) $to') !== false,
+        'a category never redirects to itself, nor to nothing');
+
+    /* ── the move is reversible, and deletes nothing ── */
+    $script = (string) file_get_contents($tags . '/bin/gift-design.php');
+    $code = strip_php_comments($script);
+    $r->assert(strpos($code, '--rollback') !== false && strpos($code, 'gift-design.applied.json') !== false,
+        'the move keeps a ledger and rolls back');
+    $r->assert(stripos($code, '->delete(') === false && stripos($code, 'DELETE ') === false, 'nothing is deleted: TWIZA Gift is switched off');
+    $r->assert(strpos($code, "if ((int) \$gift->id_parent !== \$universes || (int) \$design->id_parent !== \$universes) {") !== false,
+        'it stops unless both still stand under « Nos Univers »');
+    $r->assert(strpos($code, '(new TagCatalogueService())->tagProducts(GIFTS_COLLECTION, $toAdd, true)') !== false,
+        'TWIZA Gift\'s products join « Cadeaux & Coffrets » through the one door');
+    $r->assert(strpos($code, 'Category::regenerateEntireNtree();') !== false, 'the tree is rebuilt after TWIZA Design moves');
+    $r->assert(stripos($code, 'price') === false, 'and no price is read');
+
+    /* ── the figures follow the tree ── */
+    $figures = (string) file_get_contents($moduleDir . '/src/Application/Directory/PublicFiguresService.php');
+    $r->assert(strpos($figures, 'WHERE `id_parent` = 194 AND `active` = 1') !== false,
+        'the univers counted are the active children of « Nos Univers »: TWIZA Gift and TWIZA Design no longer among them');
+
+    $r->assert(strpos((string) file_get_contents($moduleDir . '/docs/DECISIONS.md'), 'Step 5 done') !== false,
+        'DECISIONS.md records step 5');
 });
 
 exit($r->summary());
