@@ -30,4 +30,46 @@ final class BadgesModule
             return false;
         }
     }
+    /**
+     * ADR-327 §4 — why this partner may not supply this product, or ''.
+     * Without twizabadges no product is gated, so nothing is refused.
+     */
+    public static function supplierRefusal(int $idProduct, int $idPartner): string
+    {
+        if (!self::available() || !class_exists('\\Twiza\\Badges\\Application\\SupplierGate')) {
+            return '';
+        }
+
+        try {
+            return (new \Twiza\Badges\Application\SupplierGate())->refusal($idProduct, $idPartner);
+        } catch (\Throwable $e) {
+            return '';
+        }
+    }
+
+    /**
+     * ADR-327 §4 — for each partner, may it supply this product?
+     *
+     * @param int[] $partnerIds
+     *
+     * @return array<int, bool>
+     */
+    public static function admitted(int $idProduct, array $partnerIds): array
+    {
+        $all = [];
+
+        foreach ($partnerIds as $id) {
+            $all[(int) $id] = true;
+        }
+
+        if (!self::available() || !class_exists('\\Twiza\\Badges\\Application\\SupplierGate')) {
+            return $all;
+        }
+
+        try {
+            return (new \Twiza\Badges\Application\SupplierGate())->admitted($idProduct, array_keys($all)) + $all;
+        } catch (\Throwable $e) {
+            return $all;
+        }
+    }
 }
