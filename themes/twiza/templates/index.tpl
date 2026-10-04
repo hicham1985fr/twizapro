@@ -565,7 +565,7 @@
       {* The main tags (أوسمة) placed on the home page — doors across every
          rayon, where the cards above are doors into one. The module decides
          which (placement, non-empty), the partial draws them. *}
-      {include file='module:twizasolidarity/views/templates/hook/tag_strip.tpl' tags=$ts_tag_strip|default:[]}
+      {include file='module:twizatags/views/templates/hook/tag_strip.tpl' tags=$ts_tag_strip|default:[]}
     </div>
   </section>
   {/if}

@@ -68,7 +68,7 @@
        Outside #js-product-list-header on purpose: the faceted search re-renders
        that element without the module's header hook, and the row would vanish
        at the first filter click. *}
-    {include file='module:twizasolidarity/views/templates/hook/tag_strip.tpl' tags=$ts_tag_strip|default:[]}
+    {include file='module:twizatags/views/templates/hook/tag_strip.tpl' tags=$ts_tag_strip|default:[]}
 {/block}
 
 {* « Sous-catégories » repeated what the page already offers, twice:
