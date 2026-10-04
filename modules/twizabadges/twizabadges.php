@@ -212,6 +212,18 @@ class TwizaBadges extends Module
         }
     }
 
+    /**
+     * « Configurer » in the module manager opens the badges screen: every
+     * setting of this module lives there, and a second page would only
+     * repeat it.
+     */
+    public function getContent()
+    {
+        Tools::redirectAdmin($this->context->link->getAdminLink(self::TAB_CLASS));
+
+        return '';
+    }
+
     /* ═══════════════════════════ translation ═══════════════════════════ */
 
     /** A string an EMPLOYEE reads. */
