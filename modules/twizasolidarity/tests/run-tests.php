@@ -48090,4 +48090,37 @@ $r->test('1035. The Marketplace opens as Etsy opens its home — every section r
     $r->assert(strpos((string) file_get_contents($moduleDir . '/docs/DECISIONS.md'), 'ADR-329') !== false, 'DECISIONS.md records ADR-329');
 });
 
+$r->test('1036. The collections stand under the header, as Etsy\'s sections — beside PrestaShop\'s main menu, never instead of it (ADR-330)', function (TestRunner $r) use ($moduleDir) {
+    $tags = twiza_tags_dir();
+    $theme = $moduleDir . '/../../themes/twiza';
+    $main = strip_php_comments((string) file_get_contents($tags . '/twizatags.php'));
+    $at = strpos($main, 'protected function assignCollectionBar()');
+    $body = $at === false ? '' : substr($main, $at, 2600);
+    $r->assert(strpos($body, '`id_parent` = \' . self::FAMILIES_ROOT . \' AND c.`active` = 1') !== false
+        && strpos($body, "p.`visibility` IN (\\'both\\', \\'catalog\\')") !== false,
+        'every active collection holding a visible product');
+    $r->assert(strpos($body, 'ORDER BY c.`position` ASC') !== false, 'in the back office\'s category order, which the owner moves');
+    $r->assert(strpos($body, '$id === $current || $id === $parent') !== false, 'the collection being read, or whose shelf is read, is marked');
+    $r->assert(strpos($body, 'catch (\Throwable $e)') !== false, 'a failure leaves a page without the bar, never a broken page');
+
+    $header = (string) file_get_contents($theme . '/templates/_partials/header.tpl');
+    $r->assert(strpos($header, "{widget name='ps_mainmenu'}") !== false, 'PrestaShop\'s main menu is still drawn');
+    $r->assert(strpos($header, "{include file='module:twizatags/views/templates/hook/collection_bar.tpl' collections=\$ts_collection_bar|default:[]}") !== false
+        && strpos($header, 'collection_bar.tpl') > strpos($header, "{widget name='ps_mainmenu'}") && strpos($header, 'collection_bar.tpl') < strpos($header, '</header>'),
+        'and the collection bar is a second row inside the fixed header, under it');
+
+    $css = (string) file_get_contents($theme . '/assets/css/twiza.4.css');
+    $r->assert(strpos($css, ':root:has(#tw-catbar){ --tw-top:calc(var(--tw-header-h) + var(--tw-catbar-h)); }') !== false
+        && strpos($css, 'body{ padding-top:var(--tw-top); }') !== false,
+        'the page moves down by the bar only when the bar is there');
+    $r->assert(strpos($css, 'body{ padding-top:var(--tw-header-h); }') === false, 'no offset still reads the one-row height');
+    $r->assert(strpos($css, '.tw-catbar__list{') !== false && strpos($css, 'overflow-x:auto') !== false, 'names that do not fit scroll sideways');
+
+    foreach (['fr-FR', 'ar-SA'] as $loc) {
+        $xlf = (string) file_get_contents($tags . '/translations/' . $loc . '/ModulesTwizatagsShop.' . $loc . '.xlf');
+        $r->assert(strpos($xlf, 'id="' . sha1('Collections') . '"') !== false, $loc . ' names the bar');
+    }
+    $r->assert(strpos((string) file_get_contents($moduleDir . '/docs/DECISIONS.md'), 'ADR-330') !== false, 'DECISIONS.md records ADR-330');
+});
+
 exit($r->summary());
