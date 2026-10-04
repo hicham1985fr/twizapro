@@ -46,7 +46,16 @@
           <tr{if $tag.id_category == $ts_selected} class="active"{/if}>
             <td><strong>{$tag.name|escape:'html':'UTF-8'}</strong></td>
             <td class="text-center">{$tag.products|intval}</td>
-            <td class="text-center">{if $tag.active}<i class="icon-check text-success"></i>{else}<i class="icon-remove text-danger"></i>{/if}</td>
+            <td class="text-center">{if $tag.active}<i class="icon-check text-success"></i>{else}<i class="icon-remove text-danger"></i>{/if}
+              {if isset($ts_seasons[$tag.id_category]) && $ts_seasons[$tag.id_category].state != 'always'}
+                {assign var=tsS value=$ts_seasons[$tag.id_category]}
+                <br /><small class="text-muted">
+                  {if $tsS.state == 'open'}{l s='In season until %day%' d='Modules.Twizatags.Admin' sprintf=['%day%' => $tsS.ends_on|default:'—']}
+                  {elseif $tsS.state == 'upcoming'}{l s='Season from %day%' d='Modules.Twizatags.Admin' sprintf=['%day%' => $tsS.starts_on]}
+                  {else}{l s='Season ended on %day%' d='Modules.Twizatags.Admin' sprintf=['%day%' => $tsS.ends_on]}{/if}
+                </small>
+              {/if}
+            </td>
             <td class="text-right">
               <a class="btn btn-default btn-xs" href="{$ts_form_action|escape:'html':'UTF-8'}&amp;ts_tag={$tag.id_category|intval}">{l s='Manage' d='Modules.Twizatags.Admin'}</a>
               {if $tag.edit_url}<a class="btn btn-default btn-xs" href="{$tag.edit_url|escape:'html':'UTF-8'}">{l s='Page, image & description' d='Modules.Twizatags.Admin'}</a>{/if}
@@ -151,6 +160,22 @@
         {if $ts_can_edit}
           <button type="submit" name="submitTsTagAction" class="btn btn-primary">{l s='Save' d='Modules.Twizatags.Admin'}</button>
         {/if}
+      </form>
+
+      {* ── the season (ADR-328 §5) ── *}
+      {assign var=tsSeason value=$ts_seasons[$ts_selected]|default:[]}
+      <form method="post" action="{$ts_form_action|escape:'html':'UTF-8'}&amp;ts_tag={$ts_selected|intval}" class="form-inline ts-tag-season" style="margin-top:12px">
+        <input type="hidden" name="ts_action" value="save_season" />
+        <input type="hidden" name="ts_tag" value="{$ts_selected|intval}" />
+        <strong>{l s='Season' d='Modules.Twizatags.Admin'}</strong>
+        <label>{l s='From' d='Modules.Twizatags.Admin'} <input type="date" class="form-control" name="ts_starts_on" value="{$tsSeason.starts_on|default:''|escape:'html':'UTF-8'}" /></label>
+        <label>{l s='Until' d='Modules.Twizatags.Admin'} <input type="date" class="form-control" name="ts_ends_on" value="{$tsSeason.ends_on|default:''|escape:'html':'UTF-8'}" /></label>
+        {if $ts_can_edit}
+          <button type="submit" name="submitTsTagAction" class="btn btn-default">{l s='Save the season' d='Modules.Twizatags.Admin'}</button>
+        {/if}
+        <p class="help-block">
+          {l s='Both days included. Outside them the collection is switched off — doors, menus, filters and its page — and its products are kept; it comes back by itself on the first day. Leave both empty for a collection that is always shown.' d='Modules.Twizatags.Admin'}
+        </p>
       </form>
     </div>
 

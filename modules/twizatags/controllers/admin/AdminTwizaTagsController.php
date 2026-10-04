@@ -27,6 +27,7 @@
 declare(strict_types=1);
 
 use Twiza\Tags\Application\CompletenessService;
+use Twiza\Tags\Application\SeasonService;
 use Twiza\Tags\Application\TagCatalogueService;
 use Twiza\Tags\Infrastructure\CompletenessRepository;
 use Twiza\Tags\Domain\TagContext;
@@ -49,6 +50,9 @@ class AdminTwizaTagsController extends ModuleAdminController
     /** @var TagCatalogueService */
     private $service;
 
+    /** @var SeasonService */
+    private $seasons;
+
     /** @var RuleHistoryRepository */
     private $history;
 
@@ -63,6 +67,7 @@ class AdminTwizaTagsController extends ModuleAdminController
 
         $this->repository = new TagRepository();
         $this->service = new TagCatalogueService($this->repository);
+        $this->seasons = new SeasonService(null, $this->repository);
         $this->history = new RuleHistoryRepository();
     }
 
@@ -148,6 +153,8 @@ class AdminTwizaTagsController extends ModuleAdminController
             'ts_candidates' => $found['rows'],
             'ts_found' => (int) $found['total'],
             'ts_list_max' => self::LIST_MAX,
+            /* ADR-328 §5 — each collection's window and where it stands today. */
+            'ts_seasons' => $this->seasons->windows(),
             /* ADR-328 §3 — products in no collection, and what each is probably missing. */
             'ts_review' => (new CompletenessService(null, $this->repository))->review($idLang, self::LIST_MAX),
             /* ADR-328 — the rules this collection once inherited by, as history. */
@@ -201,6 +208,7 @@ class AdminTwizaTagsController extends ModuleAdminController
             'tag_products' => 'edit',
             'untag_products' => 'edit',
             'accept_suggestions' => 'edit',
+            'save_season' => 'edit',
             /* ADR-328 — no rule, no exception: inheritance is retired. */
         ];
 
@@ -230,8 +238,21 @@ class AdminTwizaTagsController extends ModuleAdminController
                 break;
 
             case 'save_tag':
-                $this->report($this->service->rename($idTag, $this->postedNames(),
-                    (int) Tools::getValue('ts_active') === 1));
+                $wasActive = (int) (new Category($idTag))->active === 1;
+                $active = (int) Tools::getValue('ts_active') === 1;
+                $this->report($this->service->rename($idTag, $this->postedNames(), $active));
+
+                /* A person CHANGED « active » by hand: the season no longer owns
+                   that state. A rename that leaves it as it was keeps the season's. */
+                if ($active !== $wasActive) {
+                    $this->seasons->releaseByHand($idTag);
+                }
+
+                break;
+
+            case 'save_season':
+                $this->report($this->seasons->save($idTag, (string) Tools::getValue('ts_starts_on'),
+                    (string) Tools::getValue('ts_ends_on'), $employee));
                 break;
 
             case 'place':

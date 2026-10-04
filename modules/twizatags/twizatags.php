@@ -32,13 +32,14 @@ if (!defined('_PS_VERSION_')) {
 
 require_once __DIR__ . '/config/autoload.php';
 
+use Twiza\Tags\Application\SeasonService;
 use Twiza\Tags\Application\ShelfSyncService;
 use Twiza\Tags\Infrastructure\FacetCache;
 use Twiza\Tags\Infrastructure\TagRepository;
 
 class TwizaTags extends Module
 {
-    public const MODULE_VERSION = '1.0.0';
+    public const MODULE_VERSION = '1.1.0';
 
     /** The back-office screen. */
     public const TAB_CLASS = 'AdminTwizaTags';
@@ -278,6 +279,14 @@ class TwizaTags extends Module
 
     public function hookDisplayHeader()
     {
+        /* ADR-328 §5 — a seasonal collection opens and closes on its days.
+           Looked at most once every ten minutes; never allowed to break a page. */
+        try {
+            (new SeasonService())->applyIfDue(time());
+        } catch (\Throwable $e) {
+            /* A season a few minutes late is not worth a 500. */
+        }
+
         $this->assignFamilies();
         $this->assignTagStrip();
 
