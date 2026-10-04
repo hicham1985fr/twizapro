@@ -22,7 +22,9 @@
  *   0  HARD ELIGIBILITY      pass/fail, never traded off
  *   -  DUPLICATE COLLAPSE    one cooperative is one fairness identity (§16)
  *   1  COLD START            genuine cold start only — exposure required
- *   2  FAIRNESS DEFICIT      exposure-normalised, the primary rule (E-A)
+ *   2  FAIRNESS DEFICIT      exposure-normalised, the primary rule (E-A);
+ *                            within a narrow near-tie band, a holder of a
+ *                            preferring badge is preferred (ADR-327 §4)
  *   3  LOCALITY              unknown abstains, never penalised (E-D)
  *   4  SECONDARY SERVICE     declared facts only, off by default
  *   5  TIE BREAK             least-recently-allocated, then stable hash (E-E)
@@ -51,12 +53,28 @@ final class SolidarityV1Policy
      */
     public const VERSION = 'solidarity-v1-offline-1';
 
+    /**
+     * ADR-327 §4 (owner, 2026-10-04): « a narrow band » — less than ONE
+     * assignment owed behind the most owed partner. NOT in the defaults: the
+     * approved policy is unchanged, its identity with it, and the operational
+     * allocator keeps refusing any other. The band is passed as a parameter
+     * (`badge_band`) by the shadow comparison; it becomes part of the policy
+     * identity there, so its results can never pass for the approved ones.
+     * Switching it on for real orders is the owner's approval of the new
+     * identity (OperationalAllocationService::APPROVED_POLICY_IDENTITY).
+     */
+    public const BADGE_BAND_NARROW = 1.0;
+
+    /** No band: the approved stage, exactly. A switch, not a measurement. */
+    public const BADGE_BAND_OFF = 0.0;
+
     /* ── reason codes: only ever emitted when they actually decided ────── */
 
     public const R_ELIGIBLE = 'ELIGIBLE';
     public const R_SOLE_CANDIDATE = 'SOLE_CANDIDATE';
     public const R_COLD_START_TIER = 'COLD_START_TIER';
     public const R_FAIRNESS_DEFICIT_HIGHER = 'FAIRNESS_DEFICIT_HIGHER';
+    public const R_BADGE_PREFERENCE = 'BADGE_PREFERENCE';
     public const R_LOCALITY = 'LOCALITY';
     public const R_LEAD_TIME_LOWER = 'LEAD_TIME_LOWER';
     public const R_CAPACITY_MARGIN = 'CAPACITY_MARGIN';
@@ -92,6 +110,7 @@ final class SolidarityV1Policy
                the confusion P17-E0 refused. */
             'use_lead_time' => false,
             'use_capacity_margin' => false,
+
         ];
     }
 
@@ -297,15 +316,61 @@ final class SolidarityV1Policy
             }
         }
 
+        /* ADR-327 §4 — THE NEAR-TIE BAND. Fairness still decides who is in
+           the room: only a partner less than `badge_band` assignments behind
+           the most owed one is NEARLY as owed. If any of those holds a
+           preferring badge, the most owed of the HOLDERS is kept. A holder
+           clearly behind never wins; a non-holder clearly ahead always does. */
+        /* In ASSIGNMENTS OWED, so meaningful only under EXPECTED_SHORTFALL. A
+           threshold, never a weight (E-B); absent or 0, the stage is exactly
+           the approved one. */
+        $band = array_key_exists('badge_band', $this->params) ? (float) $this->params['badge_band'] : self::BADGE_BAND_OFF;
+        $byBadge = false;
+        $inBand = [];
+
+        if ($band > 0.0 && $formula === DeficitFormula::EXPECTED_SHORTFALL) {
+            foreach ($pool as $i => $c) {
+                if ($c->isBadgePreferred() && ($best - $deficits[$i]) < $band - 1e-9) {
+                    $inBand[$i] = $c;
+                }
+            }
+        }
+
+        if ($inBand !== []) {
+            $bestHolder = max(array_intersect_key($deficits, $inBand));
+            $holders = [];
+
+            foreach ($inBand as $i => $c) {
+                if (abs($deficits[$i] - $bestHolder) < 1e-9) {
+                    $holders[] = $c;
+                }
+            }
+
+            $ids = static function (array $cs): array {
+                $out = array_map(static function (AllocationCandidate $c): string {
+                    return $c->fairnessIdentity();
+                }, $cs);
+                sort($out);
+
+                return $out;
+            };
+
+            $byBadge = $ids($holders) !== $ids($kept);
+            $kept = $holders;
+        }
+
         $separated = count($kept) < count($pool);
 
-        if ($separated) {
+        if ($byBadge) {
+            $reasons[] = self::R_BADGE_PREFERENCE;
+        } elseif ($separated) {
             $reasons[] = self::R_FAIRNESS_DEFICIT_HIGHER;
         }
 
         $trace[] = ['stage' => 2, 'name' => 'FAIRNESS_DEFICIT', 'formula' => $formula,
             'in' => count($pool), 'out' => count($kept), 'best' => round($best, 6),
-            'separated' => $separated];
+            'separated' => $separated, 'badge_band' => $band, 'badge_holders_in_band' => count($inBand),
+            'decided_by_badge' => $byBadge];
 
         return [$kept, $trace, $reasons];
     }
