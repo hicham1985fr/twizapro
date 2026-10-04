@@ -646,4 +646,79 @@ final class BadgeRepository
             'updated_at' => $now,
         ], '`id_ts_badge_attestation` = ' . $idAttestation);
     }
+    /**
+     * ADR-327 §2 — a certificate renewed: the old verification is withdrawn
+     * and the new one written, together or not at all. Two writes, because
+     * « verified until March, then renewed until next March » is two facts,
+     * and the unique live key allows one live verification at a time.
+     *
+     * @return int the new attestation's id, 0 when nothing was written
+     */
+    public function renew(
+        int $idOldAttestation,
+        string $withdrawReason,
+        int $idAssignment,
+        string $basis,
+        string $evidenceReference,
+        string $expiresAt,
+        int $employee
+    ): int {
+        if (!$this->db->execute('START TRANSACTION')) {
+            return 0;
+        }
+
+        try {
+            if (!$this->withdraw($idOldAttestation, $withdrawReason, $employee)) {
+                $this->db->execute('ROLLBACK');
+
+                return 0;
+            }
+
+            $id = $this->approve($idAssignment, $basis, $evidenceReference, $expiresAt, $employee);
+
+            if ($id < 1) {
+                $this->db->execute('ROLLBACK');
+
+                return 0;
+            }
+
+            $this->db->execute('COMMIT');
+
+            return $id;
+        } catch (\Throwable $e) {
+            $this->db->execute('ROLLBACK');
+
+            return 0;
+        }
+    }
+
+    /**
+     * Live verifications whose end date falls before $until — the ones
+     * ending soon and the ones already ended — soonest first, with the badge
+     * and what carries it.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public function attestationsEndingBefore(string $until, int $idLang, int $limit = 200): array
+    {
+        $rows = $this->db->executeS(
+            'SELECT t.`id_ts_badge_attestation`, t.`id_ts_badge_assignment`, t.`basis`,
+                    t.`evidence_reference`, t.`approved_at`, t.`expires_at`,
+                    a.`entity_type`, a.`entity_id`, b.`id_ts_badge`, b.`code`,
+                    COALESCE(l.`name`, b.`code`) AS `name`
+               FROM `' . _DB_PREFIX_ . self::TABLE_ATTESTATION . '` t
+               JOIN `' . _DB_PREFIX_ . self::TABLE_ASSIGNMENT . '` a
+                    ON a.`id_ts_badge_assignment` = t.`id_ts_badge_assignment`
+               JOIN `' . _DB_PREFIX_ . self::TABLE . '` b ON b.`id_ts_badge` = a.`id_ts_badge`
+               LEFT JOIN `' . _DB_PREFIX_ . self::TABLE_LANG . '` l
+                    ON l.`id_ts_badge` = b.`id_ts_badge` AND l.`id_lang` = ' . (int) $idLang . '
+              WHERE t.`live_assignment_key` IS NOT NULL
+                AND t.`expires_at` IS NOT NULL
+                AND t.`expires_at` <= \'' . pSQL($until) . '\'
+              ORDER BY t.`expires_at` ASC, t.`id_ts_badge_attestation` ASC
+              LIMIT ' . max(1, min(500, $limit))
+        );
+
+        return is_array($rows) ? $rows : [];
+    }
 }

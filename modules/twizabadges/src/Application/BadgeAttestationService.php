@@ -52,7 +52,9 @@ final class BadgeAttestationService
         int $idAssignment,
         string $basis,
         ?string $expiresAt,
-        int $employee
+        int $employee,
+        string $evidenceReference = '',
+        bool $renewing = false
     ): string {
         if ($employee < 1) {
             return 'A verification records the employee who made it.';
@@ -82,8 +84,31 @@ final class BadgeAttestationService
             return 'Say what this verification rests on.';
         }
 
-        if ($this->repository->liveAttestationFor($idAssignment) !== null) {
-            return 'This one is already verified. Withdraw that first.';
+        /* ADR-327 §2 — a claim rests on a certificate: its number, and the
+           date it ends. Every claim expires. Checked on a new verification
+           and on a renewal alike; verifications recorded before this rule
+           keep what they had. */
+        if (trim($evidenceReference) === '') {
+            return 'Give the certificate number or reference.';
+        }
+
+        if ($expiresAt === null || trim($expiresAt) === '') {
+            return 'A claim ends on a date: give the date the certificate expires.';
+        }
+
+        $live = $this->repository->liveAttestationFor($idAssignment);
+
+        if (!$renewing && $live !== null) {
+            return 'This one is already verified. Renew it, or withdraw it first.';
+        }
+
+        if ($renewing && $live === null) {
+            return 'There is no verification to renew. Verify it instead.';
+        }
+
+        if ($renewing && (string) ($live['expires_at'] ?? '') !== ''
+            && $expiresAt <= (string) $live['expires_at']) {
+            return 'A renewal must end later than the certificate it replaces.';
         }
 
         /* F1 — a badge that says WHO MADE the object needs a maker on
@@ -113,7 +138,7 @@ final class BadgeAttestationService
         ?string $expiresAt,
         int $employee
     ): array {
-        $why = $this->refuseApproval($idAssignment, $basis, $expiresAt, $employee);
+        $why = $this->refuseApproval($idAssignment, $basis, $expiresAt, $employee, $evidenceReference);
 
         if ($why !== '') {
             return ['ok' => false, 'message' => $why];
@@ -135,6 +160,48 @@ final class BadgeAttestationService
         }
 
         return ['ok' => true, 'id' => $id, 'message' => 'Verified, and visible to customers now.'];
+    }
+
+    /**
+     * ADR-327 §2 — the certificate was renewed. The verification it
+     * replaces is withdrawn with the reason saying so, and the new one is
+     * written, in one transaction: the badge never stops showing between the
+     * two, and the history keeps both certificates.
+     *
+     * @return array{ok: bool, message: string, id?: int}
+     */
+    public function renew(
+        int $idAssignment,
+        string $basis,
+        string $evidenceReference,
+        ?string $expiresAt,
+        int $employee
+    ): array {
+        $why = $this->refuseApproval($idAssignment, $basis, $expiresAt, $employee, $evidenceReference, true);
+
+        if ($why !== '') {
+            return ['ok' => false, 'message' => $why];
+        }
+
+        $live = $this->repository->liveAttestationFor($idAssignment);
+        $id = $this->repository->renew(
+            (int) $live['id_ts_badge_attestation'],
+            mb_substr('Renewed: ' . trim($evidenceReference) . ' until ' . substr((string) $expiresAt, 0, 10), 0, 255),
+            $idAssignment,
+            mb_substr(trim($basis), 0, 255),
+            mb_substr(trim($evidenceReference), 0, 128),
+            (string) $expiresAt,
+            $employee
+        );
+
+        /* Anything read before this write is now a lie. */
+        BadgeDisplayService::forget();
+
+        if ($id < 1) {
+            return ['ok' => false, 'message' => 'The renewal could not be written; nothing changed.'];
+        }
+
+        return ['ok' => true, 'id' => $id, 'message' => 'Renewed. The new certificate is on record and the badge keeps showing.'];
     }
 
     /** @return array{ok: bool, message: string} */
