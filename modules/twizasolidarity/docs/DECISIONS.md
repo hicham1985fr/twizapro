@@ -8479,3 +8479,13 @@ leaving them external, which P17-E4 already flagged as a durability risk.
   (module off) keeps its old offset. The product landing pages keep their
   own one-line header.
 - **Phone.** The bar stays, scrolling sideways; the burger drawer opens over it.
+- **Amendment to §6 — 2026-10-04 (owner: « اجعل TWIZA Gift مجموعة مستقلة »).**
+  TWIZA Gift is a collection of its own, as TWIZA Design: moved from « Nos
+  Univers » to « Familles commerciales », switched on, its 301 to « Cadeaux &
+  Coffrets » lifted (`TS_TAGS_MERGED` now empty), the 8 doors step 5 had
+  switched off inside it switched back on; product 1244 stays in both.
+  `bin/gift-collection.php` (ledger, `--rollback`), TWIZA Design untouched.
+  Moving a category made PrestaShop renumber its siblings: the collection
+  order was put back (both `category` and `category_shop`), TWIZA Design and
+  TWIZA Gift last, before the owner's test category. One product: no filter
+  column yet (the facets rule).
