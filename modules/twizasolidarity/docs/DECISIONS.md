@@ -8157,3 +8157,32 @@ leaving them external, which P17-E4 already flagged as a durability risk.
     by the partner, an earlier renewal refused, a later one recorded with
     the old withdrawn) — every row it wrote then removed. Suite 30,029
     assertions, 0 failed; the 49-page storefront snapshot unchanged.
+- **Step 3 done — 2026-10-04 (twizabadges 1.2.0).** The requirement gate.
+  · `ts_badge.gates_suppliers` (off on every badge): a product carrying such
+    a badge is supplied only by a partner holding it, PUBLISHED today — a
+    claim while its live verification has not ended. Refused on a badge a
+    product and a partner cannot both carry. Set on the badges screen.
+  · `Application\SupplierGate` answers; twizasolidarity acts, through
+    `BadgesModule::supplierRefusal()` / `admitted()` (no twizabadges, no
+    gate):
+    – product calls: a suggested producer without the certificate is marked
+      and left unticked; the employee may still ask it, and is warned with
+      the count after opening (the speciality rule's shape, ADR-318);
+    – offer approval: refused on both doors (form and status action);
+    – receiving: a line from a non-holder is refused at commit;
+    – allocation: a non-holder is NOT_ELIGIBLE (`badge_requirement_unmet`)
+      UNLESS it already holds sellable stock at a TWIZA facility — stock
+      received while its certificate was valid stays sellable (§6);
+    – replenishment: no new supply is asked of a non-holder.
+  · An expired certificate suspends its holder at every door by itself, and
+    a renewal restores it: nothing is written to the offers.
+  · **Caveat for the owner.** The exemption for stock already held means a
+    gated product must be a NEW product (« … — certifiée ONSSA »), not an
+    existing one switched to gated while non-holders' stock sits in a
+    facility.
+  · Verified live on product 1655 (an approved real offer, no stock): no
+    holder → everyone refused; a demo partner verified → admitted; its
+    certificate past → refused; the real partner refused at replenishment
+    and NOT_ELIGIBLE in the allocator. Product 1253, whose two suppliers
+    hold stock, stayed eligible as designed. Every temporary row removed and
+    the gate switched off again. Suite 30,062 assertions, 0 failed.
