@@ -18,6 +18,12 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/bootstrap.php';
 
+/** ADR-328 — main tags are twizatags'; their topics read that module's files. */
+function twiza_tags_dir(): string
+{
+    return dirname(__DIR__, 2) . '/twizatags';
+}
+
 /** ADR-327 — badges are twizabadges'; their topics read that module's files. */
 function twiza_badges_dir(): string
 {
@@ -341,8 +347,9 @@ $r->test('6. Tab definition is deterministic', function (TestRunner $r) {
     /* THIRTY-ONE since 1.62.0: « ورش وحدات الإنتاج وأسعارها الدنيا » (ADR-314). */
     /* THIRTY-TWO since 1.63.0: « روابط بيع معيدي البيع » (ADR-315). */
     /* THIRTY-ONE since 1.72.0: the badges screen left for twizabadges (ADR-327). */
-    $r->assertSame(31, count(TabInstaller::tabs()),
-        'thirty-one tabs: the root, three groups, and twenty-seven screens');
+    /* THIRTY since 1.73.0: the main-tags screen left for twizatags (ADR-328). */
+    $r->assertSame(30, count(TabInstaller::tabs()),
+        'thirty tabs: the root, three groups, and twenty-six screens');
     $r->assertSame(TabInstaller::tabs(), TabInstaller::tabs(), 'tabs() is deterministic');
     $r->assertSame(
         [
@@ -363,9 +370,7 @@ $r->test('6. Tab definition is deterministic', function (TestRunner $r) {
             /* CPS §16-2 — the vocabulary the search inherits. Beside the badge
                catalogue for the same reason: decided rarely, read constantly. */
             'AdminTsTaxonomy',
-            /* The main tags (أوسمة): which exist, where each is a door, what
-               each holds — the third way the catalogue is described. */
-            'AdminTsTags',
+            /* AdminTsTags left for twizatags at 1.73.0 (ADR-328). */
         ],
         TabInstaller::tabClasses(),
         'tab classes are stable and ordered parent-first'
@@ -818,8 +823,7 @@ $r->test('13. P1 contains no business behaviour', function (TestRunner $r) use (
            the operator capture panel, and it is what made the surface
            shippable without modifying PrestaShop core or the third-party
            workflow module. It renders a panel and blocks nothing. */
-        [/* ADR-323: tag inheritance follows a saved product, sorted first. */
-            'hookActionAdminProductsControllerSaveAfter', 'hookActionAfterUpdateProductFormHandler',
+        [/* ADR-323's two product-save handlers left for twizatags (ADR-328). */
             'hookActionOrderStatusPostUpdate', 'hookActionPresentProduct',
             'hookActionPresentProductListing',
             'hookActionQuickOrderBeforeValidateOrder',
@@ -1792,8 +1796,7 @@ $r->test('36. No P6 entity, hook or front-office output has appeared', function 
            the operator capture panel, and it is what made the surface
            shippable without modifying PrestaShop core or the third-party
            workflow module. It renders a panel and blocks nothing. */
-        [/* ADR-323: tag inheritance follows a saved product, sorted first. */
-            'hookActionAdminProductsControllerSaveAfter', 'hookActionAfterUpdateProductFormHandler',
+        [/* ADR-323's two product-save handlers left for twizatags (ADR-328). */
             'hookActionOrderStatusPostUpdate', 'hookActionPresentProduct',
             'hookActionPresentProductListing',
             'hookActionQuickOrderBeforeValidateOrder',
@@ -1957,12 +1960,9 @@ function p85_declared_hooks(): array
            draws nothing. */
         'actionTwizaBadgesProviders',
 
-        /* ADR-323. A main tag inherited from a rayon follows a saved product.
-           Both fire AFTER the category associations are written — the Symfony
-           product page's form handler and the legacy controller's save — and
-           each reconciles that one product inside a try/catch. */
-        'actionAfterUpdateProductFormHandler',
-        'actionAdminProductsControllerSaveAfter'];
+        /* ADR-323's two product-save hooks left with the main tags for
+           twizatags (ADR-328). */
+    ];
 }
 
 function p85_registers_only_declared_hooks(string $path, string $code): bool
@@ -2001,11 +2001,13 @@ function p85_registers_only_declared_hooks(string $path, string $code): bool
  * A hook this module once held and handed on. Only a migration may still name
  * it — the one that registered it then, and the one that let it go.
  * ADR-327: BADGE-1's listing priming left with the badges for twizabadges.
+ * ADR-328: the two product-save hooks of tag inheritance left for twizatags.
  */
 function p85_retired_in_upgrade(string $fileName, string $hook): bool
 {
     return strpos($fileName, 'upgrade-') === 0
-        && in_array($hook, ['actionProductSearchProviderRunQueryAfter'], true);
+        && in_array($hook, ['actionProductSearchProviderRunQueryAfter',
+            'actionAfterUpdateProductFormHandler', 'actionAdminProductsControllerSaveAfter'], true);
 }
 
 /** Does this file declare only the three handlers P8.5 declared? */
@@ -2197,7 +2199,9 @@ function front_office_surface_is_ssp2_only(string $moduleDir): bool
        and reports a template nobody named. Two places say it because they
        answer to different readers: this one to whoever changes the tests, that
        one to whoever opens the health screen. */
-    $pages = ['cooperativespace.tpl', 'list.tpl', 'detail.tpl', 'kiosk.tpl', 'tag.tpl'];
+    /* `tag.tpl` left for twizatags with the main tags (ADR-328); `tag.php`
+       stays only to send the old address there, permanently. */
+    $pages = ['cooperativespace.tpl', 'list.tpl', 'detail.tpl', 'kiosk.tpl'];
 
     /* SSP-8 adds ONE directory, `space/`, and it is not a second surface: it
        holds the sections `cooperativespace.tpl` includes, one file each. The
@@ -2305,12 +2309,7 @@ function hooks_accepted_before_p17b(): array
 function accepted_module_hooks(): array
 {
     return [
-        /* ADR-323. The two product-save hooks of tag inheritance, sorted
-           first. Each fires after a product's categories are saved and
-           reconciles that product's inherited main tags; it moves no stock
-           and touches no order. */
-        'actionAdminProductsControllerSaveAfter',
-        'actionAfterUpdateProductFormHandler',
+        /* ADR-323's two product-save hooks left for twizatags (ADR-328). */
 
         /* P17-B. Observational: it fills an outcome timestamp on a record the
            shop already produced. It moves no stock, posts no movement and
@@ -5641,8 +5640,8 @@ $r->test('123. The offers tab is labelled in French, Arabic and English', functi
         'the Arabic label is in Arabic script'
     );
 
-    $r->assertSame(31, count(TabInstaller::tabs()),
-        'thirty-one tabs: twenty-seven screens, three groups and the root (ADR-305 the référenceurs\' files, ADR-307 the point reports, ADR-310 the product calls, ADR-312 the advances, ADR-314 the production units, ADR-315 the selling links; ADR-327 the badges left)');
+    $r->assertSame(30, count(TabInstaller::tabs()),
+        'thirty tabs: twenty-six screens, three groups and the root (ADR-305 the référenceurs\' files, ADR-307 the point reports, ADR-310 the product calls, ADR-312 the advances, ADR-314 the production units, ADR-315 the selling links; ADR-327 the badges left, ADR-328 the main tags left)');
     $r->assert(
         in_array('AdminTsCooperativeOffers', TabInstaller::tabClasses(), true),
         'and the offers tab is registered'
@@ -5823,10 +5822,10 @@ $r->test('127. The selector endpoints are Back Office actions, not an API', func
        P4.5 SELECTOR endpoints stayed in the back office — is untouched: the
        kiosk exposes no selector, no allocation and no availability figure
        beyond the count on a card. */
-    /* `tag.php` (the main tags, 1.48.0) extends ProductListingFrontController,
-       not ModuleFrontController, so it is not counted here — and it exposes no
-       selector either: it lists catalogue products through the core listing. */
-    $r->assertSame(['cooperative.php', 'cooperatives.php', 'cooperativespace.php', 'kiosk.php'], $offenders,
+    /* `tag.php` (the main tags, 1.48.0) left for twizatags (ADR-328); what
+       stays is a ModuleFrontController that only redirects, 301, to the new
+       address — no selector, no listing, nothing read. */
+    $r->assertSame(['cooperative.php', 'cooperatives.php', 'cooperativespace.php', 'kiosk.php', 'tag.php'], $offenders,
         'and no front controller exposes a selector endpoint');
 
     $space = strip_php_comments((string) file_get_contents(
@@ -7231,8 +7230,8 @@ $r->test('161. The stock ledger tab is labelled in French, Arabic and English', 
         'the Arabic label is in Arabic script'
     );
 
-    $r->assertSame(31, count(TabInstaller::tabs()),
-        'thirty-one tabs: twenty-seven screens, three groups and the root (ADR-305 the référenceurs\' files, ADR-307 the point reports, ADR-310 the product calls, ADR-312 the advances, ADR-314 the production units, ADR-315 the selling links; ADR-327 the badges left)');
+    $r->assertSame(30, count(TabInstaller::tabs()),
+        'thirty tabs: twenty-six screens, three groups and the root (ADR-305 the référenceurs\' files, ADR-307 the point reports, ADR-310 the product calls, ADR-312 the advances, ADR-314 the production units, ADR-315 the selling links; ADR-327 the badges left, ADR-328 the main tags left)');
     $r->assert(in_array('AdminTsStockLedger', TabInstaller::tabClasses(), true), 'and the ledger tab is registered');
     $r->assert(in_array('AdminTsReceiving', TabInstaller::tabClasses(), true), 'and so is the receiving tab');
     $r->assert(
@@ -7835,9 +7834,9 @@ $r->test('179. P5.5 adds no receiving, no availability and no stock_available wr
             'contract.tpl', 'cooperativespace.tpl',
             'customer_account.tpl', 'detail.tpl', 'home_cooperatives.tpl',
             'kiosk.tpl', 'list.tpl', 'product_badge.tpl',
-            /* The main tags: the listing page and the row of doors. Names and
-               counts of catalogue products — no stock figure, no price. */
-            'tag.tpl', 'tag_strip.tpl'],
+            /* tag.tpl and tag_strip.tpl, the main tags' page and doors, left
+               for twizatags (ADR-328). */
+        ],
         p85_front_office_templates($moduleDir),
         'the storefront templates are the contract block, SSP-2\'s two and SSP-3B\'s form partial');
     $r->assert(p85_contract_block_publishes_no_availability($moduleDir),
@@ -8310,9 +8309,9 @@ $r->test('190. P5.75 touches no business data, no hook and no front office', fun
             'contract.tpl', 'cooperativespace.tpl',
             'customer_account.tpl', 'detail.tpl', 'home_cooperatives.tpl',
             'kiosk.tpl', 'list.tpl', 'product_badge.tpl',
-            /* The main tags: the listing page and the row of doors. Names and
-               counts of catalogue products — no stock figure, no price. */
-            'tag.tpl', 'tag_strip.tpl'],
+            /* tag.tpl and tag_strip.tpl, the main tags' page and doors, left
+               for twizatags (ADR-328). */
+        ],
         p85_front_office_templates($moduleDir),
         'the storefront templates are the contract block, SSP-2\'s two and SSP-3B\'s form partial');
     $r->assert(p85_contract_block_publishes_no_availability($moduleDir),
@@ -13934,8 +13933,7 @@ $r->test('361. P10 stays inside its boundaries', function (TestRunner $r) use ($
     preg_match_all('/public function hook([A-Za-z]+)/', $main, $h);
     $handled = array_values(array_unique($h[1]));
     sort($handled);
-    $r->assertSame([/* ADR-323: tag inheritance follows a saved product. */
-            'ActionAdminProductsControllerSaveAfter', 'ActionAfterUpdateProductFormHandler',
+    $r->assertSame([/* ADR-323's two product-save handlers left for twizatags (ADR-328). */
             'ActionOrderStatusPostUpdate', 'ActionPresentProduct',
             'ActionPresentProductListing',
             'ActionQuickOrderBeforeValidateOrder',
@@ -18138,7 +18136,7 @@ $r->test('530. P14 changed no frozen rule, and P15 is unbuilt', function (TestRu
        and to 16 when POS-TERMINAL T1 added the terminal: different phases,
        different surfaces, and the point of this assertion is that NONE of them
        is P15's. */
-    $r->assertSame(31, count(TabInstaller::tabs()),  /* ADR-327: one fewer — the badges screen left. */
+    $r->assertSame(30, count(TabInstaller::tabs()),  /* ADR-327, ADR-328: the badges and main-tags screens left. */
         'P15 adds no tab; the last four screens belong to P17-B.1, P18, POS-CASH-4'
         . ' and POS-TERMINAL, the three groups to the 2026-09-24 regrouping, the'
         . ' twentieth to BADGE-1, the twenty-first to CPS §16-2 and the twenty-second'
@@ -20609,7 +20607,7 @@ function (TestRunner $r) use ($moduleDir) {
        `SpaceSection` rather than against a second list nobody would keep in
        step. */
     $templates = (array) glob($moduleDir . '/views/templates/front/*');
-    $r->assertSame(['_revision-form.tpl', 'cooperativespace.tpl', 'detail.tpl', 'kiosk.tpl', 'list.tpl', 'space', 'tag.tpl'], array_values(array_map('basename',
+    $r->assertSame(['_revision-form.tpl', 'cooperativespace.tpl', 'detail.tpl', 'kiosk.tpl', 'list.tpl', 'space'], array_values(array_map('basename',
         array_filter($templates, static function (string $p): bool {
             return basename($p) !== 'index.php';
         }))), 'the cooperative space is the page, its form partial and its sections');
@@ -20622,8 +20620,7 @@ function (TestRunner $r) use ($moduleDir) {
     preg_match_all('/public function hook([A-Z][A-Za-z]*)/', $main, $matches);
     sort($matches[1]);
     $r->assertSame(
-        [/* ADR-323: tag inheritance follows a saved product. */
-            'ActionAdminProductsControllerSaveAfter', 'ActionAfterUpdateProductFormHandler',
+        [/* ADR-323's two product-save handlers left for twizatags (ADR-328). */
             'ActionOrderStatusPostUpdate', 'ActionPresentProduct',
             'ActionPresentProductListing',
             'ActionQuickOrderBeforeValidateOrder',
@@ -40632,8 +40629,9 @@ function (TestRunner $r) {
        because a screen that slipped out of every group is the defect — and
        part 1 above already proves none is loose. */
     /* TWENTY-SEVEN since 1.72.0: the badges screen is twizabadges' (ADR-327). */
-    $r->assertSame(27, array_sum($byGroup),
-        'and all twenty-seven screens are accounted for');
+    /* TWENTY-SIX since 1.73.0: the main-tags screen is twizatags' (ADR-328). */
+    $r->assertSame(26, array_sum($byGroup),
+        'and all twenty-six screens are accounted for');
 
     /* ── 3. A GROUP IS CREATED BEFORE ANYTHING POINTS AT IT ──
        `installOne()` resolves the parent by class name, so a child listed
@@ -43995,19 +43993,21 @@ $r->test('976. Search answers the question asked, and an ingredient is not a typ
             'with a field to try again');
     }
 
-    $main = (string) file_get_contents($moduleDir . '/twizasolidarity.php');
+    /* ADR-328: the families are twizatags' (1.73.0); its displayHeader assigns them. */
+    $main = (string) file_get_contents(twiza_tags_dir() . '/twizatags.php');
 
-    $r->assert(strpos($main, 'assignCommercialFamilies') !== false,
+    $r->assert(strpos($main, '$this->assignFamilies();') !== false && strpos($main, 'public function hookDisplayHeader()') !== false,
         'the families are assigned on every front page');
-    /* La vague C a sorti la requête dans `branchChildren()`, partagée avec
-       « Nos Univers » : le 202 est passé en argument. La garde suit la règle
-       — les familles viennent de la branche 202 — et non l'ancienne forme. */
-    $r->assert(strpos($main, '$this->branchChildren(202, $idLang)') !== false,
+    /* La vague C a sorti la requête dans `branchChildren()`. Depuis ADR-328 la
+       branche 202 est la constante FAMILIES_ROOT de twizatags. La garde suit la
+       règle — les familles viennent de la branche 202 — et non l'ancienne forme. */
+    $r->assert(strpos($main, '$this->branchChildren(self::FAMILIES_ROOT, $idLang)') !== false
+        && strpos($main, 'public const FAMILIES_ROOT = 202;') !== false,
         'from the commercial families branch');
     $r->assert(preg_match('~branchChildren.*?id_parent` = ' . '' . '~s', $main) === 1
         || strpos($main, 'WHERE c.`id_parent` = ') !== false,
         'through one shared reader of a branch');
-    $r->assert(preg_match('~assignCommercialFamilies.*?catch \(\\\\Throwable~s', $main) === 1,
+    $r->assert(preg_match('~function assignFamilies.*?catch \(\\\\Throwable~s', $main) === 1,
         'and a failure there never takes a page down');
 
     /* 5 · THE HOST LESSON, kept where it will be read: four process functions
@@ -44050,7 +44050,10 @@ $r->test('977. The entrance offers a way in, and the menu leads where it says', 
     /* 1 · both §11.1 blocks come from ONE reader, and empty branches are out:
            TWIZA Design and TWIZA Gift exist on purpose with nothing in them,
            and a card leading to an empty shelf is worse than no card. */
-    $r->assert(strpos($main, 'branchChildren(202, $idLang)') !== false, 'families come from 202');
+    /* ADR-328: the families are read by twizatags, from the same branch. */
+    $tagsMain = (string) file_get_contents(twiza_tags_dir() . '/twizatags.php');
+    $r->assert(strpos($tagsMain, 'branchChildren(self::FAMILIES_ROOT, $idLang)') !== false
+        && strpos($tagsMain, 'public const FAMILIES_ROOT = 202;') !== false, 'families come from 202');
     $r->assert(strpos($main, 'branchChildren(194, $idLang)') !== false, 'universes come from 194');
     $r->assert(preg_match('~branchChildren.*?JOIN `.*?category_product`~s', $main) === 1,
         'the reader joins products, so an empty branch cannot be listed');
@@ -45109,7 +45112,7 @@ $r->test('986. The main tags (أوسمة) — doors that open their products wit
     /* Owner, 2026-09-27: a وسم helps a visitor browse and filter, and may
        stand on the home page, a rayon, a commercial family or a univers. The
        eight Super Tags of CPS §5 are those tags; 1.48.0 gives them places. */
-    $ctx = \Twiza\Solidarity\Domain\Tag\TagContext::class;
+    $ctx = \Twiza\Tags\Domain\TagContext::class;
 
     /* ── the kind of a place is READ from the tree, never stored ── */
     $r->assertSame('home', $ctx::kindOf(0, 0, 202, 194), '0 is the home page');
@@ -45126,7 +45129,7 @@ $r->test('986. The main tags (أوسمة) — doors that open their products wit
     $r->assertSame('', $ctx::refusal(209, 195, 202, 194), 'and so is a univers');
 
     /* ── a door onto an empty shelf is never drawn ── */
-    $repo = (string) file_get_contents($moduleDir . '/src/Infrastructure/Persistence/TagRepository.php');
+    $repo = (string) file_get_contents(twiza_tags_dir() . '/src/Infrastructure/TagRepository.php');
     $r->assert(preg_match('~function stripFor.*?HAVING `products` > 0~s', $repo) === 1,
         'the strip leaves out a tag holding nothing in that place');
     $r->assert(preg_match('~function stripFor.*?tp\.`active` = 1~s', $repo) === 1
@@ -45141,7 +45144,7 @@ $r->test('986. The main tags (أوسمة) — doors that open their products wit
         'bringing a door back updates its row rather than adding a second');
 
     /* ── membership through PrestaShop's own objects, never SQL ── */
-    $svc = strip_php_comments((string) file_get_contents($moduleDir . '/src/Application/Tag/TagCatalogueService.php'));
+    $svc = strip_php_comments((string) file_get_contents(twiza_tags_dir() . '/src/Application/TagCatalogueService.php'));
     $r->assert(strpos($svc, '->addToCategories(') !== false && strpos($svc, '->deleteCategory(') !== false,
         'a product is put on a tag by Product::addToCategories and taken off by deleteCategory');
     $r->assert(strpos($svc, "insert('category_product'") === false && strpos($svc, 'category_product') === false,
@@ -45150,13 +45153,19 @@ $r->test('986. The main tags (أوسمة) — doors that open their products wit
         'a product never loses its DEFAULT category through the tag screen');
 
     /* ── the intersection page is the shop's own listing, and reads no price ── */
-    $front = (string) file_get_contents($moduleDir . '/controllers/front/tag.php');
+    $front = (string) file_get_contents(twiza_tags_dir() . '/controllers/front/tag.php');
     $r->assert(strpos($front, 'extends ProductListingFrontController') !== false,
         'the tag page extends the same base as a category page');
     $r->assert(strpos(strip_php_comments($front), "'price'") === false,
         'and offers no price sort — the module never reads a selling price');
     $r->assert(strpos($front, "\$page['meta']['robots'] = 'noindex'") !== false,
         'an intersection is not indexed: the tag and the place each have their own page');
+
+    /* ── the old address of an intersection sends the visitor on, permanently (ADR-328) ── */
+    $old = (string) file_get_contents($moduleDir . '/controllers/front/tag.php');
+    $r->assert(strpos($old, "getModuleLink('twizatags', 'tag'") !== false && strpos($old, '301 Moved Permanently') !== false
+        && strpos($old, 'extends ProductListingFrontController') === false,
+        'twizasolidarity\'s old tag page only redirects, 301, to twizatags\' (ADR-328)');
 
     /* ── the migration: eight doors by slug, into an empty table only ── */
     $mig = (string) file_get_contents($moduleDir . '/upgrade/upgrade-1.48.0.php');
@@ -45174,19 +45183,28 @@ $r->test('986. The main tags (أوسمة) — doors that open their products wit
     $sources = [];
     foreach (['views/templates/admin/tags.tpl' => 'Admin', 'views/templates/hook/tag_strip.tpl' => 'Shop',
               'views/templates/front/tag.tpl' => 'Shop'] as $tpl => $domain) {
-        preg_match_all("~\\{l s='((?:[^'\\\\]|\\\\.)*)' d='Modules\\.Twizasolidarity\\." . $domain . "'~",
-            (string) file_get_contents($moduleDir . '/' . $tpl), $m);
+        preg_match_all("~\\{l s='((?:[^'\\\\]|\\\\.)*)' d='Modules\\.Twizatags\\." . $domain . "'~",
+            (string) file_get_contents(twiza_tags_dir() . '/' . $tpl), $m);
         foreach ($m[1] as $source) {
             $sources[$domain][stripslashes($source)] = true;
         }
     }
-    foreach (\Twiza\Solidarity\Domain\Tag\TagContext::labels() as $label) {
+    foreach (\Twiza\Tags\Domain\TagContext::labels() as $label) {
         $sources['Admin'][$label] = true;
+    }
+    /* ADR-328: and every sentence the screen, its services and the module say. */
+    foreach (['/controllers/admin/AdminTwizaTagsController.php', '/src/Application/TagCatalogueService.php',
+              '/src/Domain/TagContext.php', '/twizatags.php'] as $php) {
+        $code = (string) file_get_contents(twiza_tags_dir() . $php);
+        preg_match_all("~(?:->t\\(|'message' => |return )'((?:[^'\\\\]|\\\\.)+)'~", $code, $mm);
+        foreach ($mm[1] as $source) {
+            $sources['Admin'][stripslashes($source)] = true;
+        }
     }
     $missing = [];
     foreach ($sources as $domain => $list) {
         foreach (['fr-FR', 'ar-SA'] as $loc) {
-            $xlf = (string) file_get_contents($moduleDir . '/translations/' . $loc . '/ModulesTwizasolidarity'
+            $xlf = (string) file_get_contents(twiza_tags_dir() . '/translations/' . $loc . '/ModulesTwizatags'
                 . $domain . '.' . $loc . '.xlf');
             foreach (array_keys($list) as $source) {
                 if (strpos($xlf, 'id="' . sha1($source) . '"') === false) {
@@ -46227,192 +46245,90 @@ $r->test('1017. A point\'s partner proposes its weekly opening hours, and TWIZA 
     $r->assert(strpos($sql, 'UNIQUE KEY `uq_ts_point_hours_live` (`live_key`)') !== false, 'one waiting proposal per point, by the database');
     $r->assert(strpos((string) file_get_contents($moduleDir . '/docs/DECISIONS.md'), 'ADR-322') !== false, 'DECISIONS.md records ADR-322');
 });
-$r->test('1018. A main tag inherits from a rayon, with manual exceptions — and takes back only what it holds', function (TestRunner $r) use ($moduleDir) {
-    /* ADR-323. The engine is pure: every case below is arrays in, actions out. */
-    $T = \Twiza\Solidarity\Domain\Tag\TagInheritance::class;
-    $tag = 215;
+$r->test('1018. Inheritance from a rayon is retired — its links stayed, its rules are history (ADR-323, then ADR-328)', function (TestRunner $r) use ($moduleDir) {
+    /* ADR-323 let a rayon put its products in a main tag. ADR-328: a main tag
+       is a collection, filled directly; the engine is gone, the links it had
+       written were kept (bin/taxonomy/freeze-inheritance.php), and its three
+       tables stay as history. */
+    $tags = twiza_tags_dir();
 
-    /* Apply a plan to the four sets, as the service does — to prove a
-       second run finds nothing to do. */
-    $apply = static function (array $in, array $plan): array {
-        foreach ($plan['remove'] as $p => $why) { unset($in['carried'][$p]); }
-        foreach ($plan['add'] as $p => $why) { $in['carried'][$p] = true; }
-        foreach ($plan['ledger_drop'] as $p => $why) { unset($in['ledger'][$p]); }
-        foreach ($plan['ledger_add'] as $p => $row) { $in['ledger'][$p] = true; }
-
-        return $in;
-    };
-    $empty = ['add' => [], 'remove' => [], 'adopt' => [], 'ledger_add' => [], 'ledger_drop' => [], 'kept_default' => []];
-
-    /* ── a rule adds what is missing, and ADOPTS what is already there ── */
-    $in = ['covered' => [1 => 192, 2 => 192], 'carried' => [2 => true], 'ledger' => [], 'overrides' => [], 'defaults' => [1 => 186, 2 => 186]];
-    $plan = $T::plan($tag, $in);
-    $r->assertSame([1 => 'inherited'], $plan['add'], 'a covered product without the tag gets it');
-    $r->assertSame([2 => 192], $plan['adopt'], 'a covered product already carrying it is adopted');
-    $r->assertSame(['source' => 192, 'origin' => 'adopted'], $plan['ledger_add'][2] ?? [], 'adopted: held by the rule, written as found');
-    $r->assertSame(['source' => 192, 'origin' => 'added'], $plan['ledger_add'][1] ?? [], 'added: held, written as the engine\'s own');
-    $r->assert(!isset($plan['add'][2]), 'and an adopted link is never written twice');
-    $r->assertSame($empty, $T::plan($tag, $apply($in, $plan)), 'a second run finds nothing to do');
-
-    /* ── a product moved out of the rayon loses the link the rule held ── */
-    $in = ['covered' => [], 'carried' => [3 => true], 'ledger' => [3 => true], 'overrides' => [], 'defaults' => [3 => 186]];
-    $plan = $T::plan($tag, $in);
-    $r->assertSame([3 => 'not_covered'], $plan['remove'], 'moved out: the held link is removed');
-    $r->assertSame([3 => 'not_covered'], $plan['ledger_drop'], 'and the ledger lets it go');
-    $r->assertSame($empty, $T::plan($tag, $apply($in, $plan)), 'and then nothing more');
-
-    /* ── an exclusion beats the rule ── */
-    $plan = $T::plan($tag, ['covered' => [4 => 192, 5 => 192], 'carried' => [4 => true], 'ledger' => [4 => true],
-        'overrides' => [4 => 'exclude', 5 => 'exclude'], 'defaults' => [4 => 186, 5 => 186]]);
-    $r->assertSame([4 => 'excluded'], $plan['remove'], 'an excluded product loses the tag although its rayon feeds it');
-    $r->assertSame([4 => 'excluded'], $plan['ledger_drop'], 'and leaves the ledger');
-    $r->assert(!isset($plan['add'][5]) && !isset($plan['ledger_add'][5]), 'an excluded product never gets it');
-
-    /* ── an include survives the rule's withdrawal ── */
-    $plan = $T::plan($tag, ['covered' => [], 'carried' => [6 => true], 'ledger' => [6 => true],
-        'overrides' => [6 => 'include'], 'defaults' => [6 => 186]]);
-    $r->assertSame([], $plan['remove'], 'the rule is gone, the include keeps the link');
-    $r->assertSame([6 => 'not_covered'], $plan['ledger_drop'], 'which is no longer the rule\'s to hold');
-    $plan = $T::plan($tag, ['covered' => [], 'carried' => [], 'ledger' => [], 'overrides' => [7 => 'include'], 'defaults' => [7 => 186]]);
-    $r->assertSame([7 => 'included'], $plan['add'], 'an include puts the tag on whatever the rayon');
-    $r->assertSame([], $plan['ledger_add'], 'and is not the ledger\'s: no rule holds it');
-
-    /* ── the default category is never removed ── */
-    $plan = $T::plan($tag, ['covered' => [], 'carried' => [8 => true, 9 => true], 'ledger' => [8 => true],
-        'overrides' => [9 => 'exclude'], 'defaults' => [8 => $tag, 9 => $tag]]);
-    $r->assertSame([], $plan['remove'], 'neither a rule\'s withdrawal nor an exclusion removes a default category');
-    $r->assertSame([8, 9], $plan['kept_default'], 'both are reported as kept');
-
-    /* ── a tag with no rule is left alone, but for its exceptions ── */
-    $plan = $T::plan($tag, ['covered' => [], 'carried' => [10 => true, 11 => true, 12 => true], 'ledger' => [], 'overrides' => [], 'defaults' => []]);
-    $r->assertSame($empty, $plan, 'no rule, no exception: no link is touched — families-v2 and hand links stay');
-    $plan = $T::plan($tag, ['covered' => [13 => 192], 'carried' => [14 => true], 'ledger' => [], 'overrides' => [], 'defaults' => []]);
-    $r->assert(!isset($plan['remove'][14]) && !isset($plan['ledger_drop'][14]), 'a link no rule holds is never taken back, even beside a rule');
-
-    /* ── only active products, only the scope ── */
-    $plan = $T::plan($tag, ['covered' => [15 => 192, 16 => 192], 'carried' => [], 'ledger' => [], 'overrides' => [],
-        'defaults' => [], 'active' => [16 => true]]);
-    $r->assertSame([16 => 'inherited'], $plan['add'], 'an inactive product is left exactly as it is');
-    $plan = $T::plan($tag, ['covered' => [17 => 192, 18 => 192], 'carried' => [], 'ledger' => [], 'overrides' => [], 'defaults' => [], 'scope' => [18]]);
-    $r->assertSame([18 => 'inherited'], $plan['add'], 'a run scoped to products touches only those');
-
-    /* ── why a product carries the tag ── */
-    $r->assertSame('inherited', $T::why(true, '', true, false), 'carried and covered: inherited');
-    $r->assertSame('included', $T::why(true, 'include', false, false), 'carried by an include: added by hand');
-    $r->assertSame('unmanaged', $T::why(true, '', false, false), 'carried, covered by nothing: already there, not managed');
-    $r->assertSame('excluded', $T::why(false, 'exclude', true, false), 'excluded');
-    $r->assertSame('none', $T::why(false, '', false, false), 'not carried');
-
-    /* ── what cannot be recorded ── */
-    $r->assert($T::refuseOverride('exclude', '  ') !== '', 'an exclusion needs a written reason');
-    $r->assertSame('', $T::refuseOverride('include', ''), 'an include may have no note');
-    $r->assert($T::refuseOverride('exclude', str_repeat('x', 256)) !== '', 'a reason is 255 characters at most');
-    $r->assert($T::refuseOverride('maybe', 'x') !== '', 'only include or exclude');
-    $r->assert($T::refuseSource(215, 215, false, true, false) !== '', 'a tag never inherits from itself');
-    $r->assert($T::refuseSource(215, 205, false, true, false) !== '', 'nor from a commercial family');
-    $r->assert($T::refuseSource(215, 195, false, false, true) !== '', 'nor from a univers');
-    $r->assert($T::refuseSource(215, 2, true, false, false) !== '', 'nor from the home page');
-    $r->assertSame('', $T::refuseSource(215, 192, false, false, false), 'a rayon may feed it');
-
-    /* ── the writes go through PrestaShop, and never read a price ── */
-    $svc = strip_php_comments((string) file_get_contents($moduleDir . '/src/Application/Tag/TagInheritanceService.php'));
-    $r->assert(strpos($svc, '->addToCategories([$idTag])') !== false && strpos($svc, '->deleteCategory($idTag)') !== false,
-        'links are written by addToCategories and removed by deleteCategory');
-    $r->assert(strpos($svc, 'category_product') === false, 'never by writing category_product');
-    $r->assert(preg_match('~new \\\\Product\(\);\s*\$product->id = \$idProduct;~', $svc) === 1, 'on a Product handle that is never loaded');
-    $r->assert(strpos($svc, "if (\$apply && \$suppose !== []) {") !== false, 'a supposed rule is never applied');
-    $r->assert(strpos($svc, 'if ($apply && self::$running) {') !== false && strpos($svc, 'self::$running = false;') !== false,
-        'a run under way is never re-entered');
-    $repo = strip_php_comments((string) file_get_contents($moduleDir . '/src/Infrastructure/Persistence/TagInheritanceRepository.php'));
-    $r->assert(stripos($repo, 'DELETE') === false && strpos($repo, '->delete(') === false, 'no rule, exception or ledger row is ever deleted');
-    $r->assert(preg_match("~insert\('category_product'|INSERT INTO `' \. _DB_PREFIX_ \. 'category_product~", $repo) !== 1,
-        'the repository reads category_product and never writes it');
-    $r->assert(strpos($repo, 'c.`nleft` >= s.`nleft` AND c.`nright` <= s.`nright`') !== false, 'a rule covers its source\'s whole subtree');
-    $r->assert(substr_count($repo, 'p.`active` = 1') >= 2, 'only active products are covered');
-    $ctrl = strip_php_comments((string) file_get_contents($moduleDir . '/controllers/admin/AdminTsTagsController.php'));
-    foreach ([$svc, $repo, $ctrl] as $code) {
-        $r->assert(stripos($code, 'price') === false, 'nothing of tag inheritance reads a price');
+    /* ── the engine is gone, from both modules ── */
+    foreach ([$moduleDir . '/src/Domain/Tag/TagInheritance.php', $moduleDir . '/src/Application/Tag/TagInheritanceService.php',
+              $moduleDir . '/src/Infrastructure/Persistence/TagInheritanceRepository.php', $moduleDir . '/cli/tag-inheritance.php',
+              $tags . '/src/Domain/TagInheritance.php', $tags . '/src/Application/TagInheritanceService.php'] as $path) {
+        $r->assert(!is_file($path), basename($path) . ' no longer exists');
     }
-    /* ADR-328 — inheritance is retired: the screen records no rule and no exception. */
-    foreach (['add_rule', 'withdraw_rule', 'apply_inheritance', 'withdraw_override'] as $action) {
-        $r->assert(strpos($ctrl, "'" . $action . "'") === false, $action . ' is no longer an action of the screen (ADR-328)');
-    }
-    $r->assert(strpos($ctrl, '$this->service->tagProducts($idTag,') !== false && strpos($ctrl, 'includeProducts') === false,
-        'a product is put in or taken out of a collection directly (ADR-328)');
-    $r->assert((bool) preg_match('~public function addRule\([^)]*\): array\s*\{\s*return \[\'ok\' => false, \'message\' => self::RETIRED\];\s*\}~', $svc)
-        && (bool) preg_match('~public function includeProducts\([^)]*\): array\s*\{\s*return \[\'ok\' => false, \'message\' => self::RETIRED\];\s*\}~', $svc),
-        'the service refuses a new rule and a new include, whoever asks (ADR-328)');
 
-    /* ── a product's save: after its categories, and never broken by a tag ── */
-    $main = strip_php_comments((string) file_get_contents($moduleDir . '/twizasolidarity.php'));
-    $r->assert(strpos($main, 'public function hookActionAfterUpdateProductFormHandler($params)') !== false
-        && strpos($main, 'public function hookActionAdminProductsControllerSaveAfter($params)') !== false,
-        'the Symfony and the legacy product page each reconcile the saved product');
-    preg_match('~private function reconcileProductTags.*?\n    }~s', $main, $m);
-    $r->assert(strpos($m[0] ?? '', 'try {') !== false && strpos($m[0] ?? '', 'catch (\Throwable $e)') !== false,
-        'every error stops in the hook: a tag never breaks saving a product');
-    $r->assert(strpos($m[0] ?? '', 'TagInheritanceService::isRunning()') !== false, 'and a run under way is not re-entered');
-    $installer = (string) file_get_contents($moduleDir . '/src/Infrastructure/Installation/Installer.php');
-    $mig = (string) file_get_contents($moduleDir . '/upgrade/upgrade-1.70.0.php');
-    foreach (['actionAfterUpdateProductFormHandler', 'actionAdminProductsControllerSaveAfter'] as $hook) {
-        $r->assert(strpos($installer, "'" . $hook . "'") !== false && strpos($mig, "'" . $hook . "'") !== false,
-            $hook . ' is registered on install and by the upgrade');
-    }
-    $r->assert(stripos($mig, 'INSERT') === false && strpos($mig, '->insert(') === false,
-        'the upgrade records no rule, no exception and no link: the owner decides');
-
-    /* ── the schema ── */
-    $sql = (string) file_get_contents($moduleDir . '/sql/install.sql');
-    $r->assert(strpos($sql, 'UNIQUE KEY `uq_ts_tag_rule` (`id_category_tag`, `id_category_source`)') !== false, 'one rule row per (tag, source)');
-    $r->assert(strpos($sql, 'UNIQUE KEY `uq_ts_tag_override_live` (`live_key`)') !== false, 'one live exception per (product, tag), by the database');
-    $r->assert(strpos($sql, 'UNIQUE KEY `uq_ts_tag_inherited` (`id_product`, `id_category_tag`)') !== false, 'one ledger row per link');
+    /* ── the tables stay, as history ── */
     $r->assertSame(['ts_tag_rule', 'ts_tag_product_override', 'ts_tag_inherited'],
-        \Twiza\Solidarity\Infrastructure\Installation\SchemaInstaller::TABLES_BY_SCHEMA_VERSION['62'] ?? [], 'schema 62 owns the three tables');
+        \Twiza\Solidarity\Infrastructure\Installation\SchemaInstaller::TABLES_BY_SCHEMA_VERSION['62'] ?? [], 'schema 62 still owns the three tables');
+    $sql = (string) file_get_contents($moduleDir . '/sql/install.sql');
+    $r->assert(strpos($sql, 'UNIQUE KEY `uq_ts_tag_rule` (`id_category_tag`, `id_category_source`)') !== false
+        && strpos($sql, 'UNIQUE KEY `uq_ts_tag_inherited` (`id_product`, `id_category_tag`)') !== false,
+        'and install.sql still creates them');
 
-    /* ── the CLI is a dry run unless told otherwise ── */
-    $cli = (string) file_get_contents($moduleDir . '/cli/tag-inheritance.php');
-    $r->assert(strpos($cli, '$apply = false;') !== false && strpos($cli, "if (\$arg === '--apply')") !== false, 'the CLI writes only with --apply');
-    $r->assert(strpos($cli, "PHP_SAPI !== 'cli'") !== false, 'and runs only from the command line');
+    /* ── the history is read, never written ── */
+    $history = strip_php_comments((string) file_get_contents($tags . '/src/Infrastructure/RuleHistoryRepository.php'));
+    $r->assert(stripos($history, 'INSERT') === false && stripos($history, 'UPDATE ') === false && stripos($history, 'DELETE') === false
+        && strpos($history, '->insert(') === false && strpos($history, '->update(') === false && strpos($history, '->delete(') === false,
+        'RuleHistoryRepository only reads');
+    $r->assert(strpos($history, 'ts_tag_inherited') === false && strpos($history, 'ts_tag_product_override') === false,
+        'and reads the rules alone, not the ledger or the exceptions');
 
-    /* ── every new word has FR and AR ── */
-    $sources = [];
-    $tpl = (string) file_get_contents($moduleDir . '/views/templates/admin/tags.tpl');
-    $sources[\Twiza\Solidarity\Application\Tag\TagInheritanceService::RETIRED] = true;
-    preg_match_all("~\\{l s='((?:[^'\\\\]|\\\\.)*)'[^}]*d='Modules\\.Twizasolidarity\\.Admin'~", $tpl, $mm);
-    foreach ($mm[1] as $s) { $sources[stripslashes($s)] = true; }
-    foreach ([$svc, $ctrl] as $code) {
-        preg_match_all("~(?:->t\\(|'message' => )'((?:[^'\\\\]|\\\\.)*)'~", $code, $mm);
-        foreach ($mm[1] as $s) { $sources[stripslashes($s)] = true; }
+    /* ── the screen records no rule and no exception; it fills a collection directly ── */
+    $ctrl = strip_php_comments((string) file_get_contents($tags . '/controllers/admin/AdminTwizaTagsController.php'));
+    foreach (['add_rule', 'withdraw_rule', 'apply_inheritance', 'withdraw_override'] as $action) {
+        $r->assert(strpos($ctrl, "'" . $action . "'") === false, $action . ' is not an action of the screen');
     }
-    foreach ((new \ReflectionClass($T))->getConstants() as $name => $value) {
-        if (strpos($name, 'REFUSED_') === 0) { $sources[$value] = true; }
+    $r->assert(strpos($ctrl, '$this->service->tagProducts($idTag,') !== false, 'a product is put in or taken out of a collection directly');
+    $r->assert(stripos($ctrl, 'price') === false, 'and the screen reads no price');
+    foreach (['tag_products', 'untag_products'] as $action) {
+        $r->assert(strpos($ctrl, "'" . $action . "' => 'edit'") !== false, $action . ' needs the screen\'s edit permission');
     }
-    $missing = [];
-    foreach (['fr-FR', 'ar-SA'] as $loc) {
-        $xlf = (string) file_get_contents($moduleDir . '/translations/' . $loc . '/ModulesTwizasolidarityAdmin.' . $loc . '.xlf');
-        foreach (array_keys($sources) as $s) {
-            if (strpos($xlf, 'id="' . sha1($s) . '"') === false) { $missing[] = $loc . ': ' . $s; }
-        }
-    }
-    /* Fewer since ADR-328 retired the rule and exception panels. */
-    $r->assert(count($sources) > 40, 'the tags screen\'s strings are read');
-    $r->assertSame([], $missing, 'and every one has a unit in French and in Arabic');
 
-    $r->assert(strpos((string) file_get_contents($moduleDir . '/docs/DECISIONS.md'), 'ADR-323') !== false, 'DECISIONS.md records ADR-323');
+    /* ── a product's save no longer reconciles tags here ── */
+    $main = strip_php_comments((string) file_get_contents($moduleDir . '/twizasolidarity.php'));
+    $r->assert(strpos($main, 'reconcileProductTags') === false && strpos($main, 'hookActionAfterUpdateProductFormHandler') === false,
+        'twizasolidarity answers no product save');
+    $mig = (string) file_get_contents($moduleDir . '/upgrade/upgrade-1.73.0.php');
+    foreach (['actionAfterUpdateProductFormHandler', 'actionAdminProductsControllerSaveAfter'] as $hook) {
+        $r->assert(strpos($mig, "'" . $hook . "'") !== false && strpos($mig, 'unregisterHook($hook)') !== false,
+            $hook . ' is handed over by upgrade 1.73.0');
+    }
+
+    /* ── the freeze kept every link, and can be undone ── */
+    $freeze = (string) file_get_contents($moduleDir . '/bin/taxonomy/freeze-inheritance.php');
+    $r->assert(strpos($freeze, "'adr328_frozen'") !== false && strpos($freeze, '--rollback') !== false,
+        'the freeze releases the ledger as adr328_frozen and rolls back');
+    $r->assert(strpos($freeze, "if (!\$ok || \$after !== \$before) {") !== false && strpos($freeze, "ROLLBACK") !== false,
+        'and stops, writing nothing, if a single product link changed');
+    $r->assert(stripos(strip_php_comments($freeze), 'INTO `{$P}category_product`') === false
+        && stripos(strip_php_comments($freeze), 'DELETE FROM `{$P}category_product`') === false,
+        'it never writes category_product');
+
+    $decisions = (string) file_get_contents($moduleDir . '/docs/DECISIONS.md');
+    $r->assert(strpos($decisions, 'ADR-323') !== false && strpos($decisions, 'ADR-328') !== false,
+        'DECISIONS.md records ADR-323 and ADR-328');
 });
 $r->test('1019. A tag link written outside a product save drops the faceted-search cache — once, and only for a real change', function (TestRunner $r) use ($moduleDir) {
-    $fc = strip_php_comments((string) file_get_contents($moduleDir . '/src/Infrastructure/PrestaShop/FacetCache.php'));
+    $fc = strip_php_comments((string) file_get_contents(twiza_tags_dir() . '/src/Infrastructure/FacetCache.php'));
     $r->assert(strpos($fc, "getInstanceByName('ps_facetedsearch')") !== false && strpos($fc, 'invalidateLayeredFilterBlockCache()') !== false,
         'the cache is dropped by asking ps_facetedsearch, its owner');
     $r->assert(stripos($fc, 'TRUNCATE') === false && stripos($fc, 'layered_filter_block') === false, 'never by touching its table');
     $r->assert(strpos($fc, 'catch (\Throwable $e)') !== false, 'and never throws: a stale count is not worth a failed save');
 
-    $svc = strip_php_comments((string) file_get_contents($moduleDir . '/src/Application/Tag/TagInheritanceService.php'));
-    $r->assert((bool) preg_match('~if \(\$apply && \(\$report\[\'totals\'\]\[\'add\'\] \+ \$report\[\'totals\'\]\[\'remove\'\] \+ \$report\[\'shelves\'\]\[\'written\'\]\) > 0\) \{\s*FacetCache::invalidate\(\);~', $svc),
-        'an applying run drops it once, only when a family or shelf link was added or removed (ADR-326) — not for adoption, not on a dry run');
-    $r->assertSame(1, substr_count($svc, 'FacetCache::invalidate()'), 'once per run, never per product');
+    /* ADR-328: no inheritance run any more. A product's save shelves that
+       product (twizatags) and the CLI shelves them all; each drops the cache
+       once, and only when a shelf link was written. */
+    $main = strip_php_comments((string) file_get_contents(twiza_tags_dir() . '/twizatags.php'));
+    $r->assert((bool) preg_match('~if \(\(int\) \$report\[\'written\'\] > 0\) \{\s*FacetCache::invalidate\(\);~', $main),
+        'a product\'s save drops it only when a shelf link was written (ADR-326) — not on a save that changed nothing');
+    $r->assertSame(1, substr_count($main, 'FacetCache::invalidate()'), 'once per save, never per shelf');
+    $cli = strip_php_comments((string) file_get_contents(twiza_tags_dir() . '/cli/shelves.php'));
+    $r->assert(strpos($cli, "if (\$apply && (int) \$report['written'] > 0) {") !== false,
+        'the CLI drops it once, when it applied and wrote');
 
-    $cat = strip_php_comments((string) file_get_contents($moduleDir . '/src/Application/Tag/TagCatalogueService.php'));
+    $cat = strip_php_comments((string) file_get_contents(twiza_tags_dir() . '/src/Application/TagCatalogueService.php'));
     $r->assert((bool) preg_match('~if \(\$changed \+ \(int\) \$shelves\[\'written\'\] > 0\) \{\s*FacetCache::invalidate\(\);~', $cat),
         'the screen\'s direct add or removal drops it when it changed a link — a shelf link included (ADR-326)');
 
@@ -46423,7 +46339,8 @@ $r->test('1020. The shelf strip shows a family whole, including the shelves that
        are inside underlined. The data comes from the module — the theme carries
        no category id — and the partial renders nothing when it is absent. */
 
-    $module = (string) file_get_contents($moduleDir . '/twizasolidarity.php');
+    /* ADR-328: the strip is twizatags' since 1.73.0. */
+    $module = (string) file_get_contents(twiza_tags_dir() . '/twizatags.php');
 
     /* ── IT KEEPS THE EMPTY SHELVES, AND THAT IS THE WHOLE POINT ──
        `branchChildren()` excludes a branch with no products on purpose, and its
@@ -46454,7 +46371,7 @@ $r->test('1020. The shelf strip shows a family whole, including the shelves that
     /* ── WHERE IT APPEARS, AND NOWHERE ELSE ── */
     $r->assert(strpos($module, "Tools::getValue('controller') !== 'category'") !== false,
         'it answers nothing outside a category page');
-    $r->assert(strpos($module, 'const FAMILIES_ROOT = 202;') !== false,
+    $r->assert(strpos($module, 'public const FAMILIES_ROOT = 202;') !== false,
         'the families branch is named once rather than repeated');
     /* Counted inside the strip's own reader: since 2026-10-02 the breadcrumb
        reads the same constant for `ts_internal_crumbs` (topic 1025), and a
@@ -46826,26 +46743,30 @@ $r->test('1022. The owner\'s words of 2026-10-02: a rank, a rayon, the kiosk, th
     $ar = $units($moduleDir . '/translations/ar-SA/ModulesTwizasolidarityAdmin.ar-SA.xlf');
     $fr = $units($moduleDir . '/translations/fr-FR/ModulesTwizasolidarityAdmin.fr-FR.xlf');
     $arShop = $units($moduleDir . '/translations/ar-SA/ModulesTwizasolidarityShop.ar-SA.xlf');
-    $tags = (string) file_get_contents($moduleDir . '/views/templates/admin/tags.tpl');
+    $tags = (string) file_get_contents(twiza_tags_dir() . '/views/templates/admin/tags.tpl');
+    /* ADR-328: the tags screen is twizatags', and so are its units. */
+    $tagsAr = $units(twiza_tags_dir() . '/translations/ar-SA/ModulesTwizatagsAdmin.ar-SA.xlf');
+    $tagsFr = $units(twiza_tags_dir() . '/translations/fr-FR/ModulesTwizatagsAdmin.fr-FR.xlf');
 
     /* A placement's rank is not a customer order. */
     $r->assert(strpos($tags, "{l s='Order' d=") === false, 'the tags screen never says « Order »');
-    $r->assertSame('الترتيب', $ar['Position'] ?? null, 'it says « الترتيب »');
-    $r->assertSame('Position', $fr['Position'] ?? null, 'and « Position »');
+    $r->assertSame('الترتيب', $tagsAr['Position'] ?? null, 'it says « الترتيب »');
+    $r->assertSame('Position', $tagsFr['Position'] ?? null, 'and « Position »');
     $r->assertSame('طلب', $ar['Order'] ?? null, 'the shared « Order » unit, a real order, is untouched');
 
     /* A rayon is a تصنيف — on the tags screen, with its own source. */
     $r->assert(strpos($tags, "{l s='Category' d=") === false, 'the tags screen does not use the shared « Category » unit');
-    $r->assertSame('التصنيف', $ar['Category of products'] ?? null, 'its column reads « التصنيف »');
-    $r->assertSame('Catégorie', $fr['Category of products'] ?? null, 'and « Catégorie »');
+    $r->assertSame('التصنيف', $tagsAr['Category of products'] ?? null, 'its column reads « التصنيف »');
+    $r->assertSame('Catégorie', $tagsFr['Category of products'] ?? null, 'and « Catégorie »');
 
-    preg_match_all("~\{l s='((?:[^'\\\\]|\\\\.)*)' d='Modules\.Twizasolidarity\.Admin'~", $tags, $m);
+    preg_match_all("~\{l s='((?:[^'\\\\]|\\\\.)*)' d='Modules\.Twizatags\.Admin'~", $tags, $m);
+    $r->assert(count($m[1]) > 20, 'the tags screen\'s sentences are read');
 
     foreach ($m[1] as $source) {
         $source = str_replace("\\'", "'", $source);
 
         if (stripos($source, 'categor') !== false) {
-            $r->assert(isset($ar[$source]) && strpos($ar[$source], 'فئ') === false,
+            $r->assert(isset($tagsAr[$source]) && strpos($tagsAr[$source], 'فئ') === false,
                 'no tags-screen sentence calls a rayon « فئة »: ' . substr($source, 0, 50));
         }
     }
@@ -46856,7 +46777,7 @@ $r->test('1022. The owner\'s words of 2026-10-02: a rank, a rayon, the kiosk, th
         'Buckets do not add up to the physical total'];
     $stray = [];
 
-    foreach (['admin' => $ar, 'shop' => $arShop] as $domain => $catalogue) {
+    foreach (['admin' => $ar, 'shop' => $arShop, 'tags' => $tagsAr] as $domain => $catalogue) {
         foreach ($catalogue as $source => $target) {
             if (strpos($target, 'فئ') !== false && !in_array($source, $buckets, true)) {
                 $stray[] = $domain . ': ' . substr($source, 0, 50);
@@ -46946,7 +46867,7 @@ $r->test('1023. Three more families become shelves — by the Type a person ente
 
     /* The map itself moved into Domain\Tag\ShelfMap (ADR-326, topic 1024):
        the script reads it, and these assertions read it there. */
-    $SM = \Twiza\Solidarity\Domain\Tag\ShelfMap::class;
+    $SM = \Twiza\Tags\Domain\ShelfMap::class;
     $familyShelves = [];
 
     foreach ([207, 214, 215] as $idFamily) {
@@ -46956,7 +46877,7 @@ $r->test('1023. Three more families become shelves — by the Type a person ente
     }
 
     /* ── THE DISTRIBUTION IS READ, NOT INVENTED ── */
-    $r->assert(strpos($split, 'const FEATURE_TYPE = \Twiza\Solidarity\Domain\Tag\ShelfMap::FEATURE_TYPE;') !== false
+    $r->assert(strpos($split, 'const FEATURE_TYPE = \Twiza\Tags\Domain\ShelfMap::FEATURE_TYPE;') !== false
         && $SM::FEATURE_TYPE === 7, 'it reads the Type feature, id 7');
     $r->assert(strpos($split, 'product_lang') === false,
         'and never a product NAME — the Type a person entered is the only thing that decides');
@@ -47032,7 +46953,7 @@ $r->test('1023. Three more families become shelves — by the Type a person ente
        Tag inheritance (ADR-323) feeds the FAMILIES from the rayons. A shelf is
        a grandchild of 202; were it a tag, a rule could be pointed at it and
        the engine would start adding and taking back shelf links. */
-    $repo = (string) file_get_contents($moduleDir . '/src/Infrastructure/Persistence/TagRepository.php');
+    $repo = (string) file_get_contents(twiza_tags_dir() . '/src/Infrastructure/TagRepository.php');
     $at = strpos($repo, 'public function isTag(int $idCategory): bool');
     $body = $at === false ? '' : substr($repo, $at, 500);
     $r->assert(strpos($body, '`id_parent` = \' . $root') !== false && strpos($body, 'nleft') === false,
@@ -47043,8 +46964,8 @@ $r->test('1024. A family\'s shelves follow its link and the product\'s Type — 
     /* ADR-326, owner 2026-10-02: « ووافق على تنسيق الرفوف مع الوراثة ». The
        plan is pure: every case is arrays in, actions out. 214's real shelves
        are used, so a case reads like the catalogue it guards. */
-    $S = \Twiza\Solidarity\Domain\Tag\ShelfSync::class;
-    $SM = \Twiza\Solidarity\Domain\Tag\ShelfMap::class;
+    $S = \Twiza\Tags\Domain\ShelfSync::class;
+    $SM = \Twiza\Tags\Domain\ShelfMap::class;
     $beaute = $SM::typesByShelf(214);
     $empty = ['add' => [], 'remove' => [], 'kept_default' => [], 'orphans' => []];
 
@@ -47147,14 +47068,14 @@ $r->test('1024. A family\'s shelves follow its link and the product\'s Type — 
     $r->assertSame([13 => 231], $plan['add'], 'a scoped run (one product\'s save) acts on that product only');
 
     /* ── ONE SOURCE FOR THE MAP ── */
-    $map = (string) file_get_contents($moduleDir . '/src/Domain/Tag/ShelfMap.php');
+    $map = (string) file_get_contents(twiza_tags_dir() . '/src/Domain/ShelfMap.php');
     $r->assert(strpos($map, "'Djellaba'") !== false && strpos($map, "'Zerbia'") !== false, 'ShelfMap holds the Types');
     $files = array_merge(glob($moduleDir . '/bin/catalog/*.php'), glob($moduleDir . '/cli/*.php'),
         glob($moduleDir . '/controllers/admin/*.php'), [$moduleDir . '/twizasolidarity.php']);
     $it = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($moduleDir . '/src', FilesystemIterator::SKIP_DOTS));
 
     foreach ($it as $f) {
-        if (substr((string) $f, -4) === '.php' && realpath((string) $f) !== realpath($moduleDir . '/src/Domain/Tag/ShelfMap.php')) {
+        if (substr((string) $f, -4) === '.php' && realpath((string) $f) !== realpath(twiza_tags_dir() . '/src/Domain/ShelfMap.php')) {
             $files[] = (string) $f;
         }
     }
@@ -47183,40 +47104,34 @@ $r->test('1024. A family\'s shelves follow its link and the product\'s Type — 
     }
 
     /* ── ONE PATH: the run, the save, the screen ── */
-    $svc = strip_php_comments((string) file_get_contents($moduleDir . '/src/Application/Tag/TagInheritanceService.php'));
-    $runAt = strpos($svc, 'public function run(');
-    $runBody = $runAt === false ? '' : substr($svc, $runAt, (int) strpos($svc, 'public function reconcileProduct', $runAt) - $runAt);
-    $loopAt = strpos($runBody, '$report[\'tags\'][(int) $idTag] = $plan;');
-    $shelveAt = strpos($runBody, '$report[\'shelves\'] = $this->shelve($apply, $report[\'tags\'], $onlyTag, $productIds);');
-    $r->assert($loopAt !== false && $shelveAt !== false && $shelveAt > $loopAt,
-        'run() shelves AFTER the family links are reconciled, on every run — rule, exception, save and CLI alike');
-    $r->assert(strpos($svc, 'return $this->run(true, null, [$idProduct]);') !== false,
-        'and a product\'s save is such a run');
-    $r->assert((bool) preg_match('~private function shelve\(.*?try \{\s*return \$this->shelves->sync\(.*?catch \(\\\\Throwable \$e\)~s', $svc),
-        'a shelf error is caught inside the run: it is reported, never thrown');
-
-    $cat = strip_php_comments((string) file_get_contents($moduleDir . '/src/Application/Tag/TagCatalogueService.php'));
+    /* ADR-328: no inheritance run. A product's save shelves THAT product
+       through ShelfSyncService, which reads its collection links as they are. */
+    $tagsMain = strip_php_comments((string) file_get_contents(twiza_tags_dir() . '/twizatags.php'));
+    $r->assert(strpos($tagsMain, '(new ShelfSyncService())->sync(true, [], null, [$idProduct])') !== false,
+        'a product\'s save shelves that product from its links as they stand — no supposed change');
+    $cat = strip_php_comments((string) file_get_contents(twiza_tags_dir() . '/src/Application/TagCatalogueService.php'));
     $r->assert(strpos($cat, '$shelves = $this->shelve($idTag, $touched, $add);') !== false,
         'the main-tags screen\'s direct removal takes the shelves too');
     $r->assert((bool) preg_match('~private function shelve\(.*?try \{.*?->sync\(true,.*?catch \(\\\\Throwable \$e\)~s', $cat),
         'through the same ShelfSyncService, and never throws');
 
     /* ── THE SAVE IS NEVER BROKEN ── */
-    $module = (string) file_get_contents($moduleDir . '/twizasolidarity.php');
+    $module = (string) file_get_contents(twiza_tags_dir() . '/twizatags.php');
     foreach (['hookActionAfterUpdateProductFormHandler', 'hookActionAdminProductsControllerSaveAfter'] as $hook) {
         $at = strpos($module, 'public function ' . $hook);
-        $r->assert($at !== false && strpos(substr($module, $at, 700), '$this->reconcileProductTags(') !== false,
-            $hook . ' reconciles through the guarded method');
+        $r->assert($at !== false && strpos(substr($module, $at, 700), '$this->syncShelves(') !== false,
+            $hook . ' shelves through the guarded method');
     }
 
-    $at = strpos($module, 'private function reconcileProductTags(int $idProduct): void');
-    $body = $at === false ? '' : substr($module, $at, 1200);
-    $r->assert((bool) preg_match('~try \{.*?->reconcileProduct\(\$idProduct\);\s*\} catch \(\\\\Throwable \$e\)~s', $body),
+    $at = strpos($module, 'private function syncShelves(int $idProduct): void');
+    $body = $at === false ? '' : substr($module, $at, 1400);
+    $r->assert((bool) preg_match('~try \{.*?->sync\(true, \[\], null, \[\$idProduct\]\);.*?\} catch \(\\\\Throwable \$e\)~s', $body),
         'every error of the save path stops in a catch (\Throwable)');
-
+    $r->assert(strpos($body, 'self::$syncing') !== false && strpos($body, 'finally {') !== false,
+        'and a save in progress is never re-entered');
     /* ── THE PRODUCT API, NEVER SQL; NEVER A PRICE ── */
-    $sync = strip_php_comments((string) file_get_contents($moduleDir . '/src/Application/Tag/ShelfSyncService.php'));
-    $repo = strip_php_comments((string) file_get_contents($moduleDir . '/src/Infrastructure/Persistence/ShelfRepository.php'));
+    $sync = strip_php_comments((string) file_get_contents(twiza_tags_dir() . '/src/Application/ShelfSyncService.php'));
+    $repo = strip_php_comments((string) file_get_contents(twiza_tags_dir() . '/src/Infrastructure/ShelfRepository.php'));
     $r->assert(strpos($sync, '->deleteCategory((int) $idShelf)') !== false && strpos($sync, '->addToCategories([(int) $idShelf])') !== false,
         'shelf links change through Product::deleteCategory() and addToCategories()');
 
@@ -47231,13 +47146,13 @@ $r->test('1024. A family\'s shelves follow its link and the product\'s Type — 
         'a map id that is not really a child of its family stops that family\'s shelves');
 
     /* ── THE DRY RUN SHOWS IT, AND THE SCREEN SAYS IT IN BOTH LANGUAGES ── */
-    $cli = (string) file_get_contents($moduleDir . '/cli/tag-inheritance.php');
-    $r->assert(strpos($cli, 'TOTAL  shelve %d · unshelve %d · move %d · shelf kept by default %d · orphans %d') !== false,
+    $cli = (string) file_get_contents(twiza_tags_dir() . '/cli/shelves.php');
+    $r->assert(strpos($cli, '%s  shelve %d · unshelve %d · move %d · shelf kept by default %d · orphans %d') !== false,
         'the CLI dry run totals shelve, unshelve and move');
 
     $sentence = 'Shelves: %shelve% product(s) placed, %unshelve% taken off, %move% moved.';
     /* ADR-328: no preview panel any more — the screen says it after a direct add or removal. */
-    $r->assert(strpos((string) file_get_contents($moduleDir . '/controllers/admin/AdminTsTagsController.php'), "->t('" . $sentence . "'") !== false,
+    $r->assert(strpos((string) file_get_contents(twiza_tags_dir() . '/controllers/admin/AdminTwizaTagsController.php'), "->t('" . $sentence . "'") !== false,
         'the screen says what an add or a removal did to the shelves');
 
     foreach (['fr-FR', 'ar-SA'] as $locale) {
@@ -47268,7 +47183,8 @@ $r->test('1025. The catalogue pages follow the mockup — a trail without the in
     /* ── 2 · THE BREADCRUMB ──
        « Familles commerciales » (202) is a grouping, not a place. The module
        names it as a URL; the theme drops whatever it is handed. */
-    $main = strip_php_comments((string) file_get_contents($moduleDir . '/twizasolidarity.php'));
+    /* ADR-328: twizatags hands them over, beside the families. */
+    $main = strip_php_comments((string) file_get_contents(twiza_tags_dir() . '/twizatags.php'));
     $r->assert(strpos($main, "'ts_internal_crumbs'") !== false, 'the module hands over the crumbs to drop');
     $r->assert(preg_match('~\'ts_internal_crumbs\',\s*\[\s*\$this->context->link->getCategoryLink\(self::FAMILIES_ROOT~', $main) === 1,
         'as the link of FAMILIES_ROOT — the same constant the shelf strip reads, not a second copy of 202');
@@ -47425,7 +47341,6 @@ $r->test('1026. No screen of the module draws the switched-off English, and no s
         'AdminTsGeographyController' => ['FormLanguages::forTemplate(', 'FormLanguages::activeIds()'],
         'AdminTsSalesPointsController' => ['FormLanguages::forTemplate(', 'FormLanguages::activeIds()'],
         'AdminTsCooperativesController' => ['FormLanguages::forTemplate(', 'FormLanguages::activeIds()'],
-        'AdminTsTagsController' => ["'ts_languages' => FormLanguages::active()", 'FormLanguages::activeIds()'],
         'AdminTsTaxonomyController' => ['FormLanguages::active()'],
     ];
     foreach ($uses as $name => $needles) {
@@ -47433,6 +47348,11 @@ $r->test('1026. No screen of the module draws the switched-off English, and no s
         foreach ($needles as $needle) {
             $r->assert(strpos($src, $needle) !== false, $name . ' draws and reads through ' . $needle);
         }
+    }
+    /* ADR-328: the main-tags screen is twizatags', with its own copy of the helper. */
+    $tagsCtrl = $code($read(twiza_tags_dir() . '/controllers/admin/AdminTwizaTagsController.php'));
+    foreach (["'ts_languages' => FormLanguages::active()", 'FormLanguages::activeIds()'] as $needle) {
+        $r->assert(strpos($tagsCtrl, $needle) !== false, 'AdminTwizaTagsController draws and reads through ' . $needle);
     }
     $r->assert(strpos($code($read($moduleDir . '/twizasolidarity.php')), 'FormLanguages::active()') !== false,
         'the « Configurer » page uses the same helper');
@@ -47485,7 +47405,7 @@ $r->test('1026. No screen of the module draws the switched-off English, and no s
         'AdminTwizaBadgesController completes the hidden languages on creation only');
     $r->assert(preg_match_all('~completeNewRecord\(~', $code($read($moduleDir . '/controllers/admin/AdminTsGeographyController.php'))) === 1,
         'geography calls it once, behind the $isNew switch');
-    $tagService = $code($read($moduleDir . '/src/Application/Tag/TagCatalogueService.php'));
+    $tagService = $code($read(twiza_tags_dir() . '/src/Application/TagCatalogueService.php'));
     $r->assert(strpos($tagService, '$names[2]') === false && strpos($tagService, "\\Configuration::get('PS_LANG_DEFAULT')") !== false,
         'a new tag\'s hidden languages and link_rewrite come from the default language, not from id 2');
     $r->assert(preg_match('~public function rename\(.*?if \(trim\(\(string\) \$name\) !== \x27\x27\)~s', $tagService) === 1,
