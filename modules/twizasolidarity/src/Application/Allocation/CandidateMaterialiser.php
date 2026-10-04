@@ -65,6 +65,8 @@ final class CandidateMaterialiser
     public const F_PROVINCE = 'seller_province';
     public const F_CITY = 'seller_city';
     public const F_SELLABLE = 'sellable_quantity';
+    /** ADR-327 §4 — 1 when the cooperative holds a preferring badge for this product. */
+    public const F_BADGE_PREFERENCE = 'badge_preference';
 
     /** @var \Db */
     private $db;
@@ -171,7 +173,8 @@ final class CandidateMaterialiser
         int $idLang = 2,
         string $provenance = CandidateReason::SOURCE_NATURAL,
         ?array $sellableOverride = null,
-        ?array $geographyOverride = null
+        ?array $geographyOverride = null,
+        ?array $preferenceOverride = null
     ): OpportunityInput {
 
         /* ── COLLAPSE TO COOPERATIVE, BEFORE ANY COMPARISON ────────────
@@ -198,6 +201,12 @@ final class CandidateMaterialiser
             : $this->facts->factsForCooperatives(
                 array_map('intval', array_keys($byCooperative)), FactWindow::LIFETIME);
 
+        /* ADR-327 §4 — who holds, valid, a badge that prefers it for this
+           product. One batched question; an override means DO NOT QUERY. */
+        $preferred = $preferenceOverride ?? ($byCooperative === [] ? []
+            : \Twiza\Solidarity\Infrastructure\Badges\BadgesModule::preferred($idProduct,
+                array_map('intval', array_keys($byCooperative))));
+
         $sellable = [];
         $candidates = [];
 
@@ -217,7 +226,8 @@ final class CandidateMaterialiser
                 $geographyOverride === null ? null
                     : ($geographyOverride[$cooperativeId]
                         ?? ['region' => null, 'province' => null, 'city' => null]),
-                $governed[$cooperativeId] ?? []);
+                $governed[$cooperativeId] ?? [],
+                !empty($preferred[$cooperativeId]));
         }
 
         $reasons = [$provenance];
@@ -248,7 +258,8 @@ final class CandidateMaterialiser
         array $sellableFor,
         string $provenance,
         ?array $geography = null,
-        array $governedFacts = []
+        array $governedFacts = [],
+        bool $preferred = false
     ): CandidateSnapshot {
         $reasons = [];
         $eligibleOfferIds = [];
@@ -294,7 +305,7 @@ final class CandidateMaterialiser
             $reasons[] = CandidateReason::ELIGIBLE;
         }
 
-        $facts = $this->factsFor($cooperativeId, $bestSellable, $reasons, $geography, $governedFacts);
+        $facts = $this->factsFor($cooperativeId, $bestSellable, $reasons, $geography, $governedFacts, $preferred);
 
         return new CandidateSnapshot($cooperativeId, $eligibleOfferIds ?: array_map(
             static function (array $r): int {
@@ -337,7 +348,8 @@ final class CandidateMaterialiser
         ?int $sellable,
         array &$reasons,
         ?array $geographyOverride = null,
-        array $governed = []
+        array $governed = [],
+        bool $preferred = false
     ): array {
 
         $map = [
@@ -385,6 +397,15 @@ final class CandidateMaterialiser
             $facts[self::F_SELLABLE] = MeasuredValue::measured(
                 $sellable, null, 'ts_stock_movement', 'current');
             $reasons[] = CandidateReason::FACT_SELLABLE;
+        }
+
+        /* ADR-327 §4 — a fact, never a score: 1 or 0, read by the fairness
+           stage only inside its near-tie band. Not holding one is a real
+           zero, so it is measured either way. */
+        $facts[self::F_BADGE_PREFERENCE] = MeasuredValue::measured($preferred ? 1 : 0, null, 'ts_badge', 'current');
+
+        if ($preferred) {
+            $reasons[] = CandidateReason::FACT_BADGE_PREFERENCE;
         }
 
         return $facts;

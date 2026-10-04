@@ -70,6 +70,8 @@ final class CandidateReason
     public const FACT_PROVINCE = 'FACT.SELLER_PROVINCE';
     public const FACT_CITY = 'FACT.SELLER_CITY';
     public const FACT_SELLABLE = 'FACT.SELLABLE_QUANTITY';
+    /** ADR-327 §4 — holds, valid, a badge that prefers it for this product. */
+    public const FACT_BADGE_PREFERENCE = 'FACT.BADGE_PREFERENCE';
 
     /* ── ABSTAIN: unknown, and never silently a zero ──────────────────── */
 

@@ -120,7 +120,9 @@ final class ProductionSnapshotAdapter
                is how the policy is told there is nothing to compare — not a
                zero, which would be a measurement nobody made. */
             FeatureValue::abstain(),
-            self::translate($c->fact($M::F_SELLABLE), $M::F_SELLABLE)
+            self::translate($c->fact($M::F_SELLABLE), $M::F_SELLABLE),
+            /* ADR-327 §4. */
+            self::translate($c->fact($M::F_BADGE_PREFERENCE), $M::F_BADGE_PREFERENCE)
         );
     }
 

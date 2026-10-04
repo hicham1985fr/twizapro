@@ -54,6 +54,9 @@ final class AllocationCandidate
     /** @var FeatureValue units this offer can actually sell today */
     public $sellableQuantity;
 
+    /** ADR-327 §4 — holds a preferring badge for this product (1/0); abstains when unknown. */
+    public $badgePreference;
+
     public function __construct(
         string $cooperativeId,
         string $offerId,
@@ -64,7 +67,8 @@ final class AllocationCandidate
         FeatureValue $province,
         FeatureValue $region,
         FeatureValue $declaredLeadTimeDays,
-        FeatureValue $sellableQuantity
+        FeatureValue $sellableQuantity,
+        ?FeatureValue $badgePreference = null
     ) {
         $this->cooperativeId = $cooperativeId;
         $this->offerId = $offerId;
@@ -76,6 +80,7 @@ final class AllocationCandidate
         $this->region = $region;
         $this->declaredLeadTimeDays = $declaredLeadTimeDays;
         $this->sellableQuantity = $sellableQuantity;
+        $this->badgePreference = $badgePreference ?? FeatureValue::abstain();
     }
 
     /**
@@ -103,7 +108,8 @@ final class AllocationCandidate
         ?string $region = null,
         ?int $declaredLeadTimeDays = null,
         ?int $sellableQuantity = null,
-        ?string $offerId = null
+        ?string $offerId = null,
+        bool $badgePreference = false
     ): self {
         $count = static function (int $n): FeatureValue {
             return $n === 0 ? FeatureValue::governedZero() : FeatureValue::measured($n);
@@ -122,7 +128,8 @@ final class AllocationCandidate
             $maybe($province),
             $maybe($region),
             $maybe($declaredLeadTimeDays),
-            $maybe($sellableQuantity)
+            $maybe($sellableQuantity),
+            $badgePreference ? FeatureValue::measured(1) : FeatureValue::governedZero()
         );
     }
 
@@ -152,5 +159,11 @@ final class AllocationCandidate
             FeatureValue::measured((int) $this->eligibleOpportunities->value() + 1);
 
         return $clone;
+    }
+
+    /** ADR-327 §4 — true only when MEASURED as holding a preferring badge. */
+    public function isBadgePreferred(): bool
+    {
+        return $this->badgePreference->state() === FeatureValue::MEASURED && (int) $this->badgePreference->value() === 1;
     }
 }

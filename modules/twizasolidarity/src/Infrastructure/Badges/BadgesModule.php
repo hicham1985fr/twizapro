@@ -72,4 +72,30 @@ final class BadgesModule
             return $all;
         }
     }
+    /**
+     * ADR-327 §4 — for each partner, does it hold, valid, a badge that
+     * prefers it for this product? False for all without twizabadges.
+     *
+     * @param int[] $partnerIds
+     *
+     * @return array<int, bool>
+     */
+    public static function preferred(int $idProduct, array $partnerIds): array
+    {
+        $none = [];
+
+        foreach ($partnerIds as $id) {
+            $none[(int) $id] = false;
+        }
+
+        if (!self::available() || !class_exists('\\Twiza\\Badges\\Application\\AllocationPreference')) {
+            return $none;
+        }
+
+        try {
+            return (new \Twiza\Badges\Application\AllocationPreference())->preferred($idProduct, array_keys($none)) + $none;
+        } catch (\Throwable $e) {
+            return $none;
+        }
+    }
 }
