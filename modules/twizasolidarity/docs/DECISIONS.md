@@ -8213,3 +8213,21 @@ leaving them external, which P17-E4 already flagged as a durability risk.
   · Measured: 42 observed opportunities, 4 competitive, 0 would change with
     the band — no badge is marked preferring yet. Suite 30,095 assertions, 0
     failed (topic 1029).
+- **Amendment to §5 — 2026-10-04 (owner: « يجب أن تظهر شارات الشريك في
+  صفحته العامة »).** A partner's PUBLISHED badges are shown on the partner's
+  own public page, as BADGE-1 already did; they are still never shown on a
+  product page or a product card. An expired certificate is not published
+  and so does not show there either.
+  · Demonstration partners stay off the storefront (ADR-303). An employee
+    previews one from the partners screen (eye icon): the link carries a
+    token bound to that partner and that active employee, keyed by the
+    shop's secret (`PartnerPreview`); the page says it is a preview and is
+    not indexed. A visitor, or a forged token, still gets 404.
+  · Development demo data (owner: « apply demo data to as many partners as
+    possible »): `modules/twizabadges/bin/demo-partner-badges.php` gave 202
+    active supplying partners DEMO-* badges — 183 « Fournit TWIZA
+    aujourd'hui », 157 « Fait main », 78 « Porté par des femmes », 53
+    « Emploie des jeunes », 68 « Partenaire vérifié » with 71 demo
+    verifications (4 ending within 30 days, 2 ended). No real certification
+    badge is used. `--rollback` removes exactly what was written (ledger
+    committed). Topic 1030.
