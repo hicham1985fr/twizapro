@@ -189,6 +189,15 @@ final class ReplenishmentOfferSelectionService
                 'message' => $messages[$code] ?? 'That offer is not usable.'];
         }
 
+        /* ADR-327 §4 — no new supply is asked of a partner that does not hold
+           the certificate the product requires, valid. */
+        $gate = \Twiza\Solidarity\Infrastructure\Badges\BadgesModule::supplierRefusal(
+            (int) $offer['id_product'], (int) $offer['id_ts_cooperative']);
+
+        if ($gate !== '') {
+            return ['ok' => false, 'code' => 'badge_requirement_unmet', 'message' => $gate];
+        }
+
         return ['ok' => true, 'code' => 'eligible', 'message' => 'The offer is usable.'];
     }
 
