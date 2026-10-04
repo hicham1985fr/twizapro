@@ -47634,4 +47634,62 @@ $r->test('1027. Every claim expires, and the end is seen coming — on the scree
     }
 });
 
+/* ── 1028. ADR-327 §4 — a product's badge may require it of whoever supplies it ── */
+$r->test('1028. Two products, two competitions — a gating badge admits only its valid holders, at every door', function (TestRunner $r) use ($moduleDir) {
+    $read = static function (string $path): string {
+        return strip_php_comments((string) file_get_contents($path));
+    };
+
+    /* ── 1. THE BADGE CARRIES THE GATE, AND ONLY ONE BOTH SIDES CAN CARRY ── */
+    $sql = (string) file_get_contents(twiza_badges_dir() . '/sql/install.sql');
+    $r->assert(strpos($sql, '`gates_suppliers` TINYINT(1) UNSIGNED NOT NULL DEFAULT 0') !== false,
+        'the flag is a column, off by default: nothing is gated until an employee says so');
+    $catalogue = $read(twiza_badges_dir() . '/src/Application/BadgeCatalogueService.php');
+    $r->assert(strpos($catalogue, 'A badge that limits who may supply must be one both a product and a partner can carry.') !== false,
+        'a badge only one side can carry gates nothing, and is refused');
+    $r->assert(strpos((string) file_get_contents(twiza_badges_dir() . '/upgrade/upgrade-1.2.0.php'), "LIKE \\'gates_suppliers\\'") !== false,
+        'the migration adds the column only when missing');
+
+    /* ── 2. THE GATE ANSWERS; IT REFUSES NOTHING ITSELF ── */
+    $gate = $read(twiza_badges_dir() . '/src/Application/SupplierGate.php');
+    $r->assert(strpos($gate, 'BadgePublication::isPublished(') !== false,
+        'a partner counts as holding the badge by the one rule that says what is published — so an expired certificate stops counting by itself');
+    $r->assert(strpos($gate, '`live_assignment_key` = a.`id_ts_badge_assignment`') !== false,
+        'only the LIVE verification is read, never a withdrawn one');
+    $r->assert(strpos($gate, 'b.`gates_suppliers` = 1') !== false && strpos($gate, 'b.`active` = 1') !== false,
+        'a switched-off badge gates nothing');
+    foreach (['INSERT', 'UPDATE', 'DELETE'] as $write) {
+        $r->assert(stripos($gate, $write . ' ') === false, 'the gate writes nothing (' . $write . ')');
+    }
+    $bridge = $read($moduleDir . '/src/Infrastructure/Badges/BadgesModule.php');
+    $r->assert(strpos($bridge, 'public static function supplierRefusal(') !== false
+        && strpos($bridge, 'public static function admitted(') !== false,
+        'twizasolidarity asks through BadgesModule');
+    $r->assert(substr_count($bridge, 'if (!self::available()') >= 2,
+        'and without twizabadges no product is gated — nothing is refused');
+
+    /* ── 3. EVERY DOOR ASKS ── */
+    $doors = [
+        'controllers/admin/AdminTsSupplyCallsController.php' => 'BadgesModule::admitted(',
+        'controllers/admin/AdminTsCooperativeOffersController.php' => 'BadgesModule::supplierRefusal(',
+        'src/Application/Receiving/ReceivingCommitService.php' => 'BadgesModule::supplierRefusal(',
+        'src/Application/Allocation/AllocationOpportunityObserver.php' => 'BadgesModule::supplierRefusal(',
+        'src/Application/Replenishment/ReplenishmentOfferSelectionService.php' => 'BadgesModule::supplierRefusal(',
+    ];
+    foreach ($doors as $file => $call) {
+        $r->assert(strpos($read($moduleDir . '/' . $file), $call) !== false, basename($file) . ' asks the gate');
+    }
+    $offers = $read($moduleDir . '/controllers/admin/AdminTsCooperativeOffersController.php');
+    $r->assertSame(2, substr_count($offers, 'BadgesModule::supplierRefusal('),
+        'both doors to an approved offer are gated — the form and the status action');
+    $allocator = $read($moduleDir . '/src/Application/Allocation/AllocationOpportunityObserver.php');
+    $r->assert(preg_match("~\\\$verdict\['eligible'\] && \(int\) \\\$stock <= 0~", $allocator) === 1,
+        'the allocator keeps a partner that already holds SELLABLE stock — received while its certificate was valid');
+    $r->assert(strpos($allocator, "'reason' => 'badge_requirement_unmet'") !== false,
+        'and a refused one is NOT_ELIGIBLE with a reason, never silently dropped');
+    $calls = (string) file_get_contents($moduleDir . '/views/templates/admin/supply_calls.tpl');
+    $r->assert(strpos($calls, '{if !$c.uncertified} checked{/if}') !== false,
+        'a suggested producer without the certificate is left unticked; the employee may still ask it, and is told');
+});
+
 exit($r->summary());
