@@ -103,6 +103,18 @@ final class BadgeCatalogueService
             return 'A badge that limits who may supply must be one both a product and a partner can carry.';
         }
 
+        /* ADR-327 §4 — a preference is a PARTNER's badge weighing in the
+           allocator: a badge no partner can carry prefers nobody. */
+        if (!empty($input['allocation_preference'])
+            && !BadgeScope::admits((int) ($input['entity_scope'] ?? 0), BadgeEntityType::COOPERATIVE)) {
+            return 'A badge that tips the allocation must be one a partner can carry.';
+        }
+
+        if ((int) ($input['preference_category'] ?? 0) > 0
+            && !\Validate::isLoadedObject(new \Category((int) $input['preference_category']))) {
+            return 'That category does not exist.';
+        }
+
         if (!BadgeSemantics::isValid((string) ($input['semantics'] ?? ''))) {
             return 'A badge either describes something or claims something.';
         }
@@ -203,6 +215,8 @@ final class BadgeCatalogueService
             'position' => (int) ($input['position'] ?? 0),
             'active' => array_key_exists('active', $input) ? !empty($input['active']) : true,
             'gates_suppliers' => !empty($input['gates_suppliers']),
+            'allocation_preference' => !empty($input['allocation_preference']),
+            'preference_category' => (int) ($input['preference_category'] ?? 0),
         ], $employee);
 
         if ($id < 1) {
@@ -243,6 +257,8 @@ final class BadgeCatalogueService
             'position' => (int) ($input['position'] ?? 0),
             'active' => !empty($input['active']),
             'gates_suppliers' => !empty($input['gates_suppliers']),
+            'allocation_preference' => !empty($input['allocation_preference']),
+            'preference_category' => (int) ($input['preference_category'] ?? 0),
         ], $employee);
 
         /* Anything read before this write is now a lie. */
