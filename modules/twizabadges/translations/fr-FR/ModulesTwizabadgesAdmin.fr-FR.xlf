@@ -989,6 +989,34 @@
         <source>Holders only supply it</source>
         <target>Fourni par ses seuls détenteurs</target>
       </trans-unit>
+      <trans-unit id="2ebefccdda76133e8c2d0a26bf0fcd9b4bb44023" resname="A badge that tips the allocation must be one a partner can carry.">
+        <source>A badge that tips the allocation must be one a partner can carry.</source>
+        <target>Une vignette qui fait pencher la répartition doit pouvoir être portée par un partenaire.</target>
+      </trans-unit>
+      <trans-unit id="c5883db22c53bfe4cbf66033a9756a6efa0c22cf" resname="That category does not exist.">
+        <source>That category does not exist.</source>
+        <target>Cette catégorie n’existe pas.</target>
+      </trans-unit>
+      <trans-unit id="8674188198d50408d45f0eaddfdd5d4a5cfb36bd" resname="Prefer its holder when the allocation is nearly level">
+        <source>Prefer its holder when the allocation is nearly level</source>
+        <target>Préférer son détenteur quand la répartition est presque à égalité</target>
+      </trans-unit>
+      <trans-unit id="4f1b20fbc22e2e0b6dea6206fa868aaef4106003" resname="For the products of">
+        <source>For the products of</source>
+        <target>Pour les produits de</target>
+      </trans-unit>
+      <trans-unit id="c327ac3f24843457e2f1ab14a8a7ff862d4942ca" resname="For every product">
+        <source>For every product</source>
+        <target>Pour tous les produits</target>
+      </trans-unit>
+      <trans-unit id="d6815ff084087237d55f10550f7c05ae3ce4e9a3" resname="Fairness comes first: among the partners nearly as owed as the most owed one, the holder is preferred. It never wins over a partner clearly more owed.">
+        <source>Fairness comes first: among the partners nearly as owed as the most owed one, the holder is preferred. It never wins over a partner clearly more owed.</source>
+        <target>L’équité d’abord : parmi les partenaires presque aussi en attente que le plus en attente, le détenteur est préféré. Il ne l’emporte jamais sur un partenaire nettement plus en attente.</target>
+      </trans-unit>
+      <trans-unit id="a72a05e77f5e6a5a1ee2249f2b79a8c2acf65fbe" resname="Preferred when nearly level">
+        <source>Preferred when nearly level</source>
+        <target>Préféré à quasi-égalité</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>
