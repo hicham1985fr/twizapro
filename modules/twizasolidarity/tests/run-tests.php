@@ -47769,4 +47769,57 @@ $r->test('1029. A preferring badge tips a near tie and never decides — and the
         'and real orders still run only the approved policy until the owner approves the new identity');
 });
 
+/* ── 1030. A partner's badges on its own page; a demo partner seen only in an employee's preview ── */
+$r->test('1030. A partner\'s badges show on its own page, and a demonstration partner only in an employee\'s preview', function (TestRunner $r) use ($moduleDir) {
+    $read = static function (string $p): string {
+        return strip_php_comments((string) file_get_contents($p));
+    };
+
+    /* ── 1. THE BADGES ARE ON THE PARTNER'S PAGE, AND ONLY PUBLISHED ONES ── */
+    $controller = $read($moduleDir . '/controllers/front/cooperative.php');
+    $r->assert(strpos($controller, "'ts_cooperative_badges' => \$this->cooperativeBadges(\$idCooperative)") !== false,
+        'the public page carries the partner\'s badges');
+    $r->assert(strpos($controller, 'BadgeDisplayService())->forEntity(') !== false,
+        'through forEntity, which returns only what BadgePublication publishes — an expired certificate does not show');
+
+    /* ── 2. A DEMO PARTNER STAYS OFF THE STOREFRONT (ADR-303) ── */
+    $directory = $read($moduleDir . '/src/Application/Directory/CooperativeDirectoryService.php');
+    $r->assert(strpos($directory, "public function all(\$idLang, bool \$includeDemo = false)") !== false
+        && strpos($directory, "\$demo = \$includeDemo ? '' : \\Twiza\\Solidarity\\Domain\\Cooperative\\PublicVisibility::notDemoSql('c');") !== false,
+        'the directory hides demo partners unless a caller explicitly asks');
+    $r->assert(strpos($controller, '(int) $this->context->language->id,' . "\n" . '            $this->isPreview()') !== false,
+        'the page asks for demo partners only through isPreview()');
+    $r->assert(strpos($controller, "PartnerPreview::isValid(") !== false,
+        'and isPreview() is the token check, nothing else');
+
+    /* ── 3. THE TOKEN IS THE BACK OFFICE'S ── */
+    $P = '\\Twiza\\Solidarity\\Infrastructure\\PrestaShop\\PartnerPreview';
+    if (!defined('_COOKIE_KEY_')) {
+        define('_COOKIE_KEY_', 'test-key-1030');
+    }
+    $r->assert(!$P::isValid(1686, 0, 'x') && !$P::isValid(0, 1, 'x') && !$P::isValid(1686, 1, ''),
+        'no token, no employee or no partner: no preview');
+    $r->assert($P::token(1686, 1) !== $P::token(1687, 1) && $P::token(1686, 1) !== $P::token(1686, 2),
+        'a token is bound to one partner and one employee');
+    $preview = $read($moduleDir . '/src/Infrastructure/PrestaShop/PartnerPreview.php');
+    $r->assert(strpos($preview, 'hash_equals(') !== false && strpos($preview, '(int) $employee->active === 1') !== false,
+        'compared in constant time, for an ACTIVE employee only');
+    $r->assert(strpos($controller, "\$page['meta']['robots'] = 'noindex,nofollow';") !== false,
+        'a preview is never indexed');
+    $tpl = (string) file_get_contents($moduleDir . '/views/templates/front/detail.tpl');
+    $r->assert(strpos($tpl, 'class="cd-preview"') !== false
+        && strpos((string) file_get_contents($moduleDir . '/views/css/directory.css'), '.cd-preview') !== false,
+        'and says so on the page, with a rule to draw it');
+    $admin = $read($moduleDir . '/controllers/admin/AdminTsCooperativesController.php');
+    $r->assert(strpos($admin, 'PartnerPreview::params($idPartner, $idEmployee)') !== false,
+        'the partners screen makes the preview link, with the employee from the session');
+
+    /* ── 4. THE DEMO DATA IS REVERSIBLE ── */
+    $script = (string) file_get_contents(twiza_badges_dir() . '/bin/demo-partner-badges.php');
+    $r->assert(strpos($script, '--rollback') !== false && strpos($script, 'demo-partner-badges.applied.json') !== false,
+        'the demo badges keep a ledger and roll back exactly what they wrote');
+    $r->assert(strpos($script, "'DEMO-") !== false && stripos($script, "'CERT-ONSSA'") === false && stripos($script, "'CERT-BIO'") === false,
+        'and use DEMO-* badges only, never a real certification');
+});
+
 exit($r->summary());
