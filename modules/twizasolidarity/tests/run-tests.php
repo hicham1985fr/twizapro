@@ -42614,12 +42614,27 @@ function (TestRunner $r) use ($moduleDir) {
                 $name . ' sends nothing outward ("' . $needle . '")');
         }
 
-        foreach ([
-            'StockAvailable', 'ts_stock_movement', 'ts_ledger', 'Allocation',
+        /* ADR-327 §4 (owner, 2026-10-04) — a badge may now INFORM the
+           allocation: a preferring badge tips a near tie, a gating badge
+           admits its holders. It still never ALLOCATES: the word stays
+           allowed only as the column and the read-only answer, and nothing
+           here reads or writes stock, prices or settlements. */
+        $allocationWord = in_array($name, ['AllocationPreference.php', 'BadgeCatalogueService.php'], true)
+            ? [] : ['Allocation'];
+
+        foreach (array_merge([
+            'StockAvailable', 'ts_stock_movement', 'ts_ledger',
             'price', 'Settlement',
-        ] as $needle) {
+        ], $allocationWord) as $needle) {
             $r->assert(stripos($source, $needle) === false,
                 $name . ' is display only, and never touches "' . $needle . '"');
+        }
+
+        if ($name === 'AllocationPreference.php') {
+            foreach (['INSERT ', 'UPDATE ', 'DELETE ', 'ts_allocation'] as $write) {
+                $r->assert(stripos($source, $write) === false,
+                    'the preference only answers — it writes nothing and reads no allocation (' . trim($write) . ')');
+            }
         }
     }
 });$r->test('962. Assigning a badge and publishing a claim are two permissions',
@@ -47690,6 +47705,68 @@ $r->test('1028. Two products, two competitions — a gating badge admits only it
     $calls = (string) file_get_contents($moduleDir . '/views/templates/admin/supply_calls.tpl');
     $r->assert(strpos($calls, '{if !$c.uncertified} checked{/if}') !== false,
         'a suggested producer without the certificate is left unticked; the employee may still ask it, and is told');
+});
+
+/* ── 1029. ADR-327 §4 — a preferring badge tips a near tie, never decides ── */
+$r->test('1029. A preferring badge tips a near tie and never decides — and the approved policy is untouched', function (TestRunner $r) use ($moduleDir) {
+    $P = '\\Twiza\\Solidarity\\Domain\\Policy\\V1\\SolidarityV1Policy';
+    $C = '\\Twiza\\Solidarity\\Domain\\Policy\\V1\\AllocationCandidate';
+    $O = '\\Twiza\\Solidarity\\Domain\\Policy\\V1\\AllocationOpportunity';
+    $o = new $O('op-badge', '1', 1, null, null, null, 0, 0.0);
+    $band = new $P(['badge_band' => $P::BADGE_BAND_NARROW]);
+    $win = static function ($policy, array $cs) use ($o): array {
+        $res = $policy->choose($cs, $o);
+
+        return [$res['winner']->cooperativeId, $res['reasons']];
+    };
+
+    /* ── 1. THE APPROVED POLICY IS UNCHANGED ── */
+    $r->assertSame('solidarity-v1-offline-1/1743361d8a95', (new $P())->identity(),
+        'without the band the policy keeps the identity the owner approved');
+    $r->assert($band->identity() !== (new $P())->identity(),
+        'with the band it is a DIFFERENT identity, so its results can never pass for the approved ones');
+    $r->assertSame(1.0, $P::BADGE_BAND_NARROW, 'the band is the owner\'s « narrow »: less than one assignment owed');
+
+    /* ── 2. NEARLY LEVEL: THE HOLDER IS PREFERRED ── */
+    [$w, $why] = $win($band, [$C::of('A', 1, 10, null, null, null, null, null, 5),
+        $C::of('B', 1, 9, null, null, null, null, null, 5, null, true)]);
+    $r->assertSame('B', $w, 'a holder 0.1 assignment behind is preferred');
+    $r->assert(in_array($P::R_BADGE_PREFERENCE, $why, true), 'and the reason says the badge decided');
+    [$w] = $win(new $P(), [$C::of('A', 1, 10, null, null, null, null, null, 5),
+        $C::of('B', 1, 9, null, null, null, null, null, 5, null, true)]);
+    $r->assertSame('A', $w, 'the approved policy, the same pool: fairness alone, A');
+
+    /* ── 3. CLEARLY BEHIND: FAIRNESS WINS ── */
+    [$w, $why] = $win($band, [$C::of('A', 1, 20, null, null, null, null, null, 5),
+        $C::of('B', 5, 20, null, null, null, null, null, 5, null, true)]);
+    $r->assertSame('A', $w, 'a holder four assignments behind never wins');
+    $r->assert(!in_array($P::R_BADGE_PREFERENCE, $why, true), 'and the badge is not named as a reason');
+
+    /* ── 4. THE MOST OWED IS THE HOLDER: FAIRNESS IS THE REASON ── */
+    [$w, $why] = $win($band, [$C::of('A', 1, 10, null, null, null, null, null, 5, null, true),
+        $C::of('B', 2, 10, null, null, null, null, null, 5)]);
+    $r->assertSame('A', $w, 'the most owed holder wins');
+    $r->assert(in_array($P::R_FAIRNESS_DEFICIT_HIGHER, $why, true) && !in_array($P::R_BADGE_PREFERENCE, $why, true),
+        'and fairness, not the badge, is recorded as deciding');
+
+    /* ── 5. A THRESHOLD, NEVER A WEIGHT; A FACT, NEVER A SCORE ── */
+    $policy = strip_php_comments((string) file_get_contents($moduleDir . '/src/Domain/Policy/V1/SolidarityV1Policy.php'));
+    $r->assert(strpos($policy, '($best - $deficits[$i]) < $band - 1e-9') !== false,
+        'the band is a comparison against the best deficit — nothing is multiplied or added');
+    $materialiser = strip_php_comments((string) file_get_contents($moduleDir . '/src/Application/Allocation/CandidateMaterialiser.php'));
+    $r->assert(strpos($materialiser, "MeasuredValue::measured(\$preferred ? 1 : 0, null, 'ts_badge', 'current')") !== false,
+        'the preference reaches the policy as a measured 1 or 0');
+    $r->assert(strpos($materialiser, 'BadgesModule::preferred($idProduct,') !== false,
+        'asked once per opportunity, of twizabadges');
+
+    /* ── 6. OBSERVED IN THE SHADOW, NEVER WRITTEN THERE ── */
+    $cli = (string) file_get_contents($moduleDir . '/cli/shadow-v1.php');
+    $r->assert(strpos($cli, "'compare-badge-band'") !== false
+        && strpos($cli, 'a comparison is never written to the shadow ledger') !== false,
+        'the shadow comparison runs both policies and writes nothing');
+    $r->assertSame('solidarity-v1-offline-1/1743361d8a95',
+        \Twiza\Solidarity\Application\Allocation\OperationalAllocationService::APPROVED_POLICY_IDENTITY,
+        'and real orders still run only the approved policy until the owner approves the new identity');
 });
 
 exit($r->summary());
