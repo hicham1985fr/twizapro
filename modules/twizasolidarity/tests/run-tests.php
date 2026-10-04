@@ -47832,4 +47832,82 @@ $r->test('1031. A collection is filled with tools, not rules — the bulk filter
         'DECISIONS.md records step 3');
 });
 
+$r->test('1032. A seasonal collection opens and closes on its days, and the module only undoes what it did (ADR-328 §5)', function (TestRunner $r) use ($moduleDir) {
+    $tags = twiza_tags_dir();
+    $W = \Twiza\Tags\Domain\SeasonWindow::class;
+
+    /* ── WHERE TODAY STANDS: both days included ── */
+    $r->assertSame('always', $W::state(null, null, '2026-10-04'), 'no days: not seasonal');
+    $r->assertSame('upcoming', $W::state('2026-10-05', '2026-10-09', '2026-10-04'), 'before the start: upcoming');
+    $r->assertSame('open', $W::state('2026-10-04', '2026-10-09', '2026-10-04'), 'the first day is open');
+    $r->assertSame('open', $W::state('2026-10-01', '2026-10-04', '2026-10-04'), 'and so is the last');
+    $r->assertSame('ended', $W::state('2026-10-01', '2026-10-03', '2026-10-04'), 'the day after the end: ended');
+    $r->assertSame('open', $W::state(null, '2026-10-04', '2026-10-04'), 'no start: open until the end');
+    $r->assertSame('open', $W::state('2026-10-01', null, '2027-05-01'), 'no end: open from the start on');
+
+    /* ── WHAT TO DO: only undo what the season did ── */
+    $r->assertSame('off', $W::decide('ended', true, false), 'an active collection out of season is switched off');
+    $r->assertSame('on', $W::decide('open', false, true), 'one the season switched off comes back in season');
+    $r->assertSame('leave', $W::decide('open', false, false), 'one a PERSON switched off stays off, whatever its days');
+    $r->assertSame('leave', $W::decide('open', true, false), 'an active one in season is left');
+    $r->assertSame('leave', $W::decide('upcoming', false, true), 'and one already off out of season');
+    $r->assertSame('on', $W::decide('always', false, true), 'clearing the days gives back what the season took');
+
+    /* ── what cannot be saved ── */
+    $r->assert($W::refusal('2026-10-09', '2026-10-04') !== '', 'an end before the start is refused');
+    $r->assert($W::refusal('04/10/2026', '') !== '', 'and a date not written YYYY-MM-DD');
+    $r->assert($W::refusal('2026-02-30', '') !== '', 'and a day that does not exist');
+    $r->assertSame('', $W::refusal('', ''), 'two empty days clear the season');
+
+    /* ── NO CRON: the storefront looks, at most every ten minutes, and never breaks a page ── */
+    $svc = strip_php_comments((string) file_get_contents($tags . '/src/Application/SeasonService.php'));
+    $r->assertSame(600, \Twiza\Tags\Application\SeasonService::CHECK_EVERY, 'at most once every ten minutes');
+    $r->assert(strpos($svc, '$now - (int) \Configuration::get(self::CFG_CHECKED) < self::CHECK_EVERY') !== false,
+        'the time of the last look is kept and read');
+    $main = strip_php_comments((string) file_get_contents($tags . '/twizatags.php'));
+    $r->assert((bool) preg_match('~try \{\s*\(new SeasonService\(\)\)->applyIfDue\(time\(\)\);\s*\} catch \(\\\\Throwable \$e\)~', $main),
+        'the header applies the seasons inside a try: a late season never takes a page down');
+    $r->assert(strpos($svc, 'new \Category($idTag)') !== false && strpos($svc, '$category->update()') !== false,
+        'a collection is switched through PrestaShop\'s Category, so menus, filters and its page follow');
+    $r->assert(stripos($svc, 'category_product') === false && strpos($svc, 'addToCategories') === false && strpos($svc, 'deleteCategory') === false,
+        'and its products are never touched');
+    $r->assert(strpos($svc, 'FacetCache::invalidate();') !== false, 'the filter counts are dropped when a collection changes');
+
+    /* ── a person's change wins ── */
+    $ctrl = strip_php_comments((string) file_get_contents($tags . '/controllers/admin/AdminTwizaTagsController.php'));
+    $r->assert(strpos($ctrl, "'save_season' => 'edit'") !== false, 'saving a season needs the edit right');
+    $r->assert(strpos($ctrl, 'if ($active !== $wasActive) {') !== false && strpos($ctrl, '$this->seasons->releaseByHand($idTag);') !== false,
+        'switching a collection on or off by hand takes it from the season; a rename alone does not');
+
+    /* ── the table, kept ── */
+    $sql = (string) file_get_contents($tags . '/sql/install.sql');
+    $r->assert(strpos($sql, 'CREATE TABLE IF NOT EXISTS `PREFIX_ts_tag_season`') !== false && strpos($sql, '`hidden_by_season`') !== false,
+        'install.sql creates ts_tag_season');
+    $repo = strip_php_comments((string) file_get_contents($tags . '/src/Infrastructure/SeasonRepository.php'));
+    $r->assert(stripos($repo, 'DELETE') === false && strpos($repo, '->delete(') === false, 'a season is cleared by emptying its days, never deleted');
+    $r->assert(strpos((string) file_get_contents($tags . '/upgrade/upgrade-1.1.0.php'), 'ts_tag_season') !== false
+        && strpos($main, "public const MODULE_VERSION = '1.1.0';") !== false, 'twizatags 1.1.0 creates it on upgrade');
+
+    /* ── the screen, in both languages ── */
+    $tpl = (string) file_get_contents($tags . '/views/templates/admin/tags.tpl');
+    $r->assert(strpos($tpl, 'name="ts_starts_on"') !== false && strpos($tpl, 'name="ts_ends_on"') !== false, 'the screen asks for the two days');
+    $sources = [];
+    preg_match_all("~\\{l s='((?:[^'\\\\]|\\\\.)*)'[^}]*d='Modules\\.Twizatags\\.Admin'~", $tpl, $m);
+    foreach ($m[1] as $s) { $sources[stripslashes($s)] = true; }
+    preg_match_all("~(?:'message' => |\\? |: |return )'((?:[^'\\\\]|\\\\.)+\\.)'~", $svc . strip_php_comments((string) file_get_contents($tags . '/src/Domain/SeasonWindow.php')), $m);
+    foreach ($m[1] as $s) { $sources[stripslashes($s)] = true; }
+    $missing = [];
+    foreach (['fr-FR', 'ar-SA'] as $loc) {
+        $xlf = (string) file_get_contents($tags . '/translations/' . $loc . '/ModulesTwizatagsAdmin.' . $loc . '.xlf');
+        foreach (array_keys($sources) as $s) {
+            if (strpos($xlf, 'id="' . sha1($s) . '"') === false) { $missing[] = $loc . ': ' . $s; }
+        }
+    }
+    $r->assert(isset($sources['Season saved.'], $sources['The end cannot come before the start.']), 'the season\'s sentences are read');
+    $r->assertSame([], $missing, 'and every one has its French and Arabic unit');
+
+    $r->assert(strpos((string) file_get_contents($moduleDir . '/docs/DECISIONS.md'), 'Step 4 done') !== false,
+        'DECISIONS.md records step 4');
+});
+
 exit($r->summary());
