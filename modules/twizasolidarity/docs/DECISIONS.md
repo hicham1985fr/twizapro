@@ -8138,3 +8138,22 @@ leaving them external, which P17-E4 already flagged as a durability risk.
     and AR) are byte-identical before and after. The new screen renders in AR
     and FR with its 34 badges and names partners through the provider. The
     catalogue-v1 dry run is identical from both locations.
+- **Step 2 done — 2026-10-04 (twizabadges 1.1.0).** Every claim expires.
+  · A NEW verification of a claim needs the certificate's number or reference
+    and its end date; the old ones keep what they had (on this shop, none is
+    live). A certificate is RENEWED in one transaction: the verification it
+    replaces is withdrawn (« Renewed: <number> until <date> ») and the new
+    one written; a renewal must end later than what it replaces.
+  · `Domain\BadgeExpiry`: none / valid / expiring (≤ 30 days) / expired.
+    The badges screen lists every live certificate ending within 30 days or
+    ended, with a renewal form; the partner sees its certificate's end in
+    its space and is asked for the renewed one; the diagnostics count
+    `badge_attestation_ending`. Nothing is sent outward.
+  · CERT-ONSSA and CERT-BIO may now be held by a partner as well as a
+    product (scope product + partner); neither is assigned to anyone — a
+    certificate is recorded only with a real number from the owner.
+  · Verified: the rules exercised on a demo partner's assignment (refusals,
+    a verification ending in 10 days listed and seen as « expiring / 10 »
+    by the partner, an earlier renewal refused, a later one recorded with
+    the old withdrawn) — every row it wrote then removed. Suite 30,029
+    assertions, 0 failed; the 49-page storefront snapshot unchanged.
