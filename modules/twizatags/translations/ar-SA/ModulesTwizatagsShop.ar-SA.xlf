@@ -85,6 +85,10 @@
         <source>For each product, TWIZA calls on the artisans and cooperatives of its speciality to supply it, so that the opportunities reach many producers rather than one.</source>
         <target>لكل منتج، تدعو تويزا الحرفيين والتعاونيات المتخصصين فيه إلى تزويدها به، لتصل الفرص إلى منتجين كثيرين بدل منتج واحد.</target>
       </trans-unit>
+      <trans-unit id="4bbb632f02fd69807705c0179999c17d35c93b0f" resname="Collections">
+        <source>Collections</source>
+        <target>المجموعات</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

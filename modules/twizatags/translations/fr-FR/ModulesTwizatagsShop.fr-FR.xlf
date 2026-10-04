@@ -85,6 +85,10 @@
         <source>For each product, TWIZA calls on the artisans and cooperatives of its speciality to supply it, so that the opportunities reach many producers rather than one.</source>
         <target>Pour chaque produit, TWIZA fait appel aux artisans et aux coopératives de sa spécialité pour s’approvisionner, afin que les opportunités profitent à plusieurs producteurs plutôt qu’à un seul.</target>
       </trans-unit>
+      <trans-unit id="4bbb632f02fd69807705c0179999c17d35c93b0f" resname="Collections">
+        <source>Collections</source>
+        <target>Collections</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>
