@@ -47751,4 +47751,85 @@ $r->test('1030. A partner\'s badges show on its own page, and a demonstration pa
         'and use DEMO-* badges only, never a real certification');
 });
 
+$r->test('1031. A collection is filled with tools, not rules — the bulk filter, the suggestion and the completeness list (ADR-328 §3)', function (TestRunner $r) use ($moduleDir) {
+    $tags = twiza_tags_dir();
+    $S = \Twiza\Tags\Domain\CollectionSuggestion::class;
+
+    /* ── THE SUGGESTION: only clear evidence, never what the product already has ── */
+    $r->assertSame(5, $S::MIN_PEERS, 'five peers at least');
+    $r->assertSame(0.7, $S::MIN_SHARE, 'and seventy per cent of them');
+    $r->assertSame([], $S::offer([], [209 => 4], 4), 'four peers say nothing, however unanimous');
+    $r->assertSame([209 => 1.0], $S::offer([], [209 => 5], 5), 'five unanimous peers offer the collection');
+    $r->assertSame([209 => 0.7], $S::offer([], [209 => 7, 204 => 6], 10), 'seventy per cent offers it; sixty does not');
+    $r->assertSame([], $S::offer([209 => true], [209 => 9], 9), 'a collection the product is in is never offered');
+    $r->assertSame([205 => 0.9, 209 => 0.8], $S::offer([], [209 => 8, 205 => 9], 10), 'the strongest first');
+    $r->assertSame(['type', 121], $S::basisOf(121, 186), 'a product with a Type is compared on its Type');
+    $r->assertSame(['category', 186], $S::basisOf(0, 186), 'without one, on its default category');
+
+    /* ── the product is not its own peer ── */
+    $facts = [];
+    for ($i = 1; $i <= 6; ++$i) {
+        $facts[$i] = ['default' => 186, 'type' => 7, 'in' => [209 => true]];
+    }
+    $facts[7] = ['default' => 186, 'type' => 7, 'in' => []];
+    $offers = \Twiza\Tags\Application\CompletenessService::offers($facts);
+    $r->assertSame([7 => [209 => 1.0]], $offers, 'six peers in « Gifts » offer it to the seventh, and to no one already there');
+    $facts[8] = ['default' => 186, 'type' => 9, 'in' => []];
+    $r->assert(!isset(\Twiza\Tags\Application\CompletenessService::offers($facts)[8]), 'a Type alone in its group is offered nothing');
+
+    /* ── IT WRITES NOTHING BY ITSELF ── */
+    foreach (['/src/Domain/CollectionSuggestion.php', '/src/Application/CompletenessService.php', '/src/Infrastructure/CompletenessRepository.php'] as $file) {
+        $code = strip_php_comments((string) file_get_contents($tags . $file));
+        $r->assert(preg_match('~->(insert|update|delete)\(|INSERT\s|DELETE\s|UPDATE\s|REPLACE\s|addToCategories|deleteCategory~i', $code) === 0,
+            basename($file) . ' writes nothing');
+        $r->assert(stripos($code, 'price') === false, basename($file) . ' reads no price');
+    }
+
+    /* ── accepting goes through the one door, with the edit right ── */
+    $ctrl = strip_php_comments((string) file_get_contents($tags . '/controllers/admin/AdminTwizaTagsController.php'));
+    $r->assert(strpos($ctrl, "'accept_suggestions' => 'edit'") !== false, 'accepting a suggestion needs the edit right');
+    $at = strpos($ctrl, "case 'accept_suggestions':");
+    $body = $at === false ? '' : substr($ctrl, $at, 1600);
+    $r->assert(strpos($body, "preg_match('~^(\\d+):(\\d+)$~'") !== false, 'only « product:collection » pairs are read');
+    $r->assert(strpos($body, '$this->service->tagProducts($idCollection, $productIds, true)') !== false,
+        'and each collection is filled through tagProducts(), so its shelves follow and the cache drops once');
+
+    /* ── THE BULK FILTER ── */
+    $repo = strip_php_comments((string) file_get_contents($tags . '/src/Infrastructure/TagRepository.php'));
+    $at = strpos($repo, 'public function candidates(');
+    $cand = $at === false ? '' : substr($repo, $at, 4000);
+    foreach (["\$filter['category']", "\$filter['type']", "\$filter['badge']", "\$filter['search']", "\$filter['members']"] as $key) {
+        $r->assert(strpos($cand, $key) !== false, 'the bulk tool filters by ' . trim($key, "\$filter[']"));
+    }
+    $r->assert(strpos($cand, "pSQL(trim((string) \$filter['search']))") !== false, 'a typed name is escaped');
+    $r->assert(stripos($cand, 'price') === false, 'and no filter reads a price: the module reads none');
+    $r->assert(strpos($cand, "return ['rows' => [], 'total' => 0];") !== false,
+        'without twizabadges, the badge filter finds nothing rather than failing');
+    $r->assert(strpos($ctrl, "\$narrowed = \$filter['category'] > 0 || \$filter['type'] > 0 || \$filter['badge'] > 0 || \$filter['search'] !== '';") !== false,
+        'a list is drawn only once something narrows it');
+
+    /* ── the screen says it, in both languages ── */
+    $tpl = (string) file_get_contents($tags . '/views/templates/admin/tags.tpl');
+    $r->assert(strpos($tpl, 'name="ts_accept[]"') !== false && strpos($tpl, "value=\"{\$row.id_product|intval}:{\$sug.id|intval}\"") !== false,
+        'each suggestion is a box a person ticks');
+    $sources = [];
+    preg_match_all("~\\{l s='((?:[^'\\\\]|\\\\.)*)'[^}]*d='Modules\\.Twizatags\\.Admin'~", $tpl, $m);
+    foreach ($m[1] as $s) { $sources[stripslashes($s)] = true; }
+    foreach (['%count% product(s) added to the collection.', '%count% product(s) removed from the collection.', '%count% suggestion(s) accepted.'] as $s) {
+        $r->assert(strpos($ctrl, "'" . $s . "'") !== false, 'the screen says « ' . $s . ' »');
+        $sources[$s] = true;
+    }
+    $missing = [];
+    foreach (['fr-FR', 'ar-SA'] as $loc) {
+        $xlf = (string) file_get_contents($tags . '/translations/' . $loc . '/ModulesTwizatagsAdmin.' . $loc . '.xlf');
+        foreach (array_keys($sources) as $s) {
+            if (strpos($xlf, 'id="' . sha1($s) . '"') === false) { $missing[] = $loc . ': ' . $s; }
+        }
+    }
+    $r->assertSame([], $missing, 'every sentence of the screen has its French and Arabic unit');
+
+    $r->assert(strpos((string) file_get_contents($moduleDir . '/docs/DECISIONS.md'), 'Step 3 done') !== false,
+        'DECISIONS.md records step 3');
+});
+
 exit($r->summary());
