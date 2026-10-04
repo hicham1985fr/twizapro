@@ -971,6 +971,8 @@ class DiagnosticsService
             'badge_attestation_orphan' => 'Verifications whose assignment is gone',
             'badge_attestation_on_description' => 'Verifications recorded against a descriptive badge',
             'badge_live_attestation_duplicated' => 'More than one live verification on one assignment',
+            /* ADR-327 §2. */
+            'badge_attestation_ending' => 'Certificates ending within 30 days, or already ended — renew them on the badges screen',
             'badge_orphan_check_missing' => 'A kind of thing badges can sit on with no orphan check watching it',
             /* P9 — reservations and batch allocation. */
             /* P12 — money owed because goods left. */

@@ -52,6 +52,7 @@ declare(strict_types=1);
 namespace Twiza\Badges\Infrastructure;
 
 use Twiza\Badges\Domain\BadgeEntityType;
+use Twiza\Badges\Domain\BadgeExpiry;
 use Twiza\Badges\Domain\BadgeScope;
 use Twiza\Badges\Domain\BadgeSemantics;
 
@@ -112,6 +113,7 @@ final class BadgeIntegrityRepository
         $checks[] = $this->orphanAttestations();
         $checks[] = $this->attestationOnDescriptiveBadge();
         $checks[] = $this->twoLiveAttestations();
+        $checks[] = $this->attestationsEnding();
 
         return $checks;
     }
@@ -311,6 +313,27 @@ final class BadgeIntegrityRepository
      *
      * @return array<string, mixed>
      */
+    /**
+     * ADR-327 §2 — live verifications whose certificate ends within
+     * BadgeExpiry::WARNING_DAYS, or has ended. A WARNING: nothing is broken,
+     * but a badge — and every effect it carries — is about to lapse, or has.
+     *
+     * @return array<string, mixed>
+     */
+    private function attestationsEnding(): array
+    {
+        if (!$this->tableExists(BadgeRepository::TABLE_ATTESTATION)) {
+            return $this->result('badge_attestation_ending', self::SEVERITY_WARNING, 0, '');
+        }
+
+        return $this->count('badge_attestation_ending', self::SEVERITY_WARNING,
+            'FROM `' . _DB_PREFIX_ . BadgeRepository::TABLE_ATTESTATION . '` t
+              WHERE t.`live_assignment_key` IS NOT NULL
+                AND t.`expires_at` IS NOT NULL
+                AND t.`expires_at` <= \'' . pSQL(BadgeExpiry::warnFrom(date('Y-m-d H:i:s'))) . '\'',
+            't.`id_ts_badge_assignment`');
+    }
+
     private function twoLiveAttestations(): array
     {
         if (!$this->tableExists(BadgeRepository::TABLE_ATTESTATION)) {
