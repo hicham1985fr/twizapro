@@ -35,11 +35,12 @@ require_once __DIR__ . '/config/autoload.php';
 use Twiza\Tags\Application\SeasonService;
 use Twiza\Tags\Application\ShelfSyncService;
 use Twiza\Tags\Infrastructure\FacetCache;
+use Twiza\Tags\Infrastructure\MergedCollections;
 use Twiza\Tags\Infrastructure\TagRepository;
 
 class TwizaTags extends Module
 {
-    public const MODULE_VERSION = '1.1.0';
+    public const MODULE_VERSION = '1.2.0';
 
     /** The back-office screen. */
     public const TAB_CLASS = 'AdminTwizaTags';
@@ -57,6 +58,8 @@ class TwizaTags extends Module
         'displayHeader',
         'actionAfterUpdateProductFormHandler',
         'actionAdminProductsControllerSaveAfter',
+        /* ADR-328 §6: a merged category answers 301 to its collection. */
+        'actionDispatcher',
     ];
 
     /** One save at a time: a shelf written during a save fires no second sync. */
@@ -276,6 +279,31 @@ class TwizaTags extends Module
     }
 
     /* ═══════════════════════════ storefront ═══════════════════════════ */
+
+    /**
+     * ADR-328 §6 — the address of a category merged into a collection
+     * (« TWIZA Gift » → « Cadeaux & Coffrets ») is sent on, permanently, in
+     * the visitor's language. Fired by the Dispatcher before the controller
+     * runs, so the switched-off category never answers 404 first.
+     */
+    public function hookActionDispatcher($params)
+    {
+        try {
+            if ((int) ($params['controller_type'] ?? 0) !== Dispatcher::FC_FRONT
+                || (string) ($params['controller_class'] ?? '') !== 'CategoryController') {
+                return;
+            }
+
+            $target = MergedCollections::target((int) Tools::getValue('id_category'));
+
+            if ($target > 0) {
+                Tools::redirect($this->context->link->getCategoryLink($target, null, (int) $this->context->language->id),
+                    __PS_BASE_URI__, null, 'HTTP/1.1 301 Moved Permanently');
+            }
+        } catch (\Throwable $e) {
+            /* Unmapped, the old address answers as a switched-off category does. */
+        }
+    }
 
     public function hookDisplayHeader()
     {
