@@ -8318,3 +8318,29 @@ leaving them external, which P17-E4 already flagged as a durability risk.
   (4) seasonal window; (5) TWIZA Gift / TWIZA Design; (6) storefront:
   collection doors and the « shop by category » chips on a collection page.
   Each step FR + AR, tested, committed on its own.
+- **Step 1 done — 2026-10-04 (owner: « نعم، ابدأ بالخطوة الأولى »).**
+  `bin/taxonomy/freeze-inheritance.php --apply`: the 9 rules withdrawn, the
+  917 ledger rows released as `adr328_frozen`, the 22 exceptions closed; the
+  1 928 family and shelf links counted before and after, identical (the
+  script stops, writing nothing, if one differs). `--rollback` restores the
+  rows from the committed ledger. The screen fills a collection directly;
+  `addRule()` and `includeProducts()` refuse. Then, on the owner's « نعم،
+  أخرج منتجات النحاس »: the 10 copper products rule 203 ← 133 had added were
+  taken out of « Tapis & Textile » (1240, 1242, 1248, 1249, 1252–1255, 1258,
+  1260); each was already in its right collections.
+- **Step 2 done — 2026-10-04 (owner: « ثم ابدأ بالخطوة الثانية »).**
+  twizatags 1.0.0 (`Twiza\Tags`) holds the collections, their placements
+  (`ts_tag_placement`, data kept), their shelves (ShelfMap, ShelfSync,
+  ShelfSyncService), the screen `AdminTwizaTags` (the rights of AdminTsTags
+  copied), the storefront (`ts_tag_strip`, `ts_families`, `ts_shelf_strip`,
+  `ts_internal_crumbs`, the tag page, `tag_strip.tpl`) and the shelf sync on
+  a product's save, guarded and never re-entered. twizasolidarity 1.73.0
+  installs it, hands over the two product-save hooks, deletes AdminTsTags,
+  and keeps « Nos Univers » and the Marketplace flag. The inheritance engine
+  is deleted; `ts_tag_rule` is read by `RuleHistoryRepository` as history.
+  `/module/twizasolidarity/tag` answers 301 to `/module/twizatags/tag`.
+  `cli/shelves.php` replaces `cli/tag-inheritance.php` for shelves.
+  Verified: 54 storefront pages (FR + AR: home, the families, shelves,
+  rayons, univers, 16 tag-in-place pages) byte-identical before and after,
+  apart from the tag page's own address; 40 product saves wrote no link; the
+  shelf dry run is 0 everywhere; suite 30 046 assertions, 0 failed.
