@@ -973,6 +973,22 @@
         <source>Renewed. The new certificate is on record and the badge keeps showing.</source>
         <target>جُدِّدت. سُجّلت الشهادة الجديدة وتبقى الشارة ظاهرة.</target>
       </trans-unit>
+      <trans-unit id="96c119e0659e763049ba15dc8bff43d596b7f7b4" resname="A badge that limits who may supply must be one both a product and a partner can carry.">
+        <source>A badge that limits who may supply must be one both a product and a partner can carry.</source>
+        <target>الشارة التي تحدّد من يحقّ له التوريد يجب أن يصحّ منحها للمنتج وللشريك معاً.</target>
+      </trans-unit>
+      <trans-unit id="db7ccddde0a75b04a254bc77257a45c559a6a06c" resname="Only a partner holding it, valid, may supply a product carrying it">
+        <source>Only a partner holding it, valid, may supply a product carrying it</source>
+        <target>لا يورّد المنتجَ الحاملَ لها إلا شريكٌ يحملها سارية</target>
+      </trans-unit>
+      <trans-unit id="7928d2f575e961698717396ef0302e06b3a7aec7" resname="For a certificate such as ONSSA: the certified product is a separate product, and only certified partners compete for it — in product calls, offer approval, receiving and order allocation.">
+        <source>For a certificate such as ONSSA: the certified product is a separate product, and only certified partners compete for it — in product calls, offer approval, receiving and order allocation.</source>
+        <target>لشهادة مثل أونسا: المنتج المعتمد منتج مستقلّ، ولا يتنافس عليه إلا الشركاء المعتمدون — في الطرح، واعتماد العروض، والاستلام، وتوزيع الطلبيات.</target>
+      </trans-unit>
+      <trans-unit id="ec23e9d16c0dc25ccabd144afbfa8f0b3d00905f" resname="Holders only supply it">
+        <source>Holders only supply it</source>
+        <target>لا يورّده إلا حاملوها</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

@@ -17888,6 +17888,18 @@
         <source>Certificates ending within 30 days, or already ended — renew them on the badges screen</source>
         <target>Certificats qui expirent dans les 30 jours, ou déjà expirés — à renouveler dans l’écran des vignettes</target>
       </trans-unit>
+      <trans-unit id="ed26904347c8c56c4487d0ff2663b2a520af9773" resname="This product may only be supplied by a partner holding its certificate, valid today.">
+        <source>This product may only be supplied by a partner holding its certificate, valid today.</source>
+        <target>Ce produit ne peut être fourni que par un partenaire détenant son certificat, valable aujourd’hui.</target>
+      </trans-unit>
+      <trans-unit id="908d60b391655e2a08c0a43a5bd5b1a8446e4a15" resname="%d producer(s) were asked who do not hold the certificate this product requires: they cannot supply it until they do.">
+        <source>%d producer(s) were asked who do not hold the certificate this product requires: they cannot supply it until they do.</source>
+        <target>%d producteur(s) sollicité(s) ne détiennent pas le certificat qu’exige ce produit : ils ne pourront le fournir qu’après l’avoir obtenu.</target>
+      </trans-unit>
+      <trans-unit id="21cf45d40afb591c7d2980dfecf731c7b88e8401" resname="lacks the required certificate">
+        <source>lacks the required certificate</source>
+        <target>sans le certificat exigé</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>
