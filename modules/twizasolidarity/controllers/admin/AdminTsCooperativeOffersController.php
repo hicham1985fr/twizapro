@@ -27,6 +27,7 @@ use Twiza\Solidarity\Application\Proposal\ProductProposalReviewService;
 use Twiza\Solidarity\Domain\Offer\RevisionReviewOutcome;
 use Twiza\Solidarity\Infrastructure\Persistence\OfferPromotionRepository;
 use Twiza\Solidarity\Infrastructure\Persistence\OfferRepository;
+use Twiza\Solidarity\Infrastructure\Badges\BadgesModule;
 
 if (!defined('_PS_VERSION_')) {
     exit;
@@ -325,6 +326,12 @@ class AdminTsCooperativeOffersController extends ModuleAdminController
         $why = (new ProducerDisclosureGate())->refuseOfferStatus(
             (int) $data['id_ts_cooperative'], (string) $data['status'], (int) $id);
 
+        /* ADR-327 §4 — a product carrying a gating badge is approved only for
+           a partner holding it, valid. */
+        if ($why === '' && (string) $data['status'] === OfferStatus::APPROVED) {
+            $why = BadgesModule::supplierRefusal((int) $data['id_product'], (int) $data['id_ts_cooperative']);
+        }
+
         if ($why !== '') {
             $this->errors[] = $this->module->t($why);
 
@@ -369,6 +376,11 @@ class AdminTsCooperativeOffersController extends ModuleAdminController
            somebody has to have said who made them (ADR-291). */
         $why = (new ProducerDisclosureGate())->refuseOfferStatus(
             (int) $offer['id_ts_cooperative'], $status, (int) $offer['id_ts_cooperative_product_offer']);
+
+        /* ADR-327 §4 — the same gate on the status action. */
+        if ($why === '' && $status === OfferStatus::APPROVED) {
+            $why = BadgesModule::supplierRefusal((int) $offer['id_product'], (int) $offer['id_ts_cooperative']);
+        }
 
         if ($why !== '') {
             $this->errors[] = $this->module->t($why);
