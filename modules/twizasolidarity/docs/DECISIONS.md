@@ -8364,3 +8364,17 @@ leaving them external, which P17-E4 already flagged as a durability risk.
   Note for the next test: ps_facetedsearch drops its cache with TRUNCATE,
   which commits any open transaction; a rolled-back trial of an add is not
   rolled back. One trial link (product 1812 → 209) was removed by hand.
+- **Step 4 done — 2026-10-04 (owner: « نعم، ابدأ بالخطوة الرابعة »).**
+  twizatags 1.1.0: `ts_tag_season` (one row per collection: `starts_on`,
+  `ends_on`, both inclusive and optional, `hidden_by_season`). Outside its
+  window a collection is switched off through `Category::update()` — doors,
+  menus, filters, sitemap and its own page follow (404) — and its products are
+  kept; on the first day it comes back by itself. **The module only undoes
+  what it did:** it switches a collection on again only when the season
+  switched it off; a person who changes « active » by hand takes it from the
+  season (a rename alone does not). No cron: the storefront header applies
+  the windows at most once every 600 s, inside a try; saving a window applies
+  it at once. A window is cleared by emptying its days, never deleted.
+  Verified live on the empty « Hicham Test » (249): ended → off and 404;
+  open → on; upcoming → off; end before start refused; cleared → on; then
+  restored exactly (active, no row). No real collection was given a season.
