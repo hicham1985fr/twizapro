@@ -1,0 +1,150 @@
+{**
+ * ADR-329 — the Marketplace page opened as Etsy opens its home.
+ *
+ * Every section arrives computed from the catalogue (`ts_market`, set by
+ * twizatags — MarketplaceShowcase): the hero is the Marketplace category's
+ * own name, description and photo, edited in BO ▸ Catalogue ▸ Catégories;
+ * the collections, univers, featured block and best sellers are read from
+ * what the shop holds and sells. No id and no copy of the catalogue is
+ * written here — only the section headings and the three « Qu'est-ce que
+ * TWIZA ? » columns, which state the shop's commerce facts (cash on delivery,
+ * free delivery, Morocco only).
+ *
+ * The full listing with its filters follows this block, unchanged.
+ * Logical properties throughout: Arabic mirrors by itself.
+ *}
+{if !empty($ts_market)}
+{assign var=tsM value=$ts_market}
+<div class="tw-mk container"{if $language.iso_code == 'ar'} dir="rtl"{/if}>
+
+  {* ── 1 · the hero: the Marketplace's own words, and the featured collection ── *}
+  <section class="tw-mk-hero">
+    <div class="tw-mk-hero__main">
+      <div class="tw-mk-hero__text">
+        <h1 class="tw-mk-hero__title">{if $tsM.hero.text}{$tsM.hero.text|escape:'html':'UTF-8'}{else}{$tsM.hero.title|escape:'html':'UTF-8'}{/if}</h1>
+        <a class="tw-mk-btn tw-mk-btn--light" href="{$tsM.all_url|escape:'html':'UTF-8'}">{l s='Explore the creations' d='Modules.Twizatags.Shop'}</a>
+      </div>
+      {if $tsM.hero.image}
+        <div class="tw-mk-hero__photo"><img src="{$tsM.hero.image|escape:'html':'UTF-8'}" alt="" loading="eager"></div>
+      {/if}
+    </div>
+    {if $tsM.hero.side}
+      <a class="tw-mk-hero__side" href="{$tsM.hero.side.url|escape:'html':'UTF-8'}">
+        {if $tsM.hero.side.image}<img src="{$tsM.hero.side.image|escape:'html':'UTF-8'}" alt="" loading="eager">{/if}
+        <span class="tw-mk-hero__sidetext">
+          <strong>{$tsM.hero.side.name|escape:'html':'UTF-8'}</strong>
+          <span>{l s='Browse now' d='Modules.Twizatags.Shop'}</span>
+        </span>
+      </a>
+    {/if}
+  </section>
+
+  {* ── 2 · the collections, as big photos ── *}
+  {if $tsM.interests}
+    <section class="tw-mk-sec">
+      <h2 class="tw-mk-h2">{l s='Our collections in the spotlight' d='Modules.Twizatags.Shop'}</h2>
+      <ul class="tw-mk-grid tw-mk-grid--4">
+        {foreach from=$tsM.interests item=tsC}
+          <li>
+            <a class="tw-mk-tile" href="{$tsC.url|escape:'html':'UTF-8'}">
+              <span class="tw-mk-tile__photo tw-mk-tile__photo--tall">{if $tsC.image}<img src="{$tsC.image|escape:'html':'UTF-8'}" alt="" loading="lazy">{/if}</span>
+              <span class="tw-mk-tile__name">{$tsC.name|escape:'html':'UTF-8'}</span>
+            </a>
+          </li>
+        {/foreach}
+      </ul>
+    </section>
+  {/if}
+
+  {* ── 3 · the univers of the territories ── *}
+  {if $tsM.universes}
+    <section class="tw-mk-sec">
+      <h2 class="tw-mk-h2">{l s='The univers of our territories' d='Modules.Twizatags.Shop'}</h2>
+      <ul class="tw-mk-grid tw-mk-grid--5">
+        {foreach from=$tsM.universes item=tsU}
+          <li>
+            <a class="tw-mk-tile" href="{$tsU.url|escape:'html':'UTF-8'}">
+              <span class="tw-mk-tile__photo">{if $tsU.image}<img src="{$tsU.image|escape:'html':'UTF-8'}" alt="" loading="lazy">{/if}</span>
+              <span class="tw-mk-tile__name tw-mk-tile__name--start">{$tsU.name|escape:'html':'UTF-8'}</span>
+            </a>
+          </li>
+        {/foreach}
+      </ul>
+    </section>
+  {/if}
+
+  {* ── 4 · one collection opened: three Types, six products ── *}
+  {if $tsM.featured.tiles || $tsM.featured.products}
+    <section class="tw-mk-sec tw-mk-feat">
+      <div class="tw-mk-feat__head">
+        <h2 class="tw-mk-h2 tw-mk-h2--big">{$tsM.featured.name|escape:'html':'UTF-8'}</h2>
+        <a class="tw-mk-btn tw-mk-btn--soft" href="{$tsM.featured.url|escape:'html':'UTF-8'}">{l s='See the whole collection' d='Modules.Twizatags.Shop'}</a>
+      </div>
+      <ul class="tw-mk-feat__tiles">
+        {foreach from=$tsM.featured.tiles item=tsT}
+          <li>
+            <a class="tw-mk-over" href="{$tsT.url|escape:'html':'UTF-8'}">
+              {if $tsT.image}<img src="{$tsT.image|escape:'html':'UTF-8'}" alt="" loading="lazy">{/if}
+              <span class="tw-mk-over__label">{$tsT.name|escape:'html':'UTF-8'}</span>
+            </a>
+          </li>
+        {/foreach}
+      </ul>
+      {if $tsM.featured.products}
+        <ul class="tw-mk-thumbs">
+          {foreach from=$tsM.featured.products item=tsP}
+            <li>
+              <a class="tw-mk-thumb" href="{$tsP.url|escape:'html':'UTF-8'}" title="{$tsP.name|escape:'html':'UTF-8'}">
+                {if $tsP.image}<img src="{$tsP.image|escape:'html':'UTF-8'}" alt="{$tsP.name|escape:'html':'UTF-8'}" loading="lazy">{/if}
+                <span class="tw-mk-price">{$tsP.price|escape:'html':'UTF-8'}</span>
+              </a>
+            </li>
+          {/foreach}
+        </ul>
+      {/if}
+    </section>
+  {/if}
+
+  {* ── 5 · the most bought ── *}
+  {if $tsM.bestsellers}
+    <section class="tw-mk-sec">
+      <h2 class="tw-mk-h2">{l s='Most wanted' d='Modules.Twizatags.Shop'}</h2>
+      <ul class="tw-mk-row">
+        {foreach from=$tsM.bestsellers item=tsP}
+          <li>
+            <a class="tw-mk-card" href="{$tsP.url|escape:'html':'UTF-8'}">
+              <span class="tw-mk-card__photo">{if $tsP.image}<img src="{$tsP.image|escape:'html':'UTF-8'}" alt="" loading="lazy">{/if}</span>
+              <span class="tw-mk-card__name">{$tsP.name|escape:'html':'UTF-8'}</span>
+              <span class="tw-mk-card__price">
+                <strong>{$tsP.price|escape:'html':'UTF-8'}</strong>
+                {if $tsP.has_discount}<s>{$tsP.regular_price|escape:'html':'UTF-8'}</s>{/if}
+              </span>
+            </a>
+          </li>
+        {/foreach}
+      </ul>
+    </section>
+  {/if}
+
+  {* ── 6 · what TWIZA is: the shop's commerce facts, nothing more ── *}
+  <section class="tw-mk-sec tw-mk-why">
+    <h2 class="tw-mk-h2 tw-mk-h2--big">{l s='What is TWIZA?' d='Modules.Twizatags.Shop'}</h2>
+    <div class="tw-mk-why__cols">
+      <div>
+        <h3>{l s='Created in Morocco' d='Modules.Twizatags.Shop'}</h3>
+        <p>{l s='Every creation comes from Moroccan artisans, cooperatives and production units, and from the know-how of their territories.' d='Modules.Twizatags.Shop'}</p>
+      </div>
+      <div>
+        <h3>{l s='A fairer trade' d='Modules.Twizatags.Shop'}</h3>
+        <p>{l s='Orders are shared fairly between the producers who make a product, so that each order creates an opportunity.' d='Modules.Twizatags.Shop'}</p>
+      </div>
+      <div>
+        <h3>{l s='Delivered across Morocco' d='Modules.Twizatags.Shop'}</h3>
+        <p>{l s='Delivery is free everywhere in Morocco, and you pay in cash on delivery.' d='Modules.Twizatags.Shop'}</p>
+      </div>
+    </div>
+  </section>
+
+  <h2 class="tw-mk-h2 tw-mk-all">{l s='All creations' d='Modules.Twizatags.Shop'}</h2>
+</div>
+{/if}

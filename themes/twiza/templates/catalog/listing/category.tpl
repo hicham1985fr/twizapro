@@ -37,7 +37,12 @@
        `is_root_category` is the core's own flag for that root, so the theme
        names no id, and it is still there when the faceted search re-renders
        the header, where no module variable is. *}
-    {if !empty($category.is_root_category)}
+    {* ADR-329 — the Marketplace opened as Etsy opens its home: on its first,
+       unfiltered page the module sets `ts_market` and the showcase takes the
+       photo band's place; otherwise the band, as before. *}
+    {if !empty($category.is_root_category) && !empty($ts_market)}
+        {include file='catalog/_partials/tw-market-home.tpl'}
+    {elseif !empty($category.is_root_category)}
         {include file='catalog/_partials/category-header.tpl' listing=$listing category=$category}
     {else}
         <div class="container tw-cat-top">
@@ -51,7 +56,8 @@
     {* §11.1 : sur la page d'entrée seulement, les deux blocs d'accès. Le
        drapeau vient du module, qui compare la catégorie courante à
        PS_HOME_CATEGORY — le thème ne porte aucun identifiant. *}
-    {if !empty($ts_is_marketplace)}
+    {* Not under the showcase (ADR-329): its collections and univers already lead there. *}
+    {if !empty($ts_is_marketplace) && empty($ts_market)}
         {include file='catalog/_partials/tw-entry-blocks.tpl'}
     {/if}
     {* La bande des étagères, sous le héros. HORS de #js-product-list-header

@@ -5855,3 +5855,95 @@ body.lp-chrome-hidden .tw-product-more{ display:none !important; }
 .tw-circles__link:focus-visible{ outline:2px solid var(--orange-deep); outline-offset:3px; border-radius:12px; }
 .tw-circles__item.is-current .tw-circles__photo{ border-color:var(--orange-deep); }
 .tw-circles__item.is-current .tw-circles__name{ color:var(--orange-deep); font-weight:600; }
+
+/* ============================================================
+   ADR-329 — the Marketplace opened as Etsy opens its home
+   ============================================================
+   Sections read from the catalogue (tw-market-home.tpl). Rounded photo
+   tiles, generous gaps, one serif for the big headings as the rest of the
+   site; rows that scroll sideways on a phone instead of shrinking photos
+   to stamps. Logical properties only: Arabic mirrors by itself. */
+.tw-mk{ padding-block:20px 8px; }
+.tw-mk-sec{ margin-block:44px 0; }
+.tw-mk-h2{ margin:0 0 16px; font-family:var(--font-body); font-size:clamp(19px,1.7vw,24px); font-weight:600; color:var(--ink); letter-spacing:-.01em; }
+.tw-mk-h2--big{ font-family:var(--font-head); font-size:clamp(24px,2.4vw,32px); font-weight:600; }
+.tw-mk-all{ margin-block:52px 4px; padding-block-start:28px; border-top:1px solid var(--line); }
+.tw-mk ul{ list-style:none; margin:0; padding:0; }
+.tw-mk img{ display:block; width:100%; height:100%; object-fit:cover; }
+.tw-mk a{ color:inherit; text-decoration:none; }
+
+.tw-mk-btn{ display:inline-flex; align-items:center; padding:12px 22px; border-radius:999px; font-weight:600; font-size:15px; transition:transform .15s, background-color .15s; }
+.tw-mk-btn--light{ background:#fff; color:var(--ink)!important; }
+.tw-mk-btn--soft{ background:var(--orange-soft); color:var(--orange-deep)!important; }
+.tw-mk-btn:hover{ transform:translateY(-1px); }
+
+/* 1 · hero: a coloured panel + photo, and a side card */
+.tw-mk-hero{ display:grid; grid-template-columns:minmax(0,2.25fr) minmax(0,1fr); gap:clamp(14px,2vw,28px); }
+.tw-mk-hero__main{ display:grid; grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr); min-height:clamp(300px,30vw,420px); border-radius:18px; overflow:hidden; background:#3B2A20; }
+.tw-mk-hero__text{ display:flex; flex-direction:column; justify-content:center; align-items:center; gap:22px; padding:clamp(24px,4vw,56px); text-align:center; }
+.tw-mk .tw-mk-hero__title{ margin:0; font-family:var(--font-head); font-weight:600; color:#fff !important; font-size:clamp(24px,2.6vw,40px); line-height:1.15; }
+.tw-mk-hero__photo{ position:relative; }
+.tw-mk-hero__side{ position:relative; display:block; border-radius:18px; overflow:hidden; min-height:clamp(300px,30vw,420px); background:#fff; }
+.tw-mk-hero__side::after{ content:""; position:absolute; inset:45% 0 0 0; background:linear-gradient(to bottom, rgba(0,0,0,0), rgba(0,0,0,.6)); }
+.tw-mk-hero__side img{ position:absolute; inset:0; }
+.tw-mk-hero__sidetext{ position:absolute; inset-inline:18px; inset-block-end:18px; z-index:1; display:flex; flex-direction:column; gap:4px; color:#fff; }
+.tw-mk-hero__sidetext strong{ font-size:clamp(20px,1.8vw,26px); line-height:1.2; }
+.tw-mk-hero__sidetext span{ font-size:14px; font-weight:600; text-decoration:underline; text-underline-offset:3px; }
+
+/* 2 · 3 · photo tiles with a name under */
+.tw-mk-grid{ display:grid; gap:clamp(12px,1.4vw,20px); }
+.tw-mk-grid--4{ grid-template-columns:repeat(4,minmax(0,1fr)); }
+.tw-mk-grid--5{ grid-template-columns:repeat(5,minmax(0,1fr)); }
+.tw-mk-tile{ display:flex; flex-direction:column; gap:10px; }
+/* White, not cream: PrestaShop pads every photo to a square with white, and
+   on white that padding reads as a studio ground instead of a frame. */
+.tw-mk-tile__photo{ display:block; aspect-ratio:1; border-radius:14px; overflow:hidden; background:#fff; box-shadow:inset 0 0 0 1px var(--line); }
+.tw-mk-tile__photo--tall{ aspect-ratio:4/5; }
+.tw-mk-tile__photo img{ transition:transform .35s ease; }
+.tw-mk-tile:hover .tw-mk-tile__photo img{ transform:scale(1.04); }
+.tw-mk-tile__name{ font-size:15px; font-weight:600; text-align:center; }
+.tw-mk-tile__name--start{ text-align:start; }
+
+/* 4 · featured: heading beside three photo tiles, six thumbs under */
+.tw-mk-feat{ display:grid; grid-template-columns:minmax(0,1fr) minmax(0,3fr); gap:clamp(14px,1.6vw,22px); align-items:center; }
+.tw-mk-feat__head{ display:flex; flex-direction:column; align-items:flex-start; gap:18px; }
+.tw-mk-feat__head .tw-mk-h2{ margin:0; }
+.tw-mk-feat__tiles{ display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:clamp(12px,1.4vw,18px); }
+.tw-mk-over{ position:relative; display:block; aspect-ratio:5/4; border-radius:14px; overflow:hidden; background:#fff; }
+.tw-mk-over::after{ content:""; position:absolute; inset:50% 0 0 0; background:linear-gradient(to bottom, rgba(0,0,0,0), rgba(0,0,0,.55)); }
+.tw-mk-over__label{ position:absolute; inset-inline:14px; inset-block-end:12px; z-index:1; color:#fff; font-weight:600; font-size:16px; }
+.tw-mk-thumbs{ grid-column:1 / -1; display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:clamp(10px,1.2vw,16px); }
+.tw-mk-thumb{ position:relative; display:block; aspect-ratio:5/4; border-radius:12px; overflow:hidden; background:#fff; box-shadow:inset 0 0 0 1px var(--line); }
+.tw-mk-price{ position:absolute; inset-inline-start:10px; inset-block-end:10px; padding:4px 10px; border-radius:999px; background:#fff; color:var(--ink); font-size:13px; font-weight:600; box-shadow:0 1px 3px rgba(0,0,0,.15); }
+
+/* 5 · most wanted: a sideways row of cards */
+.tw-mk-row{ display:grid; grid-auto-flow:column; grid-auto-columns:clamp(160px,17vw,236px); gap:clamp(12px,1.4vw,18px); overflow-x:auto; padding-block-end:10px; scroll-snap-type:x proximity; scrollbar-width:thin; }
+.tw-mk-row > li{ scroll-snap-align:start; }
+.tw-mk-card{ display:flex; flex-direction:column; gap:8px; }
+.tw-mk-card__photo{ display:block; aspect-ratio:1; border-radius:14px; overflow:hidden; background:#fff; box-shadow:inset 0 0 0 1px var(--line); }
+.tw-mk-card__name{ font-size:14px; line-height:1.3; overflow:hidden; display:-webkit-box; -webkit-line-clamp:1; -webkit-box-orient:vertical; }
+.tw-mk-card__price{ display:flex; gap:8px; align-items:baseline; font-size:15px; }
+.tw-mk-card__price strong{ color:var(--green-deep); }
+.tw-mk-card__price s{ color:var(--muted); font-size:13px; }
+
+/* 6 · what TWIZA is */
+.tw-mk-why{ padding:clamp(22px,3vw,40px); border-radius:18px; background:var(--cream); }
+.tw-mk-why__cols{ display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:clamp(16px,2.4vw,36px); }
+.tw-mk-why h3{ margin:0 0 8px; font-size:17px; font-weight:600; color:var(--ink); }
+.tw-mk-why p{ margin:0; color:var(--muted); line-height:1.6; }
+
+@media (max-width: 991px){
+  .tw-mk-hero{ grid-template-columns:1fr; }
+  .tw-mk-hero__side{ min-height:220px; }
+  .tw-mk-feat{ grid-template-columns:1fr; }
+  .tw-mk-thumbs{ grid-template-columns:repeat(3,minmax(0,1fr)); }
+  .tw-mk-grid--5{ grid-template-columns:repeat(3,minmax(0,1fr)); }
+}
+@media (max-width: 640px){
+  .tw-mk-hero__main{ grid-template-columns:1fr; }
+  .tw-mk-hero__photo{ height:200px; order:-1; }
+  .tw-mk-grid--4, .tw-mk-grid--5{ grid-auto-flow:column; grid-template-columns:none; grid-auto-columns:62%; overflow-x:auto; padding-block-end:8px; }
+  .tw-mk-feat__tiles{ grid-template-columns:repeat(3,minmax(0,1fr)); }
+  .tw-mk-over__label{ font-size:13px; inset-inline:8px; }
+  .tw-mk-why__cols{ grid-template-columns:1fr; }
+}
