@@ -461,6 +461,19 @@ class AdminTsCooperativesController extends ModuleAdminController
             ($page - 1) * self::PAGE_SIZE
         );
 
+        /* Each partner's public page — and, for a demonstration partner, an
+           employee's preview of the page a visitor may not open (ADR-303). */
+        $idEmployee = (int) $this->context->employee->id;
+
+        foreach ($rows as &$row) {
+            $idPartner = (int) $row['id_ts_cooperative'];
+            $row['is_demo'] = (string) ($row['external_source'] ?? '') === \Twiza\Solidarity\Domain\Cooperative\PublicVisibility::DEMO_MARKER;
+            $row['public_url'] = $this->context->link->getModuleLink('twizasolidarity', 'cooperative',
+                ['id_cooperative' => $idPartner] + ($row['is_demo']
+                    ? \Twiza\Solidarity\Infrastructure\PrestaShop\PartnerPreview::params($idPartner, $idEmployee) : []));
+        }
+        unset($row);
+
         /* The ACTIVE languages: no box for the switched-off English. */
         $languages = FormLanguages::forTemplate($this->defaultLangId);
 

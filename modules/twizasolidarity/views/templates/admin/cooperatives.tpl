@@ -126,6 +126,9 @@
             <td class="ts-date"><span>{$c.updated_at|substr:0:10|escape:'html':'UTF-8'}</span> <small class="ts-muted">{$c.updated_at|substr:11:5|escape:'html':'UTF-8'}</small></td>
             <td class="text-right ts-row-actions">
               <a class="btn btn-default btn-xs" href="{$ts_form_action|escape:'html':'UTF-8'}&edit={$c.id_ts_cooperative|intval}"><i class="icon-pencil"></i></a>
+              {* Its public page; for a demonstration partner, an employee's preview. *}
+              <a class="btn btn-default btn-xs" href="{$c.public_url|escape:'html':'UTF-8'}" target="_blank" rel="noopener"
+                 title="{if $c.is_demo}{l s='Preview its page (not public)' d='Modules.Twizasolidarity.Admin'}{else}{l s='Its public page' d='Modules.Twizasolidarity.Admin'}{/if}"><i class="icon-eye"></i></a>
               {if $ts_can_edit}
                 <form method="post" action="{$ts_form_action|escape:'html':'UTF-8'}" class="ts-inline-form">
                   <input type="hidden" name="id_ts_cooperative" value="{$c.id_ts_cooperative|intval}" />
