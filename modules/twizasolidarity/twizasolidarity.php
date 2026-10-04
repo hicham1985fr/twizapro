@@ -1306,9 +1306,8 @@ class TwizaSolidarity extends Module
      * The non-empty, active children of a branch, with their counts and links.
      *
      * Used for « Nos Univers » (194); the commercial families (202) are read
-     * the same way by twizatags since ADR-328. EMPTY ONES ARE LEFT OUT — TWIZA Design and TWIZA Gift
-     * exist on purpose with nothing in them yet, and a card leading to an
-     * empty shelf is worse than no card.
+     * the same way by twizatags since ADR-328. EMPTY ONES ARE LEFT OUT: a card
+     * leading to an empty shelf is worse than no card.
      *
      * @return array<int, array<string, mixed>>
      */

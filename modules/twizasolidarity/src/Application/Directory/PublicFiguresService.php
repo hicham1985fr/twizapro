@@ -83,10 +83,10 @@ class PublicFiguresService
                  GROUP BY cp.`id_category`
              ) AS trades_with_products');
 
-        /* Les « univers » : les enfants actifs de la branche 194. Deux sont
-           vides exprès (TWIZA Design, TWIZA Gift) et ils comptent quand même :
-           la page parle des entrées que la boutique PROPOSE, pas de ce qui est
-           déjà rempli. */
+        /* Les « univers » : les enfants actifs de la branche 194. Un univers vide
+           compte quand même : la page parle des entrées que la boutique PROPOSE,
+           pas de ce qui est déjà rempli. Depuis ADR-328 (2026-10-04), TWIZA Gift
+           et TWIZA Design ne sont plus des univers mais des collections : cinq. */
         $universes = (int) $db->getValue(
             'SELECT COUNT(*) FROM `' . $prefix . 'category` WHERE `id_parent` = 194 AND `active` = 1');
 

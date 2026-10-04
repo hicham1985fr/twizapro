@@ -6,10 +6,9 @@
  *   2. un accès « Nos Univers » à côté ;
  *   3. des filtres généraux — et surtout PAS tout le catalogue déversé.
  *
- * Les deux listes viennent de twizasolidarity (`ts_families`, `ts_universes`),
- * qui exclut les branches vides : TWIZA Design et TWIZA Gift existent exprès
- * sans rien dedans, et une carte qui mène à une étagère vide est pire qu'une
- * carte absente.
+ * Les deux listes viennent des modules — `ts_families` de twizatags,
+ * `ts_universes` de twizasolidarity (ADR-328) — qui excluent les branches
+ * vides : une carte qui mène à une étagère vide est pire qu'une carte absente.
  *
  * AUCUN IDENTIFIANT EN DUR ICI. Le module pose `ts_is_marketplace` en
  * comparant la catégorie courante à `PS_HOME_CATEGORY` ; le thème ne sait pas
