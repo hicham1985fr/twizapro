@@ -8,19 +8,16 @@
  * │    Which tags exist      — create one, rename it, switch it off        │
  * │    Where each is a door  — home page, rayon, family, univers           │
  * │    What each one holds   — put products on it, or take them off        │
- * │    Where it inherits     — the rayons that feed it, and exceptions     │
  * │                                                                        │
  * │  A tag is a PrestaShop category under « Familles commerciales », so    │
  * │  its page, SEO, image and description stay in Catalogue ▸ Catégories — │
  * │  this screen links there rather than rebuilding that form.             │
  * └────────────────────────────────────────────────────────────────────────┘
  *
- * WHAT A TAG INHERITS (ADR-323). A rule makes every product of a rayon carry
- * the tag; an exception says one product always carries it (include) or never
- * does (exclude, with a reason). Every change is applied at once by
- * TagInheritanceService, and the panel shows the dry run of the next apply.
- * Adding a tag by hand records an include; removing it from a product a rule
- * covers records an exclude — otherwise the next save would bring it back.
+ * A TAG IS A COLLECTION, FILLED DIRECTLY (ADR-328). An employee puts a
+ * product in it or takes it out; no rule from a rayon does, and ADR-323's
+ * inheritance is retired. Its former rules are shown as history only. The
+ * family's shelves still follow each link (ADR-326).
  *
  * NOTHING HERE SENDS ANYTHING, AND NOTHING READS A PRICE.
  *
@@ -30,8 +27,6 @@
 declare(strict_types=1);
 
 use Twiza\Solidarity\Application\Tag\TagCatalogueService;
-use Twiza\Solidarity\Application\Tag\TagInheritanceService;
-use Twiza\Solidarity\Domain\Tag\TagInheritance;
 use Twiza\Solidarity\Domain\Tag\TagContext;
 use Twiza\Solidarity\Infrastructure\Persistence\TagInheritanceRepository;
 use Twiza\Solidarity\Infrastructure\Persistence\TagRepository;
@@ -52,9 +47,6 @@ class AdminTsTagsController extends ModuleAdminController
     /** @var TagInheritanceRepository */
     private $inheritanceRepository;
 
-    /** @var TagInheritanceService */
-    private $inheritance;
-
     public function __construct()
     {
         $this->bootstrap = true;
@@ -67,7 +59,6 @@ class AdminTsTagsController extends ModuleAdminController
         $this->repository = new TagRepository();
         $this->service = new TagCatalogueService($this->repository);
         $this->inheritanceRepository = new TagInheritanceRepository();
-        $this->inheritance = new TagInheritanceService($this->inheritanceRepository, $this->repository);
     }
 
     public function initContent()
@@ -129,7 +120,6 @@ class AdminTsTagsController extends ModuleAdminController
         $search = trim((string) Tools::getValue('ts_search'));
         $candidates = $selected > 0 && ($rayon > 0 || $search !== '')
             ? $this->repository->candidates($selected, $rayon, $search, $idLang) : [];
-        $inheritance = $selected > 0 ? $this->inheritanceView($selected, $idLang, $candidates) : [];
 
         $this->context->smarty->assign([
             'ts_tags' => $tags,
@@ -141,12 +131,9 @@ class AdminTsTagsController extends ModuleAdminController
             'ts_placements' => $placements,
             'ts_rayon' => $rayon,
             'ts_search' => $search,
-            'ts_candidates' => $inheritance['candidates'] ?? $candidates,
-            'ts_rules' => $inheritance['rules'] ?? [],
-            'ts_sources' => $inheritance['sources'] ?? [],
-            'ts_preview' => $inheritance['preview'] ?? [],
-            'ts_overrides' => $inheritance['overrides'] ?? [],
-            'ts_reason_max' => TagInheritance::REASON_MAX,
+            'ts_candidates' => $candidates,
+            /* ADR-328 — the rules this collection once inherited by, as history. */
+            'ts_rules' => $selected > 0 ? $this->ruleHistory($selected, $idLang) : [],
             'ts_can_edit' => $this->access('edit'),
             'ts_can_add' => $this->access('add'),
             'ts_form_action' => self::$currentIndex . '&token=' . $this->token,
@@ -195,11 +182,7 @@ class AdminTsTagsController extends ModuleAdminController
             'withdraw' => 'edit',
             'tag_products' => 'edit',
             'untag_products' => 'edit',
-            /* ADR-323 — inheritance and its exceptions. */
-            'add_rule' => 'edit',
-            'withdraw_rule' => 'edit',
-            'apply_inheritance' => 'edit',
-            'withdraw_override' => 'edit',
+            /* ADR-328 — no rule, no exception: inheritance is retired. */
         ];
 
         if (!isset($needs[$action])) {
@@ -247,46 +230,17 @@ class AdminTsTagsController extends ModuleAdminController
                 break;
 
             case 'tag_products':
-                /* By hand, so recorded: an include survives any rule. */
-                $this->report($this->inheritance->includeProducts($idTag,
-                    array_map('intval', (array) Tools::getValue('ts_products', [])),
-                    (string) Tools::getValue('ts_reason'), $employee));
-                break;
-
             case 'untag_products':
-                /* A product a rule covers is excluded, with a reason; any
-                   other simply loses the link, as it always did. */
-                $this->report($this->inheritance->removeProducts($idTag,
-                    array_map('intval', (array) Tools::getValue('ts_products', [])),
-                    (string) Tools::getValue('ts_reason'), $employee));
-                break;
-
-            case 'add_rule':
-                $this->report($this->inheritance->addRule($idTag, (int) Tools::getValue('ts_source'),
-                    $employee, (int) $this->context->language->id));
-                break;
-
-            case 'withdraw_rule':
-                $this->report($this->inheritance->withdrawRule((int) Tools::getValue('ts_rule'), $employee));
-                break;
-
-            case 'withdraw_override':
-                $this->report($this->inheritance->withdrawOverride((int) Tools::getValue('ts_override'), $employee));
-                break;
-
-            case 'apply_inheritance':
-                $run = $this->inheritance->run(true, $idTag);
-
-                if ($run['refused'] !== '' || $run['failed'] !== []) {
-                    $this->errors[] = $this->module->t('%count% link(s) could not be written. Apply again; nothing else was lost.',
-                        ['%count%' => count($run['failed'])]);
-                } else {
-                    $this->confirmations[] = $this->module->t('Inheritance applied: %add% product(s) added, %adopt% already carrying it, %remove% removed.', [
-                        '%add%' => $run['totals']['add'], '%adopt%' => $run['totals']['adopt'], '%remove%' => $run['totals']['remove'],
-                    ]);
-                    $this->reportShelves($this->shelfCounts($run['shelves'] ?? []));
-                }
-
+                /* ADR-328 — a collection is filled directly: the link is
+                   written or removed, and the shelves follow it. */
+                $add = $action === 'tag_products';
+                $result = $this->service->tagProducts($idTag,
+                    array_map('intval', (array) Tools::getValue('ts_products', [])), $add);
+                $result['message'] = !$result['ok'] ? $result['message']
+                    : ($add ? '%count% product(s) added to the collection.' : '%count% product(s) removed from the collection.');
+                $result['params'] = ['%count%' => (int) $result['changed']];
+                $result['shelves'] = $this->shelfCounts($result['shelves'] ?? []);
+                $this->report($result);
                 break;
         }
     }
@@ -355,90 +309,24 @@ class AdminTsTagsController extends ModuleAdminController
     }
 
     /**
-     * What the selected tag inherits, its exceptions, the dry run of the next
-     * apply, and — on each listed product — why it carries the tag.
+     * ADR-328 — the rules this tag inherited by before inheritance was
+     * retired: read-only history, each with its category path and when it
+     * was recorded and withdrawn. Nothing on this screen writes a rule.
      *
-     * @param array<int, array<string, mixed>> $candidates
-     *
-     * @return array<string, mixed>
+     * @return array<int, array<string, mixed>>
      */
-    private function inheritanceView(int $idTag, int $idLang, array $candidates): array
+    private function ruleHistory(int $idTag, int $idLang): array
     {
         $tree = $this->inheritanceRepository->tree($idLang);
-        $tagRoot = TagRepository::tagRoot();
-        $universeRoot = TagRepository::universeRoot();
-        $home = (int) Configuration::get('PS_HOME_CATEGORY');
-
         $rules = [];
-        $inForce = [];
 
         foreach ($this->inheritanceRepository->rulesOf($idTag) as $rule) {
             $source = (int) $rule['id_category_source'];
             $rule['source_name'] = $tree[$source]['name'] ?? ('#' . $source);
             $rule['source_path'] = TagInheritanceRepository::path($tree, $source);
             $rules[] = $rule;
-
-            if ((int) $rule['active'] === 1) {
-                $inForce[$source] = true;
-            }
         }
 
-        /* A rayon can feed a tag; a commercial family or a univers cannot,
-           nor the tag itself, nor the home page. */
-        $sources = [];
-
-        foreach ($tree as $id => $node) {
-            if ($node['active'] !== 1 || $node['depth'] < 2 || $id === $home || isset($inForce[$id])
-                || TagInheritance::refuseSource($idTag, $id, false,
-                    TagInheritanceRepository::within($tree, $id, $tagRoot),
-                    TagInheritanceRepository::within($tree, $id, $universeRoot)) !== '') {
-                continue;
-            }
-
-            $sources[] = ['id_category' => $id, 'path' => TagInheritanceRepository::path($tree, $id)];
-        }
-
-        $dry = $this->inheritance->run(false, $idTag);
-        $plan = $dry['tags'][$idTag] ?? [];
-        $counts = TagInheritance::counts($plan);
-        $losing = array_keys($plan['remove'] ?? []);
-        $names = $this->inheritanceRepository->productNames(array_slice($losing, 0, 50), $idLang);
-        $preview = $counts + ['covered' => (int) ($plan['covered'] ?? 0), 'losing' => [],
-            /* ADR-326: what the same apply would do to the family's shelves. */
-            'shelves' => $this->shelfCounts($dry['shelves'] ?? [])];
-
-        foreach (array_slice($losing, 0, 50) as $idProduct) {
-            $preview['losing'][] = ['id_product' => $idProduct, 'name' => $names[$idProduct] ?? ''];
-        }
-
-        $overrides = $this->inheritanceRepository->overrideRows($idTag, $idLang);
-
-        foreach ($overrides as &$row) {
-            $row['mode_label'] = $row['mode'] === TagInheritance::EXCLUDE
-                ? $this->module->t('Never carries it') : $this->module->t('Always carries it');
-        }
-        unset($row);
-
-        /* Why each listed product carries the tag. */
-        $state = $this->inheritanceRepository->stateOf($idTag, array_map('intval', array_column($candidates, 'id_product')));
-
-        foreach ($candidates as &$candidate) {
-            $s = $state[(int) $candidate['id_product']] ?? ['mode' => '', 'held' => false, 'covered_by' => 0];
-            $why = TagInheritance::why((int) $candidate['tagged'] > 0, $s['mode'], $s['covered_by'] > 0, $s['held']);
-            $candidate['why'] = $why;
-            $candidate['covered'] = $s['covered_by'] > 0;
-            $candidate['why_label'] = [
-                TagInheritance::WHY_INHERITED => $this->module->t('Inherited from %category%',
-                    ['%category%' => $tree[$s['covered_by']]['name'] ?? $this->module->t('a category no longer feeding it')]),
-                TagInheritance::WHY_INCLUDED => $this->module->t('Added by hand'),
-                TagInheritance::WHY_UNMANAGED => $this->module->t('Already there (not managed)'),
-                TagInheritance::WHY_EXCLUDED => $this->module->t('Excluded'),
-                TagInheritance::WHY_NONE => '',
-            ][$why];
-        }
-        unset($candidate);
-
-        return ['rules' => $rules, 'sources' => $sources, 'preview' => $preview,
-            'overrides' => $overrides, 'candidates' => $candidates];
+        return $rules;
     }
 }

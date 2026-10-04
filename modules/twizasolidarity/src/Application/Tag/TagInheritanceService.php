@@ -197,39 +197,8 @@ final class TagInheritanceService
     /** @return array{ok: bool, message: string, params?: array<string, mixed>} */
     public function addRule(int $idTag, int $idSource, int $employee, int $idLang): array
     {
-        if (!$this->tags->isTag($idTag)) {
-            return ['ok' => false, 'message' => 'That is not a tag.'];
-        }
-
-        $tree = $this->repository->tree($idLang);
-        $home = (int) \Configuration::get('PS_HOME_CATEGORY');
-        $why = TagInheritance::refuseSource(
-            $idTag,
-            $idSource,
-            !isset($tree[$idSource]) || $tree[$idSource]['depth'] < 1 || $idSource === $home,
-            TagInheritanceRepository::within($tree, $idSource, TagRepository::tagRoot()),
-            TagInheritanceRepository::within($tree, $idSource, TagRepository::universeRoot())
-        );
-
-        if ($why !== '') {
-            return ['ok' => false, 'message' => $why];
-        }
-
-        $outcome = $this->repository->addRule($idTag, $idSource, $employee);
-
-        if ($outcome === 'already') {
-            return ['ok' => false, 'message' => 'This category already feeds this tag.'];
-        }
-
-        if ($outcome === 'failed') {
-            return ['ok' => false, 'message' => 'The rule could not be saved.'];
-        }
-
-        $run = $this->run(true, $idTag);
-
-        return ['ok' => true,
-            'message' => 'The tag now inherits from this category: %add% product(s) added, %adopt% already carrying it, %remove% removed.',
-            'params' => $this->params($run), 'shelves' => $this->shelfTotals($run['shelves'])];
+        /* ADR-328 — a collection is filled directly; no new rule is recorded. */
+        return ['ok' => false, 'message' => self::RETIRED];
     }
 
     /** @return array{ok: bool, message: string, params?: array<string, mixed>} */
@@ -255,8 +224,9 @@ final class TagInheritanceService
     /* ══════════════════════════ exceptions ══════════════════════════ */
 
     /**
-     * « Add the tag to the selected products »: each gets an `include`
-     * exception — it carries the tag whatever its rayon.
+     * Retired (ADR-328): an include once kept a product on a tag whatever
+     * its rayon. With no rule there is nothing to keep it from; a product is
+     * added directly by TagCatalogueService::tagProducts().
      *
      * @param int[] $productIds
      *
@@ -264,38 +234,8 @@ final class TagInheritanceService
      */
     public function includeProducts(int $idTag, array $productIds, string $note, int $employee): array
     {
-        if (!$this->tags->isTag($idTag)) {
-            return ['ok' => false, 'message' => 'That is not a tag.'];
-        }
-
-        $why = TagInheritance::refuseOverride(TagInheritance::INCLUDE, $note);
-
-        if ($why !== '') {
-            return ['ok' => false, 'message' => $why];
-        }
-
-        $ids = $this->ids($productIds);
-        $recorded = 0;
-
-        foreach ($ids as $idProduct) {
-            $live = $this->repository->liveOverride($idProduct, $idTag);
-
-            if ($live !== null && $live['mode'] === TagInheritance::INCLUDE) {
-                continue;
-            }
-
-            if ($live !== null) {
-                $this->repository->withdrawOverride((int) $live['id_ts_tag_product_override'], $employee);
-            }
-
-            $recorded += $this->repository->addOverride($idProduct, $idTag, TagInheritance::INCLUDE, $note, $employee) ? 1 : 0;
-        }
-
-        $run = $this->run(true, $idTag, $ids);
-
-        return ['ok' => true,
-            'message' => '%count% product(s) now carry the tag by hand; %add% link(s) written.',
-            'params' => ['%count%' => $recorded] + $this->params($run), 'shelves' => $this->shelfTotals($run['shelves'])];
+        /* ADR-328 — with no rule an include means nothing: TagCatalogueService::tagProducts() adds. */
+        return ['ok' => false, 'message' => self::RETIRED];
     }
 
     /**
@@ -396,6 +336,9 @@ final class TagInheritanceService
     /* ══════════════════════════ helpers ══════════════════════════ */
 
     /** A run that touched no shelf. */
+    /** ADR-328: inheritance is retired; a collection is filled directly. */
+    public const RETIRED = 'Inheritance is retired: put products in the collection directly.';
+
     public const NO_SHELVES = ['families' => [],
         'totals' => ['shelve' => 0, 'unshelve' => 0, 'move' => 0, 'kept_default' => 0, 'orphans' => 0],
         'written' => 0, 'failed' => [], 'refused' => []];
