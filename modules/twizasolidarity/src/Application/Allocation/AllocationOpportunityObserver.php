@@ -309,6 +309,15 @@ final class AllocationOpportunityObserver
             $sellerRegion = $row['seller_region'] === null ? null : (int) $row['seller_region'];
             $stock = $this->sellableStockFor((int) $row['id_ts_cooperative_product_offer']);
 
+            /* ADR-327 §4 — a product carrying a gating badge is allocated only
+               to a partner holding it, valid — or one already holding SELLABLE
+               stock of it at a TWIZA facility, received while its certificate
+               was valid (that stock stays sellable). */
+            if ($verdict['eligible'] && (int) $stock <= 0
+                && \Twiza\Solidarity\Infrastructure\Badges\BadgesModule::supplierRefusal($idProduct, (int) $row['id_ts_cooperative']) !== '') {
+                $verdict = ['eligible' => false, 'reason' => 'badge_requirement_unmet'];
+            }
+
             $outcome = $verdict['eligible']
                 ? $this->serveability($row, $quantity, $stock)
                 : ['outcome' => CandidateOutcome::NOT_ELIGIBLE, 'reason' => $verdict['reason']];
