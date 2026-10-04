@@ -257,6 +257,98 @@
         <source>Uninstalling removes the screen and the hooks only. Every collection, product link and placement is kept. Continue?</source>
         <target>إلغاء التثبيت يحذف الشاشة والخطافات فقط، وتبقى كل مجموعة وكل ربط بمنتج وكل مكان عرض. هل تتابع؟</target>
       </trans-unit>
+      <trans-unit id="778184da86dfa96682d1fc1e3d413ff4bad86c1b" resname="Completeness">
+        <source>Completeness</source>
+        <target>الاكتمال</target>
+      </trans-unit>
+      <trans-unit id="d311bfe9996d525f7dca7950fce0939c6d3ff2fc" resname="%orphans% active product(s) are in no collection. %missing% product(s) are not in a collection most products like them are in.">
+        <source>%orphans% active product(s) are in no collection. %missing% product(s) are not in a collection most products like them are in.</source>
+        <target>عدد المنتجات النشطة التي لا تنتمي إلى أي مجموعة: %orphans%. وعدد المنتجات الغائبة عن مجموعة تضمّ أغلب المنتجات المشابهة لها: %missing%.</target>
+      </trans-unit>
+      <trans-unit id="97a5ba653f829c0f14d99fe441feca86b74ad61b" resname="A suggestion compares a product with the products of the same Type (or, with no Type, of the same default category). Nothing is added until you tick it; one you leave is offered again.">
+        <source>A suggestion compares a product with the products of the same Type (or, with no Type, of the same default category). Nothing is added until you tick it; one you leave is offered again.</source>
+        <target>يقارن الاقتراح المنتج بالمنتجات التي لها النوع نفسه (أو، إن لم يكن له نوع، التصنيف الافتراضي نفسه). لا يُضاف شيء حتى تؤشّر عليه، وما تتركه يُقترح عليك من جديد.</target>
+      </trans-unit>
+      <trans-unit id="4352a8e2b10e547de16cab29d6c042f5436b2f48" resname="Compared with">
+        <source>Compared with</source>
+        <target>مقارَن بـ</target>
+      </trans-unit>
+      <trans-unit id="aef36502d67b0520654deb764dd055a7e905cfdd" resname="In">
+        <source>In</source>
+        <target>في</target>
+      </trans-unit>
+      <trans-unit id="7fcd8d44c6f295423534073543e6050ddd8cf497" resname="Suggested">
+        <source>Suggested</source>
+        <target>المقترح</target>
+      </trans-unit>
+      <trans-unit id="3deb7456519697ecf4eefc455516c969a3681bae" resname="Type">
+        <source>Type</source>
+        <target>النوع</target>
+      </trans-unit>
+      <trans-unit id="7da3851fdd1d1cbc1179914c6a7e4d39952550ed" resname="Default category">
+        <source>Default category</source>
+        <target>التصنيف الافتراضي</target>
+      </trans-unit>
+      <trans-unit id="c27e5dccdc8197423fcb36d2cd3dc21b0bf94c56" resname="no collection">
+        <source>no collection</source>
+        <target>بلا مجموعة</target>
+      </trans-unit>
+      <trans-unit id="c0f8e991646a9e003196310e539adf7c14f8b81b" resname="No clear suggestion: choose a collection with the tool below.">
+        <source>No clear suggestion: choose a collection with the tool below.</source>
+        <target>لا اقتراح واضح: اختر مجموعة بالأداة التي في الأسفل.</target>
+      </trans-unit>
+      <trans-unit id="9f3a2aa44f0bcf997d60662b121457151bbc5858" resname="Add the ticked suggestions">
+        <source>Add the ticked suggestions</source>
+        <target>أضف الاقتراحات المؤشَّر عليها</target>
+      </trans-unit>
+      <trans-unit id="151f19b2fcbf07890b6d3618e31d12671f1771a8" resname="Every active product is in a collection, and none is missing an obvious one.">
+        <source>Every active product is in a collection, and none is missing an obvious one.</source>
+        <target>كل منتج نشط في مجموعة، ولا يغيب أيّ منها عن مجموعة واضحة.</target>
+      </trans-unit>
+      <trans-unit id="eefa219c1d01af285543b685d2f20fcb5ada8bed" resname="Any Type">
+        <source>Any Type</source>
+        <target>كل الأنواع</target>
+      </trans-unit>
+      <trans-unit id="c0192f5f805263a01af8a0621c68b0adac8f8b0d" resname="Any badge">
+        <source>Any badge</source>
+        <target>كل الشارات</target>
+      </trans-unit>
+      <trans-unit id="030abd4b2ff2817159102917db96fd1972a3792a" resname="In the collection or not">
+        <source>In the collection or not</source>
+        <target>في المجموعة أو خارجها</target>
+      </trans-unit>
+      <trans-unit id="cfd3fa684fd9824e79351c4569864a189f6cefd4" resname="Not in the collection yet">
+        <source>Not in the collection yet</source>
+        <target>ليست في المجموعة بعد</target>
+      </trans-unit>
+      <trans-unit id="7df689b757219cca7145d0a2e5f9fc819e5c2944" resname="Already in the collection">
+        <source>Already in the collection</source>
+        <target>في المجموعة أصلاً</target>
+      </trans-unit>
+      <trans-unit id="7deca4867aae9e78cc5ac56b284f30d95898e13f" resname="%count% product(s) match.">
+        <source>%count% product(s) match.</source>
+        <target>عدد المنتجات المطابقة: %count%.</target>
+      </trans-unit>
+      <trans-unit id="428e985ddae31d1819ede3746edfb4f3739589fb" resname="The first %max% are listed: narrow the filter to see the others.">
+        <source>The first %max% are listed: narrow the filter to see the others.</source>
+        <target>تُعرض الأولى منها حتى %max%: ضيّق الفلتر لترى البقية.</target>
+      </trans-unit>
+      <trans-unit id="f6d6a673d229cfbfa245c30d402e1b336c69e333" resname="Choose a category, a Type or a badge, or type a name, to list products.">
+        <source>Choose a category, a Type or a badge, or type a name, to list products.</source>
+        <target>اختر تصنيفاً أو نوعاً أو شارة، أو اكتب اسماً، لتظهر المنتجات.</target>
+      </trans-unit>
+      <trans-unit id="e88392b9183c16186bc79170fd0e3eab96189319" resname="%count% product(s) added to the collection.">
+        <source>%count% product(s) added to the collection.</source>
+        <target>عدد المنتجات المضافة إلى المجموعة: %count%.</target>
+      </trans-unit>
+      <trans-unit id="900f50f15cff46fa6399490a527aff423bbba7f5" resname="%count% product(s) removed from the collection.">
+        <source>%count% product(s) removed from the collection.</source>
+        <target>عدد المنتجات المُخرَجة من المجموعة: %count%.</target>
+      </trans-unit>
+      <trans-unit id="6988a8541c9e7201a54b71ad1a9d886ce4a67e30" resname="%count% suggestion(s) accepted.">
+        <source>%count% suggestion(s) accepted.</source>
+        <target>عدد الاقتراحات المقبولة: %count%.</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>
