@@ -21,7 +21,8 @@
  * `ts_families`, `ts_shelf_strip` and `ts_internal_crumbs` reach the theme,
  * which includes views/templates/hook/tag_strip.tpl.
  *
- * NOTHING HERE SENDS ANYTHING, AND NOTHING READS A PRICE.
+ * NOTHING HERE SENDS ANYTHING, AND NOTHING READS A PRICE: the Marketplace
+ * showcase (ADR-329) hands product ids to PrestaShop's own presenter.
  *
  * @license Proprietary
  */
@@ -32,6 +33,7 @@ if (!defined('_PS_VERSION_')) {
 
 require_once __DIR__ . '/config/autoload.php';
 
+use Twiza\Tags\Application\MarketplaceShowcase;
 use Twiza\Tags\Application\SeasonService;
 use Twiza\Tags\Application\ShelfSyncService;
 use Twiza\Tags\Domain\FacetQuery;
@@ -345,6 +347,7 @@ class TwizaTags extends Module
 
         $this->assignFamilies();
         $this->assignTagStrip();
+        $this->assignShowcase();
 
         return '';
     }
@@ -375,6 +378,28 @@ class TwizaTags extends Module
                 $idContext >= 0 ? $this->tagStripFor($idContext) : []);
         } catch (\Throwable $e) {
             /* silence: see the docblock */
+        }
+    }
+
+    /**
+     * ADR-329 — the Marketplace page opened as Etsy opens its home: only on
+     * that page, only on its first page and with no filter chosen; a visitor
+     * who filters or pages is shown the listing as before. Silent on failure:
+     * the listing below still renders.
+     */
+    protected function assignShowcase()
+    {
+        try {
+            if (Tools::getValue('controller') !== 'category'
+                || (int) Tools::getValue('id_category') !== (int) Configuration::get('PS_HOME_CATEGORY')
+                || (int) Tools::getValue('page', 1) > 1 || (string) Tools::getValue('q') !== '') {
+                return;
+            }
+
+            $this->context->smarty->assign('ts_market',
+                (new MarketplaceShowcase())->build((int) $this->context->language->id));
+        } catch (\Throwable $e) {
+            /* The listing is the page; the showcase is a welcome. */
         }
     }
 
