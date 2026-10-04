@@ -143,6 +143,7 @@ final class BadgeRepository
             'display_icon' => pSQL((string) ($fields['display_icon'] ?? '')),
             'position' => (int) ($fields['position'] ?? 0),
             'active' => !empty($fields['active']) ? 1 : 0,
+            'gates_suppliers' => !empty($fields['gates_suppliers']) ? 1 : 0,
             'created_by_employee' => $employee > 0 ? $employee : null,
             'updated_by_employee' => $employee > 0 ? $employee : null,
             'created_at' => $now,
@@ -179,6 +180,10 @@ final class BadgeRepository
 
         if (array_key_exists('active', $fields)) {
             $values['active'] = !empty($fields['active']) ? 1 : 0;
+        }
+
+        if (array_key_exists('gates_suppliers', $fields)) {
+            $values['gates_suppliers'] = !empty($fields['gates_suppliers']) ? 1 : 0;
         }
 
         return (bool) $this->db->update(self::TABLE, $values, '`id_ts_badge` = ' . $id);

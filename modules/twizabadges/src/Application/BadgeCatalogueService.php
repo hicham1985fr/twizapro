@@ -34,6 +34,7 @@ declare(strict_types=1);
 namespace Twiza\Badges\Application;
 
 use Twiza\Badges\Domain\BadgeCode;
+use Twiza\Badges\Domain\BadgeEntityType;
 use Twiza\Badges\Domain\BadgeIcon;
 use Twiza\Badges\Domain\BadgeScope;
 use Twiza\Badges\Domain\BadgeSemantics;
@@ -92,6 +93,14 @@ final class BadgeCatalogueService
 
         if ($why !== '') {
             return $why;
+        }
+
+        /* ADR-327 §4 — the gate compares the PRODUCT's badge with the
+           PARTNER's: a badge only one of them can carry gates nothing. */
+        if (!empty($input['gates_suppliers'])
+            && !(BadgeScope::admits((int) ($input['entity_scope'] ?? 0), BadgeEntityType::PRODUCT)
+                && BadgeScope::admits((int) ($input['entity_scope'] ?? 0), BadgeEntityType::COOPERATIVE))) {
+            return 'A badge that limits who may supply must be one both a product and a partner can carry.';
         }
 
         if (!BadgeSemantics::isValid((string) ($input['semantics'] ?? ''))) {
@@ -193,6 +202,7 @@ final class BadgeCatalogueService
             'display_icon' => (string) ($input['display_icon'] ?? ''),
             'position' => (int) ($input['position'] ?? 0),
             'active' => array_key_exists('active', $input) ? !empty($input['active']) : true,
+            'gates_suppliers' => !empty($input['gates_suppliers']),
         ], $employee);
 
         if ($id < 1) {
@@ -232,6 +242,7 @@ final class BadgeCatalogueService
             'display_icon' => (string) ($input['display_icon'] ?? ''),
             'position' => (int) ($input['position'] ?? 0),
             'active' => !empty($input['active']),
+            'gates_suppliers' => !empty($input['gates_suppliers']),
         ], $employee);
 
         /* Anything read before this write is now a lie. */

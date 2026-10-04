@@ -33,6 +33,9 @@ CREATE TABLE IF NOT EXISTS `PREFIX_ts_badge` (
      keyed on a hardcoded code would silently miss the second handmade badge
      somebody creates. */
   `asserts_maker` TINYINT(1) UNSIGNED NOT NULL DEFAULT 0,
+  -- ADR-327 §4 — a product carrying this badge is supplied only by a partner
+  -- holding it, valid. Two products, two competitions: the gate is the badge's.
+  `gates_suppliers` TINYINT(1) UNSIGNED NOT NULL DEFAULT 0,
 
   /* ── How it looks ──
      A palette KEY, not a colour: a hex in the database is a hex nobody can
