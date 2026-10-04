@@ -39,6 +39,7 @@ use Twiza\Badges\Application\BadgeAttestationService;
 use Twiza\Badges\Application\BadgeCatalogueService;
 use Twiza\Badges\Application\BadgeDisplayService;
 use Twiza\Badges\Domain\BadgeEntityType;
+use Twiza\Badges\Domain\BadgeExpiry;
 use Twiza\Badges\Domain\BadgeIcon;
 use Twiza\Badges\Domain\BadgePublication;
 use Twiza\Badges\Domain\BadgeScope;
@@ -133,6 +134,10 @@ class AdminTwizaBadgesController extends ModuleAdminController
         $this->context->smarty->assign([
             'ts_badges' => $catalogue,
             'ts_assignments' => $this->assignmentRows($idLang),
+            /* ADR-327 §2 — what ends soon, or has ended, wherever it sits. */
+            'ts_ending' => $this->endingRows($idLang),
+            'ts_warning_days' => BadgeExpiry::WARNING_DAYS,
+            'ts_today' => date('Y-m-d'),
             'ts_languages' => $languages,
             'ts_entity_types' => BadgeEntityType::all(),
             'ts_entity_type_labels' => $this->entityTypeLabels(),
@@ -215,6 +220,45 @@ class AdminTwizaBadgesController extends ModuleAdminController
     }
 
     /**
+     * ADR-327 §2 — every live verification ending within WARNING_DAYS, or
+     * already ended, soonest first, with what carries it called by its name.
+     * Not limited to the latest assignments: a partner's certificate may be
+     * a year old and still the one about to lapse.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    private function endingRows(int $idLang): array
+    {
+        $now = date('Y-m-d H:i:s');
+        $rows = $this->repository->attestationsEndingBefore(BadgeExpiry::warnFrom($now), $idLang);
+        $byType = [];
+
+        foreach ($rows as $row) {
+            $byType[(string) $row['entity_type']][] = (int) $row['entity_id'];
+        }
+
+        $labels = [];
+
+        foreach ($byType as $type => $ids) {
+            $labels[$type] = $this->repository->labelsFor((string) $type, $ids, $idLang);
+        }
+
+        $types = $this->entityTypeLabels();
+
+        foreach ($rows as &$row) {
+            $type = (string) $row['entity_type'];
+            $row['entity_label'] = $labels[$type][(int) $row['entity_id']] ?? $this->module->t('This no longer exists');
+            $row['entity_type_label'] = $types[$type] ?? $type;
+            $row['expiry_state'] = BadgeExpiry::state((string) $row['expires_at'], $now);
+            $row['days_left'] = BadgeExpiry::daysLeft((string) $row['expires_at'], $now);
+            $row['expires_on'] = substr((string) $row['expires_at'], 0, 10);
+        }
+        unset($row);
+
+        return $rows;
+    }
+
+    /**
      * The badge being edited, if the URL names one.
      *
      * @return array<string, mixed>|null
@@ -264,6 +308,8 @@ class AdminTwizaBadgesController extends ModuleAdminController
             'toggle_badge' => 'add',
             'assign' => 'add',
             'attest' => 'edit',
+            /* ADR-327 §2 — renewing a certificate is verifying it again. */
+            'renew' => 'edit',
             'withdraw' => 'edit',
             'delete_badge' => 'delete',
             'unassign' => 'delete',
@@ -311,6 +357,17 @@ class AdminTwizaBadgesController extends ModuleAdminController
 
             case 'unassign':
                 $result = $this->assignments->remove($id);
+                break;
+
+            case 'renew':
+                $expires = trim((string) Tools::getValue('ts_expires_at'));
+                $result = $this->attestations->renew(
+                    $id,
+                    (string) Tools::getValue('ts_basis'),
+                    (string) Tools::getValue('ts_evidence'),
+                    $expires === '' ? null : $expires . ' 23:59:59',
+                    $employee
+                );
                 break;
 
             case 'attest':

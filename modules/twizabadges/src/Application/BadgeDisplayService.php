@@ -33,6 +33,7 @@ namespace Twiza\Badges\Application;
 
 use Twiza\Badges\Extension\Providers;
 use Twiza\Badges\Domain\BadgeEntityType;
+use Twiza\Badges\Domain\BadgeExpiry;
 use Twiza\Badges\Domain\BadgeIcon;
 use Twiza\Badges\Domain\BadgePublication;
 use Twiza\Badges\Domain\BadgeSemantics;
@@ -272,6 +273,11 @@ final class BadgeDisplayService
                 $now
             );
             $row['published'] = $row['status'] === BadgePublication::PUBLISHED;
+            /* ADR-327 §2 — where a verified claim stands against its end date. */
+            $live = $attestation !== null && (string) ($row['withdrawn_at'] ?? '') === '';
+            $row['expiry_state'] = $live ? BadgeExpiry::state($row['expires_at'] ?? null, $now) : BadgeExpiry::NONE;
+            $row['days_left'] = $live ? BadgeExpiry::daysLeft($row['expires_at'] ?? null, $now) : null;
+            $row['needs_renewal'] = BadgeExpiry::needsRenewal($row['expiry_state']);
         }
         unset($row);
 
@@ -296,6 +302,11 @@ final class BadgeDisplayService
             $badge['id_assignment'] = (int) $row['id_ts_badge_assignment'];
             $badge['status'] = (string) $row['status'];
             $badge['published'] = (bool) $row['published'];
+            /* ADR-327 §2 — a partner sees its certificate's end coming. */
+            $badge['expires_on'] = $row['expiry_state'] === BadgeExpiry::NONE ? '' : substr((string) $row['expires_at'], 0, 10);
+            $badge['expiry_state'] = (string) $row['expiry_state'];
+            $badge['days_left'] = $row['days_left'];
+            $badge['needs_renewal'] = (bool) $row['needs_renewal'];
 
             /* ── A PILL DOES NOT WEAR ITS COLOUR UNTIL IT IS REAL ──
                This is the ONE method that returns badges nobody has

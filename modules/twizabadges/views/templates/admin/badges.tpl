@@ -290,6 +290,52 @@
   </div>
   {/if}
 
+  {* ─────────────── ADR-327 §2 · certificates ending soon ─────────────── *}
+  <div class="panel ts-ending">
+    <div class="panel-heading">
+      <i class="icon-time"></i> {l s='Certificates ending within %days% days' d='Modules.Twizabadges.Admin' sprintf=['%days%' => $ts_warning_days]}
+      <span class="badge">{$ts_ending|@count|intval}</span>
+    </div>
+    {if $ts_ending}
+    <p class="ts-note">{l s='When a certificate ends, its badge stops showing and every effect it carries stops with it. Record the renewed certificate before the date.' d='Modules.Twizabadges.Admin'}</p>
+    <table class="table ts-table">
+      <thead>
+        <tr>
+          <th>{l s='Badge' d='Modules.Twizabadges.Admin'}</th>
+          <th>{l s='On' d='Modules.Twizabadges.Admin'}</th>
+          <th>{l s='Certificate' d='Modules.Twizabadges.Admin'}</th>
+          <th>{l s='Ends' d='Modules.Twizabadges.Admin'}</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+      {foreach from=$ts_ending item=e}
+        <tr>
+          <td><code>{$e.code|escape:'html':'UTF-8'}</code><div>{$e.name|escape:'html':'UTF-8'}</div></td>
+          <td><span class="ts-muted">{$e.entity_type_label|escape:'html':'UTF-8'}</span><div>{$e.entity_label|escape:'html':'UTF-8'}</div></td>
+          <td>{$e.basis|escape:'html':'UTF-8'}{if $e.evidence_reference}<div><code><bdi>{$e.evidence_reference|escape:'html':'UTF-8'}</bdi></code></div>{/if}</td>
+          <td>
+            <bdi>{$e.expires_on|escape:'html':'UTF-8'}</bdi>
+            {if $e.expiry_state == 'expired'}
+              <div class="ts-note-warn">{l s='Ended — the badge no longer shows' d='Modules.Twizabadges.Admin'}</div>
+            {else}
+              <div class="ts-muted">{l s='%days% day(s) left' d='Modules.Twizabadges.Admin' sprintf=['%days%' => $e.days_left]}</div>
+            {/if}
+          </td>
+          <td class="ts-row-actions">
+            {if $ts_can_verify}
+              {include file="{$smarty.current_dir}/_renew_form.tpl" ts_id_assignment=$e.id_ts_badge_assignment ts_basis=$e.basis}
+            {/if}
+          </td>
+        </tr>
+      {/foreach}
+      </tbody>
+    </table>
+    {else}
+    <p class="ts-muted">{l s='No certificate ends in the coming days.' d='Modules.Twizabadges.Admin'}</p>
+    {/if}
+  </div>
+
   {* ─────────────── What carries what ─────────────── *}
   <div class="panel">
     <div class="panel-heading">
@@ -329,8 +375,9 @@
               {if $a.evidence_reference}<div><code>{$a.evidence_reference|escape:'html':'UTF-8'}</code></div>{/if}
               <div class="ts-muted">
                 {l s='Verified on' d='Modules.Twizabadges.Admin'} {$a.approved_at|escape:'html':'UTF-8'}
-                {if $a.expires_at} · {l s='until' d='Modules.Twizabadges.Admin'} {$a.expires_at|escape:'html':'UTF-8'}{/if}
+                {if $a.expires_at} · {l s='until' d='Modules.Twizabadges.Admin'} <bdi>{$a.expires_at|escape:'html':'UTF-8'}</bdi>{/if}
               </div>
+              {if $a.expiry_state == 'expired'}<div class="ts-note-warn">{l s='Ended — the badge no longer shows' d='Modules.Twizabadges.Admin'}</div>{elseif $a.expiry_state == 'expiring'}<div class="ts-note-warn">{l s='%days% day(s) left' d='Modules.Twizabadges.Admin' sprintf=['%days%' => $a.days_left]}</div>{/if}
             {elseif $a.withdrawn_at}
               <div class="ts-note-warn">{$a.withdrawn_reason|escape:'html':'UTF-8'}</div>
               <div class="ts-muted">{l s='Withdrawn on' d='Modules.Twizabadges.Admin'} {$a.withdrawn_at|escape:'html':'UTF-8'}</div>
@@ -345,9 +392,10 @@
                 <input type="hidden" name="ts_id" value="{$a.id_ts_badge_assignment|intval}" />
                 <input type="text" class="form-control input-sm" name="ts_basis" required="required"
                        placeholder="{l s='What does this rest on?' d='Modules.Twizabadges.Admin'}" />
-                <input type="text" class="form-control input-sm" name="ts_evidence" dir="ltr"
-                       placeholder="{l s='Where the document is' d='Modules.Twizabadges.Admin'}" />
-                <input type="date" class="form-control input-sm" name="ts_expires_at" />
+                <input type="text" class="form-control input-sm" name="ts_evidence" dir="ltr" required="required"
+                       placeholder="{l s='Certificate number or reference' d='Modules.Twizabadges.Admin'}" />
+                <input type="date" class="form-control input-sm" name="ts_expires_at" required="required" min="{$ts_today|escape:'html':'UTF-8'}"
+                       title="{l s='The date the certificate expires' d='Modules.Twizabadges.Admin'}" />
                 <button type="submit" name="submitTsBadgeAction" value="1" class="btn btn-primary btn-sm">
                   <i class="icon-check"></i> {l s='Verify' d='Modules.Twizabadges.Admin'}
                 </button>
@@ -355,6 +403,7 @@
             {/if}
 
             {if $a.is_claim && $ts_can_verify && $a.has_live_attestation}
+              {include file="{$smarty.current_dir}/_renew_form.tpl" ts_id_assignment=$a.id_ts_badge_assignment ts_basis=$a.basis}
               <form method="post" action="{$ts_form_action|escape:'html':'UTF-8'}">
                 <input type="hidden" name="ts_action" value="withdraw" />
                 <input type="hidden" name="ts_id" value="{$a.id_ts_badge_assignment|intval}" />
