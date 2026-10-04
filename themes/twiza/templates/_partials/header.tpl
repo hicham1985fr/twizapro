@@ -1,5 +1,5 @@
 {**
- * TWIZA Clair — Header (single-tier, sticky)
+ * TWIZA Clair — Header (fixed): the main bar, and the collection bar under it (ADR-330)
  * Composed from real PrestaShop modules via {widget}.
  *}
 {* The header's own labels are screen-reader text, and the core catalogue
@@ -81,6 +81,12 @@
     {/block}
 
   </div>
+
+  {* ADR-330 — the collections, as Etsy lists its sections under its header:
+     a second row INSIDE the fixed header, under PrestaShop's main menu,
+     which stays as it is. Set by twizatags; absent, nothing is drawn and the
+     page keeps its old offset (see --tw-top in twiza.4.css). *}
+  {include file='module:twizatags/views/templates/hook/collection_bar.tpl' collections=$ts_collection_bar|default:[]}
 </header>
 
 {include file='_partials/tw-favorites.tpl'}

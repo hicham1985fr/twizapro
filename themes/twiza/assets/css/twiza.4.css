@@ -816,10 +816,14 @@ body.lang-rtl :is(.twiza-home,.products) .product__coop-badge{ left:auto; right:
 /* ============================================================
    GLOBAL HEADER + FOOTER (all pages) — Milestone B
    ============================================================ */
-:root{ --tw-header-h:76px; }
+:root{ --tw-header-h:76px; --tw-catbar-h:44px; --tw-top:var(--tw-header-h); }
+/* ADR-330: with the collection bar the fixed header is two rows tall. Every
+   offset that means « below the header » reads --tw-top, which grows only
+   when the bar is really there — no module, no gap. */
+:root:has(#tw-catbar){ --tw-top:calc(var(--tw-header-h) + var(--tw-catbar-h)); }
 
 /* Fixed header needs body offset. Front only (this CSS is front-only). */
-body{ padding-top:var(--tw-header-h); }
+body{ padding-top:var(--tw-top); }
 /* Neutralise the layout's wrappers around our fixed header / cream footer */
 #header{ background:transparent; box-shadow:none; }
 #footer{ padding:0; background:transparent; color:inherit; box-shadow:none; }
@@ -3799,7 +3803,7 @@ body.lang-rtl .twiza-territoires .txchip__ar{ transform:scaleX(-1); }
 /* ---- 5 · LA MARKETPLACE DES TERRITOIRES ---- */
 /* the homepage links straight here (#marketplace), so the section clears the
    fixed header the same way its rails do */
-.twiza-territoires .txmk{ scroll-margin-top:calc(var(--tw-header-h) + 16px); }
+.twiza-territoires .txmk{ scroll-margin-top:calc(var(--tw-top) + 16px); }
 .twiza-territoires .txmk__h2{ font-size:clamp(30px,4vw,52px); line-height:1.06; margin:12px 0 0; }
 .twiza-territoires .txmk__p{ color:var(--muted); font-size:14.5px; line-height:1.74; margin:16px 0 0; max-width:620px; }
 .twiza-territoires .txchipbar{ display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-top:clamp(20px,2.4vw,30px); }
@@ -3807,7 +3811,7 @@ body.lang-rtl .twiza-territoires .txchip__ar{ transform:scaleX(-1); }
 .twiza-territoires .txchipbar__c{ background:#fff; border:1px solid var(--line); color:var(--muted); border-radius:99px; padding:7px 16px; font-size:12.5px; text-decoration:none; transition:color .3s var(--ease), border-color .3s var(--ease); }
 .twiza-territoires .txchipbar__c:hover{ color:var(--accent-deep); border-color:var(--accent); }
 
-.twiza-territoires .txrail{ background:#fff; border:1px solid var(--line); border-radius:var(--radius); padding:clamp(16px,2vw,24px); margin-top:clamp(18px,2.2vw,28px); scroll-margin-top:calc(var(--tw-header-h) + 16px); }
+.twiza-territoires .txrail{ background:#fff; border:1px solid var(--line); border-radius:var(--radius); padding:clamp(16px,2vw,24px); margin-top:clamp(18px,2.2vw,28px); scroll-margin-top:calc(var(--tw-top) + 16px); }
 .twiza-territoires .txrail__head{ display:flex; align-items:center; gap:14px; flex-wrap:wrap; padding-bottom:14px; border-bottom:1px solid var(--line-2); }
 .twiza-territoires .txrail__ic{ width:44px; height:44px; flex:none; border-radius:12px; background:var(--orange-tint); border:1px solid var(--orange-soft); display:grid; place-items:center; color:var(--accent); }
 .twiza-territoires .txrail__ic svg{ width:24px; height:24px; }
@@ -5126,7 +5130,7 @@ body#authentication .tw-auth .custom-checkbox > label{
   /* --tw-header-h, not a literal: the header is fixed and the offset has to
      track it, the way .twiza-territoires scroll-margin-top already does. */
   body#product:not(.lp-chrome-hidden) .product-container>.col-md-6:first-child>#content.page-content{
-    position:sticky; top:calc(var(--tw-header-h) + 20px); }
+    position:sticky; top:calc(var(--tw-top) + 20px); }
 }
 
 /* ---- 2. Description tabs, full width ----
@@ -5946,4 +5950,35 @@ body.lp-chrome-hidden .tw-product-more{ display:none !important; }
   .tw-mk-feat__tiles{ grid-template-columns:repeat(3,minmax(0,1fr)); }
   .tw-mk-over__label{ font-size:13px; inset-inline:8px; }
   .tw-mk-why__cols{ grid-template-columns:1fr; }
+}
+
+/* ============================================================
+   ADR-330 — the collection bar, under the header (as Etsy's)
+   ============================================================
+   A second, quieter row inside the fixed header: plain links, centred,
+   the current collection underlined. It scrolls sideways when the names
+   do not fit — on a phone, always — rather than wrapping into a second
+   line the header has no room for. Logical properties: Arabic mirrors. */
+.tw-catbar{ height:var(--tw-catbar-h); border-top:1px solid var(--line); }
+.tw-catbar__list{
+  list-style:none; margin:0 auto; padding:0 var(--gutter); height:100%;
+  width:min(var(--maxw), 100%); display:flex; align-items:stretch; justify-content:center;
+  gap:clamp(14px,2.2vw,34px); overflow-x:auto; scrollbar-width:none; white-space:nowrap;
+}
+.tw-catbar__list::-webkit-scrollbar{ display:none; }
+.tw-catbar__list > li{ display:flex; flex:0 0 auto; }
+.tw-catbar__link{
+  display:flex; align-items:center; font-size:14px; font-weight:500; color:var(--ink);
+  text-decoration:none; border-bottom:2px solid transparent; padding-block-start:2px;
+  transition:color .15s, border-color .15s;
+}
+.tw-catbar__link:hover, .tw-catbar__link:focus-visible{ color:var(--orange-deep); text-decoration:none; border-bottom-color:var(--orange-soft); }
+.tw-catbar__link.is-current{ color:var(--orange-deep); border-bottom-color:var(--orange-deep); font-weight:600; }
+.tw-catbar__link:focus-visible{ outline:2px solid var(--orange-deep); outline-offset:-2px; }
+@media (max-width:1080px){
+  :root{ --tw-catbar-h:40px; }
+  .tw-catbar__list{ justify-content:flex-start; gap:20px; padding-inline:16px; }
+  .tw-catbar__link{ font-size:13px; }
+  /* The burger drawer opens from the main bar and covers the collection bar. */
+  .tw-header .tw-nav{ z-index:2; }
 }
