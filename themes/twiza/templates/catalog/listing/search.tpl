@@ -17,6 +17,15 @@
  *}
 {extends file='catalog/listing/product-list.tpl'}
 
+{* ADR-328 §6 — as Etsy refines a search: « All » and each collection the
+   matches fall in, with its count; each keeps the words typed. Set by
+   twizatags (`ts_search_collections`); absent, nothing is drawn. *}
+{block name='product_list_header'}
+  {$smarty.block.parent}
+  {capture assign=twRefineHeading}{l s='Refine by collection' d='Modules.Twizatags.Shop'}{/capture}
+  {include file='module:twizatags/views/templates/hook/tag_strip.tpl' tags=$ts_search_collections|default:[] heading=$twRefineHeading}
+{/block}
+
 {block name="error_content"}
   <div class="tw-noresult">
     <h4 id="product-search-no-matches" class="tw-noresult__title">

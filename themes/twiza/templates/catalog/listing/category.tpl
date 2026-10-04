@@ -64,6 +64,11 @@
        variable est vide. *}
     {include file='catalog/_partials/tw-shelf-strip.tpl'}
 
+    {* ADR-328 §6 — « Parcourir par type »: round photos on a collection with
+       no shelves, each opening this page filtered by that Type. Outside
+       #js-product-list-header for the same reason as the strip above. *}
+    {include file='module:twizatags/views/templates/hook/type_circles.tpl' circles=$ts_type_circles|default:[]}
+
     {* The main tags placed in THIS category, each opening the tag within it.
        Outside #js-product-list-header on purpose: the faceted search re-renders
        that element without the module's header hook, and the row would vanish
