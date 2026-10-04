@@ -34,13 +34,17 @@ require_once __DIR__ . '/config/autoload.php';
 
 use Twiza\Tags\Application\SeasonService;
 use Twiza\Tags\Application\ShelfSyncService;
+use Twiza\Tags\Domain\FacetQuery;
+use Twiza\Tags\Domain\ShelfMap;
+use Twiza\Tags\Infrastructure\CollectionSearchProvider;
+use Twiza\Tags\Infrastructure\CollectionTypesRepository;
 use Twiza\Tags\Infrastructure\FacetCache;
 use Twiza\Tags\Infrastructure\MergedCollections;
 use Twiza\Tags\Infrastructure\TagRepository;
 
 class TwizaTags extends Module
 {
-    public const MODULE_VERSION = '1.2.0';
+    public const MODULE_VERSION = '1.3.0';
 
     /** The back-office screen. */
     public const TAB_CLASS = 'AdminTwizaTags';
@@ -60,6 +64,8 @@ class TwizaTags extends Module
         'actionAdminProductsControllerSaveAfter',
         /* ADR-328 §6: a merged category answers 301 to its collection. */
         'actionDispatcher',
+        /* ADR-328 §6: a search narrowed by collection, as Etsy refines one. */
+        'productSearchProvider',
     ];
 
     /** One save at a time: a shelf written during a save fires no second sync. */
@@ -281,6 +287,28 @@ class TwizaTags extends Module
     /* ═══════════════════════════ storefront ═══════════════════════════ */
 
     /**
+     * ADR-328 §6 — the search page, refined by collection. Only a SEARCH
+     * query is taken (a category's stays ps_facetedsearch's, which answers
+     * first); the provider wraps the shop's own search, so the matches and
+     * their order are unchanged, and falls back to it on any failure.
+     */
+    public function hookProductSearchProvider($params)
+    {
+        $query = $params['query'] ?? null;
+
+        if (!$query instanceof \PrestaShop\PrestaShop\Core\Product\Search\ProductSearchQuery
+            || $query->getQueryType() !== 'search' || (string) $query->getSearchString() === '') {
+            return null;
+        }
+
+        return new CollectionSearchProvider(
+            new \PrestaShop\PrestaShop\Adapter\Search\SearchProductSearchProvider($this->context->getTranslator()),
+            new TagRepository(),
+            max(0, (int) Tools::getValue(CollectionSearchProvider::PARAM))
+        );
+    }
+
+    /**
      * ADR-328 §6 — the address of a category merged into a collection
      * (« TWIZA Gift » → « Cadeaux & Coffrets ») is sent on, permanently, in
      * the visitor's language. Fired by the Dispatcher before the controller
@@ -384,6 +412,7 @@ class TwizaTags extends Module
 
             $this->context->smarty->assign('ts_families', $this->branchChildren(self::FAMILIES_ROOT, $idLang));
             $this->context->smarty->assign('ts_shelf_strip', $this->shelfStrip($idLang));
+            $this->context->smarty->assign('ts_type_circles', $this->typeCircles($idLang));
 
             /* « Familles commerciales » groups the families for the catalogue;
                it is not a place a visitor goes, and its name means nothing to
@@ -463,6 +492,58 @@ class TwizaTags extends Module
                 'active' => (int) $row['id_category'] === $active,
                 'url' => $this->context->link->getCategoryLink(
                     (int) $row['id_category'], (string) $row['link_rewrite'], $idLang),
+            ];
+        }
+
+        return $out;
+    }
+
+    /**
+     * ADR-328 §6 — « Parcourir par type », as Etsy opens a category: a round
+     * photo for each Type the collection holds, its name and count, each
+     * opening THIS page filtered by that Type (the « Type » filter's own
+     * `q=`), so the left filters and the chips agree. Only on a collection
+     * with no shelves: a shelved one already has its strip of icons. Fewer
+     * than two Types say nothing worth a row.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    protected function typeCircles(int $idLang): array
+    {
+        if (Tools::getValue('controller') !== 'category') {
+            return [];
+        }
+
+        $idCollection = (int) Tools::getValue('id_category');
+
+        if ($idCollection < 1 || ShelfMap::hasShelves($idCollection)
+            || (int) Db::getInstance()->getValue('SELECT `id_parent` FROM `' . _DB_PREFIX_ . 'category`
+                 WHERE `id_category` = ' . $idCollection) !== self::FAMILIES_ROOT) {
+            return [];
+        }
+
+        $repository = new CollectionTypesRepository();
+        $types = $repository->typesIn($idCollection, $idLang);
+
+        if (count($types) < 2) {
+            return [];
+        }
+
+        $label = $repository->typeLabel($idLang);
+        $query = (string) Tools::getValue('q');
+        $base = $this->context->link->getCategoryLink($idCollection, null, $idLang);
+        $out = [];
+
+        foreach ($types as $type) {
+            $out[] = [
+                'name' => $type['name'],
+                'count' => $type['products'],
+                'image' => $type['id_image'] > 0
+                    ? $this->context->link->getImageLink($type['link_rewrite'], (string) $type['id_image'], 'home_default')
+                    : '',
+                'url' => $base . (strpos($base, '?') === false ? '?' : '&')
+                    . 'q=' . urlencode(FacetQuery::serialize([$label => [$type['name']]])),
+                'active' => $label !== '' && FacetQuery::selects($query, $label, $type['name']),
             ];
         }
 

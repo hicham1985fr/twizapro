@@ -280,6 +280,35 @@ final class TagRepository
         ], '`id_ts_tag_placement` = ' . (int) $idPlacement);
     }
 
+    /**
+     * Which of these collections each product is in.
+     *
+     * @param int[] $collections
+     * @param int[] $productIds
+     *
+     * @return array<int, array<int, true>> product => collection => true
+     */
+    public function membership(array $collections, array $productIds): array
+    {
+        $collections = array_values(array_filter(array_map('intval', $collections)));
+        $productIds = array_values(array_unique(array_filter(array_map('intval', $productIds))));
+        $out = [];
+
+        if ($collections === [] || $productIds === []) {
+            return $out;
+        }
+
+        $rows = $this->db->executeS('SELECT `id_product`, `id_category` FROM `' . _DB_PREFIX_ . 'category_product`
+             WHERE `id_category` IN (' . implode(',', $collections) . ')
+               AND `id_product` IN (' . implode(',', $productIds) . ')');
+
+        foreach (is_array($rows) ? $rows : [] as $row) {
+            $out[(int) $row['id_product']][(int) $row['id_category']] = true;
+        }
+
+        return $out;
+    }
+
     /** The membership filter of the bulk tool. */
     public const MEMBERS_ALL = 'all';
     public const MEMBERS_IN = 'in';
