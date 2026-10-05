@@ -8672,3 +8672,22 @@ leaving them external, which P17-E4 already flagged as a durability risk.
   three minutes; undone through its own ledger. Its undo then gave 66 rows
   back to the deleted probe univers (deleted by hand; the undo now refuses).
   The trial's univers, rows and runs are all gone; the ledger is empty.
+- **Option 1 done — 2026-10-05 (owner: « نعم، طبّق الخيار الأول »): product types, and the first run.**
+  twizauniverse 1.5.0, `ts_universe_feature`: beside its categories a univers
+  admits product types — values of a product feature (« Type », « Matière »).
+  A product qualifies when it is in an admitted category's subtree OR of an
+  admitted type; the geographic condition stands as before, and a univers
+  with neither categories nor types finds nothing. Editable in the screen
+  (« Admitted product types »; a change is followed by the rule when it runs
+  automatically). `bin/univers-types.php` (ledger + `--rollback`, values
+  found by feature name and value, never by id): the five carpet univers no
+  longer admit « Univers du Tapis » (134), where #1250, a boucherouite, sits;
+  they admit Zerbia (Boujaad, Azilal, Beni Ouarain) or Zerbia + Hanbel
+  (Zemmour – Khémisset, Taznakht, whose present members are hanbels).
+  « Cuivre de Fès » keeps 133 and admits Matière = Cuivre.
+  Dry run: one addition — #2021 « Tapis Moderne Élégance Contemporaine »
+  (Type Zerbia; a real partner in Afourer, Azilal province; draft offer) into
+  « Tapis d'Azilal ». Applied as run 1 (`bin/membership.php --rollback=1`
+  undoes it); automatic runs switched ON. Still thin, and why: the partners
+  near Boujaad, Beni Ouarain and Taznakht offer no zerbia or hanbel, and no
+  partner stands in the city of Fès — the data, not the rule.
