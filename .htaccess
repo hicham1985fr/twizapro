@@ -11,6 +11,14 @@
 # and the footer for months. The page still exists — it moved modules.
 <IfModule mod_rewrite.c>
 RewriteEngine On
+# ~~ TWIZA — command-line tools are not web pages (2026-10-05) ~~
+# Every module's bin/, cli/ and tests/ hold scripts meant for the command line
+# (data scripts, upgrades, the test suite) and their ledgers. Over the web they
+# RAN: the whole test suite answered a visitor, a dry run could print partner
+# names, and every *.applied.json ledger was downloadable. 403, before
+# anything else.
+RewriteRule ^modules/[^/]+/(bin|cli|tests)/ - [F,L,NC]
+RewriteRule \.applied\.json - [F,L,NC]
 # Written out per case rather than with an optional (([a-z]{2})/)? group:
 # that group matched but came back empty, so /ar/... redirected to /... and
 # an Arabic visitor landed on the French page. Four explicit rules are
