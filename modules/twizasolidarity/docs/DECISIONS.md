@@ -8788,3 +8788,11 @@ leaving them external, which P17-E4 already flagged as a durability risk.
   orphan lines left /univers answering 500 for about ten minutes until it
   was seen. Fixed; test 1045 checks the template's balance. Lesson: look at
   the live page right after a template edit, not at the end.
+- **Map credit removed — 2026-10-05 (owner: « قم بإزالة العبارة : Carte : « Régions du Maroc 2016 » … »).**
+  The credit under the map was emptied through « Pages des lieux » (logged),
+  at the owner's request, after being told that CC BY-SA 4.0 requires the
+  author and the licence wherever the drawing is shown. The drawing is still
+  in use. Open: either credit it elsewhere in a reasonable manner (a credits
+  page linked from the footer satisfies the licence), or replace it with a
+  drawing that does not require attribution. `bin/map-v1.php` still holds
+  the credit text; re-running it, or filling the screen's field, restores it.
