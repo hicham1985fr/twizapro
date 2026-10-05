@@ -1,0 +1,47 @@
+{
+    "applied_at": "2026-10-05 01:28:22",
+    "feature": 6,
+    "config": "",
+    "rows": [
+        {
+            "id_product": "1244",
+            "id_feature_value": "55"
+        },
+        {
+            "id_product": "1245",
+            "id_feature_value": "57"
+        },
+        {
+            "id_product": "1251",
+            "id_feature_value": "60"
+        },
+        {
+            "id_product": "1256",
+            "id_feature_value": "61"
+        },
+        {
+            "id_product": "1257",
+            "id_feature_value": "62"
+        },
+        {
+            "id_product": "2004",
+            "id_feature_value": "60"
+        }
+    ],
+    "values": [
+        "55",
+        "57",
+        "60",
+        "61",
+        "62"
+    ],
+    "mapping": {
+        "1": null,
+        "2": null,
+        "3": null,
+        "4": null,
+        "5": null,
+        "6": null,
+        "7": null
+    }
+}
