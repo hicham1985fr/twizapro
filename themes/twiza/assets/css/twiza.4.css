@@ -5996,3 +5996,64 @@ body.lp-chrome-hidden .tw-product-more{ display:none !important; }
   /* The burger drawer opens from the main bar and covers the collection bar. */
   .tw-header .tw-nav{ z-index:2; }
 }
+/* ============================================================
+   ADR-331 step 2 — the univers pages (modules/twizauniverse)
+   ============================================================
+   /univers/{rewrite}: the shop's product list under our header — the
+   univers' photo beside its region, name, line and count; its story; the
+   univers inside it. /univers: the same cards, region by region. Logical
+   properties throughout, so Arabic mirrors. */
+.tw-uv-hero{ display:grid; grid-template-columns:1fr; gap:0; margin:0 0 1.25rem;
+  border:1px solid var(--line); border-radius:var(--radius); overflow:hidden;
+  background:linear-gradient(180deg,#fff 0%, var(--cream) 100%); }
+.tw-uv-hero--photo{ grid-template-columns:minmax(0,1.1fr) minmax(0,1fr); }
+/* the photo fills its half: absolutely placed, so the grid row's height is the text's */
+.tw-uv-hero__photo{ order:2; position:relative; min-height:clamp(200px,19vw,280px); background:var(--cream-2); }
+.tw-uv-hero__photo img{ position:absolute; inset:0; display:block; width:100%; height:100%; max-width:none; object-fit:cover; }
+.tw-uv-hero__text{ padding:clamp(22px,2.8vw,40px) clamp(20px,3.2vw,46px); align-self:center; }
+.tw-uv-hero__region{ margin:0 0 .4rem; color:var(--green-deep); font-size:13px; font-weight:600;
+  letter-spacing:.06em; text-transform:uppercase; }
+/* body#universe outranks classic's h1 and the listing header's own sizes */
+#universe .tw-uv-hero .tw-uv-hero__title{ margin:0; color:var(--ink); font-family:var(--font-head);
+  font-size:clamp(28px,3.1vw,46px); line-height:1.08; letter-spacing:-.01em; text-transform:none; }
+.tw-uv-hero__line{ margin:.7rem 0 0; color:#4a4037; font-size:15.5px; line-height:1.62; }
+.tw-uv-hero__meta{ margin:.9rem 0 0; color:var(--muted); font-size:14px; }
+.tw-uv-hero__meta a{ color:var(--accent-deep); font-weight:500; }
+
+.tw-uv-h2{ margin:0 0 .9rem; font-family:var(--font-head); font-size:clamp(20px,1.8vw,26px); color:var(--ink); }
+.tw-uv-story{ margin:0 0 1.5rem; max-width:760px; }
+.tw-uv-story__text, .tw-uv-story__text p{ color:#4a4037; font-size:15.5px; line-height:1.7; }
+.tw-uv-inside{ margin:0 0 1.75rem; }
+
+/* the cards: a wrapping grid, as the collection circles */
+.tw-uv-cards{ list-style:none; margin:0; padding:0; display:grid; gap:18px;
+  grid-template-columns:repeat(auto-fill, minmax(min(100%,220px), 1fr)); }
+.tw-uv-card{ display:flex; flex-direction:column; gap:.25rem; color:var(--ink); text-decoration:none; }
+.tw-uv-card__photo{ position:relative; display:block; aspect-ratio:4 / 3; border-radius:var(--radius); overflow:hidden;
+  background:var(--cream-2); border:1px solid var(--line); margin-bottom:.4rem; }
+.tw-uv-card__photo img{ position:absolute; inset:0; display:block; width:100%; height:100%; max-width:none; object-fit:cover; transition:transform .3s; }
+.tw-uv-card:hover .tw-uv-card__photo img{ transform:scale(1.03); }
+.tw-uv-card__name{ font-weight:600; font-size:15.5px; line-height:1.3; }
+.tw-uv-card:hover .tw-uv-card__name{ color:var(--accent-deep); }
+.tw-uv-card__count{ color:var(--muted); font-size:13.5px; }
+.tw-uv-card:hover, .tw-uv-card:focus-visible{ text-decoration:none; }
+.tw-uv-card:focus-visible{ outline:2px solid var(--accent-deep); outline-offset:4px; border-radius:var(--radius); }
+
+/* the index */
+/* the page's container already gives the width and the gutters: the head starts under the breadcrumb */
+.tw-uv-index{ margin:0; padding:clamp(10px,1.6vw,24px) 0 3rem; background:transparent; box-shadow:none; }
+.tw-uv-index__head{ margin:0 0 2rem; max-width:760px; }
+.tw-uv-index__title{ margin:0 0 .6rem; font-family:var(--font-head); font-size:clamp(30px,3.4vw,48px);
+  line-height:1.08; color:var(--ink); }
+.tw-uv-index__lead{ margin:0 0 1rem; color:#4a4037; font-size:16px; line-height:1.62; }
+.tw-uv-index__all{ display:inline-flex; align-items:center; padding:.6rem 1.1rem; border-radius:999px;
+  background:var(--ink); color:#fff; font-weight:500; font-size:14.5px; text-decoration:none; }
+.tw-uv-index__all:hover{ background:var(--accent-deep); color:#fff; text-decoration:none; }
+.tw-uv-region{ margin:0 0 2.25rem; }
+.tw-uv-index__empty{ color:var(--muted); }
+
+@media (max-width:640px){
+  .tw-uv-hero--photo{ grid-template-columns:1fr; }
+  .tw-uv-hero__photo{ order:0; min-height:clamp(140px,42vw,200px); }
+  .tw-uv-cards{ grid-template-columns:repeat(2, minmax(0,1fr)); gap:14px; }
+}
