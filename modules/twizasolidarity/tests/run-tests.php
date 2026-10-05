@@ -48699,4 +48699,57 @@ $r->test('1044. The map of Morocco: the owner\'s SVG cleaned to an allowlist, it
     $r->assert(strpos((string) file_get_contents($moduleDir . '/docs/DECISIONS.md'), 'Step 5 ready — 2026-10-05') !== false, 'DECISIONS.md records step 5');
 });
 
+$r->test('1045. The map on /univers: the owner\'s kit read by its slugs, the drawing credited, the section that leads to every univers (ADR-331 step 5)', function (TestRunner $r) use ($moduleDir) {
+    $u = twiza_universe_dir();
+    $M = \Twiza\Universe\Universe\Domain\RegionMapSvg::class;
+
+    $r->assertSame('MA-03', $M::code('fes-meknes'), 'a region is read from its slug as the kit spells it');
+    $r->assertSame('MA-02', $M::code('oriental'), '« oriental »');
+    $r->assertSame('MA-02', $M::code('l-oriental'), 'and as this shop spells it');
+    $r->assertSame(12, count(array_unique($M::SLUGS)), 'twelve regions, each named');
+
+    $kit = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><style>a:hover{}</style>'
+        . '<a href="/regions/fes-meknes" data-region="fes-meknes" aria-label="Fès"><title>Fès-Meknès</title><path class="region" d="M0 0"/></a>'
+        . '<a href="/regions/souss-massa" data-region="souss-massa"><path d="M1 1"/><path d="M2 2"/></a></svg>';
+    $c = $M::clean($kit);
+    $r->assertSame(['MA-03', 'MA-09'], $c['found'], 'the region named by its link passes to its shape');
+    $r->assertSame(1, substr_count($c['svg'], 'data-region="MA-09"'), 'and to its first shape only');
+    $r->assert(strpos($c['svg'], '<title') === false && strpos($c['svg'], '<style') === false && strpos($c['svg'], 'href') === false,
+        'the link\'s title, the style and the links do not survive: the page writes its own');
+
+    $source = $u . '/views/img/map/regions-du-maroc-2016.svg';
+    $r->assert(is_file($source), 'the drawing as received is kept with its provenance');
+    $r->assertSame([], $M::clean((string) file_get_contents($source))['missing'], 'and all twelve regions are found in it');
+    $readme = (string) file_get_contents($u . '/views/img/map/README.md');
+    $r->assert(strpos($readme, 'Abdelmajid FETTAH') !== false && strpos($readme, 'CC BY-SA 4.0') !== false, 'its author and licence are recorded');
+    $script = (string) file_get_contents($u . '/bin/map-v1.php');
+    $r->assert(strpos($script, 'Abdelmajid FETTAH, CC BY-SA 4.0') !== false && strpos($script, '--rollback') !== false,
+        'the install credits the author and the licence, and can be undone');
+
+    $rm = (string) file_get_contents($u . '/src/Universe/Application/RegionMap.php');
+    $r->assert(strpos($rm, "preg_match('~^https://[^\\s<>\"]+\$~i', \$url)") !== false, 'the credit links only to an https address');
+    $tpl = (string) file_get_contents($u . '/views/templates/front/universes.tpl');
+    $r->assert(strpos($tpl, '{if $ts_map_credit.text}') !== false && strpos($tpl, 'rel="noopener license"') !== false, 'the credit is printed under the map');
+    $r->assert(strpos($tpl, '{foreach from=$tsR.links item=tsL}') !== false, 'each region in the list leads to its univers');
+    $r->assert(substr_count($tpl, '{if') === substr_count($tpl, '{/if}'), 'the template is balanced (an unbalanced splice cost ten minutes of 500 on 2026-10-05)');
+    $ctl = (string) file_get_contents($u . '/controllers/front/universes.php');
+    $r->assert(strpos($ctl, "registerJavascript('tw-region-map'") !== false && strpos($ctl, 'if ((new RegionMap())->exists())') !== false,
+        'the tooltip script is loaded only with a map');
+    $js = (string) file_get_contents($u . '/views/js/region-map.js');
+    $r->assert(strpos($js, 'innerHTML') === false && strpos($js, 'textContent') !== false, 'the tooltip writes text, never HTML');
+
+    $missing = [];
+    foreach (['Shop' => ['Explore Morocco region by region', 'Choose a region on the map or in the list: its page gathers its univers, its crafts and its creations.'],
+              'Admin' => ['Credit shown under the map', 'Credit saved.', 'Its address (https)']] as $domain => $strings) {
+        foreach (['fr-FR', 'ar-SA'] as $loc) {
+            $xlf = (string) file_get_contents($u . '/translations/' . $loc . '/ModulesTwizauniverse' . $domain . '.' . $loc . '.xlf');
+            foreach ($strings as $s) {
+                if (strpos($xlf, 'id="' . sha1($s) . '"') === false) { $missing[] = $loc . ' ' . $s; }
+            }
+        }
+    }
+    $r->assertSame([], $missing, 'the section and the credit speak French and Arabic');
+    $r->assert(strpos((string) file_get_contents($moduleDir . '/docs/DECISIONS.md'), 'Step 5 done — 2026-10-05') !== false, 'DECISIONS.md records step 5');
+});
+
 exit($r->summary());
