@@ -1,0 +1,152 @@
+/* TWIZA Universe — the geography (ADR-331). The eight ts_geo_* tables were
+   created by twizasolidarity and are KEPT with their names and data; this
+   module owns them now. CREATE TABLE IF NOT EXISTS: on this shop they exist. */
+
+CREATE TABLE IF NOT EXISTS `PREFIX_ts_geo_region` (
+  `id_ts_geo_region` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `code` VARCHAR(32) NOT NULL,
+  `active` TINYINT(1) UNSIGNED NOT NULL DEFAULT 1,
+  `position` INT UNSIGNED NOT NULL DEFAULT 0,
+  `created_at` DATETIME NOT NULL,
+  `updated_at` DATETIME NOT NULL,
+  PRIMARY KEY (`id_ts_geo_region`),
+  UNIQUE KEY `uq_ts_geo_region_code` (`code`),
+  KEY `idx_ts_geo_region_active` (`active`),
+  KEY `idx_ts_geo_region_position` (`position`)
+) ENGINE=ENGINE_TYPE DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS `PREFIX_ts_geo_region_lang` (
+  `id_ts_geo_region` INT UNSIGNED NOT NULL,
+  `id_lang` INT UNSIGNED NOT NULL,
+  `name` VARCHAR(128) NOT NULL,
+  PRIMARY KEY (`id_ts_geo_region`, `id_lang`),
+  KEY `idx_ts_geo_region_lang_name` (`id_lang`, `name`)
+) ENGINE=ENGINE_TYPE DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS `PREFIX_ts_geo_province` (
+  `id_ts_geo_province` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `id_ts_geo_region` INT UNSIGNED NOT NULL,
+  `code` VARCHAR(32) NOT NULL,
+  `area_type` VARCHAR(16) NOT NULL DEFAULT 'province',
+  `active` TINYINT(1) UNSIGNED NOT NULL DEFAULT 1,
+  `position` INT UNSIGNED NOT NULL DEFAULT 0,
+  `created_at` DATETIME NOT NULL,
+  `updated_at` DATETIME NOT NULL,
+  PRIMARY KEY (`id_ts_geo_province`),
+  UNIQUE KEY `uq_ts_geo_province_code` (`code`),
+  KEY `idx_ts_geo_province_region` (`id_ts_geo_region`),
+  KEY `idx_ts_geo_province_active` (`active`),
+  KEY `idx_ts_geo_province_type` (`area_type`),
+  KEY `idx_ts_geo_province_position` (`position`)
+) ENGINE=ENGINE_TYPE DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS `PREFIX_ts_geo_province_lang` (
+  `id_ts_geo_province` INT UNSIGNED NOT NULL,
+  `id_lang` INT UNSIGNED NOT NULL,
+  `name` VARCHAR(128) NOT NULL,
+  PRIMARY KEY (`id_ts_geo_province`, `id_lang`),
+  KEY `idx_ts_geo_province_lang_name` (`id_lang`, `name`)
+) ENGINE=ENGINE_TYPE DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS `PREFIX_ts_geo_city` (
+  `id_ts_geo_city` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `id_ts_geo_region` INT UNSIGNED NOT NULL,
+  `id_ts_geo_province` INT UNSIGNED NULL DEFAULT NULL,
+  `code` VARCHAR(32) NULL DEFAULT NULL,
+  `postal_code` VARCHAR(16) NULL DEFAULT NULL,
+  `latitude` DECIMAL(10,7) NULL DEFAULT NULL,
+  `longitude` DECIMAL(10,7) NULL DEFAULT NULL,
+  `active` TINYINT(1) UNSIGNED NOT NULL DEFAULT 1,
+  `position` INT UNSIGNED NOT NULL DEFAULT 0,
+  `created_at` DATETIME NOT NULL,
+  `updated_at` DATETIME NOT NULL,
+  PRIMARY KEY (`id_ts_geo_city`),
+  UNIQUE KEY `uq_ts_geo_city_code` (`code`),
+  KEY `idx_ts_geo_city_region` (`id_ts_geo_region`),
+  KEY `idx_ts_geo_city_province` (`id_ts_geo_province`),
+  KEY `idx_ts_geo_city_active` (`active`),
+  KEY `idx_ts_geo_city_postal` (`postal_code`),
+  KEY `idx_ts_geo_city_position` (`position`)
+) ENGINE=ENGINE_TYPE DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS `PREFIX_ts_geo_city_lang` (
+  `id_ts_geo_city` INT UNSIGNED NOT NULL,
+  `id_lang` INT UNSIGNED NOT NULL,
+  `name` VARCHAR(128) NOT NULL,
+  PRIMARY KEY (`id_ts_geo_city`, `id_lang`),
+  KEY `idx_ts_geo_city_lang_name` (`id_lang`, `name`)
+) ENGINE=ENGINE_TYPE DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS `PREFIX_ts_geo_alias` (
+  `id_ts_geo_alias` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+
+  /* WHAT THIS ALIAS IS AN ALIAS FOR. `Rabat` is legitimately both a city and
+     a prefecture, so a scope-less alias table would report a real duplicate
+     as a collision and refuse a correct import. */
+  `scope` VARCHAR(16) NOT NULL,
+  `id_target` INT UNSIGNED NOT NULL,
+
+  /* THE MATCHING KEY, stored already normalised so the resolver never
+     normalises the reference at read time — 12 regions is cheap, several
+     thousand localities on a checkout path is not (§22). */
+  `alias_normalised` VARCHAR(128) NOT NULL,
+  `alias_raw` VARCHAR(128) NOT NULL,
+
+  /* Which script the alias is written in, so a test can prove that every
+     cross-script match went through a row somebody accepted (§7). */
+  `script` VARCHAR(8) NOT NULL DEFAULT 'latin',
+  `source` VARCHAR(32) NOT NULL,
+  `created_at` DATETIME NOT NULL,
+
+  PRIMARY KEY (`id_ts_geo_alias`),
+  /* §8 — "aliases must map to exactly one canonical geography target". The
+     application checks it so the reason is readable;
+
+CREATE TABLE IF NOT EXISTS `PREFIX_ts_geo_postcode` (
+  `id_ts_geo_postcode` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `postcode` VARCHAR(8) NOT NULL,
+
+  /* THE CHAIN, DENORMALISED ON PURPOSE. A postcode resolution is one array
+     lookup and must not become a three-table join per address. The importer
+     verifies the chain before it is written, so the copy cannot drift into a
+     contradiction the way a cached join would. */
+  `id_ts_geo_region` INT UNSIGNED NOT NULL,
+  `id_ts_geo_province` INT UNSIGNED NULL DEFAULT NULL,
+  `id_ts_geo_city` INT UNSIGNED NULL DEFAULT NULL,
+
+  /* §9 — a postcode covering several localities keeps its region and gives up
+     its city. `is_ambiguous = 1` with a non-NULL city is refused at write
+     time, because that combination claims a precision the data does not have. */
+  `is_ambiguous` TINYINT(1) UNSIGNED NOT NULL DEFAULT 0,
+
+  `source` VARCHAR(32) NOT NULL,
+  `created_at` DATETIME NOT NULL,
+
+  PRIMARY KEY (`id_ts_geo_postcode`),
+  UNIQUE KEY `uq_ts_geo_postcode` (`postcode`),
+  KEY `idx_ts_geo_postcode_region` (`id_ts_geo_region`),
+  KEY `idx_ts_geo_postcode_city` (`id_ts_geo_city`)
+) ENGINE=ENGINE_TYPE DEFAULT CHARSET=utf8mb4;
+
+/* ADR-331 — the finest level: a douar, a village, a ksar, a quarter. It
+   hangs from a city / commune; its coordinates are optional. */
+CREATE TABLE IF NOT EXISTS `PREFIX_ts_geo_locality` (
+  `id_ts_geo_locality` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `id_ts_geo_city` INT UNSIGNED NOT NULL,
+  `kind` VARCHAR(16) NOT NULL DEFAULT 'douar',
+  `latitude` DECIMAL(10,7) NULL DEFAULT NULL,
+  `longitude` DECIMAL(10,7) NULL DEFAULT NULL,
+  `active` TINYINT(1) UNSIGNED NOT NULL DEFAULT 1,
+  `position` INT UNSIGNED NOT NULL DEFAULT 0,
+  `created_at` DATETIME NOT NULL,
+  `updated_at` DATETIME NOT NULL,
+  PRIMARY KEY (`id_ts_geo_locality`),
+  KEY `idx_ts_geo_locality_city` (`id_ts_geo_city`, `active`)
+) ENGINE=ENGINE_TYPE DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS `PREFIX_ts_geo_locality_lang` (
+  `id_ts_geo_locality` INT UNSIGNED NOT NULL,
+  `id_lang` INT UNSIGNED NOT NULL,
+  `name` VARCHAR(128) NOT NULL,
+  PRIMARY KEY (`id_ts_geo_locality`, `id_lang`)
+) ENGINE=ENGINE_TYPE DEFAULT CHARSET=utf8mb4;

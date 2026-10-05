@@ -1,0 +1,836 @@
+/*
+ * TWIZA Solidarity — Back Office screens.
+ *
+ * Every rule is scoped to .ts-admin, the wrapper each of this module's Back
+ * Office templates carries. It used to be .ts-health, named after the first
+ * screen that needed it, and the screens written later simply did not get it:
+ * the offers list used thirty-four of these classes and matched none of them.
+ *
+ * Direction-agnostic: uses logical properties so the Arabic (RTL) back office
+ * renders correctly without a separate stylesheet.
+ */
+
+.ts-admin .panel { margin-bottom: 18px; }
+
+.ts-admin .ts-intro {
+    color: #6c868e;
+    margin: 0 0 12px;
+    line-height: 1.6;
+}
+
+.ts-admin .ts-inline-help {
+    display: inline-block;
+    margin: 0 10px;
+    vertical-align: middle;
+    color: #6c868e;
+}
+
+.ts-admin .ts-table { margin-bottom: 0; }
+
+.ts-admin .ts-table > tbody > tr > td { vertical-align: middle; }
+
+.ts-admin .ts-label {
+    width: 45%;
+    font-weight: 600;
+    color: #363a41;
+}
+
+.ts-admin .ts-value { width: 55%; }
+
+.ts-admin .ts-badge {
+    display: inline-block;
+    padding: 2px 10px;
+    border-radius: 3px;
+    font-size: 12px;
+    line-height: 1.7;
+    border: 1px solid transparent;
+    /* A pill carries one short word — a status, a yes, a count. Wrapping
+       one broke "Approuvée" into "Ap pr ou vé e" down a narrow column.
+       The health page's value badges opt back in below, because those
+       genuinely hold long text. */
+    white-space: nowrap;
+}
+
+/* The one place a badge holds a sentence rather than a state. */
+.ts-admin .ts-value > .ts-badge {
+    white-space: normal;
+    word-break: break-word;
+}
+
+.ts-admin .ts-ok      { background: #e5f5e8; border-color: #a7d8b3; color: #1f7a3d; }
+.ts-admin .ts-info    { background: #eef3f6; border-color: #c3d3dc; color: #3c5866; }
+.ts-admin .ts-warning { background: #fdf3e3; border-color: #f0cf95; color: #8a5d0d; }
+.ts-admin .ts-error   { background: #fbe9e9; border-color: #eeb3b3; color: #a12626; }
+
+.ts-admin .ts-list {
+    margin: 0 0 6px;
+    /* Logical property keeps the bullet indent on the correct side in RTL. */
+    padding-inline-start: 20px;
+    line-height: 1.8;
+}
+
+.ts-admin .ts-list li { margin-bottom: 4px; }
+
+.ts-admin .ts-purge-note { margin: 14px 0 0; }
+
+.ts-admin h4 {
+    font-size: 14px;
+    font-weight: 700;
+    margin: 6px 0 10px;
+}
+
+.ts-admin code {
+    font-size: 12px;
+    /* Codes and keys are always Latin: force LTR even inside an RTL page. */
+    direction: ltr;
+    display: inline-block;
+    unicode-bidi: embed;
+}
+
+/* Tables must scroll inside their panel rather than widen the page. */
+.ts-admin .panel > .table-responsive,
+.ts-admin .panel { overflow-x: auto; }
+
+/* ── P2: geography and cooperative admin screens ─────────────────────────── */
+
+.ts-admin .ts-muted { color: #9aa9b1; }
+
+.ts-admin .ts-required { color: #c9302c; font-weight: 700; }
+
+.ts-admin .ts-form {
+    padding: 14px 16px 18px;
+    border-top: 1px solid #e5eaee;
+    background: #fbfcfd;
+}
+
+.ts-admin .ts-form h4 {
+    margin-top: 14px;
+    padding-bottom: 6px;
+    border-bottom: 1px solid #e5eaee;
+}
+
+.ts-admin .ts-form .row { margin-bottom: 10px; }
+
+.ts-admin .ts-form label {
+    display: block;
+    font-weight: 600;
+    margin-bottom: 4px;
+}
+
+.ts-admin .ts-lang-row { margin-bottom: 12px; }
+
+.ts-admin .ts-form-actions { margin-top: 16px; }
+
+.ts-admin .ts-filter-form {
+    padding: 12px 16px;
+    background: #f6f8fa;
+    border-bottom: 1px solid #e5eaee;
+}
+
+.ts-admin .ts-filter-actions { padding-top: 22px; }
+
+.ts-admin .ts-checkbox {
+    display: block;
+    font-weight: 400;
+    margin-bottom: 6px;
+}
+
+.ts-admin .ts-inline-select {
+    display: inline-block;
+    width: auto;
+    min-width: 220px;
+    /* Logical margin keeps the gap on the correct side in RTL. */
+    margin-inline-start: 8px;
+}
+
+/* Inline action forms must sit on the row, not stack under it. */
+.ts-admin .ts-inline-form {
+    display: inline-block;
+    margin: 0;
+    padding: 0;
+}
+
+.ts-admin .ts-row-actions .btn { margin-bottom: 2px; }
+
+.ts-admin .ts-delete-note {
+    padding: 10px 16px 14px;
+    margin: 0;
+}
+
+.ts-admin .ts-coord-note { padding-top: 22px; }
+
+/* Status pills */
+.ts-admin .ts-status-draft          { background: #eef3f6; border-color: #c3d3dc; color: #3c5866; }
+.ts-admin .ts-status-pending_review { background: #fdf3e3; border-color: #f0cf95; color: #8a5d0d; }
+.ts-admin .ts-status-approved       { background: #e5f5e8; border-color: #a7d8b3; color: #1f7a3d; }
+.ts-admin .ts-status-suspended      { background: #fbe9e9; border-color: #eeb3b3; color: #a12626; }
+.ts-admin .ts-status-archived       { background: #ecebef; border-color: #c8c5d0; color: #55506a; }
+
+/* Wide admin tables scroll inside their panel instead of widening the page. */
+.ts-admin .table-responsive { overflow-x: auto; }
+
+/* ── P2.5: external-link state and guarded delete ─────────────────────────── */
+
+.ts-admin .ts-link-note {
+    margin: 0 0 10px;
+    padding: 10px 12px;
+    line-height: 1.6;
+}
+
+.ts-admin .ts-link-state {
+    margin: 0;
+    line-height: 2;
+}
+
+/* A destructive action must not sit flush against a benign one. */
+.ts-admin .ts-row-actions .btn-danger { margin-inline-start: 4px; }
+
+/* ── Disclosures ───────────────────────────────────────────────────────────
+   A health page has to carry long, rarely-read lists: the tables it retains,
+   the checks that found nothing. They belong on the page and not in the way,
+   so they sit inside <details>, which needs no script and stays keyboard-
+   reachable. Direction-agnostic throughout, like the rest of this file. */
+
+.ts-admin .ts-details { margin: 10px 0 0; }
+
+.ts-admin .ts-details > summary {
+    cursor: pointer;
+    display: inline-block;
+    padding: 4px 10px;
+    border: 1px solid #c3d3dc;
+    border-radius: 3px;
+    background: #f6f8fa;
+    color: #3c5866;
+    font-size: 12px;
+    line-height: 1.7;
+    /* The default marker sits outside the box and breaks the pill. */
+    list-style: none;
+}
+
+.ts-admin .ts-details > summary::-webkit-details-marker { display: none; }
+
+/* Drawn with borders rather than written with a character: the glyph for
+   a triangle is missing from some system fonts, and a missing glyph renders
+   as an empty box next to the label. */
+.ts-admin .ts-details > summary::before {
+    content: '';
+    display: inline-block;
+    width: 0;
+    height: 0;
+    margin-inline-end: 7px;
+    vertical-align: 1px;
+    border-top: 4px solid transparent;
+    border-bottom: 4px solid transparent;
+    border-inline-start: 5px solid currentColor;
+    transition: transform .12s ease;
+}
+
+.ts-admin .ts-details[open] > summary::before { transform: rotate(90deg); }
+
+.ts-admin .ts-details > summary:hover { background: #eef3f6; }
+
+.ts-admin .ts-details > summary:focus-visible {
+    outline: 2px solid #25b9d7;
+    outline-offset: 1px;
+}
+
+.ts-admin .ts-details[open] > summary { margin-bottom: 8px; }
+
+/* Inside a table cell the disclosure must not stretch the row. */
+.ts-admin .ts-details-inline { margin-top: 8px; }
+
+.ts-admin .ts-details-inline .ts-list {
+    max-height: 260px;
+    overflow-y: auto;
+    margin-bottom: 0;
+}
+
+.ts-admin .ts-integrity-clean { margin: 0 16px 16px; }
+
+/* ── Offer list ────────────────────────────────────────────────────────────
+   Nine hundred rows used to arrive at once; a page of fifty arrives now, and
+   the columns can afford to be readable. */
+
+.ts-admin .ts-eligibility-unchecked  { background: #eef3f6; border-color: #c3d3dc; color: #3c5866; }
+.ts-admin .ts-eligibility-eligible   { background: #e5f5e8; border-color: #a7d8b3; color: #1f7a3d; }
+.ts-admin .ts-eligibility-ineligible { background: #fbe9e9; border-color: #eeb3b3; color: #a12626; }
+.ts-admin .ts-eligibility-expired    { background: #fdf3e3; border-color: #f0cf95; color: #8a5d0d; }
+.ts-admin .ts-eligibility-blocked    { background: #ecebef; border-color: #c8c5d0; color: #55506a; }
+
+/* An amount is read by comparing digits down a column, so it is aligned to
+   the end of the cell and never hyphenated across lines. */
+.ts-admin .ts-num {
+    text-align: end;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+}
+
+/* The timestamp wrapped onto three lines in its column. The day and the
+   minute are two facts, and only the first is usually being looked for. */
+.ts-admin .ts-date { white-space: nowrap; }
+.ts-admin .ts-date small { margin-inline-start: 4px; }
+
+/* The filter row: fields that wrap into a grid instead of a ragged line. */
+.ts-admin .ts-filters {
+    padding: 12px 16px;
+    background: #f6f8fa;
+    border-top: 1px solid #e5eaee;
+    border-bottom: 1px solid #e5eaee;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+}
+
+.ts-admin .ts-filters .form-control { width: auto; min-width: 170px; }
+
+.ts-admin .ts-filters .ts-checkbox {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    margin: 0;
+    font-weight: 400;
+    white-space: nowrap;
+}
+
+/* ── Pager ───────────────────────────────────────────────────────────────── */
+
+.ts-admin .ts-pager {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 16px;
+    border-top: 1px solid #e5eaee;
+}
+
+.ts-admin .ts-pager-state { color: #6c868e; }
+
+.ts-admin .ts-pager-nav {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.ts-admin .ts-pager-page { color: #6c868e; }
+
+/* A disabled step is shown, not removed: the control keeps its place so the
+   two live buttons do not move under the cursor between pages. */
+.ts-admin .ts-pager-nav .disabled { opacity: .45; cursor: default; }
+
+/* Thirteen columns do not fit a laptop. Rather than squeeze every one of
+   them until its content breaks, the table keeps its natural widths and the
+   panel scrolls sideways — the first columns, which identify the row, stay
+   where the eye expects them. */
+.ts-admin .ts-scroll {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+}
+
+.ts-admin .ts-scroll > table { margin-bottom: 0; }
+
+.ts-admin.ts-offers td,
+.ts-admin.ts-offers th { vertical-align: middle; }
+
+.ts-admin.ts-offers td code { white-space: nowrap; }
+
+/* The product name is the one free-length column; left alone it pushed the
+   status columns off the right edge. It wraps inside a bound instead. */
+.ts-admin.ts-offers td:nth-child(3) { max-width: 260px; }
+.ts-admin.ts-offers th:nth-child(7) { min-width: 92px; }
+
+/* Verification state, beside the lifecycle status it is often confused with. */
+.ts-admin .ts-verification-unverified { background: #eef3f6; border-color: #c3d3dc; color: #3c5866; }
+.ts-admin .ts-verification-pending    { background: #fdf3e3; border-color: #f0cf95; color: #8a5d0d; }
+.ts-admin .ts-verification-verified   { background: #e5f5e8; border-color: #a7d8b3; color: #1f7a3d; }
+.ts-admin .ts-verification-rejected   { background: #fbe9e9; border-color: #eeb3b3; color: #a12626; }
+.ts-admin .ts-verification-expired    { background: #ecebef; border-color: #c8c5d0; color: #55506a; }
+
+/* Provenance, not a live link: quiet, and on one line. */
+.ts-admin .ts-origin {
+    white-space: nowrap;
+    font-size: 12px;
+}
+
+/* The account cell: an id, a name, and the address that IS the login. Kept
+   to two lines so a page of fifty stays a page rather than a scroll. */
+.ts-admin .ts-account-id { font-weight: 600; }
+
+.ts-admin .ts-account-name {
+    margin-inline-start: 6px;
+    color: #6c868e;
+}
+
+.ts-admin .ts-account code { font-size: 11px; }
+
+/* ── Order outcomes ────────────────────────────────────────────────────────
+   The row a decision is still owed on. `ts-row-warn` was already written on
+   that row in the template and had never been defined, so the one line that
+   needed the reader's eye looked exactly like the thirty that did not. */
+.ts-admin .ts-row-warn > td { background: #fdf7ec; }
+
+.ts-admin .ts-note-warn {
+    margin: 0 16px 12px;
+    padding: 10px 12px;
+    border: 1px solid #f0cf95;
+    border-radius: 3px;
+    background: #fdf3e3;
+    color: #8a5d0d;
+    line-height: 1.6;
+}
+
+/* The "why" column holds a disclosure, not prose: it must not set the width
+   of the table on its own. */
+.ts-admin .ts-why { max-width: 320px; }
+
+.ts-admin .ts-why .ts-details { margin: 0; }
+
+.ts-admin .ts-why small { line-height: 1.6; display: inline-block; }
+
+/* ── The counter (P18) ─────────────────────────────────────────────────────
+   THIS SCREEN WAS UNSTYLED FOR A WEEK. `pos.tpl` shipped without the
+   `ts-admin` wrapper every other template carries, so the stylesheet was
+   loaded and could match nothing in it. The quantity box was left to the
+   core's `.fixed-width-xs` — 48px, against a theme that puts 16px of padding
+   on each side of a number input. Sixteen pixels of content, minus the
+   browser's spinner arrows: a field a cashier could not type into, which is
+   exactly what was reported.
+
+   A counter is used standing up, at arm's length, sometimes on a touch
+   screen. The quantity is the one thing on this page a person changes. */
+.ts-admin .ts-pos-qty {
+    width: 92px;
+    text-align: center;
+    font-size: 15px;
+    font-weight: 600;
+    height: 39px;
+}
+
+/* The group heading is a row of the table, not a row of data — it has to read
+   as a heading or the eye slides past it into the articles. */
+.ts-admin .ts-pos-group > th {
+    background: #f4f7f8;
+    border-top: 2px solid #d6e0e3;
+    font-size: 14px;
+    color: #363a41;
+}
+
+.ts-admin .ts-pos-group small { font-weight: 400; margin-inline-start: 8px; }
+
+/* Who made it, under the article's own name. Quiet, because the cashier is
+   looking for the article; present, because the visitor is asking about the
+   cooperative. */
+.ts-admin .ts-pos-supplier { color: #6c868e; }
+
+/* A sell row is a form: its cells must line up with the button, not with the
+   top of a two-line article name. */
+.ts-admin .ts-pos-shelf > tbody > tr > td { vertical-align: middle; }
+
+/* The kiosk code a cashier types in, and the list it opens. */
+.ts-admin .ts-pos-code {
+    width: 140px;
+    text-align: center;
+    font-size: 16px;
+    font-weight: 600;
+    letter-spacing: 1px;
+    height: 39px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+.ts-admin .ts-pos-code-form { margin-bottom: 14px; }
+
+.ts-admin .ts-pos-list { border: 2px solid #9ac48a; }
+
+.ts-admin .ts-pos-list .panel-heading { background: #f3f9f0; }
+
+/* The sale a cashier is building, when there is one. */
+.ts-admin .ts-pos-basket { border: 2px solid #2f6f4f; }
+
+.ts-admin .ts-pos-basket .panel-heading { background: #f1f7f3; }
+
+.ts-admin .ts-pos-basket .table { margin-bottom: 12px; }
+
+/* Narrow beside « Sell », because it is the rarer of the two and the eye
+   should land on the common one first. */
+.ts-admin .ts-pos-add { min-width: 44px; }
+
+/* What the region makes. Quieter than the shelf on purpose: nothing in it can
+   be sold, and a panel that looked like the shelf would invite the click that
+   is not there. */
+.ts-admin .ts-pos-region { border: 1px dashed #bbcdd2; }
+
+.ts-admin .ts-pos-region .panel-heading { background: #f7f9fa; color: #5b6f75; }
+
+.ts-admin .ts-pos-region td { color: #5b6f75; }
+
+/* ── POS-CASH-2: what to collect ───────────────────────────────────────
+   The cashier was asked for « what the customer handed over » next to no
+   amount at all. Money is right-aligned in its own column and tabular so
+   the digits line up down the basket — a column of prices that does not
+   align is a column nobody adds up by eye. */
+.ts-admin .ts-pos-money {
+	text-align: end;
+	white-space: nowrap;
+	font-variant-numeric: tabular-nums;
+}
+
+.ts-admin .ts-pos-due > td {
+	border-top: 2px solid #2f6f4f;
+	background: #f1f7f3;
+	font-size: 15px;
+}
+
+/* Beside the tender box, where the cashier's eye already is. */
+.ts-admin .ts-pos-due-inline {
+	display: inline-block;
+	margin-inline-end: 10px;
+	padding: 4px 10px;
+	border-radius: 3px;
+	background: #f1f7f3;
+	border: 1px solid #9ac48a;
+	white-space: nowrap;
+	font-variant-numeric: tabular-nums;
+}
+
+.ts-admin .ts-pos-due-inline strong { font-size: 15px; }
+
+/* ── POS-CASH-4: the Z report ─────────────────────────────────────────
+   Read sitting down, so this is a reading surface and not a counter: no
+   big buttons, and every money column right-aligned and tabular so a
+   person can run their eye down it and add. */
+.ts-admin .ts-till-money {
+	text-align: end;
+	white-space: nowrap;
+	font-variant-numeric: tabular-nums;
+}
+
+/* The session currently open on the page. */
+.ts-admin .ts-till-current > td { background: #f1f7f3; }
+
+.ts-admin .ts-till-report { border: 2px solid #2f6f4f; }
+.ts-admin .ts-till-report > .panel-heading { background: #f1f7f3; }
+
+.ts-admin .ts-till-figures { max-width: 34rem; }
+.ts-admin .ts-till-figures > tbody > tr > td { vertical-align: middle; }
+
+.ts-admin .ts-till-expected > td {
+	border-top: 2px solid #2f6f4f;
+	font-size: 15px;
+}
+
+.ts-admin .ts-till-difference > td { border-top: 1px solid #d4dde0; }
+
+/* A drawer that did not balance. Not red — a difference is a fact to
+   explain, and the reason is beside it; red is for a contradiction. */
+.ts-admin .ts-till-off { color: #b5651d; }
+
+.ts-admin .ts-till-uncounted { border: 1px dashed #e0b184; }
+.ts-admin .ts-till-uncounted > .panel-heading { background: #fdf6ee; color: #8a5a22; }
+
+/* ── POS-CASH-5: a sale may be paid two ways ──────────────────────────
+   Three boxes where there was one. Grouped so they read as one question
+   — « how was this paid » — rather than three unrelated fields, and kept
+   narrow so a counter row does not wrap. */
+.ts-admin .ts-pos-tenders {
+	display: inline-flex;
+	gap: 4px;
+	align-items: center;
+	margin-inline-end: 8px;
+}
+
+.ts-admin .ts-pos-tenders .ts-pos-tender { width: 6.5rem; }
+.ts-admin .ts-pos-reference { width: 7.5rem; }
+
+/* The slip number is evidence for a person, not a figure: it does not get
+   the tabular-number treatment the money boxes have. */
+.ts-admin .ts-pos-reference { font-variant-numeric: normal; }
+
+/* The methods one sale was paid with, stacked: a mixed sale is two lines
+   because it is two tenders, and the slip number sits under its card. */
+.ts-admin .ts-till-paid { white-space: nowrap; line-height: 1.5; }
+.ts-admin .ts-till-paid code { font-size: 11px; }
+.ts-admin .ts-till-taken { margin-top: 4px; }
+
+/* ── POS-CASH-6: a discount, on the sale being built ──────────────────
+   Its own row above the tender boxes, because it changes the figure they
+   are judged against and a cashier has to see it happen in that order. */
+.ts-admin .ts-pos-discount {
+	display: flex;
+	gap: 6px;
+	align-items: center;
+	margin-bottom: 8px;
+	padding: 8px;
+	border: 1px dashed #e0b184;
+	border-radius: 3px;
+	background: #fdf6ee;
+}
+
+.ts-admin .ts-pos-off { width: 7rem; font-variant-numeric: tabular-nums; }
+.ts-admin .ts-pos-why { flex: 1 1 auto; min-width: 8rem; }
+.ts-admin .ts-pos-who { width: auto; max-width: 14rem; }
+
+/* ── POS-CASH-7: the receipt ──────────────────────────────────────────
+   80mm of paper, on screen and on the printer. Monospace figures so the
+   column aligns on a thermal printer that has no proportional font. */
+.ts-admin .ts-receipt {
+	max-width: 80mm;
+	margin: 0 auto;
+	padding: 6mm 4mm;
+	background: #fff;
+	border: 1px solid #d4dde0;
+	font-family: "DejaVu Sans Mono", "Courier New", monospace;
+	font-size: 12px;
+	line-height: 1.45;
+	color: #000;
+}
+
+.ts-admin .ts-receipt-head { text-align: center; margin-bottom: 8px; }
+.ts-admin .ts-receipt-shop { font-size: 15px; }
+
+.ts-admin .ts-receipt-meta {
+	border-block: 1px dashed #000;
+	padding-block: 4px;
+	margin-bottom: 6px;
+}
+
+.ts-admin .ts-receipt-lines,
+.ts-admin .ts-receipt-totals { width: 100%; border-collapse: collapse; }
+
+.ts-admin .ts-receipt-lines td,
+.ts-admin .ts-receipt-totals td { padding: 2px 0; vertical-align: top; }
+
+.ts-admin .ts-receipt-amount { text-align: end; white-space: nowrap; }
+.ts-admin .ts-receipt-small { font-size: 10px; color: #444; }
+
+.ts-admin .ts-receipt-totals { border-top: 1px dashed #000; margin-top: 6px; }
+.ts-admin .ts-receipt-total > td { border-top: 1px solid #000; font-size: 14px; padding-top: 4px; }
+.ts-admin .ts-receipt-tax > td { font-size: 11px; }
+.ts-admin .ts-receipt-paid { border-top: 1px dashed #000; }
+
+.ts-admin .ts-receipt-foot {
+	margin-top: 8px;
+	padding-top: 6px;
+	border-top: 1px dashed #000;
+	text-align: center;
+	font-size: 11px;
+}
+
+.ts-admin .ts-receipt-tools { margin-bottom: 12px; }
+
+/* ── ON PAPER, THE ADMIN IS NOT THERE ──
+   PrestaShop's chrome, the menus and this module's own tools all go, so
+   what comes out of the printer is the receipt and nothing else. The
+   selectors are broad on purpose: a theme that renames one wrapper must
+   not be able to print a navigation bar onto a customer's receipt. */
+@media print {
+	body { background: #fff !important; }
+
+	header, nav, footer,
+	#header_infos, #nav-sidebar, #main-menu, .header-toolbar,
+	.page-head, .page-sidebar, .bootstrap > .panel-heading,
+	.breadcrumb, .toolbarBox, .ts-receipt-tools, .btn { display: none !important; }
+
+	.ts-admin .ts-receipt {
+		max-width: none;
+		width: auto;
+		margin: 0;
+		padding: 0;
+		border: 0;
+	}
+}
+
+/* ── POS-CASH-8: goods coming back ────────────────────────────────────
+   Dashed and warm, like the discount panel: both are the counter doing
+   something other than selling, and both need a second look before the
+   button is pressed. */
+.ts-admin .ts-pos-return { border: 1px dashed #9ab4c4; }
+.ts-admin .ts-pos-return > .panel-heading { background: #f2f7fa; color: #34596e; }
+
+/* ── the counter's three screens ──────────────────────────────────────
+   A bar, not a breadcrumb: these are three places one معرض is worked
+   from, and none of them is a step on the way to another. */
+
+.ts-admin .ts-counter-nav { margin-block-end: 16px; }
+
+/* ── the engineering notes, out of the operator's way ─────────────────
+   `describe()` states the rule in the words its authors wrote, in
+   English, naming internal phases. It belongs on the screen for
+   whoever audits it and does not belong in front of whoever runs the
+   معرض, so it now opens on a click.
+
+   It reuses `.ts-details`, which is this module's collapsible and was
+   already styled; this only keeps the table inside it from touching
+   the pill above. */
+
+.ts-admin .ts-policy-notes[open] > summary { margin-block-end: 8px; }
+
+/* ── the counter's foldable panels ───────────────────────────────────
+   The counter carried eight panels stacked open: three a cashier uses
+   with a customer standing there — the drawer, the basket, the shelf —
+   and four they use between customers. The four fold, and the PANEL
+   HEADING is the switch, so nothing is added to the page to close
+   something with.
+
+   Not `.ts-details`: that one is a small pill for a note inside a
+   panel, and this is the panel's own heading. Same idea, different
+   surface. */
+
+.ts-admin .ts-pos-fold > summary {
+	cursor: pointer;
+	/* The default marker sits outside the heading's box and breaks it. */
+	list-style: none;
+}
+
+.ts-admin .ts-pos-fold > summary::-webkit-details-marker { display: none; }
+
+/* The arrow is drawn on the INLINE-END, which is the left of an Arabic
+   page and the right of a French one, without either being named. */
+.ts-admin .ts-pos-fold > summary::after {
+	content: "\25BE";
+	float: inline-end;
+	margin-inline-start: 10px;
+	color: #8aa0ab;
+	transition: transform 120ms ease;
+}
+
+.ts-admin .ts-pos-fold[open] > summary::after { transform: rotate(180deg); }
+
+.ts-admin .ts-pos-fold > summary:hover { background: #eef3f6; }
+
+.ts-admin .ts-pos-fold > summary:focus-visible {
+	outline: 2px solid #f0901c;
+	outline-offset: -2px;
+}
+
+/* ── the move nobody has made yet ────────────────────────────────────
+   A pickup order holds stock in one showroom for a customer waiting in
+   another. ADR-060 refuses to write a cross-point transfer, because
+   the goods are on a lorry belonging to neither — so this is a
+   SENTENCE, not a movement, and it is coloured like the warnings that
+   ask a person to do something rather than like a state. */
+
+.ts-admin .ts-move-owed {
+	display: inline-block;
+	padding: 1px 8px;
+	border-radius: 10px;
+	background: rgba(240, 144, 28, .16);
+	color: #b5651d;
+	font-weight: 700;
+	/* A code is Latin inside an RTL page. */
+	direction: ltr;
+	unicode-bidi: embed;
+}
+
+.ts-admin .ts-move-done {
+	color: #9aa9b1;
+	direction: ltr;
+	unicode-bidi: embed;
+}
+
+.ts-admin .ts-move-note {
+	display: inline-block;
+	margin-block-start: 2px;
+	color: #6c868e;
+	line-height: 1.4;
+}
+
+/* ── BADGE-1: the badge chip, on the admin side ──────────────────────────
+   The tone is a NAME in the database and a class here, so the palette can
+   be re-themed and its contrast audited in one file. Every chip prints its
+   own text: none of these rules is load-bearing, and the screen still reads
+   correctly with the stylesheet missing, in greyscale, and to a screen
+   reader — which is the only way a badge means anything to the people most
+   likely to need it.
+
+   Logical properties throughout (`margin-inline`, `padding-inline`), because
+   this admin renders right-to-left by default. */
+
+.ts-admin .tw-badge {
+	display: inline-block;
+	padding-block: 2px;
+	padding-inline: 8px;
+	border-radius: 11px;
+	border: 1px solid #d5dde2;
+	background: #f4f7f9;
+	color: #40555e;
+	font-size: 12px;
+	line-height: 1.6;
+	white-space: nowrap;
+}
+
+.ts-admin .tw-badge--neutral { }
+
+.ts-admin .tw-badge--craft {
+	border-color: #e0d3bd;
+	background: #faf4ea;
+	color: #79603a;
+}
+
+.ts-admin .tw-badge--verified {
+	border-color: #bcd9c6;
+	background: #eef7f1;
+	color: #33684a;
+}
+
+.ts-admin .tw-badge--seasonal {
+	border-color: #cbd6e6;
+	background: #eef2f9;
+	color: #3e5680;
+}
+
+/* ── BADGE-1 · the closed icon vocabulary ───────────────────────────────
+   Drawn as a MASK, so every shape takes the pill's own text colour and
+   changes with the theme rather than with a module release. The module
+   hands over a class key; nothing it stores ever becomes markup.
+
+   Decorative by construction: every badge prints its NAME beside the
+   shape, so the pill reads correctly with no stylesheet at all, in
+   greyscale, and to a screen reader. A shape is emphasis, never the
+   message — and it is withheld until the badge is published, for the
+   same reason the colour is. */
+
+.tw-badge__icon {
+  display: inline-block;
+  inline-size: 1em;
+  block-size: 1em;
+  margin-inline-end: .35em;
+  vertical-align: -.12em;
+  background-color: currentColor;
+  -webkit-mask-repeat: no-repeat;
+          mask-repeat: no-repeat;
+  -webkit-mask-position: center;
+          mask-position: center;
+  -webkit-mask-size: contain;
+          mask-size: contain;
+}
+
+.tw-badge__icon--hand {
+  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M8 13V5.5a1.5 1.5 0 0 1 3 0V11'/%3E%3Cpath d='M11 11V4.5a1.5 1.5 0 0 1 3 0V11'/%3E%3Cpath d='M14 11.5V6.5a1.5 1.5 0 0 1 3 0V14'/%3E%3Cpath d='M8 13l-1.5 1a2 2 0 0 0-.6 2.7l1.6 2.6A4 4 0 0 0 11 21h3a4 4 0 0 0 4-4v-3'/%3E%3C/svg%3E");
+          mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M8 13V5.5a1.5 1.5 0 0 1 3 0V11'/%3E%3Cpath d='M11 11V4.5a1.5 1.5 0 0 1 3 0V11'/%3E%3Cpath d='M14 11.5V6.5a1.5 1.5 0 0 1 3 0V14'/%3E%3Cpath d='M8 13l-1.5 1a2 2 0 0 0-.6 2.7l1.6 2.6A4 4 0 0 0 11 21h3a4 4 0 0 0 4-4v-3'/%3E%3C/svg%3E");
+}
+
+.tw-badge__icon--check {
+  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 12.5l5 5L20 6.5'/%3E%3C/svg%3E");
+          mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 12.5l5 5L20 6.5'/%3E%3C/svg%3E");
+}
+
+.tw-badge__icon--leaf {
+  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 20c0-8 5-13 16-14 0 11-5 15-11 15a6 6 0 0 1-5-1Z'/%3E%3Cpath d='M9 16c1.5-3 4-5.5 7.5-7'/%3E%3C/svg%3E");
+          mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 20c0-8 5-13 16-14 0 11-5 15-11 15a6 6 0 0 1-5-1Z'/%3E%3Cpath d='M9 16c1.5-3 4-5.5 7.5-7'/%3E%3C/svg%3E");
+}
+
+.tw-badge__icon--clock {
+  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='8.5'/%3E%3Cpath d='M12 7v5.5l3.5 2'/%3E%3C/svg%3E");
+          mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='8.5'/%3E%3Cpath d='M12 7v5.5l3.5 2'/%3E%3C/svg%3E");
+}
+
+.tw-badge__icon--group {
+  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='9' cy='8' r='3'/%3E%3Cpath d='M3.5 19a5.5 5.5 0 0 1 11 0'/%3E%3Cpath d='M16 5.5a3 3 0 0 1 0 5.8'/%3E%3Cpath d='M17.5 14.2A5.5 5.5 0 0 1 20.5 19'/%3E%3C/svg%3E");
+          mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='9' cy='8' r='3'/%3E%3Cpath d='M3.5 19a5.5 5.5 0 0 1 11 0'/%3E%3Cpath d='M16 5.5a3 3 0 0 1 0 5.8'/%3E%3Cpath d='M17.5 14.2A5.5 5.5 0 0 1 20.5 19'/%3E%3C/svg%3E");
+}
+
+.tw-badge__icon--box {
+  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3.5 20 8v8l-8 4.5L4 16V8Z'/%3E%3Cpath d='M4 8l8 4.5L20 8'/%3E%3Cpath d='M12 12.5V21'/%3E%3C/svg%3E");
+          mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3.5 20 8v8l-8 4.5L4 16V8Z'/%3E%3Cpath d='M4 8l8 4.5L20 8'/%3E%3Cpath d='M12 12.5V21'/%3E%3C/svg%3E");
+}

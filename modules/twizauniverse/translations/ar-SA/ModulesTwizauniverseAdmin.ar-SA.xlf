@@ -1,0 +1,398 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xliff xmlns="urn:oasis:names:tc:xliff:document:1.2" version="1.2">
+  <file source-language="en-US" target-language="ar-SA" datatype="plaintext" original="not.available">
+    <header>
+      <tool tool-id="twizauniverse" tool-name="TWIZA Universe"/>
+    </header>
+    <body>
+      <trans-unit id="f6a1a7bc523a254ae127982ce3f37ea7eb00eb6e" resname="%s &quot;%s&quot; is seeded reference data and cannot be deleted.">
+        <source>%s &quot;%s&quot; is seeded reference data and cannot be deleted.</source>
+        <target>%s «%s» بيانات مرجعية مُدرجة مسبقًا لا يمكن حذفها.</target>
+      </trans-unit>
+      <trans-unit id="7867bce49a21558d11e3211c767deb420554b561" resname="%s cannot be deleted: it is still referenced by %s. Disable it instead.">
+        <source>%s cannot be deleted: it is still referenced by %s. Disable it instead.</source>
+        <target>لا يمكن حذف %s: ما زال مُشاراً إليه من %s. عطّله بدلاً من ذلك.</target>
+      </trans-unit>
+      <trans-unit id="872c4d413d8a56a51ff1c4e06e8e664fee999cf7" resname="%s could not be deleted: %s">
+        <source>%s could not be deleted: %s</source>
+        <target>تعذّر حذف %s: %s</target>
+      </trans-unit>
+      <trans-unit id="f596834c2fbec66def9af93a7c24c0aa4aae8743" resname="%s deleted. It was not referenced by anything.">
+        <source>%s deleted. It was not referenced by anything.</source>
+        <target>%s: تم الحذف. لم يكن أي شيء يشير إليه.</target>
+      </trans-unit>
+      <trans-unit id="362c4439ef3de485ff5ef4a910921c39fc77bb50" resname="%s not found.">
+        <source>%s not found.</source>
+        <target>تعذّر العثور على %s.</target>
+      </trans-unit>
+      <trans-unit id="ae1894b6e43107145ed11f11d41e666c22bf1cd3" resname="A name is required for the store default language.">
+        <source>A name is required for the store default language.</source>
+        <target>الاسم مطلوب باللغة الافتراضية للمتجر.</target>
+      </trans-unit>
+      <trans-unit id="a733b809d2f1233496ab516eed0f3ef75cf3791a" resname="Active">
+        <source>Active</source>
+        <target>مفعَّل</target>
+      </trans-unit>
+      <trans-unit id="8c5b2a4b7dafaa2b9bf44ca276cd0e2107f28b92" resname="Add a city">
+        <source>Add a city</source>
+        <target>إضافة مدينة</target>
+      </trans-unit>
+      <trans-unit id="3f6940f6c165674b1a256df1785fc5c3a3b6ed11" resname="Add a province or prefecture">
+        <source>Add a province or prefecture</source>
+        <target>إضافة إقليم أو عمالة</target>
+      </trans-unit>
+      <trans-unit id="150031def5f32d3795033b4729fa128d3c871cb4" resname="Add a region">
+        <source>Add a region</source>
+        <target>إضافة جهة</target>
+      </trans-unit>
+      <trans-unit id="3fc0ba1bb5441002336d1f484bca6a29b4723767" resname="All regions">
+        <source>All regions</source>
+        <target>كل الجهات</target>
+      </trans-unit>
+      <trans-unit id="8b7794e54375a83f8d3b6da8d6445293aeb23538" resname="Choose whether this is a province or a prefecture.">
+        <source>Choose whether this is a province or a prefecture.</source>
+        <target>حدِّد إن كان إقليماً أو عمالة.</target>
+      </trans-unit>
+      <trans-unit id="7735fd308fcee819cbf6417a79de845a4ff42eba" resname="Cities">
+        <source>Cities</source>
+        <target>المدن</target>
+      </trans-unit>
+      <trans-unit id="6495474b5cc3de9dfe78506876c0e7b0e4442c3f" resname="Cities %first% to %last% of %total%">
+        <source>Cities %first% to %last% of %total%</source>
+        <target>المدن من %first% إلى %last% من أصل %total%</target>
+      </trans-unit>
+      <trans-unit id="4271627f4f0bef6104a95cca7bb21cda4d74503e" resname="City">
+        <source>City</source>
+        <target>المدينة</target>
+      </trans-unit>
+      <trans-unit id="25b7b06de0ebc32baba61239aed9cf0a40e49f22" resname="City name">
+        <source>City name</source>
+        <target>اسم المدينة</target>
+      </trans-unit>
+      <trans-unit id="46c8a6dc907eabfcbc87cc2bcb81d13f152a028f" resname="City saved.">
+        <source>City saved.</source>
+        <target>تم حفظ المدينة.</target>
+      </trans-unit>
+      <trans-unit id="719ea396ad92e01b4757ec2b93bb1e5f270f771d" resname="Clear">
+        <source>Clear</source>
+        <target>مسح</target>
+      </trans-unit>
+      <trans-unit id="adac69379a626c2436948a4ef1792c7d719ef929" resname="Code">
+        <source>Code</source>
+        <target>الرمز</target>
+      </trans-unit>
+      <trans-unit id="e80e8c1e2c722fb49270a209a15ce48dc73a80f3" resname="Code (optional)">
+        <source>Code (optional)</source>
+        <target>الرمز (اختياري)</target>
+      </trans-unit>
+      <trans-unit id="7fd774ae6b362ab4b83819e53d21ea8a5654058b" resname="Coordinates are optional and must be supplied together. There is no map and no geocoding.">
+        <source>Coordinates are optional and must be supplied together. There is no map and no geocoding.</source>
+        <target>الإحداثيات اختيارية ويجب إدخالها معاً. لا توجد خريطة ولا تحديد جغرافي آلي.</target>
+      </trans-unit>
+      <trans-unit id="f6fdbe48dc54dd86f63097a03bd24094dedd713a" resname="Delete">
+        <source>Delete</source>
+        <target>حذف</target>
+      </trans-unit>
+      <trans-unit id="5bf74638352afb438661df1a20fcc6f6ce0acb2d" resname="Deletion was not confirmed.">
+        <source>Deletion was not confirmed.</source>
+        <target>لم يتم تأكيد الحذف.</target>
+      </trans-unit>
+      <trans-unit id="9a7d4e0687b14e2b7cda406900b802782cd50a62" resname="Disable">
+        <source>Disable</source>
+        <target>تعطيل</target>
+      </trans-unit>
+      <trans-unit id="5301648dcf6b53cefc9ed52999aaa92d4603cae0" resname="Edit">
+        <source>Edit</source>
+        <target>تعديل</target>
+      </trans-unit>
+      <trans-unit id="515ec3feb774d3908835934281911d9e9eb06067" resname="Edit city">
+        <source>Edit city</source>
+        <target>تعديل المدينة</target>
+      </trans-unit>
+      <trans-unit id="1caf114a51fa0d18b799bcfbba35342d0742bd0b" resname="Edit province or prefecture">
+        <source>Edit province or prefecture</source>
+        <target>تعديل الإقليم أو العمالة</target>
+      </trans-unit>
+      <trans-unit id="703e051d6a4d98a5946980b561efc0ac287d2404" resname="Edit region">
+        <source>Edit region</source>
+        <target>تعديل الجهة</target>
+      </trans-unit>
+      <trans-unit id="20063ad9053289cecaa20ae630ed2dd758282a07" resname="Enable">
+        <source>Enable</source>
+        <target>تفعيل</target>
+      </trans-unit>
+      <trans-unit id="9faea481977051824f9c5c1c1eae1f6713d276cd" resname="Filter by region">
+        <source>Filter by region</source>
+        <target>تصفية حسب الجهة</target>
+      </trans-unit>
+      <trans-unit id="77fc6221d7577f3ebdbe0c0d694673d3f6ab1f89" resname="Geography">
+        <source>Geography</source>
+        <target>الجغرافيا</target>
+      </trans-unit>
+      <trans-unit id="f2af83dba3ec9631f3deba14764e89e0f26b7d7b" resname="If set, it must belong to the selected region.">
+        <source>If set, it must belong to the selected region.</source>
+        <target>إن حُدِّد، يجب أن ينتمي إلى الجهة المختارة.</target>
+      </trans-unit>
+      <trans-unit id="ced3905ec8220a51e0d47124fc2d0549ce7c8472" resname="Latitude">
+        <source>Latitude</source>
+        <target>خط العرض</target>
+      </trans-unit>
+      <trans-unit id="6f9f011c5d36df6d431a68143636a75fbaa508bd" resname="Longitude">
+        <source>Longitude</source>
+        <target>خط الطول</target>
+      </trans-unit>
+      <trans-unit id="709a23220f2c3d64d1e1d6d18c4d5280f8d82fca" resname="Name">
+        <source>Name</source>
+        <target>الاسم</target>
+      </trans-unit>
+      <trans-unit id="bc981983e7f547dc62e19a1e383acfe00782a6d5" resname="Next">
+        <source>Next</source>
+        <target>التالية</target>
+      </trans-unit>
+      <trans-unit id="816c52fd2bdd94a63cd0944823a6c0aa9384c103" resname="No">
+        <source>No</source>
+        <target>لا</target>
+      </trans-unit>
+      <trans-unit id="2737824ca9ed00ed6a7661512e692d620e28dbfa" resname="No city matches this search.">
+        <source>No city matches this search.</source>
+        <target>لا توجد مدينة تطابق هذا البحث.</target>
+      </trans-unit>
+      <trans-unit id="11a8ded3ad3abc7ba2147c09dabe642a9cc3e4db" resname="No city yet. Add one below.">
+        <source>No city yet. Add one below.</source>
+        <target>لا توجد مدينة. أضف واحدة أدناه.</target>
+      </trans-unit>
+      <trans-unit id="3970b8d8e4a4e0a6b6952fbbbc2bdf4224de5c83" resname="No province or prefecture yet. Add one below.">
+        <source>No province or prefecture yet. Add one below.</source>
+        <target>لا يوجد إقليم أو عمالة. أضف واحداً أدناه.</target>
+      </trans-unit>
+      <trans-unit id="a693671502e0d8cf4af8944299efa590c0a286b8" resname="No region yet.">
+        <source>No region yet.</source>
+        <target>لا توجد جهة بعد.</target>
+      </trans-unit>
+      <trans-unit id="6eef6648406c333a4035cd5e60d0bf2ecf2606d7" resname="None">
+        <source>None</source>
+        <target>لا شيء</target>
+      </trans-unit>
+      <trans-unit id="72a8611375e3228ee97719b4aa70e9a3728d46c5" resname="Not used">
+        <source>Not used</source>
+        <target>غير مستعمَل</target>
+      </trans-unit>
+      <trans-unit id="928017bf7e05bd893bae75a4c2d3cb5020addea7" resname="Nothing to update.">
+        <source>Nothing to update.</source>
+        <target>لا شيء للتحديث.</target>
+      </trans-unit>
+      <trans-unit id="40ed338db7fa9e66bfb2fa0c1d10ecc2f19a8487" resname="Page %page% of %pages%">
+        <source>Page %page% of %pages%</source>
+        <target>الصفحة %page% من %pages%</target>
+      </trans-unit>
+      <trans-unit id="8c138ef9398a6c867ba79799eebd522094f00099" resname="Permanently delete this record? This is only possible because nothing references it.">
+        <source>Permanently delete this record? This is only possible because nothing references it.</source>
+        <target>حذف هذا السجل نهائياً؟ هذا ممكن فقط لأن لا شيء يشير إليه.</target>
+      </trans-unit>
+      <trans-unit id="cf1c85adba548e8d681255278976584a7e4a44de" resname="Position">
+        <source>Position</source>
+        <target>الترتيب</target>
+      </trans-unit>
+      <trans-unit id="d7432cda8e62d47c236a130a6e70ad23f4b41867" resname="Postal code">
+        <source>Postal code</source>
+        <target>الرمز البريدي</target>
+      </trans-unit>
+      <trans-unit id="50f94286ba30706a19070d3ec0a0c8d34d6cf6eb" resname="Previous">
+        <source>Previous</source>
+        <target>السابقة</target>
+      </trans-unit>
+      <trans-unit id="f5e192238ab260a1133b26537bfff9817c2e0ef3" resname="Province">
+        <source>Province</source>
+        <target>إقليم</target>
+      </trans-unit>
+      <trans-unit id="1c9977b2c8b836b55f5cc11bc64955fde217dc84" resname="Province (optional)">
+        <source>Province (optional)</source>
+        <target>الإقليم (اختياري)</target>
+      </trans-unit>
+      <trans-unit id="5a15d87274e636ab59aa594d9d8d6574d06ffc7b" resname="Province saved.">
+        <source>Province saved.</source>
+        <target>تم حفظ الإقليم.</target>
+      </trans-unit>
+      <trans-unit id="ea57986308dc58419feb067f2e1dae5d17198ad9" resname="Provinces and prefectures">
+        <source>Provinces and prefectures</source>
+        <target>الأقاليم والعمالات</target>
+      </trans-unit>
+      <trans-unit id="c9eecea0dfba1fac72c060b930337fd77babd5ca" resname="Record disabled.">
+        <source>Record disabled.</source>
+        <target>تم تعطيل السجل.</target>
+      </trans-unit>
+      <trans-unit id="56642565df143ee22e4c2f2e446e1acde160145b" resname="Record enabled.">
+        <source>Record enabled.</source>
+        <target>تم تفعيل السجل.</target>
+      </trans-unit>
+      <trans-unit id="0f217179940c6d89f5cb2c7002a58d91ab7286c1" resname="Region">
+        <source>Region</source>
+        <target>الجهة</target>
+      </trans-unit>
+      <trans-unit id="1a1bae484ef4614e11a77f2b38bb46cc4142cdf2" resname="Region saved.">
+        <source>Region saved.</source>
+        <target>تم حفظ الجهة.</target>
+      </trans-unit>
+      <trans-unit id="039711232507cd9753ddba093da2350b27e67dca" resname="Regions">
+        <source>Regions</source>
+        <target>الجهات</target>
+      </trans-unit>
+      <trans-unit id="a045ab14c7bbe2b50781e44b6664d734e280b185" resname="Regions are seeded with the 12 Moroccan regions and cannot be deleted. Provinces, prefectures and cities are added here as you need them: a record that is still referenced can only be disabled, while one nothing points at can be permanently deleted.">
+        <source>Regions are seeded with the 12 Moroccan regions and cannot be deleted. Provinces, prefectures and cities are added here as you need them: a record that is still referenced can only be disabled, while one nothing points at can be permanently deleted.</source>
+        <target>الجهات مُهيّأة مسبقًا بجهات المغرب الاثنتي عشرة ولا يمكن حذفها. أما الأقاليم والعمالات والمدن فتُضاف هنا حسب الحاجة: السجل الذي ما زال مُشارًا إليه يمكن تعطيله فقط، أما الذي لا يشير إليه شيء فيمكن حذفه نهائيًا.</target>
+      </trans-unit>
+      <trans-unit id="51df419a2ab9307ddc62a48998c3ec42ed778f5d" resname="Save city">
+        <source>Save city</source>
+        <target>حفظ المدينة</target>
+      </trans-unit>
+      <trans-unit id="6b4ff9e40020c893bc3a912e2d457982654e626a" resname="Save province">
+        <source>Save province</source>
+        <target>حفظ الإقليم</target>
+      </trans-unit>
+      <trans-unit id="3ae9290735677ba10d5bd7af0506d23a6e5c4243" resname="Save region">
+        <source>Save region</source>
+        <target>حفظ الجهة</target>
+      </trans-unit>
+      <trans-unit id="bce06414177f72ab70e6387b6af9f8ceef0d6049" resname="Search">
+        <source>Search</source>
+        <target>بحث</target>
+      </trans-unit>
+      <trans-unit id="bd88b6371ea16c14a3e68212e437d1d20d0dc9c2" resname="The city could not be saved.">
+        <source>The city could not be saved.</source>
+        <target>تعذّر حفظ المدينة.</target>
+      </trans-unit>
+      <trans-unit id="baee43a528331435e29bbe77336b568f117ee80c" resname="The province code is invalid. Use 2 to 32 characters: A-Z, 0-9, dash or underscore.">
+        <source>The province code is invalid. Use 2 to 32 characters: A-Z, 0-9, dash or underscore.</source>
+        <target>رمز الإقليم غير صالح. استعمل من 2 إلى 32 محرفاً: A-Z و0-9 وشرطة أو شرطة سفلية.</target>
+      </trans-unit>
+      <trans-unit id="03644a4e71efc438015f0ac069d9b4603f8cef2d" resname="The province could not be saved.">
+        <source>The province could not be saved.</source>
+        <target>تعذّر حفظ الإقليم.</target>
+      </trans-unit>
+      <trans-unit id="d1693826e97152af9dcc5b9c279d24682d0c3564" resname="The record could not be updated.">
+        <source>The record could not be updated.</source>
+        <target>تعذّر تحديث السجل.</target>
+      </trans-unit>
+      <trans-unit id="b39ca6b6d796a927b710d242542426539bbe1586" resname="The region code is invalid. Use 2 to 32 characters: A-Z, 0-9, dash or underscore.">
+        <source>The region code is invalid. Use 2 to 32 characters: A-Z, 0-9, dash or underscore.</source>
+        <target>رمز الجهة غير صالح. استعمل من 2 إلى 32 محرفاً: A-Z و0-9 وشرطة أو شرطة سفلية.</target>
+      </trans-unit>
+      <trans-unit id="b255064687af5c22f6e184b5aebfeecde22d835d" resname="The region could not be saved.">
+        <source>The region could not be saved.</source>
+        <target>تعذّر حفظ الجهة.</target>
+      </trans-unit>
+      <trans-unit id="e71ae01782974259472955cf6b03443090461d46" resname="This action requires a POST request.">
+        <source>This action requires a POST request.</source>
+        <target>هذا الإجراء يتطلب طلب POST.</target>
+      </trans-unit>
+      <trans-unit id="58f3bba754d3bc7d52a064521e1a00a8529fc072" resname="This city does not exist.">
+        <source>This city does not exist.</source>
+        <target>هذه المدينة غير موجودة.</target>
+      </trans-unit>
+      <trans-unit id="30f3946f836387538c3e274cf06e2675fe3c6026" resname="This code is already used by another region.">
+        <source>This code is already used by another region.</source>
+        <target>هذا الرمز مستعمَل من طرف جهة أخرى.</target>
+      </trans-unit>
+      <trans-unit id="983f3dd221df6e20d2dd989702275ee0ebbc9555" resname="This province does not exist.">
+        <source>This province does not exist.</source>
+        <target>هذا الإقليم غير موجود.</target>
+      </trans-unit>
+      <trans-unit id="2e23a7712015a514bd6cc1b782c72143ce46b30e" resname="This record is disabled but still referenced. It was not deleted — nothing referencing it was changed.">
+        <source>This record is disabled but still referenced. It was not deleted — nothing referencing it was changed.</source>
+        <target>هذا السجل معطَّل لكنه ما زال مُشاراً إليه. لم يُحذف — ولم يتغير أي شيء يشير إليه.</target>
+      </trans-unit>
+      <trans-unit id="6190c6c901861fd723572717b33da094eb567b97" resname="This region does not exist.">
+        <source>This region does not exist.</source>
+        <target>هذه الجهة غير موجودة.</target>
+      </trans-unit>
+      <trans-unit id="3deb7456519697ecf4eefc455516c969a3681bae" resname="Type">
+        <source>Type</source>
+        <target>النوع</target>
+      </trans-unit>
+      <trans-unit id="c1ccd812dd92663e1bd542ce549b221f25852cd1" resname="Unknown record type.">
+        <source>Unknown record type.</source>
+        <target>نوع سجل غير معروف.</target>
+      </trans-unit>
+      <trans-unit id="f5060abc58cee2e86496cca15aff611f1014f6e3" resname="Used by">
+        <source>Used by</source>
+        <target>مستعمَل من طرف</target>
+      </trans-unit>
+      <trans-unit id="5397e0583f14f6c88de06b1ef28f460a1fb5b0ae" resname="Yes">
+        <source>Yes</source>
+        <target>نعم</target>
+      </trans-unit>
+      <trans-unit id="34061458a3d5a580f855b6ac20857d3b7554adeb" resname="You do not have permission to delete this.">
+        <source>You do not have permission to delete this.</source>
+        <target>ليست لديك صلاحية الحذف.</target>
+      </trans-unit>
+      <trans-unit id="87eaf4a17fb05d2e59a45fcdb5a71dfa67598421" resname="You do not have permission to edit this.">
+        <source>You do not have permission to edit this.</source>
+        <target>ليست لديك صلاحية التعديل.</target>
+      </trans-unit>
+      <trans-unit id="7dabe30eba211b803662f3a2c48133024bb4aa18" resname="cities">
+        <source>cities</source>
+        <target>من المدن</target>
+      </trans-unit>
+      <trans-unit id="b87ea157d1520ad95e60e839b9dd82ce62a202ea" resname="coop.">
+        <source>coop.</source>
+        <target>من الشركاء</target>
+      </trans-unit>
+      <trans-unit id="63ebe3f69c5c757da6e36d3920537146dc407f6b" resname="prov.">
+        <source>prov.</source>
+        <target>من الأقاليم</target>
+      </trans-unit>
+      <trans-unit id="9ad3dc4c49e6eb44b469f74acd40a49ff511ad1f" resname="seeded">
+        <source>seeded</source>
+        <target>مُهيّأ مسبقًا</target>
+      </trans-unit>
+      <trans-unit id="ae45f36f62979cc5d01db743c9b488ef9252a80f" resname="Latitude and longitude must be provided together.">
+        <source>Latitude and longitude must be provided together.</source>
+        <target>يجب إدخال خط العرض وخط الطول معاً.</target>
+      </trans-unit>
+      <trans-unit id="46822e945f4f912e1bf70a2870339612f6f3ec5b" resname="Latitude and longitude must be numeric.">
+        <source>Latitude and longitude must be numeric.</source>
+        <target>يجب أن يكون خطا العرض والطول رقميين.</target>
+      </trans-unit>
+      <trans-unit id="bade51ebd63300b3f498cb0490789bdbc6b516a7" resname="Latitude must be between -90 and 90.">
+        <source>Latitude must be between -90 and 90.</source>
+        <target>يجب أن يكون خط العرض بين -90 و90.</target>
+      </trans-unit>
+      <trans-unit id="028d2b4786bc4a6f33749e6843dc1afec82a57d8" resname="Longitude must be between -180 and 180.">
+        <source>Longitude must be between -180 and 180.</source>
+        <target>يجب أن يكون خط الطول بين -180 و180.</target>
+      </trans-unit>
+      <trans-unit id="c255f5f6b0cd38e6b37a94725262b568794b8bdb" resname="A province must belong to a region.">
+        <source>A province must belong to a region.</source>
+        <target>يجب أن ينتمي الإقليم إلى جهة.</target>
+      </trans-unit>
+      <trans-unit id="1d3e6a45da162c286da80815b6bf609219e5bdd4" resname="The selected region does not exist.">
+        <source>The selected region does not exist.</source>
+        <target>الجهة المختارة غير موجودة.</target>
+      </trans-unit>
+      <trans-unit id="254edcc1b2ed91052644b4f901e04d75356dd6fc" resname="A city must belong to a region.">
+        <source>A city must belong to a region.</source>
+        <target>يجب أن تنتمي المدينة إلى جهة.</target>
+      </trans-unit>
+      <trans-unit id="00234ce69b89c4eb1199eca738ea3088c30c9ed1" resname="The selected province does not exist.">
+        <source>The selected province does not exist.</source>
+        <target>الإقليم المختار غير موجود.</target>
+      </trans-unit>
+      <trans-unit id="1ee74ca5ef9e7e3f21bdaa1fa69817955633957d" resname="The selected province does not belong to the selected region.">
+        <source>The selected province does not belong to the selected region.</source>
+        <target>الإقليم المختار لا ينتمي إلى الجهة المختارة.</target>
+      </trans-unit>
+      <trans-unit id="77a94872a272a589374f77c30fd3f7f0e2d14da3" resname="TWIZA Universe">
+        <source>TWIZA Universe</source>
+        <target>عوالم تويزا</target>
+      </trans-unit>
+      <trans-unit id="89c02e3836d8e25a27cef9e3797482de7b6afaa3" resname="The univers of TWIZA and the geography of Morocco they are drawn on: regions, provinces, cities and localities.">
+        <source>The univers of TWIZA and the geography of Morocco they are drawn on: regions, provinces, cities and localities.</source>
+        <target>عوالم تويزا وجغرافيا المغرب التي تُرسم عليها: الجهات والأقاليم والمدن والمواضع.</target>
+      </trans-unit>
+      <trans-unit id="9dbb36ff90127f01ee475747e713193714bc1d07" resname="Uninstalling removes the screens only. The geography and every univers are kept. Continue?">
+        <source>Uninstalling removes the screens only. The geography and every univers are kept. Continue?</source>
+        <target>إلغاء التثبيت يحذف الشاشات فقط، وتبقى الجغرافيا وكل العوالم. هل تتابع؟</target>
+      </trans-unit>
+    </body>
+  </file>
+</xliff>
