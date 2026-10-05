@@ -48134,4 +48134,69 @@ $r->test('1036. The collections stand under the header, as Etsy\'s sections — 
     $r->assert(strpos((string) file_get_contents($moduleDir . '/docs/DECISIONS.md'), 'ADR-330') !== false, 'DECISIONS.md records ADR-330');
 });
 
+$r->test('1037. The geography is twizauniverse\'s, with a locality level under the city (ADR-331 step 1)', function (TestRunner $r) use ($moduleDir) {
+    $u = twiza_universe_dir();
+
+    /* ── it left twizasolidarity, and twizasolidarity reads it from there ── */
+    foreach (['src/Domain/Geography/GeoNormaliser.php', 'src/Domain/Geography/RegionAdjacency.php',
+              'src/Infrastructure/Persistence/GeographyRepository.php', 'src/Infrastructure/Geography/GeographyImporter.php',
+              'src/Application/Geography/CustomerLocalityResolver.php', 'controllers/admin/AdminTsGeographyController.php',
+              'cli/geography-import.php', 'sql/geography/crosswalk-city-province.csv'] as $gone) {
+        $r->assert(!is_file($moduleDir . '/' . $gone), $gone . ' left twizasolidarity');
+    }
+    foreach (['src/Geography/Domain/GeoNormaliser.php', 'src/Geography/Domain/RegionAdjacency.php',
+              'src/Geography/Infrastructure/GeographyRepository.php', 'src/Geography/Infrastructure/Import/GeographyImporter.php',
+              'src/Geography/Application/CustomerLocalityResolver.php', 'controllers/admin/AdminTwizaGeographyController.php',
+              'cli/geography-import.php', 'sql/geography/crosswalk-city-province.csv'] as $here) {
+        $r->assert(is_file($u . '/' . $here), $here . ' is in twizauniverse');
+    }
+    $r->assert((new \Twiza\Universe\Geography\Infrastructure\Import\CityProvinceCrosswalk())->exists(),
+        'the crosswalk is found from its new place');
+    $r->assert(strpos((string) file_get_contents($moduleDir . '/config/autoload.php'), "'/twizauniverse/config/autoload.php'") !== false,
+        'twizasolidarity reaches twizauniverse\'s classes');
+    $r->assert(strpos((string) file_get_contents($moduleDir . '/src/Domain/Policy/V1/LocalityLadder.php'), 'Twiza\Universe\Geography\Domain\RegionAdjacency') !== false,
+        'the allocator\'s ladder reads the region adjacency from twizauniverse');
+    $r->assert(is_file($moduleDir . '/src/Domain/Geography/OfferProximity.php') && is_file($moduleDir . '/src/Domain/Geography/DeletionOutcome.php'),
+        'what belongs to the allocator and the shared deletion outcome stay');
+
+    /* ── the tables stay; the new module creates them only if absent ── */
+    $sql = (string) file_get_contents($u . '/sql/install.sql');
+    foreach (['ts_geo_region', 'ts_geo_province', 'ts_geo_city', 'ts_geo_alias', 'ts_geo_postcode', 'ts_geo_locality', 'ts_geo_locality_lang'] as $t) {
+        $r->assert(strpos($sql, 'CREATE TABLE IF NOT EXISTS `PREFIX_' . $t . '`') !== false, $t . ' is created only if absent');
+    }
+    $r->assert(stripos($sql, 'DROP ') === false, 'nothing is dropped');
+    $main = (string) file_get_contents($u . '/twizauniverse.php');
+    $r->assert(strpos($main, 'never drops it') !== false && strpos(strip_php_comments($main), 'DROP') === false, 'an uninstall keeps the geography');
+    $up = (string) file_get_contents($moduleDir . '/upgrade/upgrade-1.74.0.php');
+    $r->assert(strpos($up, "Module::getInstanceByName('twizauniverse')") !== false
+        && strpos($up, "(int) Tab::getIdFromClassName('AdminTwizaGeography') < 1") !== false,
+        'upgrade 1.74.0 installs twizauniverse and deletes the old screen only once the new one holds its rights');
+
+    /* ── the locality ── */
+    $K = \Twiza\Universe\Geography\Domain\LocalityKind::class;
+    foreach (['douar', 'village', 'ksar', 'quarter', 'other'] as $kind) {
+        $r->assert($K::isValid($kind), $kind . ' is a kind of locality');
+    }
+    $r->assert(!$K::isValid('city'), 'a city is not a locality');
+    $ctrl = strip_php_comments((string) file_get_contents($u . '/controllers/admin/AdminTwizaGeographyController.php'));
+    $r->assert(strpos($ctrl, "Tools::isSubmit('submitTsLocality')") !== false && strpos($ctrl, '$this->processLocality();') !== false,
+        'the screen saves a locality');
+    $r->assert(strpos($ctrl, "\$localities->cityExists(\$idCity)") !== false && strpos($ctrl, 'LocalityKind::isValid($kind)') !== false
+        && strpos($ctrl, 'GeographyValidator::validateCoordinates($latitude, $longitude)') !== false,
+        'a locality needs a real city, a known kind and valid coordinates');
+    $r->assert(strpos($ctrl, "\$this->submittedNames('locality_name', \$id <= 0)") !== false,
+        'and its hidden languages are filled on creation only');
+    $missing = [];
+    foreach (['fr-FR', 'ar-SA'] as $loc) {
+        $xlf = (string) file_get_contents($u . '/translations/' . $loc . '/ModulesTwizauniverseAdmin.' . $loc . '.xlf');
+        foreach (['Localities (douars, villages, ksour)', 'Save locality', 'Douar', 'Ksar', 'Locality saved.', 'Geography'] as $s) {
+            if (strpos($xlf, 'id="' . sha1($s) . '"') === false) { $missing[] = $loc . ': ' . $s; }
+        }
+    }
+    $r->assertSame([], $missing, 'the screen speaks French and Arabic');
+
+    $r->assert(strpos((string) file_get_contents($moduleDir . '/docs/DECISIONS.md'), 'Step 1 done — 2026-10-05') !== false,
+        'DECISIONS.md records step 1');
+});
+
 exit($r->summary());
