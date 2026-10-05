@@ -27,12 +27,13 @@ if (!defined('_PS_VERSION_')) {
 require_once __DIR__ . '/config/autoload.php';
 
 use Twiza\Universe\Geography\Infrastructure\RegionSeeder;
+use Twiza\Universe\Universe\Application\MembershipEngine;
 use Twiza\Universe\Universe\Application\UniverseDirectory;
 use Twiza\Universe\Universe\Infrastructure\UniverseRepository;
 
 class TwizaUniverse extends Module
 {
-    public const MODULE_VERSION = '1.3.0';
+    public const MODULE_VERSION = '1.4.0';
 
     /** ADR-331 step 2: the univers' addresses, and the old univers categories sent on. */
     public const HOOKS = ['moduleRoutes', 'actionDispatcher'];
@@ -55,7 +56,8 @@ class TwizaUniverse extends Module
     /** The tables. The eight ts_geo_* are kept from twizasolidarity; the locality ones are new. */
     public const TABLES = ['ts_geo_region', 'ts_geo_region_lang', 'ts_geo_province', 'ts_geo_province_lang',
         'ts_geo_city', 'ts_geo_city_lang', 'ts_geo_alias', 'ts_geo_postcode', 'ts_geo_locality', 'ts_geo_locality_lang',
-        'ts_universe', 'ts_universe_lang', 'ts_universe_place', 'ts_universe_category', 'ts_universe_product'];
+        'ts_universe', 'ts_universe_lang', 'ts_universe_place', 'ts_universe_category', 'ts_universe_product',
+        'ts_universe_exclusion', 'ts_universe_run', 'ts_universe_run_change'];
 
     public function __construct()
     {
@@ -294,6 +296,15 @@ class TwizaUniverse extends Module
      */
     public function hookActionDispatcher($params)
     {
+        /* ADR-331 step 3 — the membership rule, when its automatic runs are on:
+           at most once an hour, on whichever request comes (no cron on this
+           host). A late run is not worth a broken page. */
+        try {
+            (new MembershipEngine())->runIfDue(time());
+        } catch (\Throwable $e) {
+            PrestaShopLogger::addLog('twizauniverse: the automatic membership run failed: ' . $e->getMessage(), 2, null, 'TsUniverse', 0, true);
+        }
+
         try {
             if ((int) ($params['controller_type'] ?? 0) !== Dispatcher::FC_FRONT
                 || (string) ($params['controller_class'] ?? '') !== 'CategoryController') {
