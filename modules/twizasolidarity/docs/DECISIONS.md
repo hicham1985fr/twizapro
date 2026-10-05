@@ -8714,3 +8714,34 @@ leaving them external, which P17-E4 already flagged as a durability risk.
   Incident: a ROLLBACK trial of the value creation was committed by
   `FeatureValue::add()` itself; value 159 was removed by hand, nothing
   carried it.
+- **Step 4 done — 2026-10-05 (owner: « نعم، ابدأ بالخطوة الرابعة »).**
+  twizauniverse 1.7.0. The pages of the places, ONE template (§6):
+  `/region/{id}-{name}` and `/ville/{id}-{name}` (FR + AR; the id because
+  Morocco has more than one city of a name; a wrong name answers 301).
+  Every region has a page (twelve; 60–96 products each, measured); a city
+  has one only when it has products (180 cities) or a page published by an
+  editor — 1 800 empty city pages would be thin content; a page switched off
+  is no page (404). Indexed only with products or written words.
+  Drawn top to bottom, each part only when it has something: the hero
+  (photo, where it lies, name, line, counts of creations, partners and
+  univers, the parent region), the story, its univers (inside a region; for
+  a city, holding it or inside it), « crafts and know-how » cards, its
+  creations (the shop's listing, sorting and paging), its towns (a region)
+  or nearby towns (a city), the regions around (RegionAdjacency). Products
+  of a place = offered by a partner standing in it on the membership rule's
+  terms (approved, active, never a demo partner; approved or draft offer),
+  shown by the shop. Partners are counted, never named. The map waits for
+  the SVG (step 5). The /univers index lists the twelve regions and links
+  its region headings; a univers page links its region.
+  The screen `AdminTwizaPlacePage` (« Pages des lieux », rights of the
+  geography screen): the twelve regions and the cities that have a page,
+  a city search to start one; per place: on/off, line, story, search-engine
+  words, photo (≥ 1000 px), cards (title, text, picture ≥ 600 px, order,
+  shown). Texts cleaned on save (StoryHtml); every write POST, logged,
+  redirected. Tables `ts_place_page`, `_lang`, `ts_place_card`, `_lang`.
+  Verified: region and city pages FR/AR, desktop and phone; the screen's
+  every action and refusal on Fès kept switched off (404 throughout); a
+  written page with story and cards published for a screenshot at an
+  unlinked address (Fès has no products) and deleted at once — no row left.
+  Fixed on the way: « Newest » is not a core string (it showed in English):
+  the module's own « Newest first », on the univers page too.
