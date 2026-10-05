@@ -16,9 +16,12 @@
  * │  when it has no city. Partners have no locality: a scope made only of  │
  * │  localities finds no partner, until partners are placed in one.       │
  * │                                                                        │
- * │  NO SCOPE OR NO CATEGORY, NO PRODUCT: the category condition stays     │
- * │  with the geographic one (owner, 2026-10-05). The root « Maroc » is    │
- * │  the Marketplace and is never run.                                     │
+ * │  WHAT IT IS: in an admitted category's subtree, OR of an admitted      │
+ * │  product type (a feature value: « Type » Zerbia, « Matière » Cuivre — │
+ * │  owner's option 1, 2026-10-05: « زرابي أزيلال يقبل نوع زربية فقط »).    │
+ * │  The product side stays with the geographic one: no scope, or neither │
+ * │  a category nor a type, no product. The root « Maroc » is the          │
+ * │  Marketplace and is never run.                                         │
  * └────────────────────────────────────────────────────────────────────────┘
  *
  * @license Proprietary
@@ -84,20 +87,57 @@ final class MembershipRuleQuery
     }
 
     /**
+     * The SQL condition « the product (o.id_product) is in an admitted
+     * category's subtree OR of an admitted type », or '' when the univers
+     * admits neither.
+     *
+     * @param int[] $categories
+     * @param int[] $types
+     */
+    public static function productCondition(array $categories, array $types): string
+    {
+        $positive = static function (array $ids): array {
+            return array_values(array_unique(array_filter(array_map('intval', $ids), static function (int $id): bool {
+                return $id > 0;
+            })));
+        };
+        $categories = $positive($categories);
+        $types = $positive($types);
+        $P = _DB_PREFIX_;
+        $or = [];
+
+        if ($categories !== []) {
+            $or[] = 'EXISTS (SELECT 1 FROM `' . $P . 'category_product` cp
+                              JOIN `' . $P . 'category` cc ON cc.`id_category` = cp.`id_category`
+                              JOIN `' . $P . 'category` ra ON ra.`id_category` IN (' . implode(', ', $categories) . ')
+                             WHERE cp.`id_product` = o.`id_product`
+                               AND cc.`nleft` >= ra.`nleft` AND cc.`nright` <= ra.`nright`)';
+        }
+
+        if ($types !== []) {
+            $or[] = 'EXISTS (SELECT 1 FROM `' . $P . 'feature_product` fp
+                             WHERE fp.`id_product` = o.`id_product` AND fp.`id_feature_value` IN (' . implode(', ', $types) . '))';
+        }
+
+        return $or === [] ? '' : '(' . implode(' OR ', $or) . ')';
+    }
+
+    /**
      * What the rule finds, with its evidence: id_product => the partners
      * (id => display name) whose offer brought it in.
      *
      * @param array<int, array{level: string, id_place: int}> $places
      * @param int[]                                          $categories
+     * @param int[]                                          $types      admitted feature values
      *
      * @return array<int, array<int, string>>
      */
-    public function find(array $places, array $categories): array
+    public function find(array $places, array $categories, array $types = []): array
     {
         $where = self::placeCondition($places);
-        $categories = array_values(array_filter(array_map('intval', $categories)));
+        $what = self::productCondition($categories, $types);
 
-        if ($where === '' || $categories === []) {
+        if ($where === '' || $what === '') {
             return [];
         }
 
@@ -117,11 +157,7 @@ final class MembershipRuleQuery
                 AND co.`active` = 1 AND co.`status` = \'approved\'
                 AND IFNULL(co.`external_source`, \'\') <> \'' . pSQL(self::DEMO_MARKER) . '\'
                 AND ' . $where . '
-                AND EXISTS (SELECT 1 FROM `' . $P . 'category_product` cp
-                              JOIN `' . $P . 'category` cc ON cc.`id_category` = cp.`id_category`
-                              JOIN `' . $P . 'category` ra ON ra.`id_category` IN (' . implode(', ', $categories) . ')
-                             WHERE cp.`id_product` = o.`id_product`
-                               AND cc.`nleft` >= ra.`nleft` AND cc.`nright` <= ra.`nright`)
+                AND ' . $what . '
               ORDER BY o.`id_product`');
 
         $out = [];

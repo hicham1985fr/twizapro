@@ -33,7 +33,7 @@ use Twiza\Universe\Universe\Infrastructure\UniverseRepository;
 
 class TwizaUniverse extends Module
 {
-    public const MODULE_VERSION = '1.4.0';
+    public const MODULE_VERSION = '1.5.0';
 
     /** ADR-331 step 2: the univers' addresses, and the old univers categories sent on. */
     public const HOOKS = ['moduleRoutes', 'actionDispatcher'];
@@ -57,7 +57,7 @@ class TwizaUniverse extends Module
     public const TABLES = ['ts_geo_region', 'ts_geo_region_lang', 'ts_geo_province', 'ts_geo_province_lang',
         'ts_geo_city', 'ts_geo_city_lang', 'ts_geo_alias', 'ts_geo_postcode', 'ts_geo_locality', 'ts_geo_locality_lang',
         'ts_universe', 'ts_universe_lang', 'ts_universe_place', 'ts_universe_category', 'ts_universe_product',
-        'ts_universe_exclusion', 'ts_universe_run', 'ts_universe_run_change'];
+        'ts_universe_exclusion', 'ts_universe_run', 'ts_universe_run_change', 'ts_universe_feature'];
 
     public function __construct()
     {

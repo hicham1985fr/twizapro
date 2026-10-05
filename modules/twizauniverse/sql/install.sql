@@ -238,3 +238,11 @@ CREATE TABLE IF NOT EXISTS `PREFIX_ts_universe_run_change` (
   `action` VARCHAR(8) NOT NULL,
   PRIMARY KEY (`id_ts_universe_run`, `id_ts_universe`, `id_product`)
 ) ENGINE=ENGINE_TYPE DEFAULT CHARSET=utf8mb4;
+
+/* ADR-331 step 3 (owner, option 1) — the product types a univers admits beside
+   its categories: values of a product feature (« Type » = Zerbia, « Matière » = Cuivre). */
+CREATE TABLE IF NOT EXISTS `PREFIX_ts_universe_feature` (
+  `id_ts_universe` INT UNSIGNED NOT NULL,
+  `id_feature_value` INT UNSIGNED NOT NULL,
+  PRIMARY KEY (`id_ts_universe`, `id_feature_value`)
+) ENGINE=ENGINE_TYPE DEFAULT CHARSET=utf8mb4;

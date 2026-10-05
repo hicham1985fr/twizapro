@@ -182,6 +182,45 @@ final class UniverseRepository
         }
     }
 
+    /** The product types (feature values) it admits beside its categories. @return int[] */
+    public function features(int $id): array
+    {
+        return array_map('intval', array_column((array) $this->db->executeS('SELECT `id_feature_value` FROM '
+            . $this->t('ts_universe_feature') . ' WHERE `id_ts_universe` = ' . (int) $id), 'id_feature_value'));
+    }
+
+    /** @param int[] $values */
+    public function setFeatures(int $id, array $values): void
+    {
+        $this->db->delete('ts_universe_feature', '`id_ts_universe` = ' . (int) $id);
+
+        foreach (array_unique(array_filter(array_map('intval', $values))) as $idValue) {
+            $this->db->insert('ts_universe_feature', ['id_ts_universe' => (int) $id, 'id_feature_value' => $idValue]);
+        }
+    }
+
+    /**
+     * Every product feature's values that some product carries, grouped by
+     * feature, for picking a univers' types.
+     *
+     * @return array<int, array{id_feature_value: int, feature: string, value: string, products: int}>
+     */
+    public function featureValues(int $idLang): array
+    {
+        $rows = $this->db->executeS(
+            'SELECT fv.`id_feature_value`, fl.`name` AS feature, fvl.`value`,
+                    (SELECT COUNT(*) FROM ' . $this->t('feature_product') . ' fp WHERE fp.`id_feature_value` = fv.`id_feature_value`) AS products
+               FROM ' . $this->t('feature_value') . ' fv
+               JOIN ' . $this->t('feature') . ' f ON f.`id_feature` = fv.`id_feature`
+               JOIN ' . $this->t('feature_lang') . ' fl ON fl.`id_feature` = fv.`id_feature` AND fl.`id_lang` = ' . (int) $idLang . '
+               JOIN ' . $this->t('feature_value_lang') . ' fvl ON fvl.`id_feature_value` = fv.`id_feature_value` AND fvl.`id_lang` = ' . (int) $idLang . '
+              WHERE fv.`custom` = 0
+             HAVING products > 0
+              ORDER BY f.`position`, fl.`name`, fvl.`value`');
+
+        return is_array($rows) ? $rows : [];
+    }
+
     /** @return array<int, array{id_product: int, source: string}> */
     public function products(int $id): array
     {
@@ -348,7 +387,7 @@ final class UniverseRepository
     /** Remove a univers and everything that belongs to it (a creation script's rollback). */
     public function purge(int $id): void
     {
-        foreach (['ts_universe_product', 'ts_universe_exclusion', 'ts_universe_category', 'ts_universe_place', 'ts_universe_lang', 'ts_universe'] as $table) {
+        foreach (['ts_universe_product', 'ts_universe_exclusion', 'ts_universe_feature', 'ts_universe_category', 'ts_universe_place', 'ts_universe_lang', 'ts_universe'] as $table) {
             $this->db->delete($table, '`id_ts_universe` = ' . (int) $id);
         }
     }

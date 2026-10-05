@@ -65,7 +65,7 @@ final class MembershipEngine
     /**
      * What the rule would do — every univers but the root, or one.
      *
-     * @return array<int, array{plan: MembershipPlan, evidence: array<int, array<int, string>>, places: int, categories: int}>
+     * @return array<int, array{plan: MembershipPlan, evidence: array<int, array<int, string>>, places: int, categories: int, types: int}>
      */
     public function plan(?int $only = null): array
     {
@@ -80,13 +80,15 @@ final class MembershipEngine
 
             $places = $this->universes->places($id);
             $categories = $this->universes->categories($id);
-            $found = $this->rule->find($places, $categories);
+            $types = $this->universes->features($id);
+            $found = $this->rule->find($places, $categories, $types);
 
             $out[$id] = [
                 'plan' => MembershipPlan::of(array_keys($found), $this->members->current($id), $this->members->excludedIds($id)),
                 'evidence' => $found,
                 'places' => count($places),
                 'categories' => count($categories),
+                'types' => count($types),
             ];
         }
 

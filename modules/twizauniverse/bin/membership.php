@@ -64,8 +64,8 @@ printf("%s\n", isset($opt['apply']) ? 'APPLYING' : 'DRY RUN (add --apply)');
 foreach ($engine->plan($only) as $id => $p) {
     $u = $repo->get($id, $idLang);
     $plan = $p['plan'];
-    printf("\n%s (%s): scope %d place(s), %d categor(y/ies) — rule finds %d; +%d, -%d; kept by hand %d; excluded %d\n",
-        $u['name'], $u['code'], $p['places'], $p['categories'], count($p['evidence']), count($plan->add), count($plan->remove),
+    printf("\n%s (%s): scope %d place(s), %d categor(y/ies), %d type(s) — rule finds %d; +%d, -%d; kept by hand %d; excluded %d\n",
+        $u['name'], $u['code'], $p['places'], $p['categories'], $p['types'], count($p['evidence']), count($plan->add), count($plan->remove),
         count($plan->manual), count($plan->excluded));
 
     if ($plan->add !== []) {
