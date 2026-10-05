@@ -48595,7 +48595,7 @@ $r->test('1043. The pages of the regions and cities: one template, written in th
     $adm = strip_php_comments((string) file_get_contents($u . '/controllers/admin/AdminTwizaPlacePageController.php'));
     $r->assert(substr_count($adm, 'StoryHtml::clean(') === 2, 'story and card texts are cleaned on save');
     $r->assert(strpos($adm, "(int) \$card['id_ts_place_page'] !== \$idPage") !== false, 'a card is only ever edited through its own page');
-    $r->assert(strpos($adm, 'HeroImageStore::CARD_MIN_WIDTH') !== false && strpos($adm, "\$this->access(\$action === 'submitTsPlacePageDelete' ? 'delete' : 'edit')") !== false,
+    $r->assert(strpos($adm, 'HeroImageStore::CARD_MIN_WIDTH') !== false && strpos($adm, "['submitTsPlacePageDelete', 'submitTsPlaceMapDelete'], true) ? 'delete' : 'edit'") !== false,
         'card pictures may be smaller; deleting needs the delete right');
     $r->assert(preg_match('/function process(Save|Delete|Add|Update|Status)\(/', $adm) !== 1, 'no clash with AdminController\'s public process*()');
     $r->assert(strpos($main, '$this->inheritAccess(self::GEOGRAPHY_TAB_CLASS, self::PLACE_TAB_CLASS);') !== false && is_file($u . '/upgrade/upgrade-1.7.0.php'),
@@ -48631,6 +48631,72 @@ $r->test('1043. The pages of the regions and cities: one template, written in th
     $r->assertSame([], $missing, 'the place pages and their screen speak French and Arabic');
 
     $r->assert(strpos((string) file_get_contents($moduleDir . '/docs/DECISIONS.md'), 'Step 4 done — 2026-10-05') !== false, 'DECISIONS.md records step 4');
+});
+
+$r->test('1044. The map of Morocco: the owner\'s SVG cleaned to an allowlist, its regions found by their codes, coloured by their univers (ADR-331 step 5)', function (TestRunner $r) use ($moduleDir) {
+    $u = twiza_universe_dir();
+    $M = \Twiza\Universe\Universe\Domain\RegionMapSvg::class;
+
+    $r->assertSame(['MA-01', 'MA-12'], [$M::code('ma1'), $M::code('MA_12')], 'a region code is read however the drawing spells it');
+    $r->assertSame('', $M::code('MA-13'), 'there are twelve regions');
+    $r->assert(!$M::clean('')['ok'], 'an empty file is refused without an error (PHP 8 throws on it)');
+
+    $hostile = '<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="100" height="50" onload="alert(1)">'
+        . '<script>alert(2)</script><style>p{}</style><g id="MA-03" onclick="x()" style="fill:red"><path d="M0 0L9 9" fill="url(http://evil/x)"/></g>'
+        . '<a xlink:href="javascript:alert(3)"><path id="ma-1" d="M1 1"/></a><foreignObject><div>x</div></foreignObject>'
+        . '<image href="http://evil/i.png"/><path data-region="MA12" d="M2 2"/></svg>';
+    $c = $M::clean($hostile);
+    $r->assert($c['ok'], 'a drawing with regions is accepted');
+    $r->assertSame(['MA-01', 'MA-03', 'MA-12'], $c['found'], 'regions are found by id or data-region, even inside a link');
+    foreach (['<script', 'onload', 'onclick', 'style', 'javascript', 'url(', 'foreignObject', '<image', 'href', 'width=', '<a'] as $gone) {
+        $r->assert(stripos($c['svg'], $gone) === false, $gone . ' does not survive the cleaning');
+    }
+    $r->assert(strpos($c['svg'], 'viewBox="0 0 100 50"') !== false, 'a size becomes a viewBox: the page sizes the map');
+    $r->assertSame(9, count($c['missing']), 'what the drawing lacks is reported');
+    $r->assert(!$M::clean('<?xml version="1.0"?><!DOCTYPE svg [<!ENTITY x SYSTEM "file:///etc/passwd">]><svg xmlns="http://www.w3.org/2000/svg"><path id="MA01">&x;</path></svg>')['ok'],
+        'an entity is never expanded: the file is refused');
+    $r->assert(!$M::clean('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1 1"><path id="x" d="M0 0"/></svg>')['ok'], 'a drawing with no region is refused');
+
+    /* ── stored, drawn ── */
+    $dir = sys_get_temp_dir() . '/twiza-map-test-' . getmypid();
+    $map = new \Twiza\Universe\Universe\Application\RegionMap($dir);
+    $svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 10"><rect id="MA-01" width="9" height="9"/><rect id="MA-02" x="10" width="9" height="9"/><rect id="MA-09" x="20" width="9" height="9"/></svg>';
+    $r->assert($map->store($svg)['ok'] && $map->exists(), 'a map is stored');
+    $html = $map->render([
+        'MA-01' => ['name' => 'Nord', 'url' => '/fr/region/1-nord', 'universes' => 2, 'products' => 5],
+        'MA-02' => ['name' => 'Est', 'url' => '/fr/region/2-est', 'universes' => 0, 'products' => 3],
+    ], ['universes' => 'Univers: %count%', 'products' => '%count% creations', 'none' => 'No univers yet']);
+    $r->assert(strpos($html, 'href="/fr/region/1-nord"') !== false && strpos($html, 'href="/fr/region/2-est"') !== false, 'each region links its page');
+    $r->assert(preg_match('/data-region="MA-01"[^>]*class="[^"]*is-on/', $html) === 1 || preg_match('/class="[^"]*is-on[^"]*"[^>]*data-region="MA-01"/', $html) === 1,
+        'a region with univers is coloured');
+    $r->assert(strpos($html, 'is-off') !== false && strpos($html, 'is-unknown') !== false, 'one without is grey; one the shop does not know is neither');
+    $r->assert(strpos($html, '<title>Nord — Univers: 2 · 5 creations</title>') !== false, 'its title names it and counts');
+    $map->delete();
+    @rmdir($dir);
+    $r->assert(!$map->exists(), 'and is deleted');
+
+    /* ── where it lives, who draws it ── */
+    $rm = (string) file_get_contents($u . '/src/Universe/Application/RegionMap.php');
+    $r->assert(strpos($rm, 'HeroImageStore::dir()') !== false, 'the map lives in img/twizauniverse/, not in the module');
+    $r->assert(strpos($rm, '$status = $this->status();') !== false, 'it is cleaned again every time it is read');
+    $ctl = strip_php_comments((string) file_get_contents($u . '/controllers/front/universes.php'));
+    $r->assert(strpos($ctl, '$map->exists() ? $map->render(') !== false, 'no map uploaded, no map drawn: the list stays');
+    $adm = strip_php_comments((string) file_get_contents($u . '/controllers/admin/AdminTwizaPlacePageController.php'));
+    $r->assert(strpos($adm, "is_uploaded_file((string) \$file['tmp_name'])") !== false && strpos($adm, "'submitTsPlaceMapDelete'], true) ? 'delete'") !== false,
+        'an upload is a real upload; deleting needs the delete right and a confirmation');
+
+    $missing = [];
+    foreach (['Shop' => ['No univers yet', 'With univers'], 'Admin' => ['Map of Morocco', 'Upload the map', 'The map must be an SVG drawing.',
+        'No region was found: each region must carry its code (MA-01 to MA-12) as its id.', 'Missing: %codes%']] as $domain => $strings) {
+        foreach (['fr-FR', 'ar-SA'] as $loc) {
+            $xlf = (string) file_get_contents($u . '/translations/' . $loc . '/ModulesTwizauniverse' . $domain . '.' . $loc . '.xlf');
+            foreach ($strings as $s) {
+                if (strpos($xlf, 'id="' . sha1($s) . '"') === false) { $missing[] = $loc . ' ' . $s; }
+            }
+        }
+    }
+    $r->assertSame([], $missing, 'the map speaks French and Arabic');
+    $r->assert(strpos((string) file_get_contents($moduleDir . '/docs/DECISIONS.md'), 'Step 5 ready — 2026-10-05') !== false, 'DECISIONS.md records step 5');
 });
 
 exit($r->summary());
