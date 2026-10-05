@@ -27,10 +27,18 @@ if (!defined('_PS_VERSION_')) {
 require_once __DIR__ . '/config/autoload.php';
 
 use Twiza\Universe\Geography\Infrastructure\RegionSeeder;
+use Twiza\Universe\Universe\Application\UniverseDirectory;
+use Twiza\Universe\Universe\Infrastructure\UniverseRepository;
 
 class TwizaUniverse extends Module
 {
-    public const MODULE_VERSION = '1.1.0';
+    public const MODULE_VERSION = '1.2.0';
+
+    /** ADR-331 step 2: the univers' addresses, and the old univers categories sent on. */
+    public const HOOKS = ['moduleRoutes', 'actionDispatcher'];
+
+    /** JSON: { "old category id": univers id, or 0 for the univers index }. */
+    public const CFG_REDIRECTS = 'TS_UNIVERSE_REDIRECTS';
 
     /** The geography screen. */
     public const GEOGRAPHY_TAB_CLASS = 'AdminTwizaGeography';
@@ -79,6 +87,7 @@ class TwizaUniverse extends Module
         return parent::install()
             && $this->installTables()
             && $this->seedRegions()
+            && $this->registerHook(self::HOOKS)
             && $this->installTab();
     }
 
@@ -209,6 +218,70 @@ class TwizaUniverse extends Module
         $stamp = @filemtime(_PS_MODULE_DIR_ . $this->name . '/' . ltrim($relative, '/'));
 
         return $stamp === false ? $uri : $uri . '?v=' . $stamp;
+    }
+
+    /* ═══════════════════════════ storefront ═══════════════════════════ */
+
+    /**
+     * /univers and /univers/{rewrite} — the index and one univers, in every
+     * language (the language prefix is PrestaShop's).
+     */
+    public function hookModuleRoutes()
+    {
+        return [
+            'module-twizauniverse-universes' => [
+                'controller' => 'universes',
+                'rule' => 'univers',
+                'keywords' => [],
+                'params' => ['fc' => 'module', 'module' => $this->name, 'controller' => 'universes'],
+            ],
+            'module-twizauniverse-universe' => [
+                'controller' => 'universe',
+                'rule' => 'univers/{rewrite}',
+                'keywords' => ['rewrite' => ['regexp' => '[_a-zA-Z0-9-]+', 'param' => 'rewrite']],
+                'params' => ['fc' => 'module', 'module' => $this->name, 'controller' => 'universe'],
+            ],
+        ];
+    }
+
+    /**
+     * The categories that were univers (« Nos Univers » and its children)
+     * answer 301 to the univers that replaced them, in the visitor's
+     * language; « Nos Univers » itself to the index. Fired before the
+     * controller runs, so the switched-off category never answers 404.
+     */
+    public function hookActionDispatcher($params)
+    {
+        try {
+            if ((int) ($params['controller_type'] ?? 0) !== Dispatcher::FC_FRONT
+                || (string) ($params['controller_class'] ?? '') !== 'CategoryController') {
+                return;
+            }
+
+            $map = json_decode((string) Configuration::get(self::CFG_REDIRECTS), true);
+            $idCategory = (int) Tools::getValue('id_category');
+
+            if (!is_array($map) || !array_key_exists((string) $idCategory, $map)) {
+                return;
+            }
+
+            $idLang = (int) $this->context->language->id;
+            $directory = new UniverseDirectory();
+            $idUniverse = (int) $map[(string) $idCategory];
+            $target = $directory->indexLink($idLang);
+
+            if ($idUniverse > 0) {
+                $row = (new UniverseRepository())->get($idUniverse, $idLang);
+
+                if ($row !== null && (int) $row['active'] === 1) {
+                    $target = $directory->link($idUniverse, (string) $row['link_rewrite'], (int) $row['is_root'] === 1, $idLang);
+                }
+            }
+
+            Tools::redirect($target, __PS_BASE_URI__, null, 'HTTP/1.1 301 Moved Permanently');
+        } catch (\Throwable $e) {
+            /* Unmapped, the old address answers as a switched-off category does. */
+        }
     }
 
     /* ═══════════════════════════ translation ═══════════════════════════ */
