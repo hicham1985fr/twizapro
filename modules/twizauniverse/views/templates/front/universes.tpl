@@ -17,9 +17,18 @@
       {/if}
     </header>
 
+    {if $ts_regions}
+      <nav class="tw-uv-regions" aria-label="{l s='The regions' d='Modules.Twizauniverse.Shop'}">
+        <h2 class="tw-uv-h2">{l s='The regions' d='Modules.Twizauniverse.Shop'}</h2>
+        <ul class="tw-place-links">
+          {foreach from=$ts_regions item=tsR}<li><a href="{$tsR.url|escape:'html':'UTF-8'}">{$tsR.name|escape:'html':'UTF-8'}</a></li>{/foreach}
+        </ul>
+      </nav>
+    {/if}
+
     {foreach from=$ts_universe_groups item=tsG}
       <section class="tw-uv-region">
-        <h2 class="tw-uv-h2">{$tsG.name|escape:'html':'UTF-8'}</h2>
+        <h2 class="tw-uv-h2">{if $tsG.url}<a href="{$tsG.url|escape:'html':'UTF-8'}">{$tsG.name|escape:'html':'UTF-8'}</a>{else}{$tsG.name|escape:'html':'UTF-8'}{/if}</h2>
         <ul class="tw-uv-cards">
           {foreach from=$tsG.universes item=tsU}
             <li>{include file='module:twizauniverse/views/templates/front/_card.tpl' card=$tsU}</li>

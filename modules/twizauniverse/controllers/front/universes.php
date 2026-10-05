@@ -10,7 +10,9 @@
  */
 
 use Twiza\Universe\Geography\Infrastructure\GeographyRepository;
+use Twiza\Universe\Universe\Application\PlacePages;
 use Twiza\Universe\Universe\Application\UniverseDirectory;
+use Twiza\Universe\Universe\Domain\PlacePageRules;
 use Twiza\Universe\Universe\Infrastructure\UniverseRepository;
 
 if (!defined('_PS_VERSION_')) {
@@ -30,14 +32,18 @@ class TwizauniverseUniversesModuleFrontController extends ModuleFrontController
         $repository = new UniverseRepository();
         $directory = new UniverseDirectory($repository);
         $groups = [];
+        $places = new PlacePages();
+        $regions = [];
 
         foreach ((new GeographyRepository())->listRegions($idLang) as $region) {
-            if ((int) $region['active'] === 1) {
-                $groups[(int) $region['id_ts_geo_region']] = ['name' => (string) $region['name'], 'universes' => []];
+            if ((int) $region['active'] === 1 && (string) $region['code'] !== PlacePageRules::UNPLACED_REGION) {
+                $url = $places->link(PlacePageRules::REGION, (int) $region['id_ts_geo_region'], $idLang);
+                $groups[(int) $region['id_ts_geo_region']] = ['name' => (string) $region['name'], 'url' => $url, 'universes' => []];
+                $regions[] = ['name' => (string) $region['name'], 'url' => $url];
             }
         }
 
-        $groups[0] = ['name' => $this->module->tShop('Across Morocco'), 'universes' => []];
+        $groups[0] = ['name' => $this->module->tShop('Across Morocco'), 'url' => '', 'universes' => []];
 
         foreach ($directory->cards($idLang) as $card) {
             $groups[isset($groups[$card['id_region']]) ? $card['id_region'] : 0]['universes'][] = $card;
@@ -50,6 +56,7 @@ class TwizauniverseUniversesModuleFrontController extends ModuleFrontController
             'ts_universe_groups' => array_values(array_filter($groups, static function (array $g): bool {
                 return $g['universes'] !== [];
             })),
+            'ts_regions' => $regions,
             'ts_universe_root' => $rootRow === null ? null : [
                 'name' => (string) $rootRow['name'],
                 'url' => $directory->link($root, (string) $rootRow['link_rewrite'], true, $idLang),

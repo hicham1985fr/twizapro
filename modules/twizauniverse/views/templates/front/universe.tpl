@@ -15,7 +15,7 @@
       <div class="tw-uv-hero__photo"><img src="{$ts_universe.image|escape:'html':'UTF-8'}" alt="" loading="eager"></div>
     {/if}
     <div class="tw-uv-hero__text">
-      {if $ts_universe.region}<p class="tw-uv-hero__region">{$ts_universe.region|escape:'html':'UTF-8'}</p>{/if}
+      {if $ts_universe.region}<p class="tw-uv-hero__region">{if $ts_universe.region_url}<a href="{$ts_universe.region_url|escape:'html':'UTF-8'}">{$ts_universe.region|escape:'html':'UTF-8'}</a>{else}{$ts_universe.region|escape:'html':'UTF-8'}{/if}</p>{/if}
       <h1 class="tw-uv-hero__title">{$ts_universe.name|escape:'html':'UTF-8'}</h1>
       {if $ts_universe.tagline}<p class="tw-uv-hero__line">{$ts_universe.tagline|escape:'html':'UTF-8'}</p>{/if}
       <p class="tw-uv-hero__meta">

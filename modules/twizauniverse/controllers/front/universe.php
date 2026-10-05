@@ -107,6 +107,7 @@ class TwizauniverseUniverseModuleFrontController extends ProductListingFrontCont
             'ts_universe' => $card + [
                 'story' => (string) ($this->universe['story'] ?? ''),
                 'region' => $regionName,
+                'region_url' => $card['id_region'] > 0 ? (new \Twiza\Universe\Universe\Application\PlacePages())->link('region', (int) $card['id_region'], $idLang) : '',
             ],
             'ts_universe_inside' => $directory->inside((int) $this->universe['id_ts_universe'], $idLang),
             'ts_universe_index' => $directory->indexLink($idLang),
@@ -140,7 +141,7 @@ class TwizauniverseUniverseModuleFrontController extends ProductListingFrontCont
         return new UniverseProductSearchProvider($this->repository, (int) $this->universe['id_ts_universe'], [
             (new SortOrder('product', 'position', 'desc'))->setLabel($translator->trans('Relevance', [], 'Shop.Theme.Catalog')),
             (new SortOrder('product', 'name', 'asc'))->setLabel($translator->trans('Name, A to Z', [], 'Shop.Theme.Catalog')),
-            (new SortOrder('product', 'date_add', 'desc'))->setLabel($translator->trans('Newest', [], 'Shop.Theme.Catalog')),
+            (new SortOrder('product', 'date_add', 'desc'))->setLabel($this->module->tShop('Newest first')),
         ]);
     }
 
