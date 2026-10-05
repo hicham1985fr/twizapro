@@ -76,6 +76,25 @@
         <button type="submit" name="submitTsPlaceMap" class="btn btn-primary btn-sm"><i class="icon-upload"></i> {if $ts_map}{l s='Replace the map' d='Modules.Twizauniverse.Admin'}{else}{l s='Upload the map' d='Modules.Twizauniverse.Admin'}{/if}</button>
       </form>
     {/if}
+    {if $ts_can_edit}
+      <form method="post" action="{$ts_form_action|escape:'html':'UTF-8'}" class="ts-uv-add">
+        <div class="row">
+          <div class="col-lg-6">
+            <label>{l s='Credit shown under the map' d='Modules.Twizauniverse.Admin'}</label>
+            <input type="text" class="form-control" name="map_credit" maxlength="255" value="{$ts_map_credit.text|escape:'html':'UTF-8'}">
+            <p class="help-block">{l s='The author and the licence, when the drawing requires them (Wikimedia Commons: usually CC BY-SA).' d='Modules.Twizauniverse.Admin'}</p>
+          </div>
+          <div class="col-lg-4">
+            <label>{l s='Its address (https)' d='Modules.Twizauniverse.Admin'}</label>
+            <input type="url" class="form-control" name="map_credit_url" maxlength="255" value="{$ts_map_credit.url|escape:'html':'UTF-8'}">
+          </div>
+          <div class="col-lg-2">
+            <label>&nbsp;</label>
+            <button type="submit" name="submitTsPlaceMapCredit" class="btn btn-default btn-block">{l s='Save' d='Modules.Twizauniverse.Admin'}</button>
+          </div>
+        </div>
+      </form>
+    {/if}
     {if $ts_map && $ts_can_delete}
       <form method="post" action="{$ts_form_action|escape:'html':'UTF-8'}" class="ts-uv-add">
         <label class="ts-checkbox"><input type="checkbox" name="confirm_delete" value="1" required> {l s='Delete the map' d='Modules.Twizauniverse.Admin'}</label>

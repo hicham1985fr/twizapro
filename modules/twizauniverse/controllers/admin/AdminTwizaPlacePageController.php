@@ -46,6 +46,7 @@ class AdminTwizaPlacePageController extends ModuleAdminController
         'card_deleted' => 'Card deleted.',
         'deleted' => 'Page deleted: the place shows only what is computed.',
         'map' => 'Map saved.',
+        'map_credit' => 'Credit saved.',
         'map_deleted' => 'Map deleted: the univers page shows the list of regions.',
     ];
 
@@ -112,7 +113,7 @@ class AdminTwizaPlacePageController extends ModuleAdminController
     public function postProcess()
     {
         $actions = ['submitTsPlacePage', 'submitTsPlaceCard', 'submitTsPlaceCardDelete', 'submitTsPlacePageDelete',
-            'submitTsPlaceMap', 'submitTsPlaceMapDelete'];
+            'submitTsPlaceMap', 'submitTsPlaceMapDelete', 'submitTsPlaceMapCredit'];
         $action = '';
 
         foreach ($actions as $candidate) {
@@ -139,6 +140,14 @@ class AdminTwizaPlacePageController extends ModuleAdminController
         }
 
         /* The map belongs to no one place. */
+        if ($action === 'submitTsPlaceMapCredit') {
+            RegionMap::setCredit((string) Tools::getValue('map_credit'), (string) Tools::getValue('map_credit_url'));
+            PrestaShopLogger::addLog('twizauniverse: map credit saved', 1, null, 'TsPlacePage', 0, true, (int) $this->context->employee->id);
+            $this->redirect_after = $this->url(['tsdone' => 'map_credit']);
+
+            return parent::postProcess();
+        }
+
         if ($action === 'submitTsPlaceMap' || $action === 'submitTsPlaceMapDelete') {
             $this->processPlaceMap($action === 'submitTsPlaceMap');
 
@@ -480,7 +489,8 @@ class AdminTwizaPlacePageController extends ModuleAdminController
 
         $this->context->smarty->assign(['ts_view' => 'list', 'ts_rows' => $rows,
             'ts_map' => $map->exists() && $status['ok'] ? ['svg' => $status['svg'], 'found' => $status['found'], 'missing' => $status['missing'],
-                'missing_text' => implode(', ', $status['missing'])] : null]);
+                'missing_text' => implode(', ', $status['missing'])] : null,
+            'ts_map_credit' => RegionMap::credit()]);
 
         return $this->context->smarty->fetch(_PS_MODULE_DIR_ . 'twizauniverse/views/templates/admin/place.tpl');
     }
