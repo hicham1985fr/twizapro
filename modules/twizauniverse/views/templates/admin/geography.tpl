@@ -457,4 +457,121 @@
     {/if}
   </div>
 
+
+  {* ── ADR-331 — the finest level: douars, villages, ksour, quarters ── *}
+  <div class="panel ts-geo-localities">
+    <div class="panel-heading"><i class="icon-map-pin"></i> {l s='Localities (douars, villages, ksour)' d='Modules.Twizauniverse.Admin'} <span class="badge">{$ts_locality_total|intval}</span></div>
+    <p class="help-block">{l s='A locality is the place a craft comes from when a city or a commune is too wide: a douar, a village, a ksar, a quarter. It belongs to a city or commune; choose its province in the filter above to list the localities there and to add one.' d='Modules.Twizauniverse.Admin'}</p>
+
+    {if $ts_localities}
+      <table class="table">
+        <thead>
+          <tr>
+            <th>{l s='Name' d='Modules.Twizauniverse.Admin'}</th>
+            <th>{l s='Kind' d='Modules.Twizauniverse.Admin'}</th>
+            <th>{l s='City or commune' d='Modules.Twizauniverse.Admin'}</th>
+            <th>{l s='Province' d='Modules.Twizauniverse.Admin'}</th>
+            <th>{l s='Coordinates' d='Modules.Twizauniverse.Admin'}</th>
+            <th>{l s='Enabled' d='Modules.Twizauniverse.Admin'}</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          {foreach from=$ts_localities item=lo}
+            <tr>
+              <td><strong>{$lo.name|default:'—'|escape:'html':'UTF-8'}</strong></td>
+              <td>{$lo.kind_label|escape:'html':'UTF-8'}</td>
+              <td>{$lo.city_name|escape:'html':'UTF-8'}</td>
+              <td>{$lo.province_name|escape:'html':'UTF-8'}</td>
+              <td>{if $lo.latitude !== null && $lo.latitude !== ''}<small>{$lo.latitude|escape:'html':'UTF-8'}, {$lo.longitude|escape:'html':'UTF-8'}</small>{else}<small class="text-muted">—</small>{/if}</td>
+              <td>{if $lo.active}<span class="ts-badge ts-ok">{l s='Yes' d='Modules.Twizauniverse.Admin'}</span>{else}<span class="ts-badge ts-warning">{l s='No' d='Modules.Twizauniverse.Admin'}</span>{/if}</td>
+              <td class="text-right">
+                <a class="btn btn-default btn-xs" href="{$ts_form_action|escape:'html':'UTF-8'}&edit_locality={$lo.id_ts_geo_locality|intval}#ts-locality-form"><i class="icon-pencil"></i></a>
+                {if $ts_can_edit}
+                  <form method="post" action="{$ts_form_action|escape:'html':'UTF-8'}" class="ts-inline-form">
+                    <input type="hidden" name="kind" value="locality" />
+                    <input type="hidden" name="id" value="{$lo.id_ts_geo_locality|intval}" />
+                    <input type="hidden" name="active" value="{if $lo.active}0{else}1{/if}" />
+                    <button type="submit" name="submitTsToggle" class="btn btn-default btn-xs">
+                      {if $lo.active}{l s='Disable' d='Modules.Twizauniverse.Admin'}{else}{l s='Enable' d='Modules.Twizauniverse.Admin'}{/if}
+                    </button>
+                  </form>
+                  {if $ts_can_delete}
+                    <form method="post" action="{$ts_form_action|escape:'html':'UTF-8'}" class="ts-inline-form"
+                          onsubmit="return confirm('{l s='Permanently delete this record? This is only possible because nothing references it.' d='Modules.Twizauniverse.Admin' js=1}');">
+                      <input type="hidden" name="kind" value="locality" />
+                      <input type="hidden" name="id" value="{$lo.id_ts_geo_locality|intval}" />
+                      <input type="hidden" name="confirm_delete" value="1" />
+                      <button type="submit" name="submitTsDelete" class="btn btn-danger btn-xs"><i class="icon-trash"></i> {l s='Delete' d='Modules.Twizauniverse.Admin'}</button>
+                    </form>
+                  {/if}
+                {/if}
+              </td>
+            </tr>
+          {/foreach}
+        </tbody>
+      </table>
+    {else}
+      <p class="text-muted">{l s='No locality here yet.' d='Modules.Twizauniverse.Admin'}</p>
+    {/if}
+
+    {if $ts_can_edit}
+      <form method="post" action="{$ts_form_action|escape:'html':'UTF-8'}" class="ts-form" id="ts-locality-form">
+        <h4>{if $ts_edit_locality}{l s='Edit locality' d='Modules.Twizauniverse.Admin'}{else}{l s='Add a locality' d='Modules.Twizauniverse.Admin'}{/if}</h4>
+        <input type="hidden" name="id_ts_geo_locality" value="{if $ts_edit_locality}{$ts_edit_locality.id_ts_geo_locality|intval}{else}0{/if}" />
+        {if $ts_locality_cities}
+          <div class="row">
+            <div class="col-lg-4">
+              <label>{l s='City or commune' d='Modules.Twizauniverse.Admin'}<sup class="ts-required">*</sup></label>
+              <select name="loc_city" class="form-control" required>
+                {foreach from=$ts_locality_cities item=lc}
+                  <option value="{$lc.id|intval}"{if $ts_edit_locality && $ts_edit_locality.id_ts_geo_city == $lc.id} selected="selected"{/if}>{$lc.name|escape:'html':'UTF-8'}</option>
+                {/foreach}
+              </select>
+            </div>
+            <div class="col-lg-2">
+              <label>{l s='Kind' d='Modules.Twizauniverse.Admin'}</label>
+              <select name="loc_kind" class="form-control">
+                {foreach from=$ts_locality_kinds key=kv item=kl}
+                  <option value="{$kv|escape:'html':'UTF-8'}"{if $ts_edit_locality && $ts_edit_locality.kind == $kv} selected="selected"{/if}>{$kl|escape:'html':'UTF-8'}</option>
+                {/foreach}
+              </select>
+            </div>
+            <div class="col-lg-2">
+              <label>{l s='Latitude' d='Modules.Twizauniverse.Admin'}</label>
+              <input type="text" class="form-control" name="loc_latitude" value="{if $ts_edit_locality}{$ts_edit_locality.latitude|escape:'html':'UTF-8'}{/if}" />
+            </div>
+            <div class="col-lg-2">
+              <label>{l s='Longitude' d='Modules.Twizauniverse.Admin'}</label>
+              <input type="text" class="form-control" name="loc_longitude" value="{if $ts_edit_locality}{$ts_edit_locality.longitude|escape:'html':'UTF-8'}{/if}" />
+            </div>
+            <div class="col-lg-1">
+              <label>{l s='Position' d='Modules.Twizauniverse.Admin'}</label>
+              <input type="number" class="form-control" name="loc_position" min="0" value="{if $ts_edit_locality}{$ts_edit_locality.position|intval}{else}0{/if}" />
+            </div>
+            <div class="col-lg-1">
+              <label>{l s='Enabled' d='Modules.Twizauniverse.Admin'}</label>
+              <select name="loc_active" class="form-control">
+                <option value="1"{if !$ts_edit_locality || $ts_edit_locality.active} selected="selected"{/if}>{l s='Yes' d='Modules.Twizauniverse.Admin'}</option>
+                <option value="0"{if $ts_edit_locality && !$ts_edit_locality.active} selected="selected"{/if}>{l s='No' d='Modules.Twizauniverse.Admin'}</option>
+              </select>
+            </div>
+          </div>
+          <div class="row ts-lang-row">
+            {foreach from=$ts_languages item=lang}
+              <div class="col-lg-4">
+                <label>{l s='Name' d='Modules.Twizauniverse.Admin'} [{$lang.iso_code|escape:'html':'UTF-8'}]{if $lang.is_default}<sup class="ts-required">*</sup>{/if}</label>
+                <input type="text" class="form-control" name="locality_name_{$lang.id_lang|intval}" {if $lang.is_default}required{/if}
+                       value="{if $ts_edit_locality && isset($ts_edit_locality.names[$lang.id_lang])}{$ts_edit_locality.names[$lang.id_lang]|escape:'html':'UTF-8'}{/if}" />
+              </div>
+            {/foreach}
+          </div>
+          <button type="submit" name="submitTsLocality" class="btn btn-primary"><i class="icon-save"></i> {l s='Save locality' d='Modules.Twizauniverse.Admin'}</button>
+        {else}
+          <p class="text-muted">{l s='Choose a province in the filter above: its cities and communes will be offered here.' d='Modules.Twizauniverse.Admin'}</p>
+        {/if}
+      </form>
+    {/if}
+  </div>
+
 </div>

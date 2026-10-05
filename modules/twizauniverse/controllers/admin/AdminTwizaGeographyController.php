@@ -21,6 +21,8 @@ use Twiza\Universe\Geography\Domain\DeletionOutcome;
 use Twiza\Universe\Geography\Domain\GeographyValidator;
 use Twiza\Universe\Geography\Infrastructure\RegionSeeder;
 use Twiza\Universe\Geography\Infrastructure\GeographyRepository;
+use Twiza\Universe\Geography\Domain\LocalityKind;
+use Twiza\Universe\Geography\Infrastructure\LocalityRepository;
 use Twiza\Universe\Infrastructure\FormLanguages;
 
 if (!defined('_PS_VERSION_')) {
@@ -78,6 +80,7 @@ class AdminTwizaGeographyController extends ModuleAdminController
         $isWrite = Tools::isSubmit('submitTsRegion')
             || Tools::isSubmit('submitTsProvince')
             || Tools::isSubmit('submitTsCity')
+            || Tools::isSubmit('submitTsLocality')
             || Tools::isSubmit('submitTsToggle');
 
         $isDelete = Tools::isSubmit('submitTsDelete');
@@ -118,6 +121,8 @@ class AdminTwizaGeographyController extends ModuleAdminController
             $this->processProvince();
         } elseif (Tools::isSubmit('submitTsCity')) {
             $this->processCity();
+        } elseif (Tools::isSubmit('submitTsLocality')) {
+            $this->processLocality();
         } elseif (Tools::isSubmit('submitTsToggle')) {
             $this->processToggle();
         } elseif ($isDelete) {
@@ -290,6 +295,53 @@ class AdminTwizaGeographyController extends ModuleAdminController
     }
 
     /**
+     * ADR-331 — a locality (douar, village, ksar, quarter) under a city.
+     */
+    private function processLocality(): void
+    {
+        $id = (int) Tools::getValue('id_ts_geo_locality');
+        $idCity = (int) Tools::getValue('loc_city');
+        $kind = (string) Tools::getValue('loc_kind');
+        $names = $this->submittedNames('locality_name', $id <= 0);
+        $localities = new LocalityRepository();
+
+        if (!GeographyValidator::hasDefaultLanguageName($names, $this->defaultLangId)) {
+            $this->errors[] = $this->module->t('A name is required for the store default language.');
+        }
+
+        if ($idCity < 1 || !$localities->cityExists($idCity)) {
+            $this->errors[] = $this->module->t('Choose the city or commune the locality belongs to.');
+        }
+
+        if (!LocalityKind::isValid($kind)) {
+            $this->errors[] = $this->module->t('Choose what kind of place it is.');
+        }
+
+        $latitude = Tools::getValue('loc_latitude');
+        $longitude = Tools::getValue('loc_longitude');
+
+        foreach (GeographyValidator::validateCoordinates($latitude, $longitude) as $error) {
+            $this->errors[] = $this->module->t($error);
+        }
+
+        if ($this->errors !== []) {
+            return;
+        }
+
+        $saved = $localities->saveLocality($id, $idCity, $kind, (bool) Tools::getValue('loc_active'),
+            (int) Tools::getValue('loc_position'), $names,
+            $latitude === false ? null : (string) $latitude, $longitude === false ? null : (string) $longitude);
+
+        if ($saved <= 0) {
+            $this->errors[] = $this->module->t('The locality could not be saved.');
+
+            return;
+        }
+
+        $this->confirmations[] = $this->module->t('Locality saved.');
+    }
+
+    /**
      * Enable or disable a geography row.
      *
      * This is the ONLY removal-like operation offered. Disabling a row that is
@@ -369,6 +421,12 @@ class AdminTwizaGeographyController extends ModuleAdminController
                 ) > 0;
                 break;
 
+            case 'locality':
+                /* ADR-331 — nothing stands on a locality yet. */
+                $ok = (new LocalityRepository())->setActive($id, $active);
+                $usage = [];
+                break;
+
             default:
                 $this->errors[] = $this->module->t('Unknown record type.');
 
@@ -413,6 +471,16 @@ class AdminTwizaGeographyController extends ModuleAdminController
                 $outcome = $this->repository->deleteCity($id);
                 $label = $this->module->t('City');
                 break;
+
+            case 'locality':
+                /* ADR-331 — nothing references a locality yet: it goes, with its names. */
+                if ((new LocalityRepository())->deleteLocality($id)) {
+                    $this->confirmations[] = $this->module->t('Locality deleted.');
+                } else {
+                    $this->errors[] = $this->module->t('This locality does not exist.');
+                }
+
+                return;
 
             case 'region':
                 $outcome = $this->repository->deleteRegion($id, RegionSeeder::protectedCodes());
@@ -553,6 +621,40 @@ class AdminTwizaGeographyController extends ModuleAdminController
                 $editCity['names'] = $this->repository->getCityNames($id);
             }
         }
+
+        /* ADR-331 — the localities of the province the filter names (all of
+           them, up to two hundred, when none is chosen). The form offers the
+           cities of that province: a locality is placed after its province. */
+        $localities = new LocalityRepository();
+        $localityKinds = [];
+        foreach (LocalityKind::labels() as $value => $label) {
+            $localityKinds[$value] = $this->module->t($label);
+        }
+        $localityRows = $localities->listLocalities($idLang, $filterProvince);
+        foreach ($localityRows as &$row) {
+            $row['kind_label'] = $localityKinds[$row['kind']] ?? $row['kind'];
+        }
+        unset($row);
+        $editLocality = null;
+        if (($id = (int) Tools::getValue('edit_locality')) > 0) {
+            $editLocality = $localities->getLocality($id);
+            if ($editLocality !== null) {
+                $editLocality['names'] = $localities->getLocalityNames($id);
+            }
+        }
+        $localityProvince = $filterProvince;
+        if ($editLocality !== null && $localityProvince < 1) {
+            $localityProvince = (int) Db::getInstance()->getValue('SELECT `id_ts_geo_province` FROM `' . _DB_PREFIX_
+                . 'ts_geo_city` WHERE `id_ts_geo_city` = ' . (int) $editLocality['id_ts_geo_city']);
+        }
+
+        $this->context->smarty->assign([
+            'ts_localities' => $localityRows,
+            'ts_locality_total' => $localities->countLocalities(),
+            'ts_locality_kinds' => $localityKinds,
+            'ts_locality_cities' => $localities->citiesOfProvince($localityProvince, $idLang),
+            'ts_edit_locality' => $editLocality,
+        ]);
 
         $this->context->smarty->assign([
             /* THE CONTROLLER'S OWN TOKEN, never `$smarty.get.token`.
