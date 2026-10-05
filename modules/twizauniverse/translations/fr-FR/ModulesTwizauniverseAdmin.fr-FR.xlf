@@ -797,6 +797,170 @@
         <source>View on the shop</source>
         <target>Voir sur la boutique</target>
       </trans-unit>
+      <trans-unit id="d7e3f17a712afc13614da560b6266c9666abc23c" resname="Apply the rule to this univers">
+        <source>Apply the rule to this univers</source>
+        <target>Appliquer la règle à cet univers</target>
+      </trans-unit>
+      <trans-unit id="9847d7b2e1d5dc66d1366da0bf75b1e241662710" resname="A product joins a univers when an approved, active partner located inside its scope offers it (approved or draft offer) and the product is in one of its admitted categories. Demonstration partners never count. Products put in by hand stay; excluded products never join.">
+        <source>A product joins a univers when an approved, active partner located inside its scope offers it (approved or draft offer) and the product is in one of its admitted categories. Demonstration partners never count. Products put in by hand stay; excluded products never join.</source>
+        <target>Un produit entre dans un univers quand un partenaire approuvé et actif, situé dans son périmètre, le propose (offre approuvée ou en brouillon) et que le produit est dans l’une de ses catégories admises. Les partenaires de démonstration ne comptent jamais. Les produits ajoutés à la main restent ; les produits exclus n’entrent jamais.</target>
+      </trans-unit>
+      <trans-unit id="ac9041e76816a34aba228a736ec30da6984c5777" resname="Automatic">
+        <source>Automatic</source>
+        <target>Automatique</target>
+      </trans-unit>
+      <trans-unit id="3ccb150a9e3dc89c5daf2627113d47b99bf502c4" resname="Automatic runs">
+        <source>Automatic runs</source>
+        <target>Passages automatiques</target>
+      </trans-unit>
+      <trans-unit id="7bc09a6625736cdd5ea810e8db12471ff23336eb" resname="Automatic runs updated.">
+        <source>Automatic runs updated.</source>
+        <target>Passages automatiques mis à jour.</target>
+      </trans-unit>
+      <trans-unit id="cfadbd7a577133041a60f331a0e2ad6af20f3f8b" resname="By">
+        <source>By</source>
+        <target>Par</target>
+      </trans-unit>
+      <trans-unit id="f6fe35e209171bf42b301a97ecb399ad5a56cfaf" resname="Command line">
+        <source>Command line</source>
+        <target>Ligne de commande</target>
+      </trans-unit>
+      <trans-unit id="f4c16b17ee40f587a918a62dbd27bdf621ce6830" resname="Exclude">
+        <source>Exclude</source>
+        <target>Exclure</target>
+      </trans-unit>
+      <trans-unit id="9804952bb3ab25ee4f15bf2c5cadffd23517b792" resname="Excluded">
+        <source>Excluded</source>
+        <target>Exclus</target>
+      </trans-unit>
+      <trans-unit id="88c7764fcae74ce1be79d6e8b6e27a07334ae370" resname="It would add">
+        <source>It would add</source>
+        <target>Elle ajouterait</target>
+      </trans-unit>
+      <trans-unit id="39615b2a932a658f5880abd614478dbdffa49b60" resname="It would take out">
+        <source>It would take out</source>
+        <target>Elle retirerait</target>
+      </trans-unit>
+      <trans-unit id="57bd4defea54ff111378ef183bc0d6b97dbfc18a" resname="Lift the exclusion">
+        <source>Lift the exclusion</source>
+        <target>Lever l’exclusion</target>
+      </trans-unit>
+      <trans-unit id="1002b4028b5ff2a1bbacfe5f4551b2b0665706de" resname="Membership rule">
+        <source>Membership rule</source>
+        <target>Règle d’appartenance</target>
+      </trans-unit>
+      <trans-unit id="21116a0e743395145ba0ec8e210eb24675872c67" resname="No run yet.">
+        <source>No run yet.</source>
+        <target>Aucun passage pour l’instant.</target>
+      </trans-unit>
+      <trans-unit id="e3de5ab0ca4c69dbf00e86d2558843e8d806bb49" resname="Off">
+        <source>Off</source>
+        <target>Désactivés</target>
+      </trans-unit>
+      <trans-unit id="b9de0df3017eec6f9cb006cb04cb13d4694b3ba1" resname="offered by">
+        <source>offered by</source>
+        <target>proposé par</target>
+      </trans-unit>
+      <trans-unit id="e0049a66519cae71159800bb77a35007bc2d76d3" resname="On">
+        <source>On</source>
+        <target>Activés</target>
+      </trans-unit>
+      <trans-unit id="19dd8edeed67cbeed3efc8ea163bcd42aba01921" resname="Recorded as a run: it can be undone from the list of univers.">
+        <source>Recorded as a run: it can be undone from the list of univers.</source>
+        <target>Enregistré comme un passage : il peut être annulé depuis la liste des univers.</target>
+      </trans-unit>
+      <trans-unit id="78e1790e29a5541b6d02348fc3f45f18445709f4" resname="Rule">
+        <source>Rule</source>
+        <target>Règle</target>
+      </trans-unit>
+      <trans-unit id="fcde5c325dc9b7dca9e824eac5ff1c72988f66e8" resname="Runs">
+        <source>Runs</source>
+        <target>Passages</target>
+      </trans-unit>
+      <trans-unit id="d61b7f2364ca1a8f5d26413c9e6be87808adf244" resname="Switch off">
+        <source>Switch off</source>
+        <target>Désactiver</target>
+      </trans-unit>
+      <trans-unit id="bcdb919b512be22272f481fa467f5202992e87c4" resname="Switch on">
+        <source>Switch on</source>
+        <target>Activer</target>
+      </trans-unit>
+      <trans-unit id="325cf46df16b4dc58ceaf8ce0e1c642de51b85b4" resname="Taken out">
+        <source>Taken out</source>
+        <target>Retirés</target>
+      </trans-unit>
+      <trans-unit id="e5c381e0ac0c31f19362e1a7320cd01d7df4a4cd" resname="The exclusion is lifted.">
+        <source>The exclusion is lifted.</source>
+        <target>L’exclusion est levée.</target>
+      </trans-unit>
+      <trans-unit id="4761f25e4236fac44b0e8a318974c49813626b5b" resname="The product is excluded from this univers.">
+        <source>The product is excluded from this univers.</source>
+        <target>Le produit est exclu de cet univers.</target>
+      </trans-unit>
+      <trans-unit id="3ce82b036543c60a08e1a9da184b9e691cdd613d" resname="The rule finds %found% product(s) here. Put in by hand and also found: %manual%. Excluded: %excluded%.">
+        <source>The rule finds %found% product(s) here. Put in by hand and also found: %manual%. Excluded: %excluded%.</source>
+        <target>La règle trouve ici %found% produit(s). Ajoutés à la main et trouvés aussi : %manual%. Exclus : %excluded%.</target>
+      </trans-unit>
+      <trans-unit id="e81883bb934cf3b41ea890fddb01e2f023d04589" resname="The rule had nothing to change.">
+        <source>The rule had nothing to change.</source>
+        <target>La règle n’avait rien à changer.</target>
+      </trans-unit>
+      <trans-unit id="7d5045236a0743e716a8e1829696bce5d3900001" resname="The rule needs a scope and at least one category.">
+        <source>The rule needs a scope and at least one category.</source>
+        <target>La règle a besoin d’un périmètre et d’au moins une catégorie.</target>
+      </trans-unit>
+      <trans-unit id="f08b602e986843d5cb284a6a85e8045003124830" resname="The rule was applied.">
+        <source>The rule was applied.</source>
+        <target>La règle a été appliquée.</target>
+      </trans-unit>
+      <trans-unit id="75529038496aa011610b7fc7a25d2f4cf402fa4a" resname="The run was undone. Automatic runs are paused.">
+        <source>The run was undone. Automatic runs are paused.</source>
+        <target>Le passage a été annulé. Les passages automatiques sont suspendus.</target>
+      </trans-unit>
+      <trans-unit id="5795e95b90916fdad2550df477d7874b0483fa5f" resname="This screen">
+        <source>This screen</source>
+        <target>Cet écran</target>
+      </trans-unit>
+      <trans-unit id="39fc72124884d6573e4f9f89585f071ed0782696" resname="Undo">
+        <source>Undo</source>
+        <target>Annuler</target>
+      </trans-unit>
+      <trans-unit id="b528b0fe2e947561e8b2af1802b11b317b8e273e" resname="Undone">
+        <source>Undone</source>
+        <target>Annulé</target>
+      </trans-unit>
+      <trans-unit id="d0b5cdbc3f7565df56e72017996bde5ccf33c1f0" resname="Up to date: the rule has nothing to change.">
+        <source>Up to date: the rule has nothing to change.</source>
+        <target>À jour : la règle n’a rien à changer.</target>
+      </trans-unit>
+      <trans-unit id="462705afa9f87234f2721e4e6bcd0e15ed5e59dc" resname="What the rule would change">
+        <source>What the rule would change</source>
+        <target>Ce que la règle changerait</target>
+      </trans-unit>
+      <trans-unit id="769bb19e615b7f8e2809e5882e2d05a18f57a531" resname="When">
+        <source>When</source>
+        <target>Quand</target>
+      </trans-unit>
+      <trans-unit id="17251a6de2ce82cfc0c372c4bef85e97a0d4a728" resname="When on: every %min% minutes, and at once after a scope or categories change.">
+        <source>When on: every %min% minutes, and at once after a scope or categories change.</source>
+        <target>Quand ils sont activés : toutes les %min% minutes, et aussitôt après un changement de périmètre ou de catégories.</target>
+      </trans-unit>
+      <trans-unit id="5f78908c73aefd338b070ecab976e2ac3d4c8323" resname="Why (optional)">
+        <source>Why (optional)</source>
+        <target>Pourquoi (facultatif)</target>
+      </trans-unit>
+      <trans-unit id="ca69e759a1fa7b4d9d1899b825296fca3a04e079" resname="Only the newest run not yet undone can be undone.">
+        <source>Only the newest run not yet undone can be undone.</source>
+        <target>Seul le passage le plus récent non encore annulé peut être annulé.</target>
+      </trans-unit>
+      <trans-unit id="adb6cc0555d6a9786b1d7c0b037eda1a03a2bec7" resname="The rule could not follow this change; it will at the next automatic run.">
+        <source>The rule could not follow this change; it will at the next automatic run.</source>
+        <target>La règle n’a pas pu suivre ce changement ; elle le fera au prochain passage automatique.</target>
+      </trans-unit>
+      <trans-unit id="3976bcec047c1cf471c108654a0b95fae43e29be" resname="This product was added by the rule: exclude it instead.">
+        <source>This product was added by the rule: exclude it instead.</source>
+        <target>Ce produit a été ajouté par la règle : excluez-le plutôt.</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>
