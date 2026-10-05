@@ -48418,7 +48418,7 @@ $r->test('1040. The membership engine: what the rule adds and takes out, who ove
     $r->assert(strpos($repo, "AND `source` = \\'' . MembershipPlan::RULE") !== false, 'the rule only deletes « rule » rows');
     $engine = strip_php_comments((string) file_get_contents($u . '/src/Universe/Application/MembershipEngine.php'));
     $r->assert(strpos($engine, "self::setAutomatic(false);") !== false, 'an undo pauses the automatic runs');
-    $r->assert(strpos($engine, 'Configuration::updateValue(self::CFG_CHECKED, (string) $now);') < strpos($engine, "return \$this->run('auto', 0);"),
+    $r->assert(strpos($engine, 'Configuration::updateValue(self::CFG_CHECKED, (string) $now);') < strpos($engine, "\$run = \$this->run('auto', 0);"),
         'an automatic run is marked before it runs');
     $r->assert(strpos($engine, "(int) \$row['is_root'] === 1") !== false, '« Maroc » is never run');
     $main = strip_php_comments((string) file_get_contents($u . '/twizauniverse.php'));
@@ -48505,6 +48505,48 @@ $r->test('1041. A univers admits product types beside its categories: category O
 
     $r->assert(strpos((string) file_get_contents($moduleDir . '/docs/DECISIONS.md'), 'Option 1 done — 2026-10-05') !== false,
         'DECISIONS.md records the owner\'s option 1');
+});
+
+$r->test('1042. The « Univers » filter mirrors the univers: the « Origine » values follow membership (ADR-331 step 3b)', function (TestRunner $r) use ($moduleDir) {
+    $u = twiza_universe_dir();
+    $O = \Twiza\Universe\Universe\Domain\OriginPlan::class;
+
+    $p = $O::of([1, 2, 3], [2, 3, 9], true);
+    $r->assertSame([1], $p->add, 'a member without the value gets it');
+    $r->assertSame([9], $p->remove, 'a product carrying it without being a member loses it');
+    $r->assertSame([2, 9], $O::of([], [2, 9], false)->remove, 'a closed univers is in no filter');
+    $r->assert($O::of([4], [4], true)->isEmpty(), 'equal is nothing to do');
+
+    $sync = strip_php_comments((string) file_get_contents($u . '/src/Universe/Infrastructure/OriginSync.php'));
+    $r->assert(strpos($sync, "AND `id_feature_value` = ' . \$value") !== false && strpos($sync, "Configuration::get(self::CFG_FEATURE)") !== false,
+        'only the value mapped to a univers is touched, on the feature named by configuration');
+    $r->assert(strpos($sync, "(int) \$u['is_root'] === 1") !== false, '« Maroc » has no value');
+    $r->assert(strpos($sync, "'needs_value' => \$value < 1 && \$open && \$members !== []") !== false,
+        'a univers gets its value when it is open and has a first member');
+    $r->assert(strpos($sync, 'self::invalidateFacets();') !== false && strpos($sync, 'START TRANSACTION') === false,
+        'the filter cache is dropped after a change, never inside a transaction');
+
+    $engine = strip_php_comments((string) file_get_contents($u . '/src/Universe/Application/MembershipEngine.php'));
+    $r->assert(substr_count($engine, '(new OriginSync())->sync();') === 3, 'the filter follows a run, the hourly repair and an undo');
+    $ctl = strip_php_comments((string) file_get_contents($u . '/controllers/admin/AdminTwizaUniverseController.php'));
+    $r->assert(strpos($ctl, '(new OriginSync())->sync();') !== false && strpos($ctl, '(new OriginSync())->release($id);') < strpos($ctl, '$this->repository->purge($id);'),
+        'every screen write is followed, and a deleted univers leaves the filter first');
+
+    $script = (string) file_get_contents($u . '/bin/origin-v1.php');
+    $r->assert(strpos($script, "`name` = \\'Origine\\'") !== false && strpos($script, "'tapis-d-azilal' => 'Azilal'") !== false,
+        'the feature and the five values are found by name, the names kept');
+    $r->assert(strpos($script, "'rows' => (array) \$db->executeS(") !== false && strpos($script, '--rollback') !== false,
+        'every « Origine » row is kept in the ledger and can be put back');
+    $r->assert(strpos($script, 'Miel de Daghmous') !== false, 'the honey that left the filter is named where the change is made');
+    $sql = (string) file_get_contents($u . '/sql/install.sql');
+    $r->assert(strpos($sql, '`id_feature_value` INT UNSIGNED NULL DEFAULT NULL,') !== false && is_file($u . '/upgrade/upgrade-1.6.0.php'),
+        'a univers knows its value (1.6.0)');
+    $theme = (string) @file_get_contents(_PS_ROOT_DIR_ . '/themes/twiza/modules/ps_facetedsearch/views/templates/front/catalog/facets.tpl');
+    $r->assert(strpos($theme, "in_array(\$twFc.label, ['Origine', 'المنشأ'])") !== false, 'the theme still shows « Origine » as the « Univers » filter');
+
+    $xlf = (string) file_get_contents($u . '/translations/ar-SA/ModulesTwizauniverseAdmin.ar-SA.xlf');
+    $r->assert(strpos($xlf, 'id="' . sha1('The « Univers » filter could not follow; it will at the next automatic run.') . '"') !== false, 'its warning speaks Arabic');
+    $r->assert(strpos((string) file_get_contents($moduleDir . '/docs/DECISIONS.md'), 'Step 3b done — 2026-10-05') !== false, 'DECISIONS.md records step 3b');
 });
 
 exit($r->summary());
