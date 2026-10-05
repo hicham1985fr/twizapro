@@ -8565,3 +8565,24 @@ leaving them external, which P17-E4 already flagged as a durability risk.
   apply, exceptions, manual — and the « Origine » filter fed from it;
   (4) region / city pages on the template, and their editor; (5) the map page
   when the SVG arrives. Each step tested, translated and committed on its own.
+- **Step 1 done — 2026-10-05 (owner: « نعم، ابدأ بالخطوة الأولى »).**
+  twizauniverse 1.0.0 (`Twiza\Universe\Geography`) holds the geography: the
+  place classes (normaliser, validator, aliases, postcodes, region adjacency,
+  locality resolution, the customer locality resolver), the import (sources,
+  crosswalk, importer, `sql/geography/` and its artefacts), the two
+  repositories, the region seeder, the screen `AdminTwizaGeography` (the
+  rights of AdminTsGeography copied) and the five `geography-*` tools. The
+  eight ts_geo_* tables kept their names and data. New: `ts_geo_locality`
+  (+ `_lang`) — douar, village, ksar, quarter, other — under a city or
+  commune, with optional coordinates, managed in the same screen.
+  twizasolidarity 1.74.0 installs it and deletes AdminTsGeography; it keeps
+  what is the allocator's (OfferProximity, SellerLocalityCompleteness,
+  LocalityLadder), the shared DeletionOutcome and the geography integrity
+  checks (they read its own source), and reads the tables in its joins.
+  The approved policy identity is unchanged (version + parameters).
+  Found on the way: the crosswalk was located by a path relative to its old
+  folder; it is found from the new one (a broken import otherwise).
+  Verified: 16 storefront pages (FR + AR: home, directory, six partners)
+  byte-identical before and after; the geography, partners and sales-point
+  screens render in FR and AR; a locality added, disabled and deleted through
+  the screen, nothing left; `geography-coverage.php` runs from its new place.
