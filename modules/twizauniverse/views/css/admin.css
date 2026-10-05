@@ -834,3 +834,21 @@
   -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3.5 20 8v8l-8 4.5L4 16V8Z'/%3E%3Cpath d='M4 8l8 4.5L20 8'/%3E%3Cpath d='M12 12.5V21'/%3E%3C/svg%3E");
           mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3.5 20 8v8l-8 4.5L4 16V8Z'/%3E%3Cpath d='M4 8l8 4.5L20 8'/%3E%3Cpath d='M12 12.5V21'/%3E%3C/svg%3E");
 }
+
+/* ── ADR-331 step 2c — the univers screen ── */
+.ts-uv .ts-uv-lang { border: 1px solid #e5e5e5; border-radius: 4px; padding: 10px 15px 5px; margin: 0 0 15px; }
+.ts-uv .ts-uv-lang legend { width: auto; border: 0; margin: 0; padding: 0 6px; font-size: 13px; font-weight: 600; }
+.ts-uv .ts-uv-lang label { margin-top: 8px; }
+.ts-uv .ts-uv-hero-preview { max-width: 360px; max-height: 200px; border-radius: 4px; border: 1px solid #e5e5e5; }
+.ts-uv .ts-uv-chips { list-style: none; margin: 0 0 12px; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.ts-uv .ts-uv-chip { display: inline-flex; align-items: center; gap: 6px; padding: 3px 4px 3px 10px; border-radius: 14px; background: #eef6fb; border: 1px solid #cfe3ef; }
+.ts-uv .ts-uv-chip--warn { background: #fff6e5; border-color: #f2d9a6; }
+.ts-uv .ts-uv-chip em { font-size: 11px; color: #a06a00; }
+.ts-uv .ts-uv-chip .btn-link { padding: 0 6px; font-size: 15px; line-height: 1; }
+.ts-uv .ts-uv-add { margin-top: 10px; }
+.ts-uv .ts-uv-results { list-style: none; margin: 4px 0 0; padding: 0; max-height: 260px; overflow-y: auto; border: 1px solid #e5e5e5; border-radius: 4px; }
+.ts-uv .ts-uv-results:empty { display: none; }
+.ts-uv .ts-uv-results li { border-bottom: 1px solid #f0f0f0; }
+.ts-uv .ts-uv-results .btn-link { display: block; width: 100%; text-align: start; white-space: normal; }
+.ts-uv .ts-uv-thumb img { border-radius: 3px; object-fit: cover; }
+.ts-uv [hidden] { display: none !important; }

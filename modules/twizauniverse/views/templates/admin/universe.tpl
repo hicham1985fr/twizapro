@@ -1,0 +1,336 @@
+{*
+ * TWIZA Universe — the univers screen (ADR-331 step 2c).
+ * The list, or one univers: its page, its scope, its categories, its products.
+ * « Maroc » is the Marketplace: whole country, always open, never deleted.
+ *}
+{assign var=tsD value='Modules.Twizauniverse.Admin'}
+<div class="ts-admin ts-uv">
+
+{if $ts_view == 'list'}
+
+  <div class="panel">
+    <div class="panel-heading"><i class="icon-globe"></i> {l s='Univers' d='Modules.Twizauniverse.Admin'} <span class="badge">{$ts_universes|@count}</span></div>
+    <p class="ts-intro">{l s='A univers is a territory and the craft it is known for: a page of its own, a geographic scope of any places (a region, provinces, a city, a douar), the categories it admits, and its products. « Maroc », the whole country, is the Marketplace.' d='Modules.Twizauniverse.Admin'}</p>
+
+    <div class="table-responsive">
+      <table class="table ts-table">
+        <thead>
+          <tr>
+            <th>{l s='Name' d='Modules.Twizauniverse.Admin'}</th>
+            <th>{l s='Scope' d='Modules.Twizauniverse.Admin'}</th>
+            <th class="text-center">{l s='Categories' d='Modules.Twizauniverse.Admin'}</th>
+            <th class="text-center">{l s='Products' d='Modules.Twizauniverse.Admin'}</th>
+            <th class="text-center">{l s='Position' d='Modules.Twizauniverse.Admin'}</th>
+            <th class="text-center">{l s='Active' d='Modules.Twizauniverse.Admin'}</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+        {foreach from=$ts_universes item=u}
+          <tr>
+            <td>
+              <a href="{$u.edit_url|escape:'html':'UTF-8'}"><strong>{$u.name|escape:'html':'UTF-8'}</strong></a>
+              {if $u.is_root}<span class="ts-badge ts-info">{l s='Marketplace' d='Modules.Twizauniverse.Admin'}</span>{/if}
+              <br><code class="ts-muted">{$u.code|escape:'html':'UTF-8'}</code>
+            </td>
+            <td>
+              {if $u.is_root}{l s='All of Morocco' d='Modules.Twizauniverse.Admin'}
+              {elseif $u.scope_text}{$u.scope_text|escape:'html':'UTF-8'}
+              {else}<span class="ts-badge ts-warning">{l s='No scope yet' d='Modules.Twizauniverse.Admin'}</span>{/if}
+            </td>
+            <td class="text-center">{$u.categories_count|intval}</td>
+            <td class="text-center">
+              {$u.members_count|intval}
+              {if !$u.is_root && $u.products < 1}<br><span class="ts-badge ts-warning">{l s='Hidden: no product on sale' d='Modules.Twizauniverse.Admin'}</span>{/if}
+            </td>
+            <td class="text-center">{$u.position|intval}</td>
+            <td class="text-center">
+              {if $ts_can_edit && !$u.is_root}
+                <form method="post" action="{$ts_form_action|escape:'html':'UTF-8'}" class="ts-inline-form">
+                  <input type="hidden" name="id_ts_universe" value="{$u.id_ts_universe|intval}">
+                  <button type="submit" name="submitTsUniverseToggle" class="btn btn-link" title="{l s='Switch' d='Modules.Twizauniverse.Admin'}">
+                    {if $u.active}<span class="ts-badge ts-ok">{l s='Yes' d='Modules.Twizauniverse.Admin'}</span>{else}<span class="ts-badge ts-warning">{l s='No' d='Modules.Twizauniverse.Admin'}</span>{/if}
+                  </button>
+                </form>
+              {elseif $u.active}<span class="ts-badge ts-ok">{l s='Yes' d='Modules.Twizauniverse.Admin'}</span>
+              {else}<span class="ts-badge ts-warning">{l s='No' d='Modules.Twizauniverse.Admin'}</span>{/if}
+            </td>
+            <td class="text-right ts-row-actions">
+              <a class="btn btn-default btn-sm" href="{$u.edit_url|escape:'html':'UTF-8'}"><i class="icon-pencil"></i> {l s='Edit' d='Modules.Twizauniverse.Admin'}</a>
+              {if $u.active}<a class="btn btn-default btn-sm" href="{$u.public_url|escape:'html':'UTF-8'}" target="_blank" rel="noopener"><i class="icon-external-link"></i> {l s='View' d='Modules.Twizauniverse.Admin'}</a>{/if}
+            </td>
+          </tr>
+        {/foreach}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+{else}
+
+  {assign var=tsId value=$ts_id}
+
+  <p><a href="{$ts_list_url|escape:'html':'UTF-8'}"><i class="icon-arrow-left"></i> {l s='All univers' d='Modules.Twizauniverse.Admin'}</a>
+    {if $ts_universe && $ts_universe.active}&nbsp;·&nbsp;<a href="{$ts_public_url|escape:'html':'UTF-8'}" target="_blank" rel="noopener"><i class="icon-external-link"></i> {l s='View on the shop' d='Modules.Twizauniverse.Admin'}</a>{/if}
+  </p>
+
+  {* ─────────────────────────── the page ─────────────────────────── *}
+  <form method="post" action="{$ts_form_action|escape:'html':'UTF-8'}{if $tsId}&amp;id_ts_universe={$tsId}{else}&amp;add=1{/if}" enctype="multipart/form-data" class="panel ts-form">
+    <div class="panel-heading"><i class="icon-file-text"></i>
+      {if $ts_universe}{$ts_universe.name|escape:'html':'UTF-8'}{else}{l s='Add a univers' d='Modules.Twizauniverse.Admin'}{/if}
+      {if $ts_is_root}<span class="ts-badge ts-info">{l s='Marketplace' d='Modules.Twizauniverse.Admin'}</span>{/if}
+    </div>
+    <input type="hidden" name="id_ts_universe" value="{$tsId}">
+
+    <div class="row">
+      <div class="col-lg-3">
+        <label>{l s='Code' d='Modules.Twizauniverse.Admin'}{if !$ts_universe} <sup class="ts-required">*</sup>{/if}</label>
+        {if $ts_universe}
+          <p class="form-control-static"><code>{$ts_universe.code|escape:'html':'UTF-8'}</code></p>
+          <p class="help-block">{l s='Fixed once created: the scripts and their ledgers know the univers by it.' d='Modules.Twizauniverse.Admin'}</p>
+        {else}
+          <input type="text" class="form-control" name="code" required maxlength="48" pattern="[a-z0-9]+(-[a-z0-9]+)*" value="{$ts_posted_code|escape:'html':'UTF-8'}">
+          <p class="help-block">{l s='Lower-case letters, digits and dashes, e.g. cuivre-de-fes.' d='Modules.Twizauniverse.Admin'}</p>
+        {/if}
+      </div>
+      {if $ts_universe}
+        <div class="col-lg-2">
+          <label>{l s='Position' d='Modules.Twizauniverse.Admin'}</label>
+          <input type="number" class="form-control" name="position" min="0" value="{$ts_universe.position|intval}">
+        </div>
+      {/if}
+      <div class="col-lg-2">
+        <label>{l s='Active' d='Modules.Twizauniverse.Admin'}</label>
+        {if $ts_is_root}
+          <p class="form-control-static"><span class="ts-badge ts-ok">{l s='Yes' d='Modules.Twizauniverse.Admin'}</span></p>
+          <input type="hidden" name="active" value="1">
+        {else}
+          <select class="form-control" name="active">
+            <option value="1"{if !$ts_universe || $ts_universe.active} selected{/if}>{l s='Yes' d='Modules.Twizauniverse.Admin'}</option>
+            <option value="0"{if $ts_universe && !$ts_universe.active} selected{/if}>{l s='No' d='Modules.Twizauniverse.Admin'}</option>
+          </select>
+        {/if}
+      </div>
+    </div>
+
+    {foreach from=$ts_languages item=lang}
+      {assign var=tsL value=$lang.id_lang|intval}
+      {assign var=tsF value=$ts_fields[$tsL]}
+      <fieldset class="ts-uv-lang" {if $lang.iso_code == 'ar'}dir="rtl"{/if}>
+        <legend>{$lang.name|escape:'html':'UTF-8'}</legend>
+        <div class="row">
+          <div class="col-lg-5">
+            <label>{l s='Name' d='Modules.Twizauniverse.Admin'}{if $lang.is_default} <sup class="ts-required">*</sup>{/if}</label>
+            <input type="text" class="form-control" name="name_{$tsL}" maxlength="128" {if $lang.is_default}required{/if} value="{if isset($tsF.name)}{$tsF.name|escape:'html':'UTF-8'}{/if}">
+          </div>
+          <div class="col-lg-4">
+            <label>{l s='Address' d='Modules.Twizauniverse.Admin'}</label>
+            <div class="input-group"><span class="input-group-addon" dir="ltr">/univers/</span>
+              <input type="text" class="form-control" dir="ltr" name="link_rewrite_{$tsL}" maxlength="128" value="{if isset($tsF.link_rewrite)}{$tsF.link_rewrite|escape:'html':'UTF-8'}{/if}">
+            </div>
+            <p class="help-block">{if $lang.is_default}{l s='Empty: made from the name.' d='Modules.Twizauniverse.Admin'}{else}{l s='Empty: the same as the default language.' d='Modules.Twizauniverse.Admin'}{/if}</p>
+          </div>
+        </div>
+        <label>{l s='Line' d='Modules.Twizauniverse.Admin'}</label>
+        <input type="text" class="form-control" name="tagline_{$tsL}" maxlength="255" value="{if isset($tsF.tagline)}{$tsF.tagline|escape:'html':'UTF-8'}{/if}">
+        <p class="help-block">{l s='One sentence under the name, on the page and on its card.' d='Modules.Twizauniverse.Admin'}</p>
+        <label>{l s='The story' d='Modules.Twizauniverse.Admin'}</label>
+        <textarea class="form-control" name="story_{$tsL}" rows="7">{if isset($tsF.story)}{$tsF.story|escape:'html':'UTF-8'}{/if}</textarea>
+        <p class="help-block">{l s='Paragraphs separated by a blank line. Bold, italics, lists and links are kept; everything else pasted in is removed on saving.' d='Modules.Twizauniverse.Admin'}</p>
+        <div class="row">
+          <div class="col-lg-5">
+            <label>{l s='Title for search engines' d='Modules.Twizauniverse.Admin'}</label>
+            <input type="text" class="form-control" name="meta_title_{$tsL}" maxlength="255" value="{if isset($tsF.meta_title)}{$tsF.meta_title|escape:'html':'UTF-8'}{/if}">
+          </div>
+          <div class="col-lg-7">
+            <label>{l s='Description for search engines' d='Modules.Twizauniverse.Admin'}</label>
+            <input type="text" class="form-control" name="meta_description_{$tsL}" maxlength="512" value="{if isset($tsF.meta_description)}{$tsF.meta_description|escape:'html':'UTF-8'}{/if}">
+          </div>
+        </div>
+      </fieldset>
+    {/foreach}
+
+    <fieldset class="ts-uv-lang">
+      <legend>{l s='Photo' d='Modules.Twizauniverse.Admin'}</legend>
+      {if $ts_hero_url}
+        <p><img src="{$ts_hero_url|escape:'html':'UTF-8'}" alt="" class="ts-uv-hero-preview"></p>
+        <label class="ts-checkbox"><input type="checkbox" name="hero_remove" value="1"> {l s='Remove this photo' d='Modules.Twizauniverse.Admin'}</label>
+      {/if}
+      <input type="file" name="hero_image" accept="image/jpeg,image/png,image/webp">
+      <p class="help-block">{l s='JPEG, PNG or WebP, at least %min% pixels wide, at most 8 MB. Without a photo, the page shows the cover of its newest product.' d='Modules.Twizauniverse.Admin' sprintf=['%min%' => $ts_hero_min]}</p>
+    </fieldset>
+
+    {if ($ts_universe && $ts_can_edit) || (!$ts_universe && $ts_can_add)}
+      <div class="panel-footer">
+        <button type="submit" name="submitTsUniverse" class="btn btn-default pull-right"><i class="process-icon-save"></i> {l s='Save' d='Modules.Twizauniverse.Admin'}</button>
+      </div>
+    {/if}
+  </form>
+
+  {if $ts_universe}
+
+  {* ─────────────────────────── the scope ─────────────────────────── *}
+  <div class="panel">
+    <div class="panel-heading"><i class="icon-map-marker"></i> {l s='Scope' d='Modules.Twizauniverse.Admin'} <span class="badge">{$ts_scope|@count}</span></div>
+    <p class="ts-intro">{l s='The places the univers covers, at any level: a region, provinces, a city, a douar. A product belongs to it when its partner stands inside one of them and its category is admitted (from step 3; for now products are put in by hand).' d='Modules.Twizauniverse.Admin'}</p>
+
+    {if $ts_scope}
+      <ul class="ts-uv-chips">
+        {foreach from=$ts_scope item=p}
+          <li class="ts-uv-chip{if $p.redundant} ts-uv-chip--warn{/if}">
+            <span class="ts-muted">{$p.level|escape:'html':'UTF-8'}</span> {$p.label|escape:'html':'UTF-8'}
+            {if $p.redundant}<em>{l s='already covered by another place' d='Modules.Twizauniverse.Admin'}</em>{/if}
+            {if $ts_can_edit && !$ts_is_root}
+              <form method="post" action="{$ts_form_action|escape:'html':'UTF-8'}&amp;id_ts_universe={$tsId}" class="ts-inline-form">
+                <input type="hidden" name="id_ts_universe" value="{$tsId}"><input type="hidden" name="place_key" value="{$p.key|escape:'html':'UTF-8'}">
+                <button type="submit" name="submitTsUniversePlaceRemove" class="btn btn-link btn-xs" title="{l s='Remove' d='Modules.Twizauniverse.Admin'}">×</button>
+              </form>
+            {/if}
+          </li>
+        {/foreach}
+      </ul>
+    {else}
+      <p><span class="ts-badge ts-warning">{l s='No scope yet' d='Modules.Twizauniverse.Admin'}</span></p>
+    {/if}
+
+    {if $ts_is_root}
+      <p class="help-block">{l s='« Maroc » holds the whole country: its scope does not change.' d='Modules.Twizauniverse.Admin'}</p>
+    {elseif $ts_can_edit}
+      <form method="post" action="{$ts_form_action|escape:'html':'UTF-8'}&amp;id_ts_universe={$tsId}" class="ts-uv-add" data-ts-place-form>
+        <input type="hidden" name="id_ts_universe" value="{$tsId}">
+        <div class="row">
+          <div class="col-lg-2">
+            <label>{l s='Level' d='Modules.Twizauniverse.Admin'}</label>
+            <select class="form-control" name="place_level" data-ts-level>
+              <option value="region">{l s='Region' d='Modules.Twizauniverse.Admin'}</option>
+              <option value="province" selected>{l s='Province' d='Modules.Twizauniverse.Admin'}</option>
+              <option value="city">{l s='City, commune or locality' d='Modules.Twizauniverse.Admin'}</option>
+            </select>
+          </div>
+          <div class="col-lg-6">
+            <label>{l s='Place' d='Modules.Twizauniverse.Admin'}</label>
+            <select class="form-control" name="place_id_region" data-ts-for="region" hidden>
+              {foreach from=$ts_regions item=r}<option value="{$r.id|intval}">{$r.name|escape:'html':'UTF-8'}</option>{/foreach}
+            </select>
+            <select class="form-control" name="place_id_province" data-ts-for="province">
+              {foreach from=$ts_provinces item=r}<option value="{$r.id|intval}">{$r.name|escape:'html':'UTF-8'} — {$r.region|escape:'html':'UTF-8'}</option>{/foreach}
+            </select>
+            <div data-ts-for="city" hidden>
+              <input type="search" class="form-control" placeholder="{l s='Type two letters of a city, commune or douar' d='Modules.Twizauniverse.Admin'}"
+                     data-ts-search="{$ts_search_url|escape:'html':'UTF-8'}&amp;action=searchPlaces" autocomplete="off">
+              <ul class="ts-uv-results" data-ts-results></ul>
+              <input type="hidden" name="place_pick" value="" data-ts-picked-id>
+            </div>
+          </div>
+          <div class="col-lg-2">
+            <label>&nbsp;</label>
+            <button type="submit" name="submitTsUniversePlace" class="btn btn-primary btn-block"><i class="icon-plus"></i> {l s='Add' d='Modules.Twizauniverse.Admin'}</button>
+          </div>
+        </div>
+      </form>
+    {/if}
+  </div>
+
+  {* ─────────────────────────── the categories ─────────────────────────── *}
+  <div class="panel">
+    <div class="panel-heading"><i class="icon-folder-open"></i> {l s='Admitted categories' d='Modules.Twizauniverse.Admin'} <span class="badge">{$ts_categories|@count}</span></div>
+    <p class="ts-intro">{l s='Each admits its subcategories too. The rule of step 3 will only take products from these.' d='Modules.Twizauniverse.Admin'}</p>
+    {if $ts_categories}
+      <ul class="ts-uv-chips">
+        {foreach from=$ts_categories item=c}
+          <li class="ts-uv-chip">{$c.name|escape:'html':'UTF-8'} <span class="ts-muted">#{$c.id|intval}</span>
+            {if $ts_can_edit}
+              <form method="post" action="{$ts_form_action|escape:'html':'UTF-8'}&amp;id_ts_universe={$tsId}" class="ts-inline-form">
+                <input type="hidden" name="id_ts_universe" value="{$tsId}"><input type="hidden" name="id_category" value="{$c.id|intval}">
+                <button type="submit" name="submitTsUniverseCategoryRemove" class="btn btn-link btn-xs" title="{l s='Remove' d='Modules.Twizauniverse.Admin'}">×</button>
+              </form>
+            {/if}
+          </li>
+        {/foreach}
+      </ul>
+    {else}
+      <p><span class="ts-badge ts-warning">{l s='No category yet' d='Modules.Twizauniverse.Admin'}</span></p>
+    {/if}
+    {if $ts_can_edit}
+      <form method="post" action="{$ts_form_action|escape:'html':'UTF-8'}&amp;id_ts_universe={$tsId}" class="ts-uv-add">
+        <input type="hidden" name="id_ts_universe" value="{$tsId}">
+        <div class="row">
+          <div class="col-lg-8">
+            <select class="form-control" name="id_category">
+              {foreach from=$ts_category_tree item=c}
+                <option value="{$c.id_category|intval}">{$c.indent|escape:'html':'UTF-8'}{$c.name|escape:'html':'UTF-8'}{if !$c.active} ✕{/if}</option>
+              {/foreach}
+            </select>
+          </div>
+          <div class="col-lg-2">
+            <button type="submit" name="submitTsUniverseCategory" class="btn btn-primary btn-block"><i class="icon-plus"></i> {l s='Add' d='Modules.Twizauniverse.Admin'}</button>
+          </div>
+        </div>
+      </form>
+    {/if}
+  </div>
+
+  {* ─────────────────────────── the products ─────────────────────────── *}
+  <div class="panel">
+    <div class="panel-heading"><i class="icon-tags"></i> {l s='Products' d='Modules.Twizauniverse.Admin'} <span class="badge">{$ts_members|@count}</span></div>
+    {if $ts_is_root}
+      <p class="ts-intro">{l s='« Maroc » is the Marketplace and shows the whole catalogue: it needs no product put in by hand.' d='Modules.Twizauniverse.Admin'}</p>
+    {/if}
+    {if $ts_members}
+      <div class="table-responsive">
+        <table class="table ts-table">
+          <thead><tr><th></th><th>{l s='Product' d='Modules.Twizauniverse.Admin'}</th><th>{l s='Added' d='Modules.Twizauniverse.Admin'}</th><th>{l s='On sale' d='Modules.Twizauniverse.Admin'}</th><th></th></tr></thead>
+          <tbody>
+          {foreach from=$ts_members item=m}
+            <tr>
+              <td class="ts-uv-thumb">{if $m.image}<img src="{$m.image|escape:'html':'UTF-8'}" alt="" width="48" height="48">{/if}</td>
+              <td>#{$m.id_product|intval} — {if $m.name}{$m.name|escape:'html':'UTF-8'}{else}<em class="ts-muted">{l s='deleted product' d='Modules.Twizauniverse.Admin'}</em>{/if}
+                {if $m.reference}<br><code class="ts-muted">{$m.reference|escape:'html':'UTF-8'}</code>{/if}</td>
+              <td>{if $m.source == 'manual'}{l s='By hand' d='Modules.Twizauniverse.Admin'}{else}<span class="ts-badge ts-info">{l s='By the rule' d='Modules.Twizauniverse.Admin'}</span>{/if}<br><span class="ts-muted">{$m.created_at|escape:'html':'UTF-8'}</span></td>
+              <td>{if $m.active}<span class="ts-badge ts-ok">{l s='Yes' d='Modules.Twizauniverse.Admin'}</span>{else}<span class="ts-badge ts-warning">{l s='No' d='Modules.Twizauniverse.Admin'}</span>{/if}</td>
+              <td class="text-right">
+                {if $ts_can_edit && $m.source == 'manual'}
+                  <form method="post" action="{$ts_form_action|escape:'html':'UTF-8'}&amp;id_ts_universe={$tsId}" class="ts-inline-form">
+                    <input type="hidden" name="id_ts_universe" value="{$tsId}"><input type="hidden" name="id_product" value="{$m.id_product|intval}">
+                    <button type="submit" name="submitTsUniverseProductRemove" class="btn btn-default btn-sm"><i class="icon-remove"></i> {l s='Remove' d='Modules.Twizauniverse.Admin'}</button>
+                  </form>
+                {/if}
+              </td>
+            </tr>
+          {/foreach}
+          </tbody>
+        </table>
+      </div>
+    {/if}
+    {if $ts_can_edit}
+      <form method="post" action="{$ts_form_action|escape:'html':'UTF-8'}&amp;id_ts_universe={$tsId}" class="ts-uv-add" data-ts-product-form>
+        <input type="hidden" name="id_ts_universe" value="{$tsId}">
+        <label>{l s='Add a product' d='Modules.Twizauniverse.Admin'}</label>
+        <input type="search" class="form-control" placeholder="{l s='Its name, reference or number' d='Modules.Twizauniverse.Admin'}"
+               data-ts-search="{$ts_search_url|escape:'html':'UTF-8'}&amp;action=searchProducts&amp;id_ts_universe={$tsId}" autocomplete="off">
+        <ul class="ts-uv-results" data-ts-results></ul>
+        <input type="hidden" name="id_product" value="0" data-ts-picked-id>
+        <input type="hidden" name="submitTsUniverseProduct" value="1">
+      </form>
+    {/if}
+  </div>
+
+  {* ─────────────────────────── deletion ─────────────────────────── *}
+  {if $ts_can_delete && !$ts_is_root}
+    <div class="panel">
+      <div class="panel-heading"><i class="icon-trash"></i> {l s='Delete' d='Modules.Twizauniverse.Admin'}</div>
+      {if $ts_redirected}
+        <p class="ts-intro">{l s='An old address still leads to this univers: it cannot be deleted. Switch it off instead.' d='Modules.Twizauniverse.Admin'}</p>
+      {else}
+        <form method="post" action="{$ts_form_action|escape:'html':'UTF-8'}&amp;id_ts_universe={$tsId}">
+          <input type="hidden" name="id_ts_universe" value="{$tsId}">
+          <label class="ts-checkbox"><input type="checkbox" name="confirm_delete" value="1" required> {l s='Delete this univers, its scope, its categories and its list of products. The products themselves are not touched.' d='Modules.Twizauniverse.Admin'}</label>
+          <button type="submit" name="submitTsUniverseDelete" class="btn btn-danger"><i class="icon-trash"></i> {l s='Delete' d='Modules.Twizauniverse.Admin'}</button>
+        </form>
+      {/if}
+    </div>
+  {/if}
+
+  {/if}
+{/if}
+</div>

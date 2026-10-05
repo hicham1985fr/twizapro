@@ -32,7 +32,7 @@ use Twiza\Universe\Universe\Infrastructure\UniverseRepository;
 
 class TwizaUniverse extends Module
 {
-    public const MODULE_VERSION = '1.2.0';
+    public const MODULE_VERSION = '1.3.0';
 
     /** ADR-331 step 2: the univers' addresses, and the old univers categories sent on. */
     public const HOOKS = ['moduleRoutes', 'actionDispatcher'];
@@ -42,6 +42,9 @@ class TwizaUniverse extends Module
 
     /** The geography screen. */
     public const GEOGRAPHY_TAB_CLASS = 'AdminTwizaGeography';
+
+    /** The univers screen (ADR-331 step 2c), beside it, with the same access rights. */
+    public const UNIVERSE_TAB_CLASS = 'AdminTwizaUniverse';
 
     /** The screen it replaces in twizasolidarity, whose access rights it inherits. */
     public const LEGACY_GEOGRAPHY_TAB_CLASS = 'AdminTsGeography';
@@ -88,16 +91,19 @@ class TwizaUniverse extends Module
             && $this->installTables()
             && $this->seedRegions()
             && $this->registerHook(self::HOOKS)
-            && $this->installTab();
+            && $this->installTab()
+            && $this->installUniverseTab();
     }
 
     /** The geography is business data — partners stand on it — so an uninstall never drops it. */
     public function uninstall()
     {
-        $idTab = (int) Tab::getIdFromClassName(self::GEOGRAPHY_TAB_CLASS);
+        foreach ([self::UNIVERSE_TAB_CLASS, self::GEOGRAPHY_TAB_CLASS] as $class) {
+            $idTab = (int) Tab::getIdFromClassName($class);
 
-        if ($idTab > 0) {
-            (new Tab($idTab))->delete();
+            if ($idTab > 0) {
+                (new Tab($idTab))->delete();
+            }
         }
 
         return parent::uninstall();
@@ -178,6 +184,42 @@ class TwizaUniverse extends Module
         }
 
         $this->inheritAccess(self::LEGACY_GEOGRAPHY_TAB_CLASS, self::GEOGRAPHY_TAB_CLASS);
+
+        return true;
+    }
+
+    /**
+     * The univers screen, right after the geography one, with its rights:
+     * whoever may edit the geography may edit the univers drawn on it.
+     */
+    public function installUniverseTab(): bool
+    {
+        $idGeography = (int) Tab::getIdFromClassName(self::GEOGRAPHY_TAB_CLASS);
+        $idTab = (int) Tab::getIdFromClassName(self::UNIVERSE_TAB_CLASS);
+        $tab = new Tab($idTab > 0 ? $idTab : null);
+        $tab->class_name = self::UNIVERSE_TAB_CLASS;
+        $tab->module = $this->name;
+        $tab->id_parent = $idGeography > 0 ? (int) (new Tab($idGeography))->id_parent : 0;
+        $tab->active = 1;
+        $tab->icon = 'travel_explore';
+        $tab->name = [];
+
+        $names = ['fr' => 'Univers', 'ar' => 'العوالم', 'en' => 'Univers'];
+
+        foreach (Language::getLanguages(false) as $language) {
+            $iso = strtolower((string) $language['iso_code']);
+            $tab->name[(int) $language['id_lang']] = $names[$iso] ?? $names['en'];
+        }
+
+        if (!($idTab > 0 ? $tab->update() : $tab->add())) {
+            return false;
+        }
+
+        if ($idTab < 1 && $idGeography > 0) {
+            $tab->updatePosition(false, (int) (new Tab($idGeography))->position + 1);
+        }
+
+        $this->inheritAccess(self::GEOGRAPHY_TAB_CLASS, self::UNIVERSE_TAB_CLASS);
 
         return true;
     }
