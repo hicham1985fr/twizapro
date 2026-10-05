@@ -48376,4 +48376,83 @@ $r->test('1039. The univers screen: the rules a save obeys, the story it cleans,
         'DECISIONS.md records step 2c');
 });
 
+$r->test('1040. The membership engine: what the rule adds and takes out, who overrides it, the ledger and its undo (ADR-331 step 3)', function (TestRunner $r) use ($moduleDir) {
+    $u = twiza_universe_dir();
+    $M = \Twiza\Universe\Universe\Domain\MembershipPlan::class;
+    $Q = \Twiza\Universe\Universe\Infrastructure\MembershipRuleQuery::class;
+
+    /* ── the plan ── */
+    $p = $M::of([1, 2, 3, 4], [2 => 'manual', 3 => 'rule', 9 => 'rule', 8 => 'manual'], [4]);
+    $r->assertSame([1], $p->add, 'what the rule finds and the univers lacks is added');
+    $r->assertSame([9], $p->remove, 'a « rule » row the rule no longer finds is taken out');
+    $r->assertSame([2], $p->manual, 'a product put in by hand is left as it is');
+    $r->assertSame([4], $p->excluded, 'an excluded product is not added');
+    $r->assert(!in_array(8, $p->remove, true), 'the rule never takes out what a person put in');
+    $q = $M::of([5], [5 => 'rule'], [5]);
+    $r->assertSame([5], $q->remove, 'and a « rule » row for an excluded product goes');
+    $r->assert($M::of([7], [7 => 'rule'], [])->isEmpty(), 'nothing to do is nothing to write');
+
+    /* ── the rule's conditions ── */
+    $r->assertSame('', $Q::placeCondition([]), 'no scope, no partner');
+    $r->assertSame('', $Q::placeCondition([['level' => 'locality', 'id_place' => 3]]),
+        'partners have no locality: a scope of localities alone finds none');
+    $r->assertSame('(1)', $Q::placeCondition([['level' => 'country', 'id_place' => 0]]), 'the country holds every partner');
+    $r->assert(strpos($Q::placeCondition([['level' => 'province', 'id_place' => 98]]), 'COALESCE(gc.`id_ts_geo_province`, co.`id_ts_geo_province`) = 98') !== false,
+        'a partner stands in the province of its city first');
+    $r->assertSame(\Twiza\Solidarity\Domain\Cooperative\PublicVisibility::DEMO_MARKER, $Q::DEMO_MARKER,
+        'the rule knows the demonstration partners by the same marker as the storefront');
+    $r->assertSame(['approved', 'draft'], $Q::OFFER_STATES, 'approved and draft offers count; archived, suspended and under review do not');
+    $rule = strip_php_comments((string) file_get_contents($u . '/src/Universe/Infrastructure/MembershipRuleQuery.php'));
+    $r->assert(strpos($rule, "IFNULL(co.`external_source`, \\'\\') <> \\''") !== false
+        && strpos($rule, "co.`active` = 1 AND co.`status` = \\'approved\\'") !== false,
+        'a partner counts when approved, active and not a demonstration partner');
+    $r->assert(strpos($rule, "if (\$where === '' || \$categories === [])") !== false, 'no category, no product: the category condition stays');
+
+    /* ── the ledger ── */
+    $repo = strip_php_comments((string) file_get_contents($u . '/src/Universe/Infrastructure/MembershipRepository.php'));
+    $r->assert(substr_count($repo, "execute('START TRANSACTION')") === 2 && substr_count($repo, "execute('ROLLBACK')") === 2,
+        'a run and its undo are each one transaction');
+    $r->assert(strpos($repo, "\$idRun !== \$this->lastOpenRun()") !== false, 'only the newest run not yet undone can be undone');
+    $r->assert(strpos($repo, "if (!\$exists) {") !== false,
+        'an undo gives nothing back to a univers deleted since (found: 66 orphan rows on 2026-10-05)');
+    $r->assert(strpos($repo, "AND `source` = \\'' . MembershipPlan::RULE") !== false, 'the rule only deletes « rule » rows');
+    $engine = strip_php_comments((string) file_get_contents($u . '/src/Universe/Application/MembershipEngine.php'));
+    $r->assert(strpos($engine, "self::setAutomatic(false);") !== false, 'an undo pauses the automatic runs');
+    $r->assert(strpos($engine, 'Configuration::updateValue(self::CFG_CHECKED, (string) $now);') < strpos($engine, "return \$this->run('auto', 0);"),
+        'an automatic run is marked before it runs');
+    $r->assert(strpos($engine, "(int) \$row['is_root'] === 1") !== false, '« Maroc » is never run');
+    $main = strip_php_comments((string) file_get_contents($u . '/twizauniverse.php'));
+    $r->assert(strpos($main, '(new MembershipEngine())->runIfDue(time());') !== false, 'every request may run it, throttled');
+    $up = (string) file_get_contents($u . '/upgrade/upgrade-1.4.0.php');
+    $r->assert(strpos($up, "Configuration::updateValue('TS_UNIVERSE_AUTO', '0');") !== false, 'the automatic runs start off');
+    $purge = (string) file_get_contents($u . '/src/Universe/Infrastructure/UniverseRepository.php');
+    $r->assert(strpos($purge, "'ts_universe_product', 'ts_universe_exclusion', 'ts_universe_category'") !== false, 'deleting a univers deletes its exclusions');
+
+    /* ── the screen ── */
+    $ctl = strip_php_comments((string) file_get_contents($u . '/controllers/admin/AdminTwizaUniverseController.php'));
+    $r->assert(strpos($ctl, '(new MembershipRepository())->lift($id, $idProduct);') !== false
+        && strpos($ctl, '$this->repository->makeManual(') !== false, 'putting a product in by hand lifts its exclusion and makes the row a person\'s');
+    $r->assert(substr_count($ctl, '$this->followRule($id);') === 3, 'a scope or categories change is followed by the rule when automatic');
+    $sql = (string) file_get_contents($u . '/sql/install.sql');
+    foreach (['ts_universe_exclusion', 'ts_universe_run', 'ts_universe_run_change'] as $t) {
+        $r->assert(strpos($sql, 'CREATE TABLE IF NOT EXISTS `PREFIX_' . $t . '`') !== false, $t . ' is created only if absent');
+    }
+    $tpl = (string) file_get_contents($u . '/views/templates/admin/universe.tpl');
+    preg_match_all("/l s='([^']*)' d='Modules\\.Twizauniverse\\.Admin'/", $tpl, $m);
+    preg_match_all("/->t\\('([^']*)'/", $ctl, $m2);
+    $missing = [];
+    foreach (['fr-FR', 'ar-SA'] as $loc) {
+        $xlf = (string) file_get_contents($u . '/translations/' . $loc . '/ModulesTwizauniverseAdmin.' . $loc . '.xlf');
+        foreach (array_unique(array_merge($m[1], $m2[1])) as $s) {
+            if (strpos($xlf, 'id="' . sha1($s) . '"') === false) { $missing[] = $loc . ': ' . $s; }
+        }
+    }
+    $r->assertSame([], $missing, 'the rule\'s panels speak French and Arabic');
+    $ar = (string) file_get_contents($u . '/translations/ar-SA/ModulesTwizauniverseAdmin.ar-SA.xlf');
+    $r->assert(strpos($ar, 'كل %min% دقيقة') === false, 'the Arabic never puts the number before the noun it counts');
+
+    $r->assert(strpos((string) file_get_contents($moduleDir . '/docs/DECISIONS.md'), 'Step 3a done — 2026-10-05') !== false,
+        'DECISIONS.md records step 3a');
+});
+
 exit($r->summary());
