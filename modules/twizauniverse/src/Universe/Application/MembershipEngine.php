@@ -30,6 +30,7 @@ use Configuration;
 use Twiza\Universe\Universe\Domain\MembershipPlan;
 use Twiza\Universe\Universe\Infrastructure\MembershipRepository;
 use Twiza\Universe\Universe\Infrastructure\MembershipRuleQuery;
+use Twiza\Universe\Universe\Infrastructure\OriginSync;
 use Twiza\Universe\Universe\Infrastructure\UniverseRepository;
 
 if (!defined('_PS_VERSION_')) {
@@ -104,7 +105,14 @@ final class MembershipEngine
             $plans[$id] = $p['plan'];
         }
 
-        return $this->members->apply($plans, $trigger, $employee);
+        $run = $this->members->apply($plans, $trigger, $employee);
+
+        /* The « Univers » filter follows (step 3b) — after the transaction, never inside it. */
+        if ($run > 0) {
+            (new OriginSync())->sync();
+        }
+
+        return $run;
     }
 
     public static function isAutomatic(): bool
@@ -127,7 +135,14 @@ final class MembershipEngine
         /* Marked before running: two requests in the same second do not both run. */
         Configuration::updateValue(self::CFG_CHECKED, (string) $now);
 
-        return $this->run('auto', 0);
+        $run = $this->run('auto', 0);
+
+        /* And the hourly repair: an « Origine » changed by hand on a product page is put back. */
+        if ($run === 0) {
+            (new OriginSync())->sync();
+        }
+
+        return $run;
     }
 
     /** @return array{ok: bool, undone: int, skipped: int} */
@@ -137,6 +152,7 @@ final class MembershipEngine
 
         if ($result['ok']) {
             self::setAutomatic(false);
+            (new OriginSync())->sync();
         }
 
         return $result;

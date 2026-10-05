@@ -36,6 +36,7 @@ use Twiza\Universe\Universe\Domain\UniverseRules;
 use Twiza\Universe\Universe\Infrastructure\HeroImageStore;
 use Twiza\Universe\Universe\Infrastructure\LineageRepository;
 use Twiza\Universe\Universe\Infrastructure\MembershipRepository;
+use Twiza\Universe\Universe\Infrastructure\OriginSync;
 use Twiza\Universe\Universe\Infrastructure\PlaceDirectory;
 use Twiza\Universe\Universe\Infrastructure\UniverseRepository;
 
@@ -222,6 +223,13 @@ class AdminTwizaUniverseController extends ModuleAdminController
 
     private function done(string $key, int $id, string $what): void
     {
+        /* Every write may change who is in a univers: the « Univers » filter follows (step 3b). */
+        try {
+            (new OriginSync())->sync();
+        } catch (\Throwable $e) {
+            $this->warnings[] = $this->module->t('The « Univers » filter could not follow; it will at the next automatic run.');
+        }
+
         PrestaShopLogger::addLog('twizauniverse: ' . $what, 1, null, 'TsUniverse', $id, true, (int) $this->context->employee->id);
         $this->redirect_after = $this->url(array_filter(['id_ts_universe' => $id > 0 && $key !== 'deleted' && $key !== 'toggled' ? $id : null,
             'tsdone' => $key]));
@@ -532,6 +540,7 @@ class AdminTwizaUniverseController extends ModuleAdminController
             (new HeroImageStore())->remove((string) $universe['hero_image']);
         }
 
+        (new OriginSync())->release($id);
         $this->repository->purge($id);
         $this->done('deleted', $id, 'deleted univers #' . $id . ' ' . $universe['code']);
     }
