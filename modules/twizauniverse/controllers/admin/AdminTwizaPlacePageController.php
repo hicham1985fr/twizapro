@@ -25,6 +25,7 @@
 
 use Twiza\Universe\Infrastructure\FormLanguages;
 use Twiza\Universe\Universe\Application\PlacePages;
+use Twiza\Universe\Universe\Application\RegionMap;
 use Twiza\Universe\Universe\Domain\PlacePageRules;
 use Twiza\Universe\Universe\Domain\StoryHtml;
 use Twiza\Universe\Universe\Domain\UniverseRules;
@@ -44,6 +45,8 @@ class AdminTwizaPlacePageController extends ModuleAdminController
         'card' => 'Card saved.',
         'card_deleted' => 'Card deleted.',
         'deleted' => 'Page deleted: the place shows only what is computed.',
+        'map' => 'Map saved.',
+        'map_deleted' => 'Map deleted: the univers page shows the list of regions.',
     ];
 
     /** @var PlacePageRepository */
@@ -108,7 +111,8 @@ class AdminTwizaPlacePageController extends ModuleAdminController
 
     public function postProcess()
     {
-        $actions = ['submitTsPlacePage', 'submitTsPlaceCard', 'submitTsPlaceCardDelete', 'submitTsPlacePageDelete'];
+        $actions = ['submitTsPlacePage', 'submitTsPlaceCard', 'submitTsPlaceCardDelete', 'submitTsPlacePageDelete',
+            'submitTsPlaceMap', 'submitTsPlaceMapDelete'];
         $action = '';
 
         foreach ($actions as $candidate) {
@@ -128,8 +132,15 @@ class AdminTwizaPlacePageController extends ModuleAdminController
             return parent::postProcess();
         }
 
-        if (!$this->viewAccess() || !$this->access($action === 'submitTsPlacePageDelete' ? 'delete' : 'edit')) {
+        if (!$this->viewAccess() || !$this->access(in_array($action, ['submitTsPlacePageDelete', 'submitTsPlaceMapDelete'], true) ? 'delete' : 'edit')) {
             $this->errors[] = $this->module->t('You do not have permission to edit this.');
+
+            return parent::postProcess();
+        }
+
+        /* The map belongs to no one place. */
+        if ($action === 'submitTsPlaceMap' || $action === 'submitTsPlaceMapDelete') {
+            $this->processPlaceMap($action === 'submitTsPlaceMap');
 
             return parent::postProcess();
         }
@@ -361,6 +372,46 @@ class AdminTwizaPlacePageController extends ModuleAdminController
         $this->done('deleted', $place, 'place page deleted');
     }
 
+    /** Upload (or delete) the map of Morocco: cleaned, its regions checked. */
+    private function processPlaceMap(bool $upload): void
+    {
+        $map = new RegionMap();
+
+        if (!$upload) {
+            if ((string) Tools::getValue('confirm_delete') !== '1') {
+                $this->errors[] = $this->module->t('Deletion was not confirmed.');
+
+                return;
+            }
+
+            $map->delete();
+            PrestaShopLogger::addLog('twizauniverse: map of Morocco deleted', 1, null, 'TsPlacePage', 0, true, (int) $this->context->employee->id);
+            $this->redirect_after = $this->url(['tsdone' => 'map_deleted']);
+
+            return;
+        }
+
+        $file = $_FILES['map_svg'] ?? [];
+
+        if ((int) ($file['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK || !is_uploaded_file((string) $file['tmp_name'])) {
+            $this->errors[] = $this->module->t('The map could not be received.');
+
+            return;
+        }
+
+        $result = $map->store((string) file_get_contents((string) $file['tmp_name']));
+
+        if (!$result['ok']) {
+            $this->errors[] = $this->module->t($result['error']);
+
+            return;
+        }
+
+        PrestaShopLogger::addLog('twizauniverse: map of Morocco uploaded (' . count($result['found']) . ' regions)', 1, null, 'TsPlacePage', 0, true,
+            (int) $this->context->employee->id);
+        $this->redirect_after = $this->url(['tsdone' => 'map']);
+    }
+
     /* ═══════════════════════════ search (AJAX) ═══════════════════════════ */
 
     public function ajaxProcessSearchCities()
@@ -424,7 +475,12 @@ class AdminTwizaPlacePageController extends ModuleAdminController
             }
         }
 
-        $this->context->smarty->assign(['ts_view' => 'list', 'ts_rows' => $rows]);
+        $map = new RegionMap();
+        $status = $map->status();
+
+        $this->context->smarty->assign(['ts_view' => 'list', 'ts_rows' => $rows,
+            'ts_map' => $map->exists() && $status['ok'] ? ['svg' => $status['svg'], 'found' => $status['found'], 'missing' => $status['missing'],
+                'missing_text' => implode(', ', $status['missing'])] : null]);
 
         return $this->context->smarty->fetch(_PS_MODULE_DIR_ . 'twizauniverse/views/templates/admin/place.tpl');
     }

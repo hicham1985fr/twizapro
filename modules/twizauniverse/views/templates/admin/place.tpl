@@ -59,6 +59,31 @@
     {/if}
   </div>
 
+  {* ─────────────────────────── the map of Morocco (ADR-331 step 5) ─────────────────────────── *}
+  <div class="panel">
+    <div class="panel-heading"><i class="icon-globe"></i> {l s='Map of Morocco' d='Modules.Twizauniverse.Admin'}</div>
+    <p class="ts-intro">{l s='An SVG drawing of the twelve regions. Each region must carry its code as its id: MA-01 (Tanger-Tétouan-Al Hoceïma) to MA-12 (Dakhla-Oued Ed-Dahab). On the univers page each region becomes a link to its page, coloured when it holds univers, grey otherwise. Scripts, styles, links and pictures inside the file are removed.' d='Modules.Twizauniverse.Admin'}</p>
+    {if $ts_map}
+      <p><span class="ts-badge ts-ok">{l s='Regions found: %count%' d='Modules.Twizauniverse.Admin' sprintf=['%count%' => $ts_map.found|@count]}</span>
+        {if $ts_map.missing}<span class="ts-badge ts-warning">{l s='Missing: %codes%' d='Modules.Twizauniverse.Admin' sprintf=['%codes%' => $ts_map.missing_text]}</span>{/if}</p>
+      <div class="ts-uv-map-preview">{$ts_map.svg nofilter}</div>
+    {else}
+      <p><span class="ts-badge ts-warning">{l s='No map yet: the univers page shows the list of regions.' d='Modules.Twizauniverse.Admin'}</span></p>
+    {/if}
+    {if $ts_can_edit}
+      <form method="post" action="{$ts_form_action|escape:'html':'UTF-8'}" enctype="multipart/form-data" class="ts-uv-add">
+        <input type="file" name="map_svg" accept=".svg,image/svg+xml" required>
+        <button type="submit" name="submitTsPlaceMap" class="btn btn-primary btn-sm"><i class="icon-upload"></i> {if $ts_map}{l s='Replace the map' d='Modules.Twizauniverse.Admin'}{else}{l s='Upload the map' d='Modules.Twizauniverse.Admin'}{/if}</button>
+      </form>
+    {/if}
+    {if $ts_map && $ts_can_delete}
+      <form method="post" action="{$ts_form_action|escape:'html':'UTF-8'}" class="ts-uv-add">
+        <label class="ts-checkbox"><input type="checkbox" name="confirm_delete" value="1" required> {l s='Delete the map' d='Modules.Twizauniverse.Admin'}</label>
+        <button type="submit" name="submitTsPlaceMapDelete" class="btn btn-link btn-sm"><i class="icon-trash"></i> {l s='Delete' d='Modules.Twizauniverse.Admin'}</button>
+      </form>
+    {/if}
+  </div>
+
 {else}
 
   <p><a href="{$ts_list_url|escape:'html':'UTF-8'}"><i class="icon-arrow-left"></i> {l s='All places' d='Modules.Twizauniverse.Admin'}</a>

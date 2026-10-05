@@ -858,3 +858,6 @@
 .ts-uv .ts-uv-card-form--new { background: #fafbfc; }
 .ts-uv .ts-uv-card-thumb { display: block; width: 100%; max-width: 140px; border-radius: 3px; margin-bottom: 6px; }
 .ts-uv .ts-uv-card-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 8px; }
+.ts-uv .ts-uv-map-preview { max-width: 420px; margin: 10px 0; }
+.ts-uv .ts-uv-map-preview svg { width: 100%; height: auto; }
+.ts-uv .ts-uv-map-preview [data-region] { fill: #cfe3ef; stroke: #fff; }
