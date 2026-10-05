@@ -1193,6 +1193,22 @@
         <source>Delete the map</source>
         <target>Supprimer la carte</target>
       </trans-unit>
+      <trans-unit id="c43351f177826555b23f82e115054d56f06fe724" resname="Credit saved.">
+        <source>Credit saved.</source>
+        <target>Crédit enregistré.</target>
+      </trans-unit>
+      <trans-unit id="b69504f03b7fd4341934ef8ffb6634e39e7dc50c" resname="Credit shown under the map">
+        <source>Credit shown under the map</source>
+        <target>Crédit affiché sous la carte</target>
+      </trans-unit>
+      <trans-unit id="29c0848dee5007170511414182c9198f5eb8f9ad" resname="The author and the licence, when the drawing requires them (Wikimedia Commons: usually CC BY-SA).">
+        <source>The author and the licence, when the drawing requires them (Wikimedia Commons: usually CC BY-SA).</source>
+        <target>L’auteur et la licence, quand le dessin les exige (Wikimedia Commons : en général CC BY-SA).</target>
+      </trans-unit>
+      <trans-unit id="e8d8730135d4c7fc1ea645570ad9579938eb905d" resname="Its address (https)">
+        <source>Its address (https)</source>
+        <target>Son adresse (https)</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

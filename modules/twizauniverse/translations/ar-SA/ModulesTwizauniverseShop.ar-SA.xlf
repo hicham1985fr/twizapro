@@ -105,6 +105,14 @@
         <source>With univers</source>
         <target>فيها عوالم</target>
       </trans-unit>
+      <trans-unit id="85a595fb582fa27c6e5d5c51da670dd19c64d7d1" resname="Explore Morocco region by region">
+        <source>Explore Morocco region by region</source>
+        <target>استكشف المغرب جهةً جهة</target>
+      </trans-unit>
+      <trans-unit id="9b7d8b48143384abdebde5940633f25a7b2421c9" resname="Choose a region on the map or in the list: its page gathers its univers, its crafts and its creations.">
+        <source>Choose a region on the map or in the list: its page gathers its univers, its crafts and its creations.</source>
+        <target>اختر جهةً من الخريطة أو من القائمة: تجمع صفحتُها عوالمَها وحِرفها وإبداعاتها.</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>
