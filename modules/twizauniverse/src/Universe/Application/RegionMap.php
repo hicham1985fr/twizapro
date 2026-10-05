@@ -35,6 +35,29 @@ final class RegionMap
 {
     public const FILE = 'map-morocco.svg';
 
+    /**
+     * Who drew the map, and under what licence: a drawing from Wikimedia
+     * Commons is usually CC BY-SA, which requires the author and the licence
+     * beside it. Plain text, and the address it links to.
+     */
+    public const CFG_CREDIT = 'TS_UNIVERSE_MAP_CREDIT';
+    public const CFG_CREDIT_URL = 'TS_UNIVERSE_MAP_CREDIT_URL';
+
+    /** @return array{text: string, url: string} */
+    public static function credit(): array
+    {
+        $url = trim((string) \Configuration::get(self::CFG_CREDIT_URL));
+
+        return ['text' => trim((string) \Configuration::get(self::CFG_CREDIT)),
+            'url' => preg_match('~^https://[^\s<>"]+$~i', $url) === 1 ? $url : ''];
+    }
+
+    public static function setCredit(string $text, string $url): void
+    {
+        \Configuration::updateValue(self::CFG_CREDIT, mb_substr(strip_tags(trim($text)), 0, 255));
+        \Configuration::updateValue(self::CFG_CREDIT_URL, preg_match('~^https://[^\s<>"]+$~i', trim($url)) === 1 ? trim($url) : '');
+    }
+
     /** @var string */
     private $dir;
 
@@ -153,6 +176,9 @@ final class RegionMap
             $link->setAttribute('href', $r['url']);
             $link->setAttribute('aria-label', $label);
             $link->setAttribute('class', 'tw-map__link');
+            $link->setAttribute('data-region', $code);
+            $link->setAttribute('data-tw-name', $r['name']);
+            $link->setAttribute('data-tw-info', substr($label, strlen($r['name']) + strlen(' — ')));
             $shape->parentNode->replaceChild($link, $shape);
             $link->appendChild($shape);
         }

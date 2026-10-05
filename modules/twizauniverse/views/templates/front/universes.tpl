@@ -18,22 +18,40 @@
     </header>
 
     {if $ts_regions}
-      <nav class="tw-uv-regions" aria-label="{l s='The regions' d='Modules.Twizauniverse.Shop'}">
-        <h2 class="tw-uv-h2">{l s='The regions' d='Modules.Twizauniverse.Shop'}</h2>
+      {* ADR-331 step 5 — explore by region: the regions and the univers of each, beside the map
+         (the owner's drawing, cleaned on upload and on read; each region a link to its page). *}
+      <section class="tw-explore{if $ts_map} tw-explore--map{/if}" aria-labelledby="tw-explore-title">
+        <div class="tw-explore__text">
+          <h2 class="tw-uv-h2" id="tw-explore-title">{l s='Explore Morocco region by region' d='Modules.Twizauniverse.Shop'}</h2>
+          <p class="tw-explore__lead">{l s='Choose a region on the map or in the list: its page gathers its univers, its crafts and its creations.' d='Modules.Twizauniverse.Shop'}</p>
+          <ul class="tw-explore__list">
+            {foreach from=$ts_regions item=tsR}
+              <li class="tw-explore__region{if $tsR.universes} is-on{/if}" data-region="{$tsR.code|escape:'html':'UTF-8'}">
+                <a class="tw-explore__name" href="{$tsR.url|escape:'html':'UTF-8'}">{$tsR.name|escape:'html':'UTF-8'}</a>
+                <span class="tw-explore__count">{l s='%count% creation(s)' d='Modules.Twizauniverse.Shop' sprintf=['%count%' => $tsR.products]}</span>
+                {if $tsR.links}
+                  <ul class="tw-explore__univers">
+                    {foreach from=$tsR.links item=tsL}<li><a href="{$tsL.url|escape:'html':'UTF-8'}">{$tsL.name|escape:'html':'UTF-8'}</a></li>{/foreach}
+                  </ul>
+                {/if}
+              </li>
+            {/foreach}
+          </ul>
+        </div>
         {if $ts_map}
-          {* ADR-331 step 5: the owner's drawing, cleaned twice (on upload, on read); each region a link. *}
-          <figure class="tw-map">
+          <figure class="tw-map" data-tw-map>
             {$ts_map nofilter}
             <figcaption class="tw-map__legend">
-              <span class="tw-map__key is-on"></span> {l s='With univers' d='Modules.Twizauniverse.Shop'}
-              <span class="tw-map__key is-off"></span> {l s='No univers yet' d='Modules.Twizauniverse.Shop'}
+              <span><span class="tw-map__key is-on"></span> {l s='With univers' d='Modules.Twizauniverse.Shop'}</span>
+              <span><span class="tw-map__key is-off"></span> {l s='No univers yet' d='Modules.Twizauniverse.Shop'}</span>
             </figcaption>
+            {if $ts_map_credit.text}
+              <p class="tw-map__credit">{if $ts_map_credit.url}<a href="{$ts_map_credit.url|escape:'html':'UTF-8'}" rel="noopener license" target="_blank">{$ts_map_credit.text|escape:'html':'UTF-8'}</a>{else}{$ts_map_credit.text|escape:'html':'UTF-8'}{/if}</p>
+            {/if}
+            <div class="tw-map__tip" aria-hidden="true" hidden></div>
           </figure>
         {/if}
-        <ul class="tw-place-links">
-          {foreach from=$ts_regions item=tsR}<li><a href="{$tsR.url|escape:'html':'UTF-8'}"{if $tsR.universes} class="is-on"{/if}>{$tsR.name|escape:'html':'UTF-8'} <span>{$tsR.products|intval}</span></a></li>{/foreach}
-        </ul>
-      </nav>
+      </section>
     {/if}
 
     {foreach from=$ts_universe_groups item=tsG}

@@ -26,6 +26,16 @@ class TwizauniverseUniversesModuleFrontController extends ModuleFrontController
     /** @var TwizaUniverse */
     public $module;
 
+    /** The map's small tooltip — progressive: without it, each region still has its title and its link. */
+    public function setMedia()
+    {
+        parent::setMedia();
+
+        if ((new RegionMap())->exists()) {
+            $this->registerJavascript('tw-region-map', 'modules/twizauniverse/views/js/region-map.js', ['position' => 'bottom', 'priority' => 200]);
+        }
+    }
+
     public function initContent()
     {
         parent::initContent();
@@ -59,7 +69,10 @@ class TwizauniverseUniversesModuleFrontController extends ModuleFrontController
 
         foreach ($regions as $i => $r) {
             $id = (int) $r['id'];
-            $regions[$i]['universes'] = isset($groups[$id]) ? count($groups[$id]['universes']) : 0;
+            $regions[$i]['links'] = isset($groups[$id]) ? array_map(static function (array $c): array {
+                return ['name' => (string) $c['name'], 'url' => (string) $c['url']];
+            }, $groups[$id]['universes']) : [];
+            $regions[$i]['universes'] = count($regions[$i]['links']);
             $regions[$i]['products'] = $products->count(PlacePageRules::REGION, $id);
             $byCode[$r['code']] = $regions[$i];
         }
@@ -79,6 +92,7 @@ class TwizauniverseUniversesModuleFrontController extends ModuleFrontController
             })),
             'ts_regions' => $regions,
             'ts_map' => $mapSvg,
+            'ts_map_credit' => RegionMap::credit(),
             'ts_universe_root' => $rootRow === null ? null : [
                 'name' => (string) $rootRow['name'],
                 'url' => $directory->link($root, (string) $rootRow['link_rewrite'], true, $idLang),
