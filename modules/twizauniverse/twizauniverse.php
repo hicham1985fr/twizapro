@@ -33,7 +33,7 @@ use Twiza\Universe\Universe\Infrastructure\UniverseRepository;
 
 class TwizaUniverse extends Module
 {
-    public const MODULE_VERSION = '1.6.0';
+    public const MODULE_VERSION = '1.7.0';
 
     /** ADR-331 step 2: the univers' addresses, and the old univers categories sent on. */
     public const HOOKS = ['moduleRoutes', 'actionDispatcher'];
@@ -47,6 +47,9 @@ class TwizaUniverse extends Module
     /** The univers screen (ADR-331 step 2c), beside it, with the same access rights. */
     public const UNIVERSE_TAB_CLASS = 'AdminTwizaUniverse';
 
+    /** The pages of the regions and cities (ADR-331 step 4), beside them. */
+    public const PLACE_TAB_CLASS = 'AdminTwizaPlacePage';
+
     /** The screen it replaces in twizasolidarity, whose access rights it inherits. */
     public const LEGACY_GEOGRAPHY_TAB_CLASS = 'AdminTsGeography';
 
@@ -57,7 +60,8 @@ class TwizaUniverse extends Module
     public const TABLES = ['ts_geo_region', 'ts_geo_region_lang', 'ts_geo_province', 'ts_geo_province_lang',
         'ts_geo_city', 'ts_geo_city_lang', 'ts_geo_alias', 'ts_geo_postcode', 'ts_geo_locality', 'ts_geo_locality_lang',
         'ts_universe', 'ts_universe_lang', 'ts_universe_place', 'ts_universe_category', 'ts_universe_product',
-        'ts_universe_exclusion', 'ts_universe_run', 'ts_universe_run_change', 'ts_universe_feature'];
+        'ts_universe_exclusion', 'ts_universe_run', 'ts_universe_run_change', 'ts_universe_feature',
+        'ts_place_page', 'ts_place_page_lang', 'ts_place_card', 'ts_place_card_lang'];
 
     public function __construct()
     {
@@ -94,13 +98,14 @@ class TwizaUniverse extends Module
             && $this->seedRegions()
             && $this->registerHook(self::HOOKS)
             && $this->installTab()
-            && $this->installUniverseTab();
+            && $this->installUniverseTab()
+            && $this->installPlaceTab();
     }
 
     /** The geography is business data — partners stand on it — so an uninstall never drops it. */
     public function uninstall()
     {
-        foreach ([self::UNIVERSE_TAB_CLASS, self::GEOGRAPHY_TAB_CLASS] as $class) {
+        foreach ([self::PLACE_TAB_CLASS, self::UNIVERSE_TAB_CLASS, self::GEOGRAPHY_TAB_CLASS] as $class) {
             $idTab = (int) Tab::getIdFromClassName($class);
 
             if ($idTab > 0) {
@@ -226,6 +231,39 @@ class TwizaUniverse extends Module
         return true;
     }
 
+    /** The pages of the places, right after the univers screen, with the geography's rights. */
+    public function installPlaceTab(): bool
+    {
+        $idAfter = (int) Tab::getIdFromClassName(self::UNIVERSE_TAB_CLASS);
+        $idTab = (int) Tab::getIdFromClassName(self::PLACE_TAB_CLASS);
+        $tab = new Tab($idTab > 0 ? $idTab : null);
+        $tab->class_name = self::PLACE_TAB_CLASS;
+        $tab->module = $this->name;
+        $tab->id_parent = $idAfter > 0 ? (int) (new Tab($idAfter))->id_parent : 0;
+        $tab->active = 1;
+        $tab->icon = 'place';
+        $tab->name = [];
+
+        $names = ['fr' => 'Pages des lieux', 'ar' => 'صفحات الأماكن', 'en' => 'Pages of the places'];
+
+        foreach (Language::getLanguages(false) as $language) {
+            $iso = strtolower((string) $language['iso_code']);
+            $tab->name[(int) $language['id_lang']] = $names[$iso] ?? $names['en'];
+        }
+
+        if (!($idTab > 0 ? $tab->update() : $tab->add())) {
+            return false;
+        }
+
+        if ($idTab < 1 && $idAfter > 0) {
+            $tab->updatePosition(false, (int) (new Tab($idAfter))->position + 1);
+        }
+
+        $this->inheritAccess(self::GEOGRAPHY_TAB_CLASS, self::PLACE_TAB_CLASS);
+
+        return true;
+    }
+
     /** Every profile that held a right on the old screen gets the same right on this one. */
     private function inheritAccess(string $fromClass, string $toClass): void
     {
@@ -284,6 +322,22 @@ class TwizaUniverse extends Module
                 'rule' => 'univers/{rewrite}',
                 'keywords' => ['rewrite' => ['regexp' => '[_a-zA-Z0-9-]+', 'param' => 'rewrite']],
                 'params' => ['fc' => 'module', 'module' => $this->name, 'controller' => 'universe'],
+            ],
+            /* ADR-331 step 4 — a region's and a city's page. The id, because
+               Morocco has more than one city of a name; the name, for people. */
+            'module-twizauniverse-region' => [
+                'controller' => 'region',
+                'rule' => 'region/{id_place}-{rewrite}',
+                'keywords' => ['id_place' => ['regexp' => '[0-9]+', 'param' => 'id_place'],
+                    'rewrite' => ['regexp' => '[_a-zA-Z0-9-]*', 'param' => 'rewrite']],
+                'params' => ['fc' => 'module', 'module' => $this->name, 'controller' => 'region'],
+            ],
+            'module-twizauniverse-city' => [
+                'controller' => 'city',
+                'rule' => 'ville/{id_place}-{rewrite}',
+                'keywords' => ['id_place' => ['regexp' => '[0-9]+', 'param' => 'id_place'],
+                    'rewrite' => ['regexp' => '[_a-zA-Z0-9-]*', 'param' => 'rewrite']],
+                'params' => ['fc' => 'module', 'module' => $this->name, 'controller' => 'city'],
             ],
         ];
     }
