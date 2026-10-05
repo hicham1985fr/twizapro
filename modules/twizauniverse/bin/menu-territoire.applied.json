@@ -1,0 +1,26 @@
+{
+    "applied_at": "2026-10-05 02:12:09",
+    "menu": [
+        {
+            "id_linksmenutop": "10",
+            "id_lang": "1",
+            "id_shop": "1",
+            "label": "Regions",
+            "link": "\/en\/content\/14-territoires"
+        },
+        {
+            "id_linksmenutop": "10",
+            "id_lang": "2",
+            "id_shop": "1",
+            "label": "Territoire",
+            "link": "\/fr\/content\/14-territoires"
+        },
+        {
+            "id_linksmenutop": "10",
+            "id_lang": "3",
+            "id_shop": "1",
+            "label": "المناطق",
+            "link": "\/ar\/content\/14-territoires"
+        }
+    ]
+}
