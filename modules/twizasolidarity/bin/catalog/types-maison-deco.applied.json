@@ -1,0 +1,215 @@
+{
+    "applied_at": "2026-10-05 23:14:40",
+    "created_values": [
+        160,
+        161,
+        162,
+        163,
+        164,
+        165,
+        166,
+        167,
+        168,
+        169,
+        170,
+        171,
+        172
+    ],
+    "written": [
+        {
+            "product": 1584,
+            "value": 100
+        },
+        {
+            "product": 1585,
+            "value": 100
+        },
+        {
+            "product": 1586,
+            "value": 100
+        },
+        {
+            "product": 1587,
+            "value": 100
+        },
+        {
+            "product": 1950,
+            "value": 100
+        },
+        {
+            "product": 1562,
+            "value": 100
+        },
+        {
+            "product": 1588,
+            "value": 100
+        },
+        {
+            "product": 2034,
+            "value": 124
+        },
+        {
+            "product": 2031,
+            "value": 124
+        },
+        {
+            "product": 2032,
+            "value": 124
+        },
+        {
+            "product": 1742,
+            "value": 160
+        },
+        {
+            "product": 1743,
+            "value": 160
+        },
+        {
+            "product": 1744,
+            "value": 160
+        },
+        {
+            "product": 1745,
+            "value": 160
+        },
+        {
+            "product": 2016,
+            "value": 160
+        },
+        {
+            "product": 1973,
+            "value": 160
+        },
+        {
+            "product": 1996,
+            "value": 160
+        },
+        {
+            "product": 1997,
+            "value": 160
+        },
+        {
+            "product": 2035,
+            "value": 161
+        },
+        {
+            "product": 2036,
+            "value": 161
+        },
+        {
+            "product": 2037,
+            "value": 161
+        },
+        {
+            "product": 2038,
+            "value": 161
+        },
+        {
+            "product": 2039,
+            "value": 161
+        },
+        {
+            "product": 1915,
+            "value": 162
+        },
+        {
+            "product": 1916,
+            "value": 162
+        },
+        {
+            "product": 1929,
+            "value": 162
+        },
+        {
+            "product": 1912,
+            "value": 163
+        },
+        {
+            "product": 1707,
+            "value": 164
+        },
+        {
+            "product": 1708,
+            "value": 164
+        },
+        {
+            "product": 1709,
+            "value": 164
+        },
+        {
+            "product": 1710,
+            "value": 164
+        },
+        {
+            "product": 1868,
+            "value": 164
+        },
+        {
+            "product": 1870,
+            "value": 164
+        },
+        {
+            "product": 1871,
+            "value": 165
+        },
+        {
+            "product": 1869,
+            "value": 166
+        },
+        {
+            "product": 1873,
+            "value": 166
+        },
+        {
+            "product": 1624,
+            "value": 167
+        },
+        {
+            "product": 2068,
+            "value": 169
+        },
+        {
+            "product": 2065,
+            "value": 170
+        },
+        {
+            "product": 2066,
+            "value": 170
+        },
+        {
+            "product": 2067,
+            "value": 170
+        },
+        {
+            "product": 2134,
+            "value": 121
+        },
+        {
+            "product": 2069,
+            "value": 121
+        },
+        {
+            "product": 1771,
+            "value": 98
+        },
+        {
+            "product": 2137,
+            "value": 47
+        },
+        {
+            "product": 2135,
+            "value": 171
+        },
+        {
+            "product": 1884,
+            "value": 172
+        }
+    ],
+    "retyped": [
+        {
+            "product": 2133,
+            "from": 121,
+            "to": 168
+        }
+    ]
+}
