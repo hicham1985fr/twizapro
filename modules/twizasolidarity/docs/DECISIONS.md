@@ -8691,3 +8691,26 @@ leaving them external, which P17-E4 already flagged as a durability risk.
   undoes it); automatic runs switched ON. Still thin, and why: the partners
   near Boujaad, Beni Ouarain and Taznakht offer no zerbia or hanbel, and no
   partner stands in the city of Fès — the data, not the rule.
+- **Step 3b done — 2026-10-05 (owner: « نعم، ابدأ بربط فلتر Origine »).**
+  twizauniverse 1.6.0: `ts_universe.id_feature_value`. The product feature
+  « Origine » — the theme shows it as the « Univers » filter — now mirrors
+  the univers: a product carries a univers' value exactly when it is in that
+  univers (rule or hand) and the univers is open. `OriginSync` runs after
+  every membership run, every write in the univers screen, every undo, and
+  as the hourly repair; it touches only the values mapped to a univers, and
+  drops the filter cache after a change, outside any transaction. A univers
+  gets its value (named after it, every language) with its first member;
+  deleting a univers takes its value off every product first.
+  `bin/origin-v1.php` (ledger of every « Origine » row + `--rollback`): the
+  five existing values adopted by the five carpet univers, names kept; first
+  sync +1 −1 — #2021 now « Azilal »; #2004 « Miel de Daghmous » loses
+  « Azilal »: a honey is not in « Tapis d'Azilal », and under a filter named
+  « Univers » it showed among its rugs. Its place of origin is not lost: it
+  is in the ledger, and belongs to a univers of its own (a terroir one) if
+  the owner wants one. Verified: the filter on 203 and the Marketplace in FR
+  and AR — « Azilal (2) », filtering shows #1251 and #2021.
+  The owner's earlier « migrate the six products as manual members » was
+  NOT done for #2004, for the reason above; the other five were members.
+  Incident: a ROLLBACK trial of the value creation was committed by
+  `FeatureValue::add()` itself; value 159 was removed by hand, nothing
+  carried it.
