@@ -24,10 +24,6 @@ RewriteCond %{REQUEST_URI}?%{QUERY_STRING} ^/module/cooperativemaker/detail/?\?.
 RewriteRule ^ /module/twizasolidarity/cooperative?id_cooperative=%1 [R=301,L]
 RewriteRule ^([a-z]{2})/module/cooperativemaker/(list|detail)/?$ /$1/module/twizasolidarity/cooperatives [R=301,L]
 RewriteRule ^module/cooperativemaker/(list|detail)/?$ /module/twizasolidarity/cooperatives [R=301,L]
-# Product 1999 « Cadre photo numérique »: its address had lost the « é » (num-rique);
-# corrected on 2026-10-05 at the owner's request, the old one answers 301 (the shop's
-# own canonical redirect is a 302: PS_CANONICAL_REDIRECT = 1).
-RewriteRule ^([a-z]{2})/product/([^/]+)/cadre-photo-num-rique-1999\.html$ /$1/product/$2/cadre-photo-numerique-1999.html [R=301,L]
 </IfModule>
 
 # ~~start~~ Do not remove this comment, Prestashop will keep automatically the code outside this comment when .htaccess will be generated again
