@@ -48,10 +48,28 @@ final class RegionMapSvg
         }, range(1, 12));
     }
 
-    /** « MA01 », « ma-1 », « MA-01 » → « MA-01 »; anything else → ''. */
+    /**
+     * The regions' names as maps spell them in addresses (the kit the owner
+     * supplied on 2026-10-05 identifies each region so: « fes-meknes »), and
+     * as this shop does (« l-oriental »).
+     */
+    public const SLUGS = ['tanger-tetouan-al-hoceima' => 1, 'oriental' => 2, 'l-oriental' => 2, 'fes-meknes' => 3,
+        'rabat-sale-kenitra' => 4, 'beni-mellal-khenifra' => 5, 'casablanca-settat' => 6, 'marrakech-safi' => 7,
+        'draa-tafilalet' => 8, 'souss-massa' => 9, 'guelmim-oued-noun' => 10, 'laayoune-sakia-el-hamra' => 11,
+        'dakhla-oued-ed-dahab' => 12];
+
+    /** « MA01 », « ma-1 », « MA-01 », « fes-meknes » → « MA-01 »…; anything else → ''. */
     public static function code(string $raw): string
     {
-        return preg_match('/^MA[-_ ]?0?([1-9]|1[0-2])$/i', trim($raw), $m) === 1 ? sprintf('MA-%02d', (int) $m[1]) : '';
+        $raw = trim($raw);
+
+        if (preg_match('/^MA[-_ ]?0?([1-9]|1[0-2])$/i', $raw, $m) === 1) {
+            return sprintf('MA-%02d', (int) $m[1]);
+        }
+
+        $slug = strtolower($raw);
+
+        return isset(self::SLUGS[$slug]) ? sprintf('MA-%02d', self::SLUGS[$slug]) : '';
     }
 
     /**
@@ -134,7 +152,7 @@ final class RegionMapSvg
      *
      * @param string[] $found
      */
-    private static function copy(\DOMElement $node, \DOMDocument $out, array &$found): ?\DOMElement
+    private static function copy(\DOMElement $node, \DOMDocument $out, array &$found, string &$inherited = ''): ?\DOMElement
     {
         $name = strtolower($node->localName);
 
@@ -166,8 +184,16 @@ final class RegionMapSvg
             if ($code !== '') {
                 $el->setAttribute('data-region', $code);
                 $found[] = $code;
+                $inherited = '';
                 break;
             }
+        }
+
+        /* A region named by the link that wrapped it: its first shape takes the name. */
+        if ($inherited !== '' && !$el->hasAttribute('data-region') && in_array($name, ['g', 'path', 'polygon', 'polyline', 'rect', 'circle', 'ellipse'], true)) {
+            $el->setAttribute('data-region', $inherited);
+            $found[] = $inherited;
+            $inherited = '';
         }
 
         self::copyChildren($node, $el, $out, $found, $name);
@@ -184,11 +210,26 @@ final class RegionMapSvg
      */
     private static function copyChildren(\DOMElement $node, \DOMElement $el, \DOMDocument $out, array &$found, string $name): void
     {
+        $inherited = '';
+
+        if ($name === 'a') {
+            foreach (['data-region', 'data-code', 'id'] as $key) {
+                $inherited = self::code((string) $node->getAttribute($key));
+
+                if ($inherited !== '') {
+                    break;
+                }
+            }
+        }
+
         foreach ($node->childNodes as $child) {
             if ($child instanceof \DOMElement && strtolower($child->localName) === 'a') {
                 self::copyChildren($child, $el, $out, $found, 'a');
+            } elseif ($child instanceof \DOMElement && $name === 'a' && in_array(strtolower($child->localName), ['title', 'desc'], true)) {
+                /* The link's own title goes with the link: the page writes its own. */
+                continue;
             } elseif ($child instanceof \DOMElement) {
-                $copy = self::copy($child, $out, $found);
+                $copy = self::copy($child, $out, $found, $inherited);
 
                 if ($copy !== null) {
                     $el->appendChild($copy);
