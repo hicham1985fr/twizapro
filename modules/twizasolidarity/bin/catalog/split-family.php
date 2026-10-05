@@ -91,7 +91,7 @@ foreach (array_slice($argv, 1) as $arg) {
  */
 $families = [];
 
-foreach ([207, 214, 215] as $idFamily) {
+foreach ([207, 214, 215, 204] as $idFamily) {
     foreach (\Twiza\Tags\Domain\ShelfMap::shelves($idFamily) as $slug => $shelf) {
         unset($shelf['id']);
         $families[$idFamily][$slug] = $shelf;
