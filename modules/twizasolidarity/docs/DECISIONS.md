@@ -8586,3 +8586,30 @@ leaving them external, which P17-E4 already flagged as a durability risk.
   byte-identical before and after; the geography, partners and sales-point
   screens render in FR and AR; a locality added, disabled and deleted through
   the screen, nothing left; `geography-coverage.php` runs from its new place.
+- **Step 2 done — 2026-10-05 (owner: « نعم، ابدأ بالخطوة الثانية »).**
+  2a — the entity (twizauniverse 1.1.0, `Twiza\Universe\Universe`): five
+  tables (`ts_universe`, `_lang`, `_place`, `_category`, `_product`); a
+  scope is any set of places at any level, and containment is ancestry
+  (`Scope::holds`, `Scope::inside`) — univers nest without a declared parent.
+  Data (`bin/univers-v1.php`, ledger + `--rollback`): « Maroc » (root, the
+  whole country, category 2), the five carpet univers on their provinces /
+  city with category 134, « Cuivre de Fès » on Fès with category 133; the one
+  product of each old univers category kept as a manual member.
+  2b — the storefront (1.2.0): `/univers` (the index, region by region, until
+  the map of step 5) and `/univers/{rewrite}` (the shop's product list under
+  the univers' photo, region, line, count and story, and the univers inside
+  it); « Maroc » answers 302 to the Marketplace (§8); an unknown univers 404.
+  The Marketplace showcase, the univers list of twizasolidarity and the
+  public count read `UniverseDirectory`. `bin/univers-redirects.php` (ledger
+  + `--rollback`) switched « Nos Univers » (194) and 195–199 off, set
+  `TS_UNIVERSE_REDIRECTS` (194 → the index, each child → its univers, 301 in
+  the visitor's language, from `actionDispatcher`) and pointed the main
+  menu's « Univers » link at `/univers` (FR + AR).
+  Found on the way: a `ProductListingFrontController` is not a
+  `ModuleFrontController` — `$this->module` is null until fetched; and a
+  `php_self` on it makes `FrontController::init` build the canonical link
+  without the rewrite, which throws (500 on the web, fine from the CLI).
+  « Cuivre de Fès » has no member yet (the copper products left the univers
+  in ADR-328); empty univers are kept off the index and the showcase until
+  the membership engine (step 3) fills it. The public count is therefore 5.
+  Next: 2c, the back-office univers screen.
