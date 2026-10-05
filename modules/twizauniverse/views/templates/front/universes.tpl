@@ -1,8 +1,8 @@
 {**
  * TWIZA Universe — every univers, by region (ADR-331 step 2).
  *
- * Until the map of Morocco arrives (step 5): the regions in order, each with
- * the univers drawn in it. « Maroc », the whole country, leads to the
+ * The map of Morocco when the owner has uploaded one (step 5), the twelve
+ * regions with their counts, then the univers region by region. « Maroc », the whole country, leads to the
  * Marketplace.
  *}
 {extends file='page.tpl'}
@@ -20,8 +20,18 @@
     {if $ts_regions}
       <nav class="tw-uv-regions" aria-label="{l s='The regions' d='Modules.Twizauniverse.Shop'}">
         <h2 class="tw-uv-h2">{l s='The regions' d='Modules.Twizauniverse.Shop'}</h2>
+        {if $ts_map}
+          {* ADR-331 step 5: the owner's drawing, cleaned twice (on upload, on read); each region a link. *}
+          <figure class="tw-map">
+            {$ts_map nofilter}
+            <figcaption class="tw-map__legend">
+              <span class="tw-map__key is-on"></span> {l s='With univers' d='Modules.Twizauniverse.Shop'}
+              <span class="tw-map__key is-off"></span> {l s='No univers yet' d='Modules.Twizauniverse.Shop'}
+            </figcaption>
+          </figure>
+        {/if}
         <ul class="tw-place-links">
-          {foreach from=$ts_regions item=tsR}<li><a href="{$tsR.url|escape:'html':'UTF-8'}">{$tsR.name|escape:'html':'UTF-8'}</a></li>{/foreach}
+          {foreach from=$ts_regions item=tsR}<li><a href="{$tsR.url|escape:'html':'UTF-8'}"{if $tsR.universes} class="is-on"{/if}>{$tsR.name|escape:'html':'UTF-8'} <span>{$tsR.products|intval}</span></a></li>{/foreach}
         </ul>
       </nav>
     {/if}

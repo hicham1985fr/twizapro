@@ -11,6 +11,8 @@
 
 use Twiza\Universe\Geography\Infrastructure\GeographyRepository;
 use Twiza\Universe\Universe\Application\PlacePages;
+use Twiza\Universe\Universe\Application\RegionMap;
+use Twiza\Universe\Universe\Infrastructure\PlaceProductsQuery;
 use Twiza\Universe\Universe\Application\UniverseDirectory;
 use Twiza\Universe\Universe\Domain\PlacePageRules;
 use Twiza\Universe\Universe\Infrastructure\UniverseRepository;
@@ -39,7 +41,7 @@ class TwizauniverseUniversesModuleFrontController extends ModuleFrontController
             if ((int) $region['active'] === 1 && (string) $region['code'] !== PlacePageRules::UNPLACED_REGION) {
                 $url = $places->link(PlacePageRules::REGION, (int) $region['id_ts_geo_region'], $idLang);
                 $groups[(int) $region['id_ts_geo_region']] = ['name' => (string) $region['name'], 'url' => $url, 'universes' => []];
-                $regions[] = ['name' => (string) $region['name'], 'url' => $url];
+                $regions[] = ['id' => (int) $region['id_ts_geo_region'], 'code' => (string) $region['code'], 'name' => (string) $region['name'], 'url' => $url];
             }
         }
 
@@ -49,6 +51,25 @@ class TwizauniverseUniversesModuleFrontController extends ModuleFrontController
             $groups[isset($groups[$card['id_region']]) ? $card['id_region'] : 0]['universes'][] = $card;
         }
 
+        /* ADR-331 step 5 — the map, when the owner has uploaded one; and the
+           same counts on the list of regions, which stays under it. */
+        $map = new RegionMap();
+        $products = new PlaceProductsQuery();
+        $byCode = [];
+
+        foreach ($regions as $i => $r) {
+            $id = (int) $r['id'];
+            $regions[$i]['universes'] = isset($groups[$id]) ? count($groups[$id]['universes']) : 0;
+            $regions[$i]['products'] = $products->count(PlacePageRules::REGION, $id);
+            $byCode[$r['code']] = $regions[$i];
+        }
+
+        $mapSvg = $map->exists() ? $map->render($byCode, [
+            'universes' => $this->module->tShop('Univers: %count%'),
+            'products' => $this->module->tShop('%count% creation(s)'),
+            'none' => $this->module->tShop('No univers yet'),
+        ]) : '';
+
         $root = $repository->rootId();
         $rootRow = $root > 0 ? $repository->get($root, $idLang) : null;
 
@@ -57,6 +78,7 @@ class TwizauniverseUniversesModuleFrontController extends ModuleFrontController
                 return $g['universes'] !== [];
             })),
             'ts_regions' => $regions,
+            'ts_map' => $mapSvg,
             'ts_universe_root' => $rootRow === null ? null : [
                 'name' => (string) $rootRow['name'],
                 'url' => $directory->link($root, (string) $rootRow['link_rewrite'], true, $idLang),
