@@ -315,12 +315,56 @@
     {/if}
   </div>
 
+  {* ─────────────────────────── the product types ─────────────────────────── *}
+  {if !$ts_is_root}
+  <div class="panel">
+    <div class="panel-heading"><i class="icon-tag"></i> {l s='Admitted product types' d='Modules.Twizauniverse.Admin'} <span class="badge">{$ts_types|@count}</span></div>
+    <p class="ts-intro">{l s='Beside its categories, a univers may admit products by what they are: a « Type » (Zerbia, Hanbel) or a « Matière » (Cuivre). A product joins when it is in an admitted category OR of an admitted type. For « Tapis d’Azilal », the type Zerbia alone keeps a boucherouite out.' d='Modules.Twizauniverse.Admin'}</p>
+    {if $ts_types}
+      <ul class="ts-uv-chips">
+        {foreach from=$ts_types item=tp}
+          <li class="ts-uv-chip">{$tp.label|escape:'html':'UTF-8'}
+            {if $ts_can_edit}
+              <form method="post" action="{$ts_form_action|escape:'html':'UTF-8'}&amp;id_ts_universe={$tsId}" class="ts-inline-form">
+                <input type="hidden" name="id_ts_universe" value="{$tsId}"><input type="hidden" name="id_feature_value" value="{$tp.id|intval}">
+                <button type="submit" name="submitTsUniverseTypeRemove" class="btn btn-link btn-xs" title="{l s='Remove' d='Modules.Twizauniverse.Admin'}">×</button>
+              </form>
+            {/if}
+          </li>
+        {/foreach}
+      </ul>
+    {else}
+      <p><span class="ts-badge ts-info">{l s='No product type: only the categories count.' d='Modules.Twizauniverse.Admin'}</span></p>
+    {/if}
+    {if $ts_can_edit}
+      <form method="post" action="{$ts_form_action|escape:'html':'UTF-8'}&amp;id_ts_universe={$tsId}" class="ts-uv-add">
+        <input type="hidden" name="id_ts_universe" value="{$tsId}">
+        <div class="row">
+          <div class="col-lg-8">
+            <select class="form-control" name="id_feature_value">
+              {assign var=tsGroup value=''}
+              {foreach from=$ts_type_options item=o}
+                {if $o.feature != $tsGroup}{if $tsGroup != ''}</optgroup>{/if}<optgroup label="{$o.feature|escape:'html':'UTF-8'}">{assign var=tsGroup value=$o.feature}{/if}
+                <option value="{$o.id_feature_value|intval}">{$o.value|escape:'html':'UTF-8'} ({$o.products|intval})</option>
+              {/foreach}
+              {if $tsGroup != ''}</optgroup>{/if}
+            </select>
+          </div>
+          <div class="col-lg-2">
+            <button type="submit" name="submitTsUniverseType" class="btn btn-primary btn-block"><i class="icon-plus"></i> {l s='Add' d='Modules.Twizauniverse.Admin'}</button>
+          </div>
+        </div>
+      </form>
+    {/if}
+  </div>
+  {/if}
+
   {* ─────────────────────────── the rule ─────────────────────────── *}
   {if $ts_rule}
     <div class="panel">
       <div class="panel-heading"><i class="icon-cogs"></i> {l s='Membership rule' d='Modules.Twizauniverse.Admin'}</div>
       {if !$ts_rule.ready}
-        <p><span class="ts-badge ts-warning">{l s='The rule needs a scope and at least one category.' d='Modules.Twizauniverse.Admin'}</span></p>
+        <p><span class="ts-badge ts-warning">{l s='The rule needs a scope, and at least one category or product type.' d='Modules.Twizauniverse.Admin'}</span></p>
       {else}
         <p>{l s='The rule finds %found% product(s) here. Put in by hand and also found: %manual%. Excluded: %excluded%.' d='Modules.Twizauniverse.Admin' sprintf=['%found%' => $ts_rule.found, '%manual%' => $ts_rule.manual, '%excluded%' => $ts_rule.excluded]}</p>
         {if $ts_rule.add || $ts_rule.remove}

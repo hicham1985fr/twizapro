@@ -51,6 +51,7 @@ class AdminTwizaUniverseController extends ModuleAdminController
         'created' => 'Univers created. Now give it a scope and its categories.',
         'place' => 'Scope updated.',
         'category' => 'Categories updated.',
+        'type' => 'Product types updated.',
         'product' => 'Products updated.',
         'toggled' => 'Univers updated.',
         'deleted' => 'Univers deleted.',
@@ -127,7 +128,7 @@ class AdminTwizaUniverseController extends ModuleAdminController
         $actions = ['submitTsUniverse', 'submitTsUniversePlace', 'submitTsUniversePlaceRemove', 'submitTsUniverseCategory',
             'submitTsUniverseCategoryRemove', 'submitTsUniverseProduct', 'submitTsUniverseProductRemove',
             'submitTsUniverseToggle', 'submitTsUniverseDelete', 'submitTsUniverseRule', 'submitTsUniverseExclude',
-            'submitTsUniverseLift', 'submitTsUniverseAuto', 'submitTsUniverseUndo'];
+            'submitTsUniverseLift', 'submitTsUniverseAuto', 'submitTsUniverseUndo', 'submitTsUniverseType', 'submitTsUniverseTypeRemove'];
         $action = '';
 
         foreach ($actions as $candidate) {
@@ -207,6 +208,12 @@ class AdminTwizaUniverseController extends ModuleAdminController
                 break;
             case 'submitTsUniverseUndo':
                 $this->processUniverseUndo();
+                break;
+            case 'submitTsUniverseType':
+                $this->processUniverseType($id, true);
+                break;
+            case 'submitTsUniverseTypeRemove':
+                $this->processUniverseType($id, false);
                 break;
         }
 
@@ -529,6 +536,29 @@ class AdminTwizaUniverseController extends ModuleAdminController
         $this->done('deleted', $id, 'deleted univers #' . $id . ' ' . $universe['code']);
     }
 
+    /** The product types (feature values) a univers admits beside its categories. */
+    private function processUniverseType(int $id, bool $add): void
+    {
+        $idValue = (int) Tools::getValue('id_feature_value');
+        $current = $this->repository->features($id);
+
+        if ($add) {
+            if ($idValue < 1 || !Validate::isLoadedObject(new FeatureValue($idValue))) {
+                $this->errors[] = $this->module->t('Choose a product type.');
+
+                return;
+            }
+
+            $current[] = $idValue;
+        } else {
+            $current = array_values(array_diff($current, [$idValue]));
+        }
+
+        $this->repository->setFeatures($id, $current);
+        $this->followRule($id);
+        $this->done('type', $id, 'univers #' . $id . ' type ' . ($add ? '+ ' : '- ') . $idValue);
+    }
+
     /** Write the rule for this univers now — what the panel previewed. */
     private function processUniverseRule(int $id, ?array $universe): void
     {
@@ -735,6 +765,8 @@ class AdminTwizaUniverseController extends ModuleAdminController
             'ts_categories' => $categories,
             'ts_category_tree' => $tree,
             'ts_members' => $members,
+            'ts_types' => $this->typeChips($id, $idLang),
+            'ts_type_options' => $this->repository->featureValues($idLang),
             'ts_rule' => $id > 0 && (int) $universe['is_root'] !== 1 ? $this->rulePreview($id, $idLang) : null,
             'ts_exclusions' => $id > 0 ? (new MembershipRepository())->exclusions($id, $idLang) : [],
             'ts_hero_url' => $hero !== '' && $card !== null ? $card['image'] : '',
@@ -810,7 +842,29 @@ class AdminTwizaUniverseController extends ModuleAdminController
 
         return ['found' => count($plan['evidence']), 'add' => $add, 'remove' => $remove,
             'manual' => count($plan['plan']->manual), 'excluded' => count($plan['plan']->excluded),
-            'ready' => $plan['places'] > 0 && $plan['categories'] > 0];
+            'ready' => $plan['places'] > 0 && ($plan['categories'] > 0 || $plan['types'] > 0)];
+    }
+
+    /** @return array<int, array{id: int, label: string}> */
+    private function typeChips(int $id, int $idLang): array
+    {
+        if ($id < 1) {
+            return [];
+        }
+
+        $labels = [];
+
+        foreach ($this->repository->featureValues($idLang) as $v) {
+            $labels[(int) $v['id_feature_value']] = $v['feature'] . ' : ' . $v['value'];
+        }
+
+        $out = [];
+
+        foreach ($this->repository->features($id) as $idValue) {
+            $out[] = ['id' => $idValue, 'label' => $labels[$idValue] ?? ('#' . $idValue)];
+        }
+
+        return $out;
     }
 
     private function levelLabel(string $level): string
