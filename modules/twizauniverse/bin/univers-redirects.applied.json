@@ -1,0 +1,24 @@
+{
+    "applied_at": "2026-10-05 00:45:45",
+    "active": {
+        "194": 1,
+        "195": 1,
+        "196": 1,
+        "197": 1,
+        "198": 1,
+        "199": 1
+    },
+    "redirects_before": "",
+    "menu": [
+        {
+            "id_linksmenutop": "8",
+            "id_lang": "2",
+            "link": "\/fr\/194-nos-univers"
+        },
+        {
+            "id_linksmenutop": "8",
+            "id_lang": "3",
+            "link": "\/ar\/194-nos-univers"
+        }
+    ]
+}
