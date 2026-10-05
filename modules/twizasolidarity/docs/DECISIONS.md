@@ -8821,3 +8821,13 @@ leaving them external, which P17-E4 already flagged as a durability risk.
 - **Seen, not changed:** three descriptions name a maker (« Coopérative
   Rim », « Belkhir Cuir », « l'artiste Souad »), against the rule that no
   maker is named on a product page; reported to the owner.
+- **Owner's answers — 2026-10-05 (« ضع Tapis en cuir في رف الزرابي وأضف الصالونات إلى Mobilier »).**
+  « Tapis en cuir » (1930) ranges on « Tapis » in both families it is in
+  (ShelfMap: 217 in 203, 250 in 204), linked by ShelfSync (+2, nothing
+  taken). The six products of Type « Salon » joined the collection
+  « Mobilier » (208), which had none — it now shows in the collection bar
+  (`twizatags/bin/salons-mobilier.php`, by Type, ledger + `--rollback`). Only
+  the salons: the armchair, the pouf and the dining sets were in the
+  question, not in the answer. « Mobilier » has no filter: six products of
+  one Type pass only « Style » under the rule. Still open: « Cadre photo
+  numérique » (1999); the makers named in three descriptions.
