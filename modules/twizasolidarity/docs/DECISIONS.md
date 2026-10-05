@@ -8764,3 +8764,27 @@ leaving them external, which P17-E4 already flagged as a durability risk.
   the live one: four regions coloured (Fès-Meknès, Rabat-Salé-Kénitra,
   Béni Mellal-Khénifra, Drâa-Tafilalet), eight grey, scripts and a
   javascript: link removed. Not testable from the CLI: the browser upload.
+- **Step 5 done — 2026-10-05 (owner: « في صفحة العوالم يجب إضافة قسم يظهر خارطة المغرب … في ملف morocco-regions-map.zip … »).**
+  The owner's kit (a Laravel integration: SVG, regions.json, Blade, CSS,
+  JS, a prompt) was read for what serves this shop: the drawing — twelve
+  paths, viewBox 0 0 1912 1939, each region wrapped in a link named by its
+  slug. `RegionMapSvg` now reads a region from its slug too (the kit's and
+  this shop's « l-oriental ») and passes a link's region to its first shape;
+  the link, its title and the style are dropped. The drawing is « Régions du
+  Maroc 2016 » by Abdelmajid FETTAH, CC BY-SA 4.0, via Wikimedia Commons
+  (verified on Commons): kept as received in views/img/map/ with a README,
+  installed by `bin/map-v1.php` (ledger + `--rollback`) with the credit the
+  licence requires, printed under the map and editable in « Pages des
+  lieux » (text + https address).
+  /univers has the section « Explorez le Maroc région par région »: the map
+  (regions with univers in the accent colour, the others grey, each a link
+  to its region page) beside the list of the twelve regions with their
+  creations and a link to each of their univers; on a phone, the map first.
+  A small script adds a tooltip (name, univers, creations) on pointer and
+  keyboard focus and lights the region in the list and the map together;
+  without it every region keeps its title and its link.
+  Incident: replacing the old regions block, the splice looked for the end
+  marker « {/if} » and matched a more indented one inside the block; the
+  orphan lines left /univers answering 500 for about ten minutes until it
+  was seen. Fixed; test 1045 checks the template's balance. Lesson: look at
+  the live page right after a template edit, not at the end.
