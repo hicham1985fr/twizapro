@@ -48284,4 +48284,96 @@ $r->test('1038. The univers are entities with pages of their own; the univers ca
         'DECISIONS.md records step 2');
 });
 
+$r->test('1039. The univers screen: the rules a save obeys, the story it cleans, the root it protects (ADR-331 step 2c)', function (TestRunner $r) use ($moduleDir) {
+    $u = twiza_universe_dir();
+    $R = \Twiza\Universe\Universe\Domain\UniverseRules::class;
+    $H = \Twiza\Universe\Universe\Domain\StoryHtml::class;
+    $S = \Twiza\Universe\Universe\Domain\Scope::class;
+
+    /* ── codes and addresses ── */
+    foreach (['cuivre-de-fes', 'maroc', 'tapis-d-azilal', 'a1'] as $ok) {
+        $r->assert($R::isValidCode($ok), $ok . ' is a code');
+    }
+    foreach (['Maroc', 'a', 'cuivre--fes', '-fes', 'fès', 'cuivre_fes', str_repeat('a', 49)] as $bad) {
+        $r->assert(!$R::isValidCode($bad), json_encode($bad) . ' is not a code');
+    }
+    $r->assert($R::isValidRewrite('tapis_d-azilal') && !$R::isValidRewrite('sonde-2c-fès') && !$R::isValidRewrite('مسبار'),
+        'an address is what the route admits: no accent, no Arabic');
+    $r->assertSame(['tagline'], $R::tooLong(['name' => 'x', 'tagline' => str_repeat('é', 256)]), 'lengths are counted in characters, against the column');
+
+    /* ── the scope a save writes ── */
+    $r->assertSame([['level' => 'country', 'id_place' => 0]], $R::scopeToSave(true, [['level' => 'province', 'id_place' => 9]]),
+        'the root keeps the whole country, whatever is posted');
+    $r->assertSame([['level' => 'province', 'id_place' => 9]],
+        $R::scopeToSave(false, [['level' => 'province', 'id_place' => 9], ['level' => 'province', 'id_place' => 9],
+            ['level' => 'douar', 'id_place' => 3], ['level' => 'city', 'id_place' => 0]]),
+        'duplicates, unknown levels and empty places are dropped');
+    $r->assert(!$R::mayDeactivate(true) && $R::mayDeactivate(false), '« Maroc » is never switched off');
+    $r->assert(!$R::mayDelete(1, true, []), 'nor deleted');
+    $r->assert(!$R::mayDelete(4, false, ['197' => 4]) && $R::mayDelete(8, false, ['197' => 4]),
+        'a univers an old address leads to is not deleted; another is');
+    $r->assertSame(['city:1909'], $S::redundant([
+        'city:1909' => ['city:1909', 'province:129', 'region:4', 'country:0'],
+        'province:129' => ['province:129', 'region:4', 'country:0'],
+        'region:5' => ['region:5', 'country:0']]), 'a city beside its own province is marked as already covered');
+
+    /* ── the story ── */
+    $dirty = '<p class="MsoNormal" style="x"><span lang=FR>Les <b onclick="a()">tisserandes</b></span></p><script>alert(1)</script>'
+        . '<a href="javascript:alert(1)">x</a><a href="https://ex.ma" target="_blank">ok</a><a href="//evil">e</a>'
+        . '<img src=x onerror=alert(1)><iframe src=x></iframe><style>p{}</style>';
+    $clean = $H::clean($dirty);
+    $r->assertSame('<p>Les <b>tisserandes</b></p>x<a href="https://ex.ma" rel="noopener">ok</a>e', $clean, 'Word, scripts, frames and unsafe links do not survive');
+    foreach (['script', 'onclick', 'onerror', 'style', 'iframe', 'javascript:', '<img', 'class='] as $gone) {
+        $r->assert(stripos($clean, $gone) === false, $gone . ' is removed from a story');
+    }
+    $r->assertSame("<p>Un<br>\ndeux</p>\n<p>Trois &lt;3</p>", $H::clean("Un\ndeux\n\nTrois <3"), 'plain text: blank lines are paragraphs, and a « < » is text');
+    $r->assertSame('', $H::clean("  \n "), 'an empty story stays empty');
+
+    /* ── the screen ── */
+    $ctl = strip_php_comments((string) file_get_contents($u . '/controllers/admin/AdminTwizaUniverseController.php'));
+    $r->assert(strpos($ctl, "\$_SERVER['REQUEST_METHOD'] !== 'POST'") !== false && strpos($ctl, '$this->access($right)') !== false,
+        'every write is POST and permission-checked');
+    $r->assert(strpos($ctl, "\$right = \$action === 'submitTsUniverseDelete' ? 'delete'") !== false
+        && strpos($ctl, "(string) Tools::getValue('confirm_delete') !== '1'") !== false, 'a deletion needs the delete right and a confirmation');
+    $r->assert(strpos($ctl, 'PrestaShopLogger::addLog(') !== false && strpos($ctl, '$this->redirect_after') !== false,
+        'every write is logged and answered by a redirect');
+    $r->assert(strpos($ctl, 'StoryHtml::clean(') !== false, 'the story is cleaned on save');
+    $r->assert(strpos($ctl, "(string) \$row['source'] !== 'manual'") !== false, 'a product the rule added is not removed by hand');
+    $r->assert(strpos($ctl, 'Tools::replaceAccentedChars(') !== false && strpos($ctl, "&& \$idLang === \$this->defaultLangId") !== false,
+        'an address is made from the default name without accents; another language takes the default one');
+    $r->assert(preg_match('/function process(Save|Delete|Add|Update|Status)\(/', $ctl) !== 1,
+        'no method reuses one of AdminController\'s public process*() names (a fatal error at load)');
+    $r->assert(strpos($ctl, 'self::DONE[$done]') !== false, 'a confirmation in the URL is only ever a known key');
+    $store = (string) file_get_contents($u . '/src/Universe/Infrastructure/HeroImageStore.php');
+    $r->assert(strpos($store, "_PS_IMG_DIR_ . 'twizauniverse/'") !== false && strpos($store, 'getimagesize(') !== false
+        && strpos($store, 'move_uploaded_file(') !== false, 'photos go to img/twizauniverse/, checked by their content');
+    $main = (string) file_get_contents($u . '/twizauniverse.php');
+    $r->assert(strpos($main, "public const UNIVERSE_TAB_CLASS = 'AdminTwizaUniverse';") !== false
+        && strpos($main, '$this->inheritAccess(self::GEOGRAPHY_TAB_CLASS, self::UNIVERSE_TAB_CLASS);') !== false
+        && is_file($u . '/upgrade/upgrade-1.3.0.php'), 'the screen is installed beside the geography one, with its rights (1.3.0)');
+    $dir = (string) file_get_contents($u . '/src/Universe/Application/UniverseDirectory.php');
+    $r->assert(strpos($dir, "(int) \$row['is_root'] === 1 || (int) \$row['products'] < 1 ? 0 : 1") !== false,
+        'the public count is the univers a visitor can open: not the empty ones');
+
+    /* ── French and Arabic ── */
+    $tpl = (string) file_get_contents($u . '/views/templates/admin/universe.tpl');
+    preg_match_all("/l s='([^']*)' d='Modules\\.Twizauniverse\\.Admin'/", $tpl, $m);
+    preg_match_all("/->t\\('([^']*)'/", $ctl, $m2);
+    preg_match_all("/=> '([A-Z][^']*\\.)'/", $ctl, $m3);
+    preg_match_all("/return '([A-Z][^']*)'/", $store, $m4);
+    $strings = array_unique(array_merge($m[1], $m2[1], $m3[1], $m4[1]));
+    $r->assert(count($strings) >= 80, 'the screen\'s strings are found');
+    $missing = [];
+    foreach (['fr-FR', 'ar-SA'] as $loc) {
+        $xlf = (string) file_get_contents($u . '/translations/' . $loc . '/ModulesTwizauniverseAdmin.' . $loc . '.xlf');
+        foreach ($strings as $s) {
+            if (strpos($xlf, 'id="' . sha1($s) . '"') === false) { $missing[] = $loc . ': ' . $s; }
+        }
+    }
+    $r->assertSame([], $missing, 'the univers screen speaks French and Arabic');
+
+    $r->assert(strpos((string) file_get_contents($moduleDir . '/docs/DECISIONS.md'), 'Step 2c done — 2026-10-05') !== false,
+        'DECISIONS.md records step 2c');
+});
+
 exit($r->summary());
