@@ -150,3 +150,60 @@ CREATE TABLE IF NOT EXISTS `PREFIX_ts_geo_locality_lang` (
   `name` VARCHAR(128) NOT NULL,
   PRIMARY KEY (`id_ts_geo_locality`, `id_lang`)
 ) ENGINE=ENGINE_TYPE DEFAULT CHARSET=utf8mb4;
+
+/* ADR-331 step 2 — the univers. An entity, not a category: a name and a page
+   per language, a geographic scope (one or more places at any level, or the
+   country), the categories it admits, and its products. « Maroc » is the
+   root (is_root = 1): the whole country, every category. */
+CREATE TABLE IF NOT EXISTS `PREFIX_ts_universe` (
+  `id_ts_universe` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `code` VARCHAR(48) NOT NULL,
+  `is_root` TINYINT(1) UNSIGNED NOT NULL DEFAULT 0,
+  `active` TINYINT(1) UNSIGNED NOT NULL DEFAULT 1,
+  `position` INT UNSIGNED NOT NULL DEFAULT 0,
+  `hero_image` VARCHAR(255) NULL DEFAULT NULL,
+  `created_by_employee` INT UNSIGNED NOT NULL DEFAULT 0,
+  `created_at` DATETIME NOT NULL,
+  `updated_at` DATETIME NOT NULL,
+  PRIMARY KEY (`id_ts_universe`),
+  UNIQUE KEY `uq_ts_universe_code` (`code`)
+) ENGINE=ENGINE_TYPE DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS `PREFIX_ts_universe_lang` (
+  `id_ts_universe` INT UNSIGNED NOT NULL,
+  `id_lang` INT UNSIGNED NOT NULL,
+  `name` VARCHAR(128) NOT NULL,
+  `link_rewrite` VARCHAR(128) NOT NULL,
+  `tagline` VARCHAR(255) NULL DEFAULT NULL,
+  `story` TEXT NULL,
+  `meta_title` VARCHAR(255) NULL DEFAULT NULL,
+  `meta_description` VARCHAR(512) NULL DEFAULT NULL,
+  PRIMARY KEY (`id_ts_universe`, `id_lang`),
+  KEY `idx_ts_universe_rewrite` (`id_lang`, `link_rewrite`)
+) ENGINE=ENGINE_TYPE DEFAULT CHARSET=utf8mb4;
+
+/* The scope: [level, place]. level = country (id 0) | region | province | city | locality. */
+CREATE TABLE IF NOT EXISTS `PREFIX_ts_universe_place` (
+  `id_ts_universe` INT UNSIGNED NOT NULL,
+  `level` VARCHAR(12) NOT NULL,
+  `id_place` INT UNSIGNED NOT NULL DEFAULT 0,
+  PRIMARY KEY (`id_ts_universe`, `level`, `id_place`)
+) ENGINE=ENGINE_TYPE DEFAULT CHARSET=utf8mb4;
+
+/* The categories it admits, each with its subtree. */
+CREATE TABLE IF NOT EXISTS `PREFIX_ts_universe_category` (
+  `id_ts_universe` INT UNSIGNED NOT NULL,
+  `id_category` INT UNSIGNED NOT NULL,
+  PRIMARY KEY (`id_ts_universe`, `id_category`)
+) ENGINE=ENGINE_TYPE DEFAULT CHARSET=utf8mb4;
+
+/* Its products. source = manual (put by a person) | rule (the engine, step 3). */
+CREATE TABLE IF NOT EXISTS `PREFIX_ts_universe_product` (
+  `id_ts_universe` INT UNSIGNED NOT NULL,
+  `id_product` INT UNSIGNED NOT NULL,
+  `source` VARCHAR(8) NOT NULL DEFAULT 'manual',
+  `created_by_employee` INT UNSIGNED NOT NULL DEFAULT 0,
+  `created_at` DATETIME NOT NULL,
+  PRIMARY KEY (`id_ts_universe`, `id_product`),
+  KEY `idx_ts_universe_product` (`id_product`)
+) ENGINE=ENGINE_TYPE DEFAULT CHARSET=utf8mb4;

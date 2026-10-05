@@ -30,7 +30,7 @@ use Twiza\Universe\Geography\Infrastructure\RegionSeeder;
 
 class TwizaUniverse extends Module
 {
-    public const MODULE_VERSION = '1.0.0';
+    public const MODULE_VERSION = '1.1.0';
 
     /** The geography screen. */
     public const GEOGRAPHY_TAB_CLASS = 'AdminTwizaGeography';
@@ -43,7 +43,8 @@ class TwizaUniverse extends Module
 
     /** The tables. The eight ts_geo_* are kept from twizasolidarity; the locality ones are new. */
     public const TABLES = ['ts_geo_region', 'ts_geo_region_lang', 'ts_geo_province', 'ts_geo_province_lang',
-        'ts_geo_city', 'ts_geo_city_lang', 'ts_geo_alias', 'ts_geo_postcode', 'ts_geo_locality', 'ts_geo_locality_lang'];
+        'ts_geo_city', 'ts_geo_city_lang', 'ts_geo_alias', 'ts_geo_postcode', 'ts_geo_locality', 'ts_geo_locality_lang',
+        'ts_universe', 'ts_universe_lang', 'ts_universe_place', 'ts_universe_category', 'ts_universe_product'];
 
     public function __construct()
     {
