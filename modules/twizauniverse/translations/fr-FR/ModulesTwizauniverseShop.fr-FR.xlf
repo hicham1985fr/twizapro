@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xliff xmlns="urn:oasis:names:tc:xliff:document:1.2" version="1.2">
+  <file source-language="en-US" target-language="fr-FR" datatype="plaintext" original="not.available">
+    <header>
+      <tool tool-id="twizauniverse" tool-name="TWIZA Universe"/>
+    </header>
+    <body>
+      <trans-unit id="eb2bdba96130539c208db53e9b3b67c4b90b7ba1" resname="%count% creation(s)">
+        <source>%count% creation(s)</source>
+        <target>%count% création(s)</target>
+      </trans-unit>
+      <trans-unit id="5f06e486908550967783b1a8808d9e4d0e20240e" resname="All univers">
+        <source>All univers</source>
+        <target>Tous les univers</target>
+      </trans-unit>
+      <trans-unit id="7c454f72685f1f51e98d8a9960409122b8ef30d2" resname="The story">
+        <source>The story</source>
+        <target>L’histoire</target>
+      </trans-unit>
+      <trans-unit id="c1cd30c517504b8129aa909db6cce29bab0dfe50" resname="Univers inside">
+        <source>Univers inside</source>
+        <target>Les univers qu’il abrite</target>
+      </trans-unit>
+      <trans-unit id="2c5023a772d208ca697d93b4d78a291191ee36eb" resname="Our univers">
+        <source>Our univers</source>
+        <target>Nos univers</target>
+      </trans-unit>
+      <trans-unit id="f78ed650d924cef53b673e13905707de51909c8f" resname="Each univers is a territory and the craft it is known for. Browse them region by region.">
+        <source>Each univers is a territory and the craft it is known for. Browse them region by region.</source>
+        <target>Chaque univers est un territoire et le savoir-faire qui fait sa réputation. Parcourez-les région par région.</target>
+      </trans-unit>
+      <trans-unit id="c4404efc686c4b63b9a5973dc520b4a7ce42dfbf" resname="All of Morocco: every creation">
+        <source>All of Morocco: every creation</source>
+        <target>Tout le Maroc : toutes les créations</target>
+      </trans-unit>
+      <trans-unit id="4c9369128544134aff3ed016fc667ade56abe6d4" resname="The univers are being prepared.">
+        <source>The univers are being prepared.</source>
+        <target>Les univers sont en préparation.</target>
+      </trans-unit>
+      <trans-unit id="08771266c907021de086fb4d8ef4b4f70c5d6541" resname="Univers">
+        <source>Univers</source>
+        <target>Univers</target>
+      </trans-unit>
+      <trans-unit id="669aa8f29587fdb36b8e7286c55cb3726e6f5730" resname="Across Morocco">
+        <source>Across Morocco</source>
+        <target>À travers le Maroc</target>
+      </trans-unit>
+    </body>
+  </file>
+</xliff>
