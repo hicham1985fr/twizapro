@@ -6014,7 +6014,8 @@ body.lp-chrome-hidden .tw-product-more{ display:none !important; }
 .tw-uv-hero__region{ margin:0 0 .4rem; color:var(--green-deep); font-size:13px; font-weight:600;
   letter-spacing:.06em; text-transform:uppercase; }
 /* body#universe outranks classic's h1 and the listing header's own sizes */
-#universe .tw-uv-hero .tw-uv-hero__title{ margin:0; color:var(--ink); font-family:var(--font-head);
+#universe .tw-uv-hero .tw-uv-hero__title,
+body.tw-place-page .tw-uv-hero .tw-uv-hero__title{ margin:0; color:var(--ink); font-family:var(--font-head);
   font-size:clamp(28px,3.1vw,46px); line-height:1.08; letter-spacing:-.01em; text-transform:none; }
 .tw-uv-hero__line{ margin:.7rem 0 0; color:#4a4037; font-size:15.5px; line-height:1.62; }
 .tw-uv-hero__meta{ margin:.9rem 0 0; color:var(--muted); font-size:14px; }
@@ -6057,3 +6058,37 @@ body.lp-chrome-hidden .tw-product-more{ display:none !important; }
   .tw-uv-hero__photo{ order:0; min-height:clamp(140px,42vw,200px); }
   .tw-uv-cards{ grid-template-columns:repeat(2, minmax(0,1fr)); gap:14px; }
 }
+/* ============================================================
+   ADR-331 step 4 — the pages of the regions and cities
+   ============================================================
+   The univers hero and story (.tw-uv-*), plus: the counts under the
+   name, the « crafts and know-how » cards, the products under their own
+   heading, and the nearby places as a row of pills. Logical properties:
+   Arabic mirrors. */
+#main.tw-place{ padding-bottom:2.5rem; }
+.tw-place-counts{ list-style:none; margin:.9rem 0 0; padding:0; display:flex; flex-wrap:wrap; gap:8px; }
+.tw-place-counts li{ padding:.3rem .75rem; border-radius:999px; background:#fff; border:1px solid var(--line);
+  color:var(--ink); font-size:13.5px; font-weight:500; }
+.tw-place-hero .tw-uv-hero__meta a{ color:var(--accent-deep); }
+.tw-uv-hero__region a{ color:inherit; text-decoration:underline; text-underline-offset:3px; }
+
+.tw-place-crafts{ margin:0 0 1.75rem; }
+.tw-place-crafts__list{ list-style:none; margin:0; padding:0; display:grid; gap:18px;
+  grid-template-columns:repeat(auto-fill, minmax(min(100%,260px), 1fr)); }
+.tw-place-craft{ border:1px solid var(--line); border-radius:var(--radius); overflow:hidden; background:#fff; }
+.tw-place-craft__photo{ position:relative; display:block; aspect-ratio:3 / 2; background:var(--cream-2); }
+.tw-place-craft__photo img{ position:absolute; inset:0; width:100%; height:100%; max-width:none; object-fit:cover; }
+.tw-place-craft__title{ margin:0; padding:.9rem 1rem 0; font-family:var(--font-head); font-size:18px; color:var(--ink); }
+.tw-place-craft__text{ padding:.4rem 1rem 1rem; color:#4a4037; font-size:14.5px; line-height:1.6; }
+.tw-place-craft__text p{ margin:0 0 .5rem; }
+
+.tw-place-products{ margin:0 0 2rem; }
+.tw-place-near, .tw-uv-regions{ margin:0 0 1.75rem; }
+.tw-place-links{ list-style:none; margin:0; padding:0; display:flex; flex-wrap:wrap; gap:8px; }
+.tw-place-links a{ display:inline-flex; align-items:center; gap:6px; padding:.45rem .9rem; border-radius:999px;
+  border:1px solid var(--line); background:#fff; color:var(--ink); font-size:14px; text-decoration:none; }
+.tw-place-links a span{ color:var(--muted); font-size:12.5px; }
+.tw-place-links a:hover, .tw-place-links a:focus-visible{ border-color:var(--accent-deep); color:var(--accent-deep); text-decoration:none; }
+.tw-uv-region .tw-uv-h2 a{ color:inherit; text-decoration:none; }
+.tw-uv-region .tw-uv-h2 a:hover{ color:var(--accent-deep); }
+.tw-place-back a{ color:var(--accent-deep); font-weight:500; }
