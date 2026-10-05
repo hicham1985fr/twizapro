@@ -985,6 +985,10 @@
         <source>The rule needs a scope, and at least one category or product type.</source>
         <target>La règle a besoin d’un périmètre, et d’au moins une catégorie ou un type de produit.</target>
       </trans-unit>
+      <trans-unit id="33fdf1c80c403e0cca9932b161c827cd6b7e5f47" resname="The « Univers » filter could not follow; it will at the next automatic run.">
+        <source>The « Univers » filter could not follow; it will at the next automatic run.</source>
+        <target>Le filtre « Univers » n’a pas pu suivre ; il le fera au prochain passage automatique.</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

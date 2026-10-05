@@ -985,6 +985,10 @@
         <source>The rule needs a scope, and at least one category or product type.</source>
         <target>تحتاج القاعدة إلى نطاق، وإلى فئة أو نوع منتج واحد على الأقل.</target>
       </trans-unit>
+      <trans-unit id="33fdf1c80c403e0cca9932b161c827cd6b7e5f47" resname="The « Univers » filter could not follow; it will at the next automatic run.">
+        <source>The « Univers » filter could not follow; it will at the next automatic run.</source>
+        <target>تعذّر على فلتر «العوالم» أن يتبع التغيير، وسيتبعه في التشغيل التلقائي القادم.</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>
