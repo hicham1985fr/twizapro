@@ -18,6 +18,12 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/bootstrap.php';
 
+/** ADR-331 — the geography is twizauniverse's; its topics read that module's files. */
+function twiza_universe_dir(): string
+{
+    return dirname(__DIR__, 2) . '/twizauniverse';
+}
+
 /** ADR-328 — main tags are twizatags'; their topics read that module's files. */
 function twiza_tags_dir(): string
 {
@@ -44,7 +50,7 @@ use Twiza\Solidarity\Domain\Receiving\ReceivingValidator;
 use Twiza\Solidarity\Domain\Receiving\SessionStatus;
 use Twiza\Solidarity\Domain\Receiving\ShipmentStatus;
 use Twiza\Solidarity\Domain\Receiving\ShipmentType;
-use Twiza\Solidarity\Domain\Geography\AreaType;
+use Twiza\Universe\Geography\Domain\AreaType;
 use Twiza\Solidarity\Domain\Geography\DeletionOutcome;
 use Twiza\Solidarity\Application\SalesPoint\DefaultFulfilmentService;
 use Twiza\Solidarity\Application\Availability\AvailabilityService;
@@ -81,7 +87,7 @@ use Twiza\Solidarity\Domain\Availability\SupplyOption;
 use Twiza\Solidarity\Domain\Availability\SupplyOptionType;
 use Twiza\Solidarity\Application\Offer\CooperativeStateCascade;
 use Twiza\Solidarity\Application\Stock\StockLedgerService;
-use Twiza\Solidarity\Domain\Geography\GeographyValidator;
+use Twiza\Universe\Geography\Domain\GeographyValidator;
 use Twiza\Solidarity\Domain\Offer\CapacityPeriod;
 use Twiza\Solidarity\Domain\Offer\OfferEligibility;
 use Twiza\Solidarity\Domain\Offer\OfferStatus;
@@ -104,7 +110,7 @@ use Twiza\Solidarity\Domain\SalesPoint\SalesPointStatus;
 use Twiza\Solidarity\Domain\SalesPoint\SalesPointValidator;
 use Twiza\Solidarity\Domain\SalesPoint\SellableEligibility;
 use Twiza\Solidarity\Infrastructure\Installation\ConfigurationInstaller;
-use Twiza\Solidarity\Infrastructure\Installation\RegionSeeder;
+use Twiza\Universe\Geography\Infrastructure\RegionSeeder;
 use Twiza\Solidarity\Infrastructure\Maintenance\FixtureCleaner;
 use Twiza\Solidarity\Infrastructure\Installation\InstallJournal;
 use Twiza\Solidarity\Infrastructure\Installation\Installer;
@@ -348,8 +354,9 @@ $r->test('6. Tab definition is deterministic', function (TestRunner $r) {
     /* THIRTY-TWO since 1.63.0: « روابط بيع معيدي البيع » (ADR-315). */
     /* THIRTY-ONE since 1.72.0: the badges screen left for twizabadges (ADR-327). */
     /* THIRTY since 1.73.0: the main-tags screen left for twizatags (ADR-328). */
-    $r->assertSame(30, count(TabInstaller::tabs()),
-        'thirty tabs: the root, three groups, and twenty-six screens');
+    /* TWENTY-NINE since 1.74.0: the geography screen left for twizauniverse (ADR-331). */
+    $r->assertSame(29, count(TabInstaller::tabs()),
+        'twenty-nine tabs: the root, three groups, and twenty-five screens');
     $r->assertSame(TabInstaller::tabs(), TabInstaller::tabs(), 'tabs() is deterministic');
     $r->assertSame(
         [
@@ -365,7 +372,8 @@ $r->test('6. Tab definition is deterministic', function (TestRunner $r) {
             'AdminTsCooperatives', 'AdminTsCooperativeOffers', 'AdminTsCooperativeUsers',
             'AdminTsSettlements', 'AdminTsCommissions', 'AdminTsPartnerMessages', 'AdminTsPartnerProfiles', 'AdminTsPartnerDocuments', 'AdminTsReferrals', 'AdminTsPointReports', 'AdminTsSupplyCalls', 'AdminTsAdvances', 'AdminTsProductionUnits', 'AdminTsSellerLinks', 'AdminTsReplenishment',
             /* الإعداد */
-            'AdminTsSalesPoints', 'AdminTsGeography', 'AdminTsReceiving',
+            /* AdminTsGeography left for twizauniverse at 1.74.0 (ADR-331). */
+            'AdminTsSalesPoints', 'AdminTsReceiving',
             /* AdminTsBadges left for twizabadges at 1.72.0 (ADR-327). */
             /* CPS §16-2 — the vocabulary the search inherits. Beside the badge
                catalogue for the same reason: decided rarely, read constantly. */
@@ -1209,7 +1217,7 @@ $r->test('23. Integrity diagnostics are strictly read-only', function (TestRunne
     /* Each check names the screen where it is fixed by hand. */
     $r->assert(substr_count($code, "'target'") >= 1, 'each check carries a target screen');
     $r->assert(strpos($code, 'AdminTsCooperatives') !== false, 'targets include the cooperatives screen');
-    $r->assert(strpos($code, 'AdminTsGeography') !== false, 'targets include the geography screen');
+    $r->assert(strpos($code, 'AdminTwizaGeography') !== false, 'targets include the geography screen (twizauniverse\'s since ADR-331)');
 });
 
 /* ── 24. Controllers hold no SQL ──────────────────────────────────────── */
@@ -1293,7 +1301,7 @@ $r->test('26. Deletion reports four distinct outcomes, not a boolean', function 
 
 /* ── 27. The repository re-checks usage inside the transaction ────────── */
 $r->test('27. Guarded deletion re-checks usage inside the transaction', function (TestRunner $r) use ($moduleDir) {
-    $source = (string) file_get_contents($moduleDir . '/src/Infrastructure/Persistence/GeographyRepository.php');
+    $source = (string) file_get_contents(twiza_universe_dir() . '/src/Geography/Infrastructure/GeographyRepository.php');
 
     foreach (['deleteRegion', 'deleteProvince', 'deleteCity'] as $method) {
         $r->assert(strpos($source, 'function ' . $method . '(') !== false, $method . '() exists');
@@ -1717,7 +1725,7 @@ $r->test('35. Nothing imports or links legacy records automatically', function (
 
     /* 2. It writes only geography. */
     $importerCode = strip_php_comments((string) file_get_contents(
-        $moduleDir . '/src/Infrastructure/Geography/GeographyImporter.php'));
+        twiza_universe_dir() . '/src/Geography/Infrastructure/Import/GeographyImporter.php'));
 
     foreach (['ts_cooperative', 'ts_cooperative_product_offer', 'ts_stock_batch',
               'ts_stock_movement', 'ts_product_proposal', 'product', 'orders'] as $forbidden) {
@@ -1726,12 +1734,12 @@ $r->test('35. Nothing imports or links legacy records automatically', function (
     }
 
     /* 3. It cannot run from the web. */
-    $cli = (string) file_get_contents($moduleDir . '/cli/geography-import.php');
+    $cli = (string) file_get_contents(twiza_universe_dir() . '/cli/geography-import.php');
     $r->assert(strpos($cli, "PHP_SAPI !== 'cli'") !== false,
         'and its only entry point refuses anything that is not the command line');
 
     /* The seeder seeds regions only — never cooperatives. */
-    $seeder = (string) file_get_contents($moduleDir . '/src/Infrastructure/Installation/RegionSeeder.php');
+    $seeder = (string) file_get_contents(twiza_universe_dir() . '/src/Geography/Infrastructure/RegionSeeder.php');
     $r->assert(strpos($seeder, 'ts_cooperative') === false, 'the seeder never touches cooperatives');
 
     /* The migration seeds regions only. */
@@ -3317,7 +3325,7 @@ $r->test('58. An inactive or non-fulfilling point is refused as the default', fu
 /* ── 59. geography guards now include sales points ────────────────────── */
 $r->test('59. Geography cannot be deleted while a sales point references it', function (TestRunner $r) use ($moduleDir) {
     $geo = strip_php_comments((string) file_get_contents(
-        $moduleDir . '/src/Infrastructure/Persistence/GeographyRepository.php'
+        twiza_universe_dir() . '/src/Geography/Infrastructure/GeographyRepository.php'
     ));
 
     foreach (['regionUsage', 'provinceUsage', 'cityUsage'] as $method) {
@@ -5640,8 +5648,8 @@ $r->test('123. The offers tab is labelled in French, Arabic and English', functi
         'the Arabic label is in Arabic script'
     );
 
-    $r->assertSame(30, count(TabInstaller::tabs()),
-        'thirty tabs: twenty-six screens, three groups and the root (ADR-305 the référenceurs\' files, ADR-307 the point reports, ADR-310 the product calls, ADR-312 the advances, ADR-314 the production units, ADR-315 the selling links; ADR-327 the badges left, ADR-328 the main tags left)');
+    $r->assertSame(29, count(TabInstaller::tabs()),
+        'twenty-nine tabs: twenty-five screens, three groups and the root (ADR-305 the référenceurs\' files, ADR-307 the point reports, ADR-310 the product calls, ADR-312 the advances, ADR-314 the production units, ADR-315 the selling links; ADR-327 the badges left, ADR-328 the main tags left, ADR-331 the geography left)');
     $r->assert(
         in_array('AdminTsCooperativeOffers', TabInstaller::tabClasses(), true),
         'and the offers tab is registered'
@@ -6082,7 +6090,7 @@ $r->test('133. Optional values are written as SQL NULL, not a misleading zero', 
     );
 
     $geographyRepo = strip_php_comments((string) file_get_contents(
-        $moduleDir . '/src/Infrastructure/Persistence/GeographyRepository.php'
+        twiza_universe_dir() . '/src/Geography/Infrastructure/GeographyRepository.php'
     ));
     $r->assert(
         strpos($geographyRepo, 'insert(self::TABLE_CITY, $data, true)') !== false,
@@ -7230,8 +7238,8 @@ $r->test('161. The stock ledger tab is labelled in French, Arabic and English', 
         'the Arabic label is in Arabic script'
     );
 
-    $r->assertSame(30, count(TabInstaller::tabs()),
-        'thirty tabs: twenty-six screens, three groups and the root (ADR-305 the référenceurs\' files, ADR-307 the point reports, ADR-310 the product calls, ADR-312 the advances, ADR-314 the production units, ADR-315 the selling links; ADR-327 the badges left, ADR-328 the main tags left)');
+    $r->assertSame(29, count(TabInstaller::tabs()),
+        'twenty-nine tabs: twenty-five screens, three groups and the root (ADR-305 the référenceurs\' files, ADR-307 the point reports, ADR-310 the product calls, ADR-312 the advances, ADR-314 the production units, ADR-315 the selling links; ADR-327 the badges left, ADR-328 the main tags left, ADR-331 the geography left)');
     $r->assert(in_array('AdminTsStockLedger', TabInstaller::tabClasses(), true), 'and the ledger tab is registered');
     $r->assert(in_array('AdminTsReceiving', TabInstaller::tabClasses(), true), 'and so is the receiving tab');
     $r->assert(
@@ -8255,7 +8263,7 @@ $r->test('189. Re-running an applied upgrade duplicates nothing', function (Test
 
     /* Regions are seeded by code, so a re-seed skips what is there. */
     $seeder = strip_php_comments((string) file_get_contents(
-        $moduleDir . '/src/Infrastructure/Installation/RegionSeeder.php'
+        twiza_universe_dir() . '/src/Geography/Infrastructure/RegionSeeder.php'
     ));
     $r->assert(strpos($seeder, 'skipped') !== false, 'the region seeder counts what it skipped');
 
@@ -18136,7 +18144,7 @@ $r->test('530. P14 changed no frozen rule, and P15 is unbuilt', function (TestRu
        and to 16 when POS-TERMINAL T1 added the terminal: different phases,
        different surfaces, and the point of this assertion is that NONE of them
        is P15's. */
-    $r->assertSame(30, count(TabInstaller::tabs()),  /* ADR-327, ADR-328: the badges and main-tags screens left. */
+    $r->assertSame(29, count(TabInstaller::tabs()),  /* ADR-327, ADR-328, ADR-331: the badges, main-tags and geography screens left. */
         'P15 adds no tab; the last four screens belong to P17-B.1, P18, POS-CASH-4'
         . ' and POS-TERMINAL, the three groups to the 2026-09-24 regrouping, the'
         . ' twentieth to BADGE-1, the twenty-first to CPS §16-2 and the twenty-second'
@@ -19774,9 +19782,10 @@ function (TestRunner $r) use ($moduleDir) {
         'AdminTsCooperativesController.php' => 'processTsCooperativeSave',
         'AdminTsCooperativeOffersController.php' => 'processTsOfferSave',
         'AdminTsSalesPointsController.php' => 'processTsSalesPointSave',
-        'AdminTsGeographyController.php' => 'processTsGeographyDelete',
+        /* ADR-331: the geography screen left for twizauniverse, renamed method and all. */
+        'AdminTwizaGeographyController.php' => 'processTsGeographyDelete',
     ] as $file => $renamed) {
-        $code = strip_php_comments((string) file_get_contents($moduleDir . '/controllers/admin/' . $file));
+        $code = strip_php_comments((string) file_get_contents((strpos($file, 'AdminTwiza') === 0 ? twiza_universe_dir() : $moduleDir) . '/controllers/admin/' . $file));
         $r->assert(strpos($code, 'function ' . $renamed . '(') !== false,
             $file . ' declares ' . $renamed . '()');
     }
@@ -26140,14 +26149,14 @@ final class GeoScriptedDb extends Db
 /** Fresh maps and a fresh country id for every fixture. */
 function ts_geo_reset(): void
 {
-    \Twiza\Solidarity\Infrastructure\Persistence\GeoReferenceRepository::forgetCache();
-    \Twiza\Solidarity\Application\Geography\CustomerLocalityResolver::forgetCountryCache();
+    \Twiza\Universe\Geography\Infrastructure\GeoReferenceRepository::forgetCache();
+    \Twiza\Universe\Geography\Application\CustomerLocalityResolver::forgetCountryCache();
 }
 
 $r->test('656. Normalisation is deterministic, and it never transliterates',
 function (TestRunner $r) {
-    $N = \Twiza\Solidarity\Domain\Geography\GeoNormaliser::class;
-    $P = \Twiza\Solidarity\Domain\Geography\PostcodeFormat::class;
+    $N = \Twiza\Universe\Geography\Domain\GeoNormaliser::class;
+    $P = \Twiza\Universe\Geography\Domain\PostcodeFormat::class;
 
     /* ── The fold that is safe: one word, several keyboards. ── */
     $r->assertSame('rabat', $N::normalise('Rabat'), 'plain');
@@ -26205,8 +26214,8 @@ function (TestRunner $r) {
 
 $r->test('657. Behaviour: what the resolver actually answers, and what it refuses',
 function (TestRunner $r) {
-    $Res = \Twiza\Solidarity\Application\Geography\CustomerLocalityResolver::class;
-    $C = \Twiza\Solidarity\Domain\Geography\LocalityConfidence::class;
+    $Res = \Twiza\Universe\Geography\Application\CustomerLocalityResolver::class;
+    $C = \Twiza\Universe\Geography\Domain\LocalityConfidence::class;
 
     ts_geo_reset();
     $db = GeoScriptedDb::withReference();
@@ -26333,8 +26342,8 @@ function (TestRunner $r) {
 
 $r->test('658. Behaviour: the resolver reads, and the address it read is unchanged',
 function (TestRunner $r) {
-    $Res = \Twiza\Solidarity\Application\Geography\CustomerLocalityResolver::class;
-    $Resolution = \Twiza\Solidarity\Domain\Geography\LocalityResolution::class;
+    $Res = \Twiza\Universe\Geography\Application\CustomerLocalityResolver::class;
+    $Resolution = \Twiza\Universe\Geography\Domain\LocalityResolution::class;
 
     ts_geo_reset();
     $db = GeoScriptedDb::withReference();
@@ -26383,12 +26392,12 @@ function (TestRunner $r) {
     /* And the constructor REFUSES a region without a resolving confidence,
        rather than trusting the caller to have got it right. */
     $contradiction = $Resolution::resolved(151, 4, null, null, null,
-        \Twiza\Solidarity\Domain\Geography\LocalityConfidence::UNRESOLVED, 'x', 'y');
+        \Twiza\Universe\Geography\Domain\LocalityConfidence::UNRESOLVED, 'x', 'y');
     $r->assertSame(null, $contradiction->idRegion(),
         'a region offered with a non-resolving confidence is DROPPED, not stored');
 
     $noRegion = $Resolution::resolved(151, null, 40, 400, null,
-        \Twiza\Solidarity\Domain\Geography\LocalityConfidence::EXACT_CITY, 'city', 'z');
+        \Twiza\Universe\Geography\Domain\LocalityConfidence::EXACT_CITY, 'city', 'z');
     $r->assertSame(null, $noRegion->idCity(),
         'and a city with no region behind it is dropped too — no half-answers');
 
@@ -26416,7 +26425,7 @@ $r->test('659. Behaviour: the observer records locality, and never depends on it
 function (TestRunner $r) {
     $Obs = \Twiza\Solidarity\Application\Allocation\AllocationOpportunityObserver::class;
     $Repo = \Twiza\Solidarity\Infrastructure\Persistence\AllocationOpportunityRepository::class;
-    $Res = \Twiza\Solidarity\Application\Geography\CustomerLocalityResolver::class;
+    $Res = \Twiza\Universe\Geography\Application\CustomerLocalityResolver::class;
 
     $offers = [
         ['id_ts_cooperative_product_offer' => 11, 'id_ts_cooperative' => 101,
@@ -26557,8 +26566,8 @@ function (TestRunner $r) {
 
 $r->test('660. Behaviour: the import gates refuse before they write',
 function (TestRunner $r) {
-    $Imp = \Twiza\Solidarity\Infrastructure\Geography\GeographyImporter::class;
-    $GeoRepo = \Twiza\Solidarity\Infrastructure\Persistence\GeoReferenceRepository::class;
+    $Imp = \Twiza\Universe\Geography\Infrastructure\Import\GeographyImporter::class;
+    $GeoRepo = \Twiza\Universe\Geography\Infrastructure\GeoReferenceRepository::class;
 
     /* ── THE TEMPLATE IS THE PARSER'S EXPECTATION, so a template that is
           written can always be imported. ── */
@@ -26568,7 +26577,7 @@ function (TestRunner $r) {
     ts_geo_reset();
     $db = GeoScriptedDb::withReference();
     $importer = new $Imp($db,
-        new \Twiza\Solidarity\Infrastructure\Persistence\GeographyRepository($db),
+        new \Twiza\Universe\Geography\Infrastructure\GeographyRepository($db),
         new $GeoRepo($db));
 
     foreach ($Imp::kinds() as $kind) {
@@ -26612,7 +26621,7 @@ function (TestRunner $r) {
     ts_geo_reset();
     $db2 = GeoScriptedDb::withReference();
     $importer2 = new $Imp($db2,
-        new \Twiza\Solidarity\Infrastructure\Persistence\GeographyRepository($db2), new $GeoRepo($db2));
+        new \Twiza\Universe\Geography\Infrastructure\GeographyRepository($db2), new $GeoRepo($db2));
     $write($path, ['postcode,region_code,province_code,city_code,is_ambiguous',
         '20000,MA-06,MA-06-CAS,CASABLANCA,1']);
     $ambiguous = $importer2->import($Imp::KIND_POSTCODES, $path, false);
@@ -26624,7 +26633,7 @@ function (TestRunner $r) {
     ts_geo_reset();
     $db3 = GeoScriptedDb::withReference();
     $importer3 = new $Imp($db3,
-        new \Twiza\Solidarity\Infrastructure\Persistence\GeographyRepository($db3), new $GeoRepo($db3));
+        new \Twiza\Universe\Geography\Infrastructure\GeographyRepository($db3), new $GeoRepo($db3));
     $write($path, ['postcode,region_code,province_code,city_code,is_ambiguous',
         '10001,MA-04,MA-06-CAS,,0']);
     $crossed = $importer3->import($Imp::KIND_POSTCODES, $path, false);
@@ -26643,7 +26652,7 @@ function (TestRunner $r) {
     ts_geo_reset();
     $db4 = GeoScriptedDb::withReference();
     $importer4 = new $Imp($db4,
-        new \Twiza\Solidarity\Infrastructure\Persistence\GeographyRepository($db4), new $GeoRepo($db4));
+        new \Twiza\Universe\Geography\Infrastructure\GeographyRepository($db4), new $GeoRepo($db4));
     $aliasPath = $temp . '/aliases.csv';
     $write($aliasPath, ['scope,target_code,alias', 'city,RABAT,Dar', 'city,CASABLANCA,Dar']);
     $collision = $importer4->import($Imp::KIND_ALIASES, $aliasPath, false);
@@ -26687,7 +26696,7 @@ function (TestRunner $r) {
     ts_geo_reset();
     $db7 = GeoScriptedDb::withReference();
     $importer7 = new $Imp($db7,
-        new \Twiza\Solidarity\Infrastructure\Persistence\GeographyRepository($db7), new $GeoRepo($db7));
+        new \Twiza\Universe\Geography\Infrastructure\GeographyRepository($db7), new $GeoRepo($db7));
     $provincePath = $temp . '/provinces.csv';
     $write($provincePath, ['province_code,region_code,area_type,name_fr,name_ar,name_en,position',
         'MA-04-NEW,MA-04,province,Khemisset,الخميسات,Khemisset,1',
@@ -26702,7 +26711,7 @@ function (TestRunner $r) {
     ts_geo_reset();
     $db8 = GeoScriptedDb::withReference();
     $importer8 = new $Imp($db8,
-        new \Twiza\Solidarity\Infrastructure\Persistence\GeographyRepository($db8), new $GeoRepo($db8));
+        new \Twiza\Universe\Geography\Infrastructure\GeographyRepository($db8), new $GeoRepo($db8));
     $write($provincePath, ['province_code,region_code,area_type,name_fr,name_ar,name_en,position',
         'MA-04-A,MA-04,province,Khémisset,الخميسات,Khemisset,1',
         'MA-04-B,MA-04,province,KHEMISSET,الخميسات,Khemisset,2']);
@@ -26716,7 +26725,7 @@ function (TestRunner $r) {
     ts_geo_reset();
     $db7 = GeoScriptedDb::withReference();
     $importer7 = new $Imp($db7,
-        new \Twiza\Solidarity\Infrastructure\Persistence\GeographyRepository($db7), new $GeoRepo($db7));
+        new \Twiza\Universe\Geography\Infrastructure\GeographyRepository($db7), new $GeoRepo($db7));
     $provincePath = $temp . '/provinces.csv';
     $write($provincePath, ['province_code,region_code,area_type,name_fr,name_ar,name_en,position',
         'MA-04-XXX,MA-04,province,Alpha,ألفا,Alpha,1',
@@ -26732,7 +26741,7 @@ function (TestRunner $r) {
     ts_geo_reset();
     $db9 = GeoScriptedDb::withReference();
     $importer9 = new $Imp($db9,
-        new \Twiza\Solidarity\Infrastructure\Persistence\GeographyRepository($db9), new $GeoRepo($db9));
+        new \Twiza\Universe\Geography\Infrastructure\GeographyRepository($db9), new $GeoRepo($db9));
     $cityPath = $temp . '/cities.csv';
     $write($cityPath, ['city_code,region_code,province_code,name_fr,name_ar,name_en,postal_code,position',
         'MA-04-CTY,MA-04,MA-04-RAB,Alpha,ألفا,Alpha,,1',
@@ -26747,7 +26756,7 @@ function (TestRunner $r) {
     ts_geo_reset();
     $db8 = GeoScriptedDb::withReference();
     $importer8 = new $Imp($db8,
-        new \Twiza\Solidarity\Infrastructure\Persistence\GeographyRepository($db8), new $GeoRepo($db8));
+        new \Twiza\Universe\Geography\Infrastructure\GeographyRepository($db8), new $GeoRepo($db8));
     $write($provincePath, ['province_code,region_code,area_type,name_fr,name_ar,name_en,position',
         'MA-04-AAA,MA-04,province,Kénitra,القنيطرة,Kenitra,1',
         'MA-04-BBB,MA-04,province,KENITRA,القنيطرة,Kenitra,2']);
@@ -26759,7 +26768,7 @@ function (TestRunner $r) {
     $write($path, ['postcode,region_code', '10000,MA-04']);
     ts_geo_reset();
     $db6 = GeoScriptedDb::withReference();
-    $bad = (new $Imp($db6, new \Twiza\Solidarity\Infrastructure\Persistence\GeographyRepository($db6),
+    $bad = (new $Imp($db6, new \Twiza\Universe\Geography\Infrastructure\GeographyRepository($db6),
         new $GeoRepo($db6)))->import($Imp::KIND_POSTCODES, $path, false);
     $r->assert(strpos(implode(' ', $bad['errors']), 'header_mismatch') !== false,
         'a file with the wrong columns is refused before a single row is read');
@@ -26780,13 +26789,13 @@ function (TestRunner $r) use ($moduleDir) {
        │  OF EXACTLY THIS KIND, AND BOTH WERE INVISIBLE IN A SCRIPT THAT  │
        │  ONLY PRINTED TOTALS.                                            │
        └──────────────────────────────────────────────────────────────────┘ */
-    $M = \Twiza\Solidarity\Infrastructure\Geography\BamSourceMapping::class;
+    $M = \Twiza\Universe\Geography\Infrastructure\Import\BamSourceMapping::class;
 
     /* ── THE TWELVE ACCEPTED REGIONS ARE THE TARGET, AND THE ONLY TARGET.
           §4: external data maps INTO them; it never replaces them. ── */
     $r->assertSame(12, count($M::targetRegions()), 'the mapping targets exactly twelve regions');
 
-    $seeded = \Twiza\Solidarity\Infrastructure\Installation\RegionSeeder::regions();
+    $seeded = \Twiza\Universe\Geography\Infrastructure\RegionSeeder::regions();
     $seededCodes = array_column($seeded, 'code');
     sort($seededCodes);
     $targets = $M::targetRegions();
@@ -26846,7 +26855,7 @@ function (TestRunner $r) use ($moduleDir) {
     /* The identity must agree with the normaliser the importer and resolver
        key on, or codes collide at import for names the resolver treats as
        one. */
-    $N = \Twiza\Solidarity\Domain\Geography\GeoNormaliser::class;
+    $N = \Twiza\Universe\Geography\Domain\GeoNormaliser::class;
 
     foreach (['M\'diq-Fnideq', 'EL KELÂA DES SRAGHNA', 'TAOURIRT ', "L'ORIENTAL",
         'Sidi   Slimane', 'الدار البيضاء'] as $sample) {
@@ -26869,7 +26878,7 @@ function (TestRunner $r) use ($moduleDir) {
         !== $M::cityCode('MA-06', 'Nouaceur', 'Bouskoura'),
         'the same locality name under two provinces is two cities');
 
-    $V = \Twiza\Solidarity\Domain\Geography\GeographyValidator::class;
+    $V = \Twiza\Universe\Geography\Domain\GeographyValidator::class;
 
     foreach ([$first, $city, $M::provinceCode('MA-01', "M'diq-Fnideq"),
         $M::cityCode('MA-08', 'Errachidia', 'Arhbalou Nkerdouss')] as $generated) {
@@ -26885,7 +26894,7 @@ function (TestRunner $r) use ($moduleDir) {
 
     /* ── THE CLI IS A CLI, AND WRITES NO DATABASE. ── */
     $cli = strip_php_comments((string) file_get_contents(
-        $moduleDir . '/cli/geography-transform-bam.php'));
+        twiza_universe_dir() . '/cli/geography-transform-bam.php'));
 
     $r->assert(strpos($cli, "PHP_SAPI !== 'cli'") !== false, 'the transformer refuses the web');
 
@@ -26902,7 +26911,7 @@ function (TestRunner $r) use ($moduleDir) {
 
 $r->test('662. GEO-DATA-1B: which source owns which fact, and what a disagreement means',
 function (TestRunner $r) use ($moduleDir) {
-    $P = \Twiza\Solidarity\Infrastructure\Geography\CompositeSourcePolicy::class;
+    $P = \Twiza\Universe\Geography\Infrastructure\Import\CompositeSourcePolicy::class;
 
     /* ── NOTHING EXTERNAL WRITES A REGION. §4, as code. ── */
     $r->assertSame(['TWIZA'], $P::precedence()[$P::FACT_REGION_IDENTITY],
@@ -26992,7 +27001,7 @@ function (TestRunner $r) use ($moduleDir) {
 
     /* The CLI must ASK the policy rather than decide for itself. */
     $transformer = strip_php_comments((string) file_get_contents(
-        $moduleDir . '/cli/geography-transform-bam.php'));
+        twiza_universe_dir() . '/cli/geography-transform-bam.php'));
 
     $r->assert(strpos($transformer, 'settleProvinceContradiction') !== false,
         'the transformer asks the policy to settle a contradiction');
@@ -27033,7 +27042,7 @@ function (TestRunner $r) use ($moduleDir) {
           It is a CLI, so what can be pinned here is that it DELEGATES rather
           than deciding for itself — the same shape as the Errachidia case. ── */
     $composite = strip_php_comments((string) file_get_contents(
-        $moduleDir . '/cli/geography-transform-composite.php'));
+        twiza_universe_dir() . '/cli/geography-transform-composite.php'));
 
     $r->assert(strpos($composite, 'areaTypeWinner') !== false,
         'the composite transform asks the policy about area_type');
@@ -27070,7 +27079,7 @@ function (TestRunner $r) use ($moduleDir) {
 
     /* ── THE IMPORT DRIVER IS TRANSACTIONAL AND REVERSIBLE. ── */
     $driver = strip_php_comments((string) file_get_contents(
-        $moduleDir . '/cli/geography-import-composite.php'));
+        twiza_universe_dir() . '/cli/geography-import-composite.php'));
 
     $r->assert(strpos($driver, 'START TRANSACTION') !== false, 'the import opens a transaction');
     $r->assert(strpos($driver, 'ROLLBACK') !== false, 'and can roll back');
@@ -27081,7 +27090,7 @@ function (TestRunner $r) use ($moduleDir) {
 
     /* ── THE POLICY IS PURE: no I/O anywhere in it. ── */
     $code = strip_php_comments((string) file_get_contents(
-        $moduleDir . '/src/Infrastructure/Geography/CompositeSourcePolicy.php'));
+        twiza_universe_dir() . '/src/Geography/Infrastructure/Import/CompositeSourcePolicy.php'));
 
     foreach (['Db::', '->insert(', '->update(', 'file_get_contents', 'fopen',
         'curl_', 'Configuration::'] as $forbidden) {
@@ -27103,8 +27112,8 @@ function (TestRunner $r) use ($moduleDir) {
 
 $r->test('663. GEO-DATA-1B.1: the crosswalk, and the provenance it refuses to do without',
 function (TestRunner $r) use ($moduleDir) {
-    $X = \Twiza\Solidarity\Infrastructure\Geography\CityProvinceCrosswalk::class;
-    $M = \Twiza\Solidarity\Infrastructure\Geography\BamSourceMapping::class;
+    $X = \Twiza\Universe\Geography\Infrastructure\Import\CityProvinceCrosswalk::class;
+    $M = \Twiza\Universe\Geography\Infrastructure\Import\BamSourceMapping::class;
 
     $crosswalk = new $X();
     $r->assert($crosswalk->exists(), 'the crosswalk artefact is committed');
@@ -27247,7 +27256,7 @@ function (TestRunner $r) use ($moduleDir) {
        The policy did not change its mind: a 45-to-1 split still settles
        nothing. What changed is that a person decided, for one source and one
        province, with the evidence recorded. */
-    $P = \Twiza\Solidarity\Infrastructure\Geography\CompositeSourcePolicy::class;
+    $P = \Twiza\Universe\Geography\Infrastructure\Import\CompositeSourcePolicy::class;
     $r->assertSame('', $P::settleProvinceContradiction(['MA-08' => 45, 'MA-03' => 1]),
         'a 45-to-1 split STILL settles nothing by itself');
 
@@ -27264,12 +27273,12 @@ function (TestRunner $r) use ($moduleDir) {
     $r->assertSame('', $X::correctedRegionFor($P::SOURCE_LOCALITIES, 'BERKANE'),
         'while any other contradicted province would still be refused');
 
-    $r->assert(!isset($loaded['rows'][\Twiza\Solidarity\Infrastructure\Geography\BamSourceMapping::identity('ERRACHIDIA')]),
+    $r->assert(!isset($loaded['rows'][\Twiza\Universe\Geography\Infrastructure\Import\BamSourceMapping::identity('ERRACHIDIA')]),
         'the correction is NOT smuggled into the crosswalk — it is a different kind of claim');
 
     /* The transformer must not consult it either. */
     $transformer = strip_php_comments((string) file_get_contents(
-        $moduleDir . '/cli/geography-transform-bam.php'));
+        twiza_universe_dir() . '/cli/geography-transform-bam.php'));
     $r->assert(strpos($transformer, 'errachidiaCorrectionApplies') === false
         && strpos($transformer, 'proposedErrachidiaCorrection') === false,
         'and no transform reads it');
@@ -27362,7 +27371,7 @@ function (TestRunner $r) use ($moduleDir) {
 
     /* ── THE ARTEFACT AND THE LOADER ARE PURE OF I/O BEYOND THE FILE. ── */
     $code = strip_php_comments((string) file_get_contents(
-        $moduleDir . '/src/Infrastructure/Geography/CityProvinceCrosswalk.php'));
+        twiza_universe_dir() . '/src/Geography/Infrastructure/Import/CityProvinceCrosswalk.php'));
 
     foreach (['Db::', '->insert(', '->update(', '->delete(', 'curl_', 'Configuration::'] as $forbidden) {
         $r->assert(strpos($code, $forbidden) === false,
@@ -33251,7 +33260,7 @@ function (TestRunner $r) {
 
 $r->test('848. The region adjacency map is structurally sound',
 function (TestRunner $r) {
-    $A = \Twiza\Solidarity\Domain\Geography\RegionAdjacency::class;
+    $A = \Twiza\Universe\Geography\Domain\RegionAdjacency::class;
 
     $r->assertSame(12, count($A::borders()), 'all twelve regions are present');
     $r->assertSame([], $A::asymmetricBorders(),
@@ -33270,7 +33279,7 @@ function (TestRunner $r) {
 
 $r->test('849. Distance is symmetric, reflexive and honest about the unknown',
 function (TestRunner $r) {
-    $A = \Twiza\Solidarity\Domain\Geography\RegionAdjacency::class;
+    $A = \Twiza\Universe\Geography\Domain\RegionAdjacency::class;
 
     $r->assertSame($A::SAME, $A::distance(6, 6), 'a region is zero borders from itself');
 
@@ -33294,7 +33303,7 @@ function (TestRunner $r) {
 
 $r->test('850. Nearness is ordered, complete and reproducible',
 function (TestRunner $r) {
-    $A = \Twiza\Solidarity\Domain\Geography\RegionAdjacency::class;
+    $A = \Twiza\Universe\Geography\Domain\RegionAdjacency::class;
 
     /* From Casablanca-Settat, where the only real cooperative sits. */
     $near = $A::nearestTo(6);
@@ -33326,7 +33335,7 @@ function (TestRunner $r) {
 
 $r->test('851. Sourced geography carries WHO said so, not just a boolean',
 function (TestRunner $r) {
-    $A = \Twiza\Solidarity\Domain\Geography\RegionAdjacency::class;
+    $A = \Twiza\Universe\Geography\Domain\RegionAdjacency::class;
 
     /* The map shipped inert on 2026-08-23 and was confirmed by the owner the
        same day. What is asserted here is not that the borders are RIGHT —
@@ -33362,7 +33371,7 @@ function (TestRunner $r) {
     $C = \Twiza\Solidarity\Domain\Policy\V1\AllocationCandidate::class;
     $O = \Twiza\Solidarity\Domain\Policy\V1\AllocationOpportunity::class;
     $L = \Twiza\Solidarity\Domain\Policy\V1\LocalityLadder::class;
-    $A = \Twiza\Solidarity\Domain\Geography\RegionAdjacency::class;
+    $A = \Twiza\Universe\Geography\Domain\RegionAdjacency::class;
 
     /* Customer in Casablanca-Settat, region 6. */
     $o = new $O('T852', 'P1', 1, 'CITY-1', 'PROV-1', '6');
@@ -33622,7 +33631,7 @@ function (TestRunner $r) {
 $r->test('857. Proximity is inert until the adjacency map is confirmed',
 function (TestRunner $r) {
     $P = \Twiza\Solidarity\Domain\Geography\OfferProximity::class;
-    $A = \Twiza\Solidarity\Domain\Geography\RegionAdjacency::class;
+    $A = \Twiza\Universe\Geography\Domain\RegionAdjacency::class;
 
     /* ┌──────────────────────────────────────────────────────────────────┐
        │  WHY THE NEXT ASSERTION IS SOURCE-SHAPED, AND SAYS SO.           │
@@ -40630,8 +40639,9 @@ function (TestRunner $r) {
        part 1 above already proves none is loose. */
     /* TWENTY-SEVEN since 1.72.0: the badges screen is twizabadges' (ADR-327). */
     /* TWENTY-SIX since 1.73.0: the main-tags screen is twizatags' (ADR-328). */
-    $r->assertSame(26, array_sum($byGroup),
-        'and all twenty-six screens are accounted for');
+    /* TWENTY-FIVE since 1.74.0: the geography screen is twizauniverse's (ADR-331). */
+    $r->assertSame(25, array_sum($byGroup),
+        'and all twenty-five screens are accounted for');
 
     /* ── 3. A GROUP IS CREATED BEFORE ANYTHING POINTS AT IT ──
        `installOne()` resolves the parent by class name, so a child listed
@@ -47338,13 +47348,14 @@ $r->test('1026. No screen of the module draws the switched-off English, and no s
         'neither does the « Configurer » page');
 
     $uses = [
-        'AdminTsGeographyController' => ['FormLanguages::forTemplate(', 'FormLanguages::activeIds()'],
+        /* ADR-331: the geography screen is twizauniverse's (AdminTwizaGeography). */
+        'AdminTwizaGeographyController' => ['FormLanguages::forTemplate(', 'FormLanguages::activeIds()'],
         'AdminTsSalesPointsController' => ['FormLanguages::forTemplate(', 'FormLanguages::activeIds()'],
         'AdminTsCooperativesController' => ['FormLanguages::forTemplate(', 'FormLanguages::activeIds()'],
         'AdminTsTaxonomyController' => ['FormLanguages::active()'],
     ];
     foreach ($uses as $name => $needles) {
-        $src = $code($read($moduleDir . '/controllers/admin/' . $name . '.php'));
+        $src = $code($read((strpos($name, 'AdminTwiza') === 0 ? twiza_universe_dir() : $moduleDir) . '/controllers/admin/' . $name . '.php'));
         foreach ($needles as $needle) {
             $r->assert(strpos($src, $needle) !== false, $name . ' draws and reads through ' . $needle);
         }
@@ -47390,10 +47401,10 @@ $r->test('1026. No screen of the module draws the switched-off English, and no s
         'and to none when none were given');
 
     /* A creation is the only caller of completeNewRecord, everywhere. */
-    foreach (['AdminTsGeographyController' => '~submittedNames\(\x27(region|province|city)_name\x27, \$id <= 0\)~',
+    foreach (['AdminTwizaGeographyController' => '~submittedNames\(\x27(region|province|city)_name\x27, \$id <= 0\)~',
               'AdminTsSalesPointsController' => '~if \(\$id <= 0\) \{\s*\$translations = FormLanguages::completeNewRecord~',
               'AdminTsCooperativesController' => '~if \(\$id <= 0\) \{\s*\$translations = FormLanguages::completeNewRecord~'] as $name => $pattern) {
-        $src = $code($read($moduleDir . '/controllers/admin/' . $name . '.php'));
+        $src = $code($read((strpos($name, 'AdminTwiza') === 0 ? twiza_universe_dir() : $moduleDir) . '/controllers/admin/' . $name . '.php'));
         $r->assert(preg_match($pattern, $src) === 1, $name . ' completes the hidden languages on creation only');
     }
     /* ADR-327 — the badges screen moved to twizabadges with the same rules. */
@@ -47403,7 +47414,7 @@ $r->test('1026. No screen of the module draws the switched-off English, and no s
     }
     $r->assert(preg_match('~if \(\$id <= 0\) \{\s*\$translations = FormLanguages::completeNewRecord~', $badgesController) === 1,
         'AdminTwizaBadgesController completes the hidden languages on creation only');
-    $r->assert(preg_match_all('~completeNewRecord\(~', $code($read($moduleDir . '/controllers/admin/AdminTsGeographyController.php'))) === 1,
+    $r->assert(preg_match_all('~completeNewRecord\(~', $code($read(twiza_universe_dir() . '/controllers/admin/AdminTwizaGeographyController.php'))) === 1,
         'geography calls it once, behind the $isNew switch');
     $tagService = $code($read(twiza_tags_dir() . '/src/Application/TagCatalogueService.php'));
     $r->assert(strpos($tagService, '$names[2]') === false && strpos($tagService, "\\Configuration::get('PS_LANG_DEFAULT')") !== false,
@@ -47486,7 +47497,7 @@ $r->test('1026. No screen of the module draws the switched-off English, and no s
         'a badge edit keeps the English name');
 
     $seed('ts_geo_city_lang', 'id_ts_geo_city', 9, 'name');
-    (new \Twiza\Solidarity\Infrastructure\Persistence\GeographyRepository($db))->saveCity(9, 1, null, true, 0,
+    (new \Twiza\Universe\Geography\Infrastructure\GeographyRepository($db))->saveCity(9, 1, null, true, 0,
         [2 => 'nouveau', 3 => '']);
     $r->assertSame([1 => 'English kept', 2 => 'nouveau'], $db->by('ts_geo_city_lang', 'name'),
         'a city edit keeps English; a blank Arabic still falls back, as before');
