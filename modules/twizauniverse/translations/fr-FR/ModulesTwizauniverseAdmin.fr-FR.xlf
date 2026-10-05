@@ -1129,6 +1129,70 @@
         <source>Written page</source>
         <target>Page écrite</target>
       </trans-unit>
+      <trans-unit id="005b49ca97c0c37c91bed6293a52ef859b284caf" resname="Map saved.">
+        <source>Map saved.</source>
+        <target>Carte enregistrée.</target>
+      </trans-unit>
+      <trans-unit id="96efc62c79d0d5d58676ac144495da07db6caadf" resname="Map deleted: the univers page shows the list of regions.">
+        <source>Map deleted: the univers page shows the list of regions.</source>
+        <target>Carte supprimée : la page des univers montre la liste des régions.</target>
+      </trans-unit>
+      <trans-unit id="e61ba7fe45fd7b44621c77695851b5e33a075cd8" resname="The map could not be received.">
+        <source>The map could not be received.</source>
+        <target>La carte n’a pas pu être reçue.</target>
+      </trans-unit>
+      <trans-unit id="521dc5bf291c26a8279d2a294db06c1fdbd4dac2" resname="The map could not be stored.">
+        <source>The map could not be stored.</source>
+        <target>La carte n’a pas pu être enregistrée.</target>
+      </trans-unit>
+      <trans-unit id="ee493ab2236fe3491d5d14121b736c7c4add7cf1" resname="The map is larger than 2 MB.">
+        <source>The map is larger than 2 MB.</source>
+        <target>La carte dépasse 2 Mo.</target>
+      </trans-unit>
+      <trans-unit id="07475f44995a44210ff309a9316ed1c578ec88c8" resname="The map must be an SVG drawing.">
+        <source>The map must be an SVG drawing.</source>
+        <target>La carte doit être un dessin SVG.</target>
+      </trans-unit>
+      <trans-unit id="5b6583bb7b80f7cf94d426b54578230fa3ea979d" resname="The map needs a viewBox (or a width and a height).">
+        <source>The map needs a viewBox (or a width and a height).</source>
+        <target>La carte a besoin d’un viewBox (ou d’une largeur et d’une hauteur).</target>
+      </trans-unit>
+      <trans-unit id="b14cc9e9c2028ab9e1f945f9cde5d07c5d19822e" resname="No region was found: each region must carry its code (MA-01 to MA-12) as its id.">
+        <source>No region was found: each region must carry its code (MA-01 to MA-12) as its id.</source>
+        <target>Aucune région trouvée : chaque région doit porter son code (MA-01 à MA-12) comme id.</target>
+      </trans-unit>
+      <trans-unit id="751f9631c1f2f82e969472a3454e6fb605665d6a" resname="Map of Morocco">
+        <source>Map of Morocco</source>
+        <target>Carte du Maroc</target>
+      </trans-unit>
+      <trans-unit id="1d9d0412546bdf6df932d936c32176cf7c93ef50" resname="An SVG drawing of the twelve regions. Each region must carry its code as its id: MA-01 (Tanger-Tétouan-Al Hoceïma) to MA-12 (Dakhla-Oued Ed-Dahab). On the univers page each region becomes a link to its page, coloured when it holds univers, grey otherwise. Scripts, styles, links and pictures inside the file are removed.">
+        <source>An SVG drawing of the twelve regions. Each region must carry its code as its id: MA-01 (Tanger-Tétouan-Al Hoceïma) to MA-12 (Dakhla-Oued Ed-Dahab). On the univers page each region becomes a link to its page, coloured when it holds univers, grey otherwise. Scripts, styles, links and pictures inside the file are removed.</source>
+        <target>Un dessin SVG des douze régions. Chaque région doit porter son code comme id : MA-01 (Tanger-Tétouan-Al Hoceïma) à MA-12 (Dakhla-Oued Ed-Dahab). Sur la page des univers, chaque région devient un lien vers sa page, en couleur quand elle a des univers, en gris sinon. Les scripts, styles, liens et images du fichier sont retirés.</target>
+      </trans-unit>
+      <trans-unit id="42872d7069beb7c03421699ebddcbaa956d21079" resname="Regions found: %count%">
+        <source>Regions found: %count%</source>
+        <target>Régions trouvées : %count%</target>
+      </trans-unit>
+      <trans-unit id="29efc7e32612772c05e4192f9b98deea3b73e926" resname="Missing: %codes%">
+        <source>Missing: %codes%</source>
+        <target>Manquantes : %codes%</target>
+      </trans-unit>
+      <trans-unit id="f1cc8dabcb103f86016b306ac6f80681f3299869" resname="No map yet: the univers page shows the list of regions.">
+        <source>No map yet: the univers page shows the list of regions.</source>
+        <target>Pas encore de carte : la page des univers montre la liste des régions.</target>
+      </trans-unit>
+      <trans-unit id="d374a96fc8aae70d69dd222b5ba69e1dd8857101" resname="Replace the map">
+        <source>Replace the map</source>
+        <target>Remplacer la carte</target>
+      </trans-unit>
+      <trans-unit id="412492d0152e9da6d250bcf2b414a0f003c0fac3" resname="Upload the map">
+        <source>Upload the map</source>
+        <target>Téléverser la carte</target>
+      </trans-unit>
+      <trans-unit id="be79d36614c0c133e70bde1c05bb718ed0ca5867" resname="Delete the map">
+        <source>Delete the map</source>
+        <target>Supprimer la carte</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

@@ -97,6 +97,14 @@
         <source>Newest first</source>
         <target>Les plus récents</target>
       </trans-unit>
+      <trans-unit id="c21ae68f7800df694977a892f13a993edfa82413" resname="No univers yet">
+        <source>No univers yet</source>
+        <target>Pas encore d’univers</target>
+      </trans-unit>
+      <trans-unit id="508f31ef2ddc5aa55a9b3995196cea55a0a71c55" resname="With univers">
+        <source>With univers</source>
+        <target>Avec univers</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>
