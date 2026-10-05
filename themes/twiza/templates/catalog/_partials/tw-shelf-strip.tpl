@@ -190,6 +190,43 @@
                   <path d="M19 17h2a2 2 0 0 1 0 4h-2M9 12c0-2 2-2 2-4M13 12c0-2 2-2 2-4"/>
                   <path d="M25 4c2 0 3 2.5 3 5s-1 5-3 5-3-2.5-3-5 1-5 3-5z"/>
                 </svg>
+              {* « Maison & Décoration » (2026-10-05) *}
+              {elseif $shelf.slug == 'vannerie'}
+                <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.4">
+                  <path d="M5 13h22l-2.5 12h-17z"/>
+                  <path d="M11 13c0-6 10-6 10 0"/>
+                  <path d="M7 17.5h18M8 21.5h16M12 13l2 12M20 13l-2 12"/>
+                </svg>
+              {elseif $shelf.slug == 'table-cuisine'}
+                <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.4">
+                  <ellipse cx="16" cy="25" rx="11" ry="2.5"/>
+                  <path d="M10 22c0-5 2.7-8 6-8s6 3 6 8z"/>
+                  <path d="M22 18l4-3M10 18.5l-3-1.5M14.5 14a1.5 1.5 0 0 1 3 0"/>
+                </svg>
+              {elseif $shelf.slug == 'tableaux'}
+                <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.4">
+                  <rect x="5" y="6" width="22" height="20" rx="1"/>
+                  <rect x="8.5" y="9.5" width="15" height="13"/>
+                  <path d="M9 21l4.5-5 3.5 3.5 2.5-2.5 4 4"/>
+                </svg>
+              {elseif $shelf.slug == 'bougies-lumiere'}
+                <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.4">
+                  <rect x="12" y="13" width="8" height="13" rx="1"/>
+                  <path d="M16 4c2.2 2.6 2.2 5.2 0 6.5-2.2-1.3-2.2-3.9 0-6.5z"/>
+                  <path d="M16 10.5V13M8 26h16"/>
+                </svg>
+              {elseif $shelf.slug == 'objets-rangement'}
+                <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.4">
+                  <path d="M6 13h20v12H6z"/>
+                  <path d="M5 8h22v5H5z"/>
+                  <path d="M13.5 17h5"/>
+                </svg>
+              {elseif $shelf.slug == 'mobilier-amenagement'}
+                <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.4">
+                  <path d="M9 13V9a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v4"/>
+                  <path d="M5 15a2 2 0 0 1 4 0v3h14v-3a2 2 0 0 1 4 0v6H5z"/>
+                  <path d="M8 21v4M24 21v4"/>
+                </svg>
               {else}
                 <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.4">
                   <rect x="5" y="8" width="22" height="16" rx="2"/>
