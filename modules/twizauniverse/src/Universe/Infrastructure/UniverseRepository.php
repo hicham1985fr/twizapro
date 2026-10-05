@@ -236,6 +236,13 @@ final class UniverseRepository
             false, true, Db::INSERT_IGNORE);
     }
 
+    /** A row the rule put in becomes a person's: the rule will never take it out. */
+    public function makeManual(int $id, int $idProduct, int $employee): bool
+    {
+        return $this->db->update('ts_universe_product', ['source' => 'manual', 'created_by_employee' => $employee],
+            '`id_ts_universe` = ' . (int) $id . ' AND `id_product` = ' . (int) $idProduct . ' AND `source` <> \'manual\'');
+    }
+
     public function removeProduct(int $id, int $idProduct): bool
     {
         return $this->db->delete('ts_universe_product', '`id_ts_universe` = ' . (int) $id . ' AND `id_product` = ' . (int) $idProduct);
@@ -341,7 +348,7 @@ final class UniverseRepository
     /** Remove a univers and everything that belongs to it (a creation script's rollback). */
     public function purge(int $id): void
     {
-        foreach (['ts_universe_product', 'ts_universe_category', 'ts_universe_place', 'ts_universe_lang', 'ts_universe'] as $table) {
+        foreach (['ts_universe_product', 'ts_universe_exclusion', 'ts_universe_category', 'ts_universe_place', 'ts_universe_lang', 'ts_universe'] as $table) {
             $this->db->delete($table, '`id_ts_universe` = ' . (int) $id);
         }
     }

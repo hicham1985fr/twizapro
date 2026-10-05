@@ -207,3 +207,34 @@ CREATE TABLE IF NOT EXISTS `PREFIX_ts_universe_product` (
   PRIMARY KEY (`id_ts_universe`, `id_product`),
   KEY `idx_ts_universe_product` (`id_product`)
 ) ENGINE=ENGINE_TYPE DEFAULT CHARSET=utf8mb4;
+
+/* ADR-331 step 3 — a product the rule must never put in a univers: who, when, why. */
+CREATE TABLE IF NOT EXISTS `PREFIX_ts_universe_exclusion` (
+  `id_ts_universe` INT UNSIGNED NOT NULL,
+  `id_product` INT UNSIGNED NOT NULL,
+  `reason` VARCHAR(255) NOT NULL DEFAULT '',
+  `created_by_employee` INT UNSIGNED NOT NULL DEFAULT 0,
+  `created_at` DATETIME NOT NULL,
+  PRIMARY KEY (`id_ts_universe`, `id_product`)
+) ENGINE=ENGINE_TYPE DEFAULT CHARSET=utf8mb4;
+
+/* Every run of the rule that wrote something, and what it wrote: the ledger a run is undone from. */
+CREATE TABLE IF NOT EXISTS `PREFIX_ts_universe_run` (
+  `id_ts_universe_run` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `trigger` VARCHAR(16) NOT NULL,
+  `id_employee` INT UNSIGNED NOT NULL DEFAULT 0,
+  `added` INT UNSIGNED NOT NULL DEFAULT 0,
+  `removed` INT UNSIGNED NOT NULL DEFAULT 0,
+  `created_at` DATETIME NOT NULL,
+  `rolled_back_at` DATETIME NULL DEFAULT NULL,
+  `rolled_back_by_employee` INT UNSIGNED NOT NULL DEFAULT 0,
+  PRIMARY KEY (`id_ts_universe_run`)
+) ENGINE=ENGINE_TYPE DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS `PREFIX_ts_universe_run_change` (
+  `id_ts_universe_run` INT UNSIGNED NOT NULL,
+  `id_ts_universe` INT UNSIGNED NOT NULL,
+  `id_product` INT UNSIGNED NOT NULL,
+  `action` VARCHAR(8) NOT NULL,
+  PRIMARY KEY (`id_ts_universe_run`, `id_ts_universe`, `id_product`)
+) ENGINE=ENGINE_TYPE DEFAULT CHARSET=utf8mb4;
