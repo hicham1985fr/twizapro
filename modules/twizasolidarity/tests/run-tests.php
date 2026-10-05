@@ -46992,7 +46992,7 @@ $r->test('1024. A family\'s shelves follow its link and the product\'s Type — 
 
     /* ── the map is the catalogue's ── */
     $r->assertSame([], $SM::conflicts(), 'no Type ranges onto two shelves of a family, no shelf is declared twice');
-    $r->assertSame([203, 207, 214, 215], $SM::families(), 'four families have shelves');
+    $r->assertSame([203, 207, 214, 215, 204], $SM::families(), 'five families have shelves (204 since 2026-10-05, the owner\'s « طبّق رفوف Maison & Décoration »)');
     $r->assertSame([217, 218, 219, 220, 221, 222, 223], array_keys($SM::typesByShelf(203)), '203: 217–223');
     $r->assertSame([224, 225, 226, 227, 228, 229, 230], array_keys($SM::typesByShelf(207)), '207: 224–230');
     $r->assertSame([231, 232, 233, 234, 235, 236, 237, 245], array_keys($beaute), '214: 231–237 and « Maquillage » 245');
@@ -47004,7 +47004,9 @@ $r->test('1024. A family\'s shelves follow its link and the product\'s Type — 
     $r->assertSame(0, $SM::shelfFor(214, 'huile'), 'a value is matched as entered — never normalised');
     $r->assertSame([], $SM::typesByShelf(203)[222], '« Poufs » takes no Type: it is filled by hand');
     $r->assertSame(214, $SM::familyOf(245), 'a shelf knows its family');
-    $r->assert(!$SM::hasShelves(204) && $SM::typesByShelf(204) === [], 'Maison & Décoration has no shelf');
+    $r->assertSame([250, 251, 252, 253, 254, 255, 256, 257], array_keys($SM::typesByShelf(204)), 'Maison & Décoration: 250–257');
+    $r->assertSame(204, $SM::familyOf(253), 'Table & cuisine knows its family');
+    $r->assert(!in_array('Coffret', array_merge(...array_values($SM::typesByShelf(204))), true), 'a Coffret ranges on no shelf of 204 either');
 
     /* ── 1 · REMOVING A FAMILY LINK REMOVES ITS SHELVES ── */
     $in = ['members' => [], 'released' => [1 => true], 'types' => [1 => 'Huile'],
