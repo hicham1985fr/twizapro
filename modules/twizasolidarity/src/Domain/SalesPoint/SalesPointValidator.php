@@ -15,7 +15,7 @@
 
 namespace Twiza\Solidarity\Domain\SalesPoint;
 
-use Twiza\Solidarity\Domain\Geography\GeographyValidator;
+use Twiza\Universe\Geography\Domain\GeographyValidator;
 
 if (!defined('_PS_VERSION_')) {
     exit;

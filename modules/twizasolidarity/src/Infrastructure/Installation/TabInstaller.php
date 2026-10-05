@@ -23,6 +23,10 @@ class TabInstaller
     public const PARENT_TAB_CLASS = 'AdminTwizaSolidarity';
     public const COOPERATIVES_TAB_CLASS = 'AdminTsCooperatives';
     public const GEOGRAPHY_TAB_CLASS = 'AdminTsGeography';
+
+    /* ADR-331 — RETIRED. The screen moved to twizauniverse (AdminTwizaGeography),
+       which inherits this one's access rights; upgrade 1.74.0 deletes this
+       tab. Kept as a name so the upgrade and the tests can say so. */
     public const SALES_POINTS_TAB_CLASS = 'AdminTsSalesPoints';
     public const OFFERS_TAB_CLASS = 'AdminTsCooperativeOffers';
     public const LEDGER_TAB_CLASS = 'AdminTsStockLedger';
@@ -206,7 +210,6 @@ class TabInstaller
 
             /* ── الإعداد · set once, read rarely ── */
             ['class' => self::SALES_POINTS_TAB_CLASS, 'parent' => self::SETUP_GROUP_CLASS, 'icon' => 'store'],
-            ['class' => self::GEOGRAPHY_TAB_CLASS, 'parent' => self::SETUP_GROUP_CLASS, 'icon' => 'public'],
             ['class' => self::RECEIVING_TAB_CLASS, 'parent' => self::SETUP_GROUP_CLASS, 'icon' => 'local_shipping'],
             ['class' => self::TAXONOMY_TAB_CLASS, 'parent' => self::SETUP_GROUP_CLASS, 'icon' => 'label'],
         ];
@@ -262,11 +265,6 @@ class TabInstaller
                 'fr' => 'Partenaires',
                 'ar' => 'الشركاء',
                 'en' => 'Partners',
-            ],
-            self::GEOGRAPHY_TAB_CLASS => [
-                'fr' => 'Géographie',
-                'ar' => 'الجغرافيا',
-                'en' => 'Geography',
             ],
             self::SALES_POINTS_TAB_CLASS => [
                 'fr' => 'Points de vente',

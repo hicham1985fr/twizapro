@@ -38,6 +38,7 @@ declare(strict_types=1);
 
 namespace Twiza\Solidarity\Domain\Geography;
 
+use Twiza\Universe\Geography\Domain\RegionAdjacency;
 final class OfferProximity
 {
     public const VERSION = 'geo2c-offer-proximity-1.0.0';

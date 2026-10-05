@@ -21,7 +21,7 @@
  */
 
 use Twiza\Solidarity\Infrastructure\Installation\InstallJournal;
-use Twiza\Solidarity\Infrastructure\Installation\RegionSeeder;
+use Twiza\Universe\Geography\Infrastructure\RegionSeeder;
 use Twiza\Solidarity\Infrastructure\Installation\SchemaInstaller;
 use Twiza\Solidarity\Infrastructure\Installation\TabInstaller;
 use Twiza\Solidarity\Infrastructure\Persistence\SchemaVersionRepository;

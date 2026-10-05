@@ -35,7 +35,7 @@ declare(strict_types=1);
 
 namespace Twiza\Solidarity\Application\Discovery;
 
-use Twiza\Solidarity\Application\Geography\CustomerLocalityResolver;
+use Twiza\Universe\Geography\Application\CustomerLocalityResolver;
 use Twiza\Solidarity\Domain\Geography\OfferProximity;
 use Twiza\Solidarity\Infrastructure\Persistence\PublishableOfferRepository;
 

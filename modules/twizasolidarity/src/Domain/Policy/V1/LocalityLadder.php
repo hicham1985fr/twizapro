@@ -29,7 +29,7 @@ declare(strict_types=1);
 
 namespace Twiza\Solidarity\Domain\Policy\V1;
 
-use Twiza\Solidarity\Domain\Geography\RegionAdjacency;
+use Twiza\Universe\Geography\Domain\RegionAdjacency;
 
 final class LocalityLadder
 {

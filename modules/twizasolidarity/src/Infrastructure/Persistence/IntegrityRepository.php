@@ -163,7 +163,7 @@ class IntegrityRepository
             self::SEVERITY_ERROR,
             'SELECT COUNT(*) ' . $from,
             'SELECT p.`code` ' . $from,
-            'AdminTsGeography'
+            'AdminTwizaGeography'
         );
     }
 
@@ -180,7 +180,7 @@ class IntegrityRepository
             self::SEVERITY_ERROR,
             'SELECT COUNT(*) ' . $from,
             'SELECT COALESCE(c.`code`, CONCAT(\'#\', c.`id_ts_geo_city`)) ' . $from,
-            'AdminTsGeography'
+            'AdminTwizaGeography'
         );
     }
 
@@ -331,7 +331,7 @@ class IntegrityRepository
             self::SEVERITY_ERROR,
             'SELECT COUNT(*) FROM (' . $inner . ') d',
             'SELECT d.`code` FROM (' . $inner . ') d',
-            'AdminTsGeography'
+            'AdminTwizaGeography'
         );
     }
 
@@ -375,7 +375,7 @@ class IntegrityRepository
             self::SEVERITY_WARNING,
             'SELECT COUNT(*) FROM (' . $union . ') f',
             'SELECT f.`ref` FROM (' . $union . ') f',
-            'AdminTsGeography'
+            'AdminTwizaGeography'
         );
     }
 
@@ -414,7 +414,7 @@ class IntegrityRepository
             self::SEVERITY_WARNING,
             'SELECT COUNT(*) ' . $from,
             'SELECT r.`code` ' . $from,
-            'AdminTsGeography'
+            'AdminTwizaGeography'
         );
     }
 
@@ -444,7 +444,7 @@ class IntegrityRepository
             self::SEVERITY_WARNING,
             'SELECT COUNT(*) FROM (' . $union . ') d',
             'SELECT d.`ref` FROM (' . $union . ') d',
-            'AdminTsGeography'
+            'AdminTwizaGeography'
         );
     }
 
@@ -519,7 +519,7 @@ class IntegrityRepository
             self::SEVERITY_ERROR,
             'SELECT COUNT(*) FROM (' . $union . ') o',
             'SELECT o.`ref` FROM (' . $union . ') o',
-            'AdminTsGeography'
+            'AdminTwizaGeography'
         );
     }
 

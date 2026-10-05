@@ -20,7 +20,7 @@ use Twiza\Solidarity\Domain\Cooperative\CooperativeValidator;
 use Twiza\Solidarity\Domain\Cooperative\ExternalLink;
 use Twiza\Solidarity\Domain\Cooperative\VerificationStatus;
 use Twiza\Solidarity\Infrastructure\Persistence\CooperativeRepository;
-use Twiza\Solidarity\Infrastructure\Persistence\GeographyRepository;
+use Twiza\Universe\Geography\Infrastructure\GeographyRepository;
 use Twiza\Solidarity\Infrastructure\PrestaShop\FormLanguages;
 
 if (!defined('_PS_VERSION_')) {

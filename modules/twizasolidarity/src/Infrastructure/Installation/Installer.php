@@ -18,6 +18,7 @@
 namespace Twiza\Solidarity\Infrastructure\Installation;
 
 use Twiza\Solidarity\Infrastructure\Persistence\SchemaVersionRepository;
+use Twiza\Universe\Geography\Infrastructure\RegionSeeder;
 use Twiza\Solidarity\Infrastructure\PrestaShop\Logger;
 
 if (!defined('_PS_VERSION_')) {

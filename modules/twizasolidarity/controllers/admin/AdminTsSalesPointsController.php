@@ -24,7 +24,7 @@ use Twiza\Solidarity\Domain\SalesPoint\PointType;
 use Twiza\Solidarity\Domain\SalesPoint\SalesPointStatus;
 use Twiza\Solidarity\Domain\SalesPoint\SalesPointValidator;
 use Twiza\Solidarity\Domain\SalesPoint\SellableEligibility;
-use Twiza\Solidarity\Infrastructure\Persistence\GeographyRepository;
+use Twiza\Universe\Geography\Infrastructure\GeographyRepository;
 use Twiza\Solidarity\Infrastructure\Persistence\KioskDeviceRepository;
 use Twiza\Solidarity\Domain\SalesPoint\SalesPointAuthorization;
 use Twiza\Solidarity\Infrastructure\Persistence\SalesPointAuthorizationRepository;

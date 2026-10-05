@@ -33,8 +33,10 @@ declare(strict_types=1);
 
 namespace Twiza\Solidarity\Infrastructure\Persistence;
 
-use Twiza\Solidarity\Domain\Geography\GeoNormaliser;
-use Twiza\Solidarity\Domain\Geography\PostcodeFormat;
+use Twiza\Universe\Geography\Infrastructure\GeoReferenceRepository;
+use Twiza\Universe\Geography\Infrastructure\GeographyRepository;
+use Twiza\Universe\Geography\Domain\GeoNormaliser;
+use Twiza\Universe\Geography\Domain\PostcodeFormat;
 use Twiza\Solidarity\Infrastructure\Source\ModuleSourceIndex;
 
 final class GeographyIntegrityRepository
@@ -43,7 +45,7 @@ final class GeographyIntegrityRepository
     private const SEVERITY_WARNING = 'warning';
     private const SAMPLE_LIMIT = 5;
 
-    private const TARGET = 'AdminTsGeography';
+    private const TARGET = 'AdminTwizaGeography';
 
     /**
      * The file that must name the needles in order to look for them.

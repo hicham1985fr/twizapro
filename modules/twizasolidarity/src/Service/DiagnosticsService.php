@@ -17,7 +17,7 @@ namespace Twiza\Solidarity\Service;
 
 use Twiza\Solidarity\Infrastructure\Installation\ConfigurationInstaller;
 use Twiza\Solidarity\Infrastructure\Installation\Installer;
-use Twiza\Solidarity\Infrastructure\Installation\RegionSeeder;
+use Twiza\Universe\Geography\Infrastructure\RegionSeeder;
 use Twiza\Solidarity\Infrastructure\Installation\TabInstaller;
 use Twiza\Solidarity\Infrastructure\Installation\UninstallPolicy;
 use Twiza\Solidarity\Application\SalesPoint\DefaultFulfilmentService;

@@ -31,12 +31,12 @@ declare(strict_types=1);
 
 namespace Twiza\Solidarity\Application\Allocation;
 
-use Twiza\Solidarity\Application\Geography\CustomerLocalityResolver;
+use Twiza\Universe\Geography\Application\CustomerLocalityResolver;
 use Twiza\Solidarity\Domain\Allocation\CandidateOutcome;
 use Twiza\Solidarity\Domain\Allocation\LocalityFact;
 use Twiza\Solidarity\Domain\Allocation\ObservationMode;
 use Twiza\Solidarity\Domain\Allocation\ObservationStage;
-use Twiza\Solidarity\Domain\Geography\LocalityResolution;
+use Twiza\Universe\Geography\Domain\LocalityResolution;
 use Twiza\Solidarity\Domain\Offer\OfferSupplyEligibility;
 use Twiza\Solidarity\Domain\Offer\SupplyMode;
 use Twiza\Solidarity\Infrastructure\Persistence\AllocationOpportunityRepository;

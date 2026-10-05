@@ -34,6 +34,15 @@ if (is_file($twizaBadgesAutoload)) {
     require_once $twizaBadgesAutoload;
 }
 
+/* ADR-331 — the geography is twizauniverse's. Partners, sales points, the
+   kiosk and the allocator's proximity read it; its classes are reachable here
+   whenever that module is on disk. */
+$twizaUniverseAutoload = dirname($twizaSolidarityDir) . '/twizauniverse/config/autoload.php';
+
+if (is_file($twizaUniverseAutoload)) {
+    require_once $twizaUniverseAutoload;
+}
+
 /* ADR-328 — main tags are twizatags'. Old upgrades and the catalogue
    scripts still name its classes, so they are reachable here whenever that
    module is on disk. */

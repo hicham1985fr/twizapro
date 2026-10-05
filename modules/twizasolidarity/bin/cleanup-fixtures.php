@@ -55,9 +55,9 @@ if (!$module) {
 }
 
 use Twiza\Solidarity\Domain\Geography\DeletionOutcome;
-use Twiza\Solidarity\Infrastructure\Installation\RegionSeeder;
+use Twiza\Universe\Geography\Infrastructure\RegionSeeder;
 use Twiza\Solidarity\Infrastructure\Maintenance\FixtureCleaner;
-use Twiza\Solidarity\Infrastructure\Persistence\GeographyRepository;
+use Twiza\Universe\Geography\Infrastructure\GeographyRepository;
 use Twiza\Solidarity\Infrastructure\Persistence\SalesPointRepository;
 
 $options = getopt('', ['list', 'cooperative::', 'province::', 'city::', 'region::', 'sales-point::', 'location::', 'offer::', 'batch::', 'dry-run']);
