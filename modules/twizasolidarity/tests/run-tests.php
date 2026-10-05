@@ -48199,4 +48199,89 @@ $r->test('1037. The geography is twizauniverse\'s, with a locality level under t
         'DECISIONS.md records step 1');
 });
 
+$r->test('1038. The univers are entities with pages of their own; the univers categories send on to them (ADR-331 step 2)', function (TestRunner $r) use ($moduleDir) {
+    $u = twiza_universe_dir();
+    $S = \Twiza\Universe\Universe\Domain\Scope::class;
+
+    /* ── a scope is a set of places; containment is ancestry ── */
+    $azilal = ['city:900', 'province:98', 'region:5', 'country:0'];
+    $r->assertSame('country:0', $S::key($S::COUNTRY, 42), 'the country is one place, whatever id is passed');
+    $r->assert($S::holds(['province:98'], $azilal), 'a city is in the scope of its province');
+    $r->assert($S::holds(['country:0'], $azilal), 'everything is in « Maroc »');
+    $r->assert(!$S::holds(['province:131'], $azilal), 'and not in another province');
+    $r->assert($S::inside(['country:0'], ['province:105' => ['province:105', 'region:2', 'country:0'],
+        'province:166' => ['province:166', 'region:2', 'country:0']]), 'a two-province univers lies inside « Maroc »');
+    $r->assert(!$S::inside(['province:105'], ['province:105' => ['province:105', 'region:2', 'country:0'],
+        'province:166' => ['province:166', 'region:2', 'country:0']]), 'but not inside one of its own two provinces');
+    $r->assert(!$S::inside(['country:0'], []), 'an empty scope is inside nothing');
+    $r->assert(!$S::isLevel('douar') && $S::isLevel($S::LOCALITY), 'a douar is a locality, not a level');
+
+    /* ── the tables, never dropped ── */
+    $sql = (string) file_get_contents($u . '/sql/install.sql');
+    foreach (['ts_universe', 'ts_universe_lang', 'ts_universe_place', 'ts_universe_category', 'ts_universe_product'] as $t) {
+        $r->assert(strpos($sql, 'CREATE TABLE IF NOT EXISTS `PREFIX_' . $t . '`') !== false, $t . ' is created only if absent');
+    }
+
+    /* ── the addresses ── */
+    $main = strip_php_comments((string) file_get_contents($u . '/twizauniverse.php'));
+    $r->assert(strpos($main, "public const HOOKS = ['moduleRoutes', 'actionDispatcher'];") !== false, 'the module hooks the routes and the dispatcher');
+    $r->assert(preg_match("/MODULE_VERSION = '([0-9.]+)'/", $main, $v) === 1 && version_compare($v[1], '1.2.0', '>=')
+        && is_file($u . '/upgrade/upgrade-1.2.0.php'),
+        '1.2.0 registers them on an installed shop');
+    $r->assert(strpos($main, "'rule' => 'univers'") !== false && strpos($main, "'rule' => 'univers/{rewrite}'") !== false,
+        '/univers and /univers/{rewrite}');
+    $r->assert(strpos($main, "'controller_class'] ?? '') !== 'CategoryController'") !== false
+        && strpos($main, "'HTTP/1.1 301 Moved Permanently'") !== false,
+        'an old univers category answers 301, before its controller runs');
+
+    /* ── one univers ── */
+    $page = strip_php_comments((string) file_get_contents($u . '/controllers/front/universe.php'));
+    $r->assert(strpos($page, 'extends ProductListingFrontController') !== false, 'a univers lists its products as the shop does');
+    $r->assert(strpos($page, "\$this->module = Module::getInstanceByName('twizauniverse');") !== false,
+        'a listing is not a module controller: it fetches its module itself');
+    $r->assert(strpos($page, 'php_self') === false,
+        'and sets no php_self — the canonical redirect would build its link without the rewrite and throw (500)');
+    $r->assert(strpos($page, "header('HTTP/1.1 404 Not Found');") !== false && strpos($page, "Tools::redirect('index.php?controller=404')") === false,
+        'an unknown univers answers 404 where it was asked');
+    $r->assert(strpos($page, "(int) \$row['is_root'] === 1") !== false, '« Maroc » is the Marketplace for now');
+    foreach (['maker', 'cooperative', 'partner'] as $who) {
+        $r->assert(stripos((string) preg_replace('/\{\*.*?\*\}/s', '', (string) file_get_contents($u . '/views/templates/front/universe.tpl')), $who) === false,
+            'the univers page names no ' . $who);
+    }
+
+    /* ── the readers ask the module ── */
+    foreach (['twizatags/src/Application/MarketplaceShowcase.php', 'twizasolidarity/twizasolidarity.php',
+              'twizasolidarity/src/Application/Directory/PublicFiguresService.php'] as $reader) {
+        $r->assert(strpos((string) file_get_contents(_PS_MODULE_DIR_ . $reader), 'UniverseDirectory') !== false,
+            $reader . ' reads the univers from twizauniverse');
+    }
+
+    /* ── the redirects, as applied ── */
+    $script = (string) file_get_contents($u . '/bin/univers-redirects.php');
+    $r->assert(strpos($script, '--rollback') !== false && strpos($script, "'redirects_before'") !== false
+        && strpos($script, "'menu' => \$menu") !== false, 'the redirects are applied with a ledger and can be undone');
+
+    /* ── French and Arabic ── */
+    $missing = [];
+    $tpl = '';
+    foreach (glob($u . '/views/templates/front/*.tpl') as $f) { $tpl .= file_get_contents($f); }
+    preg_match_all("/l s='([^']*)' d='Modules\\.Twizauniverse\\.Shop'/", $tpl, $m);
+    preg_match_all("/tShop\\('([^']*)'/", (string) file_get_contents($u . '/controllers/front/universe.php')
+        . file_get_contents($u . '/controllers/front/universes.php'), $m2);
+    $strings = array_unique(array_merge($m[1], $m2[1]));
+    $r->assert(count($strings) >= 10, 'the visitor\'s strings are found');
+    foreach (['fr-FR', 'ar-SA'] as $loc) {
+        $xlf = (string) file_get_contents($u . '/translations/' . $loc . '/ModulesTwizauniverseShop.' . $loc . '.xlf');
+        foreach ($strings as $s) {
+            if (strpos($xlf, 'id="' . sha1($s) . '"') === false) { $missing[] = $loc . ': ' . $s; }
+        }
+    }
+    $r->assertSame([], $missing, 'the univers pages speak French and Arabic');
+    $ar = (string) file_get_contents($u . '/translations/ar-SA/ModulesTwizauniverseShop.ar-SA.xlf');
+    $r->assert(strpos($ar, '<target>عدد الإبداعات: %count%</target>') !== false, 'the Arabic count never puts the number before the noun');
+
+    $r->assert(strpos((string) file_get_contents($moduleDir . '/docs/DECISIONS.md'), 'Step 2 done — 2026-10-05') !== false,
+        'DECISIONS.md records step 2');
+});
+
 exit($r->summary());
