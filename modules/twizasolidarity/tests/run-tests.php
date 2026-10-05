@@ -47057,9 +47057,12 @@ $r->test('1024. A family\'s shelves follow its link and the product\'s Type — 
     $r->assertSame([6 => [231 => 'contradicts_type']], $plan['remove'],
         'but a shelf that ranges other Types contradicts the one a person entered, and is taken back');
     $r->assertSame([], $plan['add'], 'and nothing is added in its place');
-    $plan = $S::plan($SM::typesByShelf(203), ['members' => [7 => true], 'types' => [7 => 'Tapis en cuir'],
+    /* « Lampe »: a Type 203 ranges nowhere. Until 2026-10-05 the example was « Tapis en cuir »,
+       which the owner has since put on « Tapis ». */
+    $plan = $S::plan($SM::typesByShelf(203), ['members' => [7 => true], 'types' => [7 => 'Lampe'],
         'links' => [7 => [222 => true]], 'defaults' => [7 => 186]]);
     $r->assertSame($empty, $plan, 'a shelf filled by hand only (« Poufs ») is never the Type\'s to judge');
+    $r->assertSame(217, $SM::shelfFor(203, 'Tapis en cuir'), '« Tapis en cuir » is on « Tapis » (owner, 2026-10-05)');
     $plan = $S::plan($SM::typesByShelf(203), ['members' => [7 => true], 'types' => [7 => 'Zerbia'],
         'links' => [7 => [222 => true, 217 => true]], 'defaults' => [7 => 186]]);
     $r->assertSame($empty, $plan, 'nor when the Type is mapped: a rug on « Tapis » keeps its hand-placed « Poufs »');
