@@ -241,6 +241,103 @@ final class UniverseRepository
         return $this->db->delete('ts_universe_product', '`id_ts_universe` = ' . (int) $id . ' AND `id_product` = ' . (int) $idProduct);
     }
 
+    /**
+     * A univers' products as the screen lists them: name, reference, whether
+     * the shop shows it, how it came in. Newest first.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public function members(int $id, int $idLang): array
+    {
+        $rows = $this->db->executeS(
+            'SELECT up.`id_product`, up.`source`, up.`created_at`, p.`reference`, p.`active`, pl.`name`, i.`id_image`, pl.`link_rewrite`
+               FROM ' . $this->t('ts_universe_product') . ' up
+               LEFT JOIN ' . $this->t('product') . ' p ON p.`id_product` = up.`id_product`
+               LEFT JOIN ' . $this->t('product_lang') . ' pl ON pl.`id_product` = up.`id_product` AND pl.`id_lang` = ' . (int) $idLang . '
+                    AND pl.`id_shop` = ' . (int) \Context::getContext()->shop->id . '
+               LEFT JOIN ' . $this->t('image_shop') . ' i ON i.`id_product` = up.`id_product` AND i.`cover` = 1
+                    AND i.`id_shop` = ' . (int) \Context::getContext()->shop->id . '
+              WHERE up.`id_ts_universe` = ' . (int) $id . '
+              ORDER BY up.`created_at` DESC, up.`id_product` DESC');
+
+        return is_array($rows) ? $rows : [];
+    }
+
+    /**
+     * Products to add: by id, by reference, or by words of the name. The ones
+     * already in the univers are left out. Twenty at most.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public function searchProducts(int $id, string $query, int $idLang, int $limit = 20): array
+    {
+        $query = trim($query);
+
+        if ($query === '') {
+            return [];
+        }
+
+        $like = '\'%' . pSQL(addcslashes($query, '%_\\')) . '%\'';
+        $where = ctype_digit($query)
+            ? '(p.`id_product` = ' . (int) $query . ' OR p.`reference` LIKE ' . $like . ')'
+            : '(pl.`name` LIKE ' . $like . ' OR p.`reference` LIKE ' . $like . ')';
+
+        $rows = $this->db->executeS(
+            'SELECT p.`id_product`, p.`reference`, p.`active`, pl.`name`
+               FROM ' . $this->t('product') . ' p
+               JOIN ' . $this->t('product_lang') . ' pl ON pl.`id_product` = p.`id_product` AND pl.`id_lang` = ' . (int) $idLang . '
+                    AND pl.`id_shop` = ' . (int) \Context::getContext()->shop->id . '
+              WHERE ' . $where . '
+                AND p.`id_product` NOT IN (SELECT `id_product` FROM ' . $this->t('ts_universe_product') . ' WHERE `id_ts_universe` = ' . (int) $id . ')
+              ORDER BY p.`active` DESC, pl.`name` ASC
+              LIMIT ' . (int) $limit);
+
+        return is_array($rows) ? $rows : [];
+    }
+
+    public function productExists(int $idProduct): bool
+    {
+        return (int) $this->db->getValue('SELECT COUNT(*) FROM ' . $this->t('product') . ' WHERE `id_product` = ' . $idProduct) > 0;
+    }
+
+    /**
+     * The Marketplace's categories, in tree order, for picking the ones a
+     * univers admits (each admits its subtree).
+     *
+     * @return array<int, array{id_category: int, level_depth: int, name: string, active: int}>
+     */
+    public function categoryTree(int $idLang): array
+    {
+        $home = (int) \Configuration::get('PS_HOME_CATEGORY');
+        $bounds = $this->db->getRow('SELECT `nleft`, `nright` FROM ' . $this->t('category') . ' WHERE `id_category` = ' . $home);
+
+        if (!is_array($bounds)) {
+            return [];
+        }
+
+        $rows = $this->db->executeS(
+            'SELECT c.`id_category`, c.`level_depth`, c.`active`, cl.`name`
+               FROM ' . $this->t('category') . ' c
+               JOIN ' . $this->t('category_lang') . ' cl ON cl.`id_category` = c.`id_category` AND cl.`id_lang` = ' . (int) $idLang . '
+                    AND cl.`id_shop` = ' . (int) \Context::getContext()->shop->id . '
+              WHERE c.`nleft` >= ' . (int) $bounds['nleft'] . ' AND c.`nright` <= ' . (int) $bounds['nright'] . '
+              ORDER BY c.`nleft`');
+
+        return is_array($rows) ? $rows : [];
+    }
+
+    /** Where a new univers goes: after the last one. */
+    public function nextPosition(): int
+    {
+        return (int) $this->db->getValue('SELECT COALESCE(MAX(`position`), 0) + 1 FROM ' . $this->t('ts_universe'));
+    }
+
+    public function setActive(int $id, bool $active): bool
+    {
+        return $this->db->update('ts_universe', ['active' => $active ? 1 : 0, 'updated_at' => date('Y-m-d H:i:s')],
+            '`id_ts_universe` = ' . (int) $id);
+    }
+
     /** Remove a univers and everything that belongs to it (a creation script's rollback). */
     public function purge(int $id): void
     {
