@@ -393,6 +393,94 @@
         <source>Uninstalling removes the screens only. The geography and every univers are kept. Continue?</source>
         <target>إلغاء التثبيت يحذف الشاشات فقط، وتبقى الجغرافيا وكل العوالم. هل تتابع؟</target>
       </trans-unit>
+      <trans-unit id="7e10ccbee7c6eb0395e00d5b80ed73c7eaf76f7b" resname="Localities (douars, villages, ksour)">
+        <source>Localities (douars, villages, ksour)</source>
+        <target>المواضع (الدواوير والقرى والقصور)</target>
+      </trans-unit>
+      <trans-unit id="1a7b6326ecdcf5b12c79dfa418198b61354ee645" resname="A locality is the place a craft comes from when a city or a commune is too wide: a douar, a village, a ksar, a quarter. It belongs to a city or commune; choose its province in the filter above to list the localities there and to add one.">
+        <source>A locality is the place a craft comes from when a city or a commune is too wide: a douar, a village, a ksar, a quarter. It belongs to a city or commune; choose its province in the filter above to list the localities there and to add one.</source>
+        <target>الموضع هو المكان الذي تأتي منه الحرفة حين تكون المدينة أو الجماعة أوسع من اللازم: دوار أو قرية أو قصر أو حيّ. وهو تابع لمدينة أو جماعة؛ اختر إقليمه في الفلتر أعلاه لتظهر مواضعه ولتضيف موضعاً.</target>
+      </trans-unit>
+      <trans-unit id="e00ac23f2ac2ff73ad4f3c4b263d6c5bbfb80190" resname="Kind">
+        <source>Kind</source>
+        <target>نوع المكان</target>
+      </trans-unit>
+      <trans-unit id="1f41505ad26b9c896b7c63aa5d30a036e3eb8983" resname="City or commune">
+        <source>City or commune</source>
+        <target>المدينة أو الجماعة</target>
+      </trans-unit>
+      <trans-unit id="8ebebca0195929f0e6604560db2d6f829dc20c86" resname="Coordinates">
+        <source>Coordinates</source>
+        <target>الإحداثيات</target>
+      </trans-unit>
+      <trans-unit id="df174a3f2faa31814e06540acda7af8825403fac" resname="Enabled">
+        <source>Enabled</source>
+        <target>مفعَّل</target>
+      </trans-unit>
+      <trans-unit id="07b4e5f62588c1ae6d3ff24e20d01780d9b31305" resname="No locality here yet.">
+        <source>No locality here yet.</source>
+        <target>لا يوجد موضع هنا بعد.</target>
+      </trans-unit>
+      <trans-unit id="ada6d9f9ba5e8bb300831475ad230dd2edc6a13f" resname="Edit locality">
+        <source>Edit locality</source>
+        <target>تعديل الموضع</target>
+      </trans-unit>
+      <trans-unit id="4b210004098e38b23a1840a4c54e5b6bc7a124e2" resname="Add a locality">
+        <source>Add a locality</source>
+        <target>إضافة موضع</target>
+      </trans-unit>
+      <trans-unit id="11e0296fa68a21956da740caa08ca469d9b09abc" resname="Save locality">
+        <source>Save locality</source>
+        <target>حفظ الموضع</target>
+      </trans-unit>
+      <trans-unit id="83ca3e4ff7d945064ccbf65756343c9e48d19818" resname="Choose a province in the filter above: its cities and communes will be offered here.">
+        <source>Choose a province in the filter above: its cities and communes will be offered here.</source>
+        <target>اختر إقليماً في الفلتر أعلاه، فتظهر هنا مدنه وجماعاته.</target>
+      </trans-unit>
+      <trans-unit id="ea8c15dc84283fe2ecc76ac3ee5463b4b12d9766" resname="Choose the city or commune the locality belongs to.">
+        <source>Choose the city or commune the locality belongs to.</source>
+        <target>اختر المدينة أو الجماعة التي يتبعها الموضع.</target>
+      </trans-unit>
+      <trans-unit id="596174c9c2a460a149ad1e401aee695481376f6d" resname="Choose what kind of place it is.">
+        <source>Choose what kind of place it is.</source>
+        <target>اختر نوع المكان.</target>
+      </trans-unit>
+      <trans-unit id="0f18ac48cc2e3eb7026c67224475f8b227dd9e82" resname="The locality could not be saved.">
+        <source>The locality could not be saved.</source>
+        <target>تعذّر حفظ الموضع.</target>
+      </trans-unit>
+      <trans-unit id="3ca08233a14f580fd99732608daf550e51970477" resname="Locality saved.">
+        <source>Locality saved.</source>
+        <target>حُفظ الموضع.</target>
+      </trans-unit>
+      <trans-unit id="93fa45fd245be3528c676e6d3dd1faee385209b9" resname="Locality deleted.">
+        <source>Locality deleted.</source>
+        <target>حُذف الموضع.</target>
+      </trans-unit>
+      <trans-unit id="0bf555abf264c935650058bc49958dad4600495b" resname="This locality does not exist.">
+        <source>This locality does not exist.</source>
+        <target>هذا الموضع غير موجود.</target>
+      </trans-unit>
+      <trans-unit id="2d67ab0dae712c045302a4ae6b6ece27159d8784" resname="Douar">
+        <source>Douar</source>
+        <target>دوار</target>
+      </trans-unit>
+      <trans-unit id="1be3c783278ae277beed92e0c8a3d229c6c27d2f" resname="Village">
+        <source>Village</source>
+        <target>قرية</target>
+      </trans-unit>
+      <trans-unit id="8874b58b5e01cd6dc7b659b88cf4e393cf661197" resname="Ksar">
+        <source>Ksar</source>
+        <target>قصر</target>
+      </trans-unit>
+      <trans-unit id="0d3830748786cef6d1d371b9b4a4083c2ec61ee9" resname="Quarter">
+        <source>Quarter</source>
+        <target>حيّ</target>
+      </trans-unit>
+      <trans-unit id="e12923b747c30c8d20623199d79005a39d82e001" resname="Other place">
+        <source>Other place</source>
+        <target>مكان آخر</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>
