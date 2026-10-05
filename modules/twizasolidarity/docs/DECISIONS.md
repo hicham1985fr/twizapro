@@ -8745,3 +8745,22 @@ leaving them external, which P17-E4 already flagged as a durability risk.
   unlinked address (Fès has no products) and deleted at once — no row left.
   Fixed on the way: « Newest » is not a core string (it showed in English):
   the module's own « Newest first », on the univers page too.
+- **Step 5 ready — 2026-10-05 (owner: « أكمل »): the map, waiting only for its drawing.**
+  Everything around the SVG the owner will supply (§7) is built, so the
+  map appears the moment it is uploaded. `RegionMapSvg` (pure) rebuilds an
+  uploaded SVG from an allowlist — shapes, groups, titles, geometry and
+  paint; no script, style, on*, href, image, foreignObject, url(), DTD or
+  entity — unwraps links around regions, turns a size into a viewBox, and
+  finds the regions by the ISO codes the geography already holds (MA-01 …
+  MA-12; « MA01 », « ma-1 », « MA_12 » read alike); what is missing is
+  reported, a drawing with none is refused, an empty file too (PHP 8
+  throws on it). `RegionMap` keeps it in img/twizauniverse/ and cleans it
+  again on every read; on /univers each region becomes a link to its page,
+  titled with its name, univers and creations, COLOURED when it holds
+  univers, GREY otherwise (CSS beats the drawing's own fills). The list of
+  regions under it now carries the counts too. Upload, inspect (found /
+  missing), replace, delete: « Pages des lieux ». No map, no map drawn.
+  Tested with a twelve-rectangle stand-in in a temporary folder — never in
+  the live one: four regions coloured (Fès-Meknès, Rabat-Salé-Kénitra,
+  Béni Mellal-Khénifra, Drâa-Tafilalet), eight grey, scripts and a
+  javascript: link removed. Not testable from the CLI: the browser upload.
