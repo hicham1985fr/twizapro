@@ -59,7 +59,8 @@
                   picked.value = row.level ? row.level + ':' + row.id : row.id;
                   input.value = row.label;
                   list.innerHTML = '';
-                  if (form.hasAttribute('data-ts-product-form')) { form.submit(); }
+                  if (input.hasAttribute('data-ts-go')) { window.location = input.getAttribute('data-ts-go') + encodeURIComponent(row.id); return; }
+                  if (form && form.hasAttribute('data-ts-product-form')) { form.submit(); }
                 });
                 li.appendChild(b);
                 list.appendChild(li);
