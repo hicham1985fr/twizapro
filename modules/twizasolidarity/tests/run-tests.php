@@ -48549,4 +48549,88 @@ $r->test('1042. The « Univers » filter mirrors the univers: the « Origine » 
     $r->assert(strpos((string) file_get_contents($moduleDir . '/docs/DECISIONS.md'), 'Step 3b done — 2026-10-05') !== false, 'DECISIONS.md records step 3b');
 });
 
+$r->test('1043. The pages of the regions and cities: one template, written in the module, computed from the shop (ADR-331 step 4)', function (TestRunner $r) use ($moduleDir) {
+    $u = twiza_universe_dir();
+    $R = \Twiza\Universe\Universe\Domain\PlacePageRules::class;
+
+    /* ── who has a page ── */
+    $r->assert($R::exists('region', 'MA-03', 0, null), 'every region has a page');
+    $r->assert(!$R::exists('region', 'NON-RENSEIGNEE', 50, null), '« Non renseignée » is not a region');
+    $r->assert($R::exists('city', 'MA-03', 12, null), 'a city with products has a page');
+    $r->assert(!$R::exists('city', 'MA-03', 0, null), 'a city with nothing has none — no 1 800 empty pages');
+    $r->assert($R::exists('city', 'MA-03', 0, true), 'unless an editor published one');
+    $r->assert(!$R::exists('city', 'MA-03', 12, false) && !$R::exists('region', 'MA-03', 0, false), 'a page switched off is no page at all');
+    $r->assert($R::indexable(1, false) && $R::indexable(0, true) && !$R::indexable(0, false), 'indexed only with products or written words');
+    $r->assertSame('ville', $R::segment('city'), 'a city lives at /ville/');
+
+    /* ── the products of a place: the membership rule's terms ── */
+    $q = strip_php_comments((string) file_get_contents($u . '/src/Universe/Infrastructure/PlaceProductsQuery.php'));
+    $r->assert(substr_count($q, 'MembershipRuleQuery::DEMO_MARKER') >= 2 && strpos($q, 'MembershipRuleQuery::OFFER_STATES') !== false,
+        'never a demonstration partner, the same offer states');
+    $r->assert(strpos($q, "p.`active` = 1 AND p.`visibility` IN (\\'both\\', \\'catalog\\')") !== false, 'only products the shop shows');
+
+    /* ── the page ── */
+    $view = strip_php_comments((string) file_get_contents($u . '/src/Universe/Application/PlacePages.php'));
+    $r->assert(strpos($view, "'partners' => \$this->products->partners(") !== false && stripos($view, 'legal_name') === false
+        && stripos($view, 'display_name') === false, 'partners are counted, never named');
+    $r->assert(strpos($view, "\$story = \$published ? trim(") !== false, 'what an editor wrote shows only while published');
+    $r->assert(strpos($view, 'RegionAdjacency::borders()') !== false, 'a region links the regions around it');
+    $ctl = strip_php_comments((string) file_get_contents($u . '/src/Universe/Front/PlaceListingController.php'));
+    $r->assert(strpos($ctl, 'extends \\ProductListingFrontController') !== false && strpos($ctl, 'php_self') === false
+        && strpos($ctl, "\\Module::getInstanceByName('twizauniverse')") !== false,
+        'a listing with the univers page\'s two lessons: no php_self, the module fetched');
+    $r->assert(strpos($ctl, "header('HTTP/1.1 404 Not Found');") !== false && strpos($ctl, "'HTTP/1.1 301 Moved Permanently'") !== false,
+        'no page answers 404; a wrong name answers 301');
+    $r->assert(strpos($ctl, "\$page['meta']['robots'] = 'noindex';") !== false, 'a thin page is kept out of search engines');
+    $main = (string) file_get_contents($u . '/twizauniverse.php');
+    $r->assert(strpos($main, "'rule' => 'region/{id_place}-{rewrite}'") !== false && strpos($main, "'rule' => 'ville/{id_place}-{rewrite}'") !== false,
+        '/region/{id}-{name} and /ville/{id}-{name}');
+    $tpl = (string) file_get_contents($u . '/views/templates/front/place.tpl');
+    foreach (['{if $ts_place.story}', '{if $ts_place.universes}', '{if $ts_place.cards}', '{if $listing.products|count}', '{if $ts_place.cities}', '{if $ts_place.regions}'] as $guard) {
+        $r->assert(strpos($tpl, $guard) !== false, 'an empty part is not drawn: ' . $guard);
+    }
+    $r->assert(stripos((string) preg_replace('/\{\*.*?\*\}/s', '', $tpl), 'maker') === false, 'the template names no maker');
+
+    /* ── the screen ── */
+    $adm = strip_php_comments((string) file_get_contents($u . '/controllers/admin/AdminTwizaPlacePageController.php'));
+    $r->assert(substr_count($adm, 'StoryHtml::clean(') === 2, 'story and card texts are cleaned on save');
+    $r->assert(strpos($adm, "(int) \$card['id_ts_place_page'] !== \$idPage") !== false, 'a card is only ever edited through its own page');
+    $r->assert(strpos($adm, 'HeroImageStore::CARD_MIN_WIDTH') !== false && strpos($adm, "\$this->access(\$action === 'submitTsPlacePageDelete' ? 'delete' : 'edit')") !== false,
+        'card pictures may be smaller; deleting needs the delete right');
+    $r->assert(preg_match('/function process(Save|Delete|Add|Update|Status)\(/', $adm) !== 1, 'no clash with AdminController\'s public process*()');
+    $r->assert(strpos($main, '$this->inheritAccess(self::GEOGRAPHY_TAB_CLASS, self::PLACE_TAB_CLASS);') !== false && is_file($u . '/upgrade/upgrade-1.7.0.php'),
+        'the screen is installed with the geography screen\'s rights (1.7.0)');
+    $sql = (string) file_get_contents($u . '/sql/install.sql');
+    foreach (['ts_place_page', 'ts_place_page_lang', 'ts_place_card', 'ts_place_card_lang'] as $t) {
+        $r->assert(strpos($sql, 'CREATE TABLE IF NOT EXISTS `PREFIX_' . $t . '`') !== false, $t . ' is created only if absent');
+    }
+
+    /* ── French and Arabic ── */
+    $missing = [];
+    foreach (['Shop' => [$u . '/views/templates/front/place.tpl', $u . '/views/templates/front/universes.tpl'], 'Admin' => [$u . '/views/templates/admin/place.tpl']] as $domain => $files) {
+        $strings = [];
+        foreach ($files as $f) {
+            preg_match_all("/l s='([^']*)' d='Modules\\.Twizauniverse\\." . $domain . "'/", (string) file_get_contents($f), $m);
+            $strings = array_merge($strings, $m[1]);
+        }
+        if ($domain === 'Shop') {
+            preg_match_all("/tShop\\('([^']*)'/", $ctl, $m);
+            $strings = array_merge($strings, $m[1]);
+        } else {
+            preg_match_all("/->t\\('([^']*)'/", $adm, $m);
+            preg_match_all("/=> '([A-Z][^']*\\.)'/", $adm, $m2);
+            $strings = array_merge($strings, $m[1], $m2[1]);
+        }
+        foreach (['fr-FR', 'ar-SA'] as $loc) {
+            $xlf = (string) file_get_contents($u . '/translations/' . $loc . '/ModulesTwizauniverse' . $domain . '.' . $loc . '.xlf');
+            foreach (array_unique($strings) as $s) {
+                if (strpos($xlf, 'id="' . sha1($s) . '"') === false) { $missing[] = $loc . ' ' . $domain . ': ' . $s; }
+            }
+        }
+    }
+    $r->assertSame([], $missing, 'the place pages and their screen speak French and Arabic');
+
+    $r->assert(strpos((string) file_get_contents($moduleDir . '/docs/DECISIONS.md'), 'Step 4 done — 2026-10-05') !== false, 'DECISIONS.md records step 4');
+});
+
 exit($r->summary());
