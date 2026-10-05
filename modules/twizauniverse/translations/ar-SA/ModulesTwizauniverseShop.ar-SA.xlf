@@ -45,6 +45,58 @@
         <source>Across Morocco</source>
         <target>عبر المغرب</target>
       </trans-unit>
+      <trans-unit id="543bda904da7adb655299bea58cde2845b395d0c" resname="Crafts and know-how">
+        <source>Crafts and know-how</source>
+        <target>الحِرف والمهارات</target>
+      </trans-unit>
+      <trans-unit id="97247c72d5475ad0f6252a0fd03c7c5cae948d42" resname="Creations of %place%">
+        <source>Creations of %place%</source>
+        <target>إبداعات %place%</target>
+      </trans-unit>
+      <trans-unit id="0893f5d3be9c7a80afbf287d98b54569d1def4b2" resname="Its towns and villages">
+        <source>Its towns and villages</source>
+        <target>مدنها وقُراها</target>
+      </trans-unit>
+      <trans-unit id="44fe15549583b055a30b70d64c7121d2fc37b4bd" resname="Its univers">
+        <source>Its univers</source>
+        <target>عوالمها</target>
+      </trans-unit>
+      <trans-unit id="f1536c3517206981f884fe264c0e5aa46de0be84" resname="Nearby">
+        <source>Nearby</source>
+        <target>بالقرب منها</target>
+      </trans-unit>
+      <trans-unit id="d4a494fcc638dda2d002cf92ed6935ce65dd968b" resname="Partners: %count%">
+        <source>Partners: %count%</source>
+        <target>الشركاء: %count%</target>
+      </trans-unit>
+      <trans-unit id="7004833e63144caf760f398e700c6cd0916815b9" resname="%place%: crafts and creations">
+        <source>%place%: crafts and creations</source>
+        <target>%place%: الحِرف والإبداعات</target>
+      </trans-unit>
+      <trans-unit id="0f217179940c6d89f5cb2c7002a58d91ab7286c1" resname="Region">
+        <source>Region</source>
+        <target>جهة</target>
+      </trans-unit>
+      <trans-unit id="4da20d70ebe52b58258b9b0b39c704ee8a9023c2" resname="The region: %name%">
+        <source>The region: %name%</source>
+        <target>الجهة: %name%</target>
+      </trans-unit>
+      <trans-unit id="d09481677855f3c5ddf91e8a34f0cb0f8babf3fa" resname="The regions">
+        <source>The regions</source>
+        <target>الجهات</target>
+      </trans-unit>
+      <trans-unit id="bd0da3535ac0995a8a3271eb3822099a8b9fdd95" resname="The regions around">
+        <source>The regions around</source>
+        <target>الجهات المجاورة</target>
+      </trans-unit>
+      <trans-unit id="40baaf1bd44931e96f2198ace27ba0cddf972caa" resname="Univers: %count%">
+        <source>Univers: %count%</source>
+        <target>العوالم: %count%</target>
+      </trans-unit>
+      <trans-unit id="f5ec7772ca9b92a08a694c87d915a94a1b025729" resname="Newest first">
+        <source>Newest first</source>
+        <target>الأحدث أولاً</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

@@ -989,6 +989,146 @@
         <source>The « Univers » filter could not follow; it will at the next automatic run.</source>
         <target>Le filtre « Univers » n’a pas pu suivre ; il le fera au prochain passage automatique.</target>
       </trans-unit>
+      <trans-unit id="804413a79a6f8af3bb1599134c7f666ee10ea86e" resname="A card needs a title in the store default language.">
+        <source>A card needs a title in the store default language.</source>
+        <target>Une carte a besoin d’un titre dans la langue par défaut de la boutique.</target>
+      </trans-unit>
+      <trans-unit id="5e8cce6827d0497950b63c967f9543df9fa8b1a4" resname="Add a card">
+        <source>Add a card</source>
+        <target>Ajouter une carte</target>
+      </trans-unit>
+      <trans-unit id="632c82fbbe1db334e525f73d01b56e2b8e728172" resname="All places">
+        <source>All places</source>
+        <target>Tous les lieux</target>
+      </trans-unit>
+      <trans-unit id="943199296cfd97894edcf224f7c72209eddcc4cc" resname="Card deleted.">
+        <source>Card deleted.</source>
+        <target>Carte supprimée.</target>
+      </trans-unit>
+      <trans-unit id="0f830bc25e52f96121b00a67378be1abeaa3f274" resname="Cards">
+        <source>Cards</source>
+        <target>Cartes</target>
+      </trans-unit>
+      <trans-unit id="77b5aaa2d004eaff1623a07f47f460c359d714ab" resname="Card saved.">
+        <source>Card saved.</source>
+        <target>Carte enregistrée.</target>
+      </trans-unit>
+      <trans-unit id="0b1b201a2de3c21d073a559879ad9dbabc6c4562" resname="Cards shown on the page in this order: a craft, a technique, a material the place is known for.">
+        <source>Cards shown on the page in this order: a craft, a technique, a material the place is known for.</source>
+        <target>Cartes montrées sur la page dans cet ordre : un métier, une technique, une matière qui font la réputation du lieu.</target>
+      </trans-unit>
+      <trans-unit id="543bda904da7adb655299bea58cde2845b395d0c" resname="Crafts and know-how">
+        <source>Crafts and know-how</source>
+        <target>Métiers et savoir-faire</target>
+      </trans-unit>
+      <trans-unit id="e023e335a649816a88c143bfff9977e4a946aa6c" resname="Delete what was written for this place: its words, photo and cards. The page then shows only what is computed (a city without products then has no page).">
+        <source>Delete what was written for this place: its words, photo and cards. The page then shows only what is computed (a city without products then has no page).</source>
+        <target>Supprimer ce qui a été écrit pour ce lieu : ses textes, sa photo et ses cartes. La page ne montre alors que ce qui est calculé (une ville sans produits n’a alors plus de page).</target>
+      </trans-unit>
+      <trans-unit id="efd01f16a437efa1adeb860ed1b8930709ec8e25" resname="Every region has a page; a city has one when it has products or a page published here. The page computes its counts, univers, products and nearby places; here you write its line, story, photo and its crafts and know-how.">
+        <source>Every region has a page; a city has one when it has products or a page published here. The page computes its counts, univers, products and nearby places; here you write its line, story, photo and its crafts and know-how.</source>
+        <target>Chaque région a une page ; une ville en a une quand elle a des produits ou une page publiée ici. La page calcule ses chiffres, ses univers, ses produits et les lieux voisins ; ici, vous écrivez son accroche, son histoire, sa photo et ses métiers et savoir-faire.</target>
+      </trans-unit>
+      <trans-unit id="97c47b14b1fb27189a686e7633db55633b03b8a2" resname="JPEG, PNG or WebP, at least %min% pixels wide, at most 8 MB.">
+        <source>JPEG, PNG or WebP, at least %min% pixels wide, at most 8 MB.</source>
+        <target>JPEG, PNG ou WebP, au moins %min% pixels de large, 8 Mo au plus.</target>
+      </trans-unit>
+      <trans-unit id="19869d0ac0318eae31abbdafcb131c666d731cc7" resname="One sentence under the name.">
+        <source>One sentence under the name.</source>
+        <target>Une phrase sous le nom.</target>
+      </trans-unit>
+      <trans-unit id="610bd0e8bc6b981325c66166ad4c3dc09ad95f0c" resname="On the shop">
+        <source>On the shop</source>
+        <target>Sur la boutique</target>
+      </trans-unit>
+      <trans-unit id="31906b64a2fc34d1059b36a1955dfd9cf2f3f89e" resname="Page deleted: the place shows only what is computed.">
+        <source>Page deleted: the place shows only what is computed.</source>
+        <target>Page supprimée : le lieu ne montre plus que ce qui est calculé.</target>
+      </trans-unit>
+      <trans-unit id="8126285e74bdf8915eeab27dec4484d3eab7718c" resname="Page on the shop">
+        <source>Page on the shop</source>
+        <target>Page sur la boutique</target>
+      </trans-unit>
+      <trans-unit id="79fc382b2c1d9ab9eabd5835a4f19b6a585b7d01" resname="Page saved.">
+        <source>Page saved.</source>
+        <target>Page enregistrée.</target>
+      </trans-unit>
+      <trans-unit id="fd1e96f57c6cb86e57d6e1fafab391307c833c13" resname="Pages of the places">
+        <source>Pages of the places</source>
+        <target>Pages des lieux</target>
+      </trans-unit>
+      <trans-unit id="728a4fc43bc143218bc34dd37d02f0ff248768a8" resname="Picture: at least %min% pixels wide.">
+        <source>Picture: at least %min% pixels wide.</source>
+        <target>Image : au moins %min% pixels de large.</target>
+      </trans-unit>
+      <trans-unit id="483bf2075c12023a5e849d12a42027be89c5e94b" resname="Published">
+        <source>Published</source>
+        <target>Publiée</target>
+      </trans-unit>
+      <trans-unit id="2237cb2026d02e8ee8541490415839b59232f947" resname="Remove the picture">
+        <source>Remove the picture</source>
+        <target>Retirer l’image</target>
+      </trans-unit>
+      <trans-unit id="a70f2efcefa60414dbb64c021f32aa77010ef049" resname="Shown">
+        <source>Shown</source>
+        <target>Affichée</target>
+      </trans-unit>
+      <trans-unit id="a18609ea6505761b286c147e368ef7ac80b782be" resname="Switched off">
+        <source>Switched off</source>
+        <target>Désactivée</target>
+      </trans-unit>
+      <trans-unit id="752210c5079c0acb53312516dff94ef77830f9c6" resname="Switched off, the place has no page at all.">
+        <source>Switched off, the place has no page at all.</source>
+        <target>Désactivée, le lieu n’a plus de page du tout.</target>
+      </trans-unit>
+      <trans-unit id="c3328c39b0e29f78e9ff45db674248b1d245887d" resname="Text">
+        <source>Text</source>
+        <target>Texte</target>
+      </trans-unit>
+      <trans-unit id="fd4371bdde3b9811d4912ff58d4c43e480656a4a" resname="The card could not be saved.">
+        <source>The card could not be saved.</source>
+        <target>La carte n’a pas pu être enregistrée.</target>
+      </trans-unit>
+      <trans-unit id="a9f81efd4c29efcd97c2e28b21dd94131dc5dd46" resname="The page could not be saved.">
+        <source>The page could not be saved.</source>
+        <target>La page n’a pas pu être enregistrée.</target>
+      </trans-unit>
+      <trans-unit id="7528c8a16c613edfcb4d81d83af06044c062e0ae" resname="The picture must be at least 600 pixels wide.">
+        <source>The picture must be at least 600 pixels wide.</source>
+        <target>L’image doit faire au moins 600 pixels de large.</target>
+      </trans-unit>
+      <trans-unit id="38f8aedb1dbfda52e5e8d49bca328f811323055f" resname="This card does not exist.">
+        <source>This card does not exist.</source>
+        <target>Cette carte n’existe pas.</target>
+      </trans-unit>
+      <trans-unit id="c6aad0a406be037f0ce65af1d916032d573dbbb7" resname="This city has no product yet: its page is shown only once published here.">
+        <source>This city has no product yet: its page is shown only once published here.</source>
+        <target>Cette ville n’a pas encore de produit : sa page ne s’affiche qu’une fois publiée ici.</target>
+      </trans-unit>
+      <trans-unit id="5af411448b8529bb7fc014f30013dfda2745ced7" resname="This page is switched off: the place has no page on the shop.">
+        <source>This page is switched off: the place has no page on the shop.</source>
+        <target>Cette page est désactivée : le lieu n’a pas de page sur la boutique.</target>
+      </trans-unit>
+      <trans-unit id="01f106898694110b45fdd9ad563b587fda75295e" resname="This place does not exist.">
+        <source>This place does not exist.</source>
+        <target>Ce lieu n’existe pas.</target>
+      </trans-unit>
+      <trans-unit id="768e0c1c69573fb588f61f1308a015c11468e05f" resname="Title">
+        <source>Title</source>
+        <target>Titre</target>
+      </trans-unit>
+      <trans-unit id="5bf93a81005aa5c377875742348eb7b25173c250" resname="Type two letters of a city or commune">
+        <source>Type two letters of a city or commune</source>
+        <target>Tapez deux lettres d’une ville ou commune</target>
+      </trans-unit>
+      <trans-unit id="8e910918eecccd0fc6656d120990670760d85092" resname="Write the page of a city">
+        <source>Write the page of a city</source>
+        <target>Écrire la page d’une ville</target>
+      </trans-unit>
+      <trans-unit id="69f726eb1a512d957feaaf3dac8592ca7da99f60" resname="Written page">
+        <source>Written page</source>
+        <target>Page écrite</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>
