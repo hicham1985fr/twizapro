@@ -23,6 +23,7 @@ declare(strict_types=1);
 namespace Twiza\Universe\Universe\Application;
 
 use Twiza\Universe\Universe\Domain\Scope;
+use Twiza\Universe\Universe\Infrastructure\HeroImageStore;
 use Twiza\Universe\Universe\Infrastructure\LineageRepository;
 use Twiza\Universe\Universe\Infrastructure\UniverseRepository;
 
@@ -75,13 +76,17 @@ final class UniverseDirectory
         return $out;
     }
 
-    /** How many territorial univers are open — the public figure. */
+    /**
+     * How many territorial univers a visitor can open — the public figure.
+     * The same ones the index and the showcase draw: open, not the root,
+     * holding at least one product. An empty univers is not counted.
+     */
     public function count(): int
     {
         $n = 0;
 
         foreach ($this->repository->all((int) $this->context->language->id, true) as $row) {
-            $n += (int) $row['is_root'] === 1 ? 0 : 1;
+            $n += (int) $row['is_root'] === 1 || (int) $row['products'] < 1 ? 0 : 1;
         }
 
         return $n;
@@ -148,6 +153,11 @@ final class UniverseDirectory
     /** Its own hero, or the cover of its most recently added product. */
     private function image(int $id, string $hero, int $idLang): string
     {
+        /* Uploaded through the screen (img/twizauniverse/), or shipped with the module. */
+        if ($hero !== '' && HeroImageStore::path($hero) !== '') {
+            return $this->context->link->getMediaLink(HeroImageStore::uri($hero));
+        }
+
         if ($hero !== '' && is_file(_PS_MODULE_DIR_ . 'twizauniverse/views/img/universe/' . basename($hero))) {
             return $this->context->link->getMediaLink(_MODULE_DIR_ . 'twizauniverse/views/img/universe/' . rawurlencode(basename($hero)));
         }
