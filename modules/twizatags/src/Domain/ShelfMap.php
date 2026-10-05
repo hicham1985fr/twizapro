@@ -37,8 +37,9 @@
  *   · « Coffret » (1845 in 214, 2046 in 215): a box holds oil, soap, cream —
  *     or honey, amlou, oil. It belongs to several shelves, so to none; it
  *     stays on its family and in « Cadeaux & Coffrets » (209).
- *   · « Tapis en cuir » (1930 in 203): which rayon it belongs to is a
- *     question already put to the owner. A map does not answer it.
+ *
+ * « Tapis en cuir » (1930) — the owner answered on 2026-10-05: « ضع Tapis en
+ * cuir في رف الزرابي ». It ranges on the rug shelf of both families it is in.
  *
  * @license Proprietary
  */
@@ -66,7 +67,7 @@ final class ShelfMap
     private const FAMILIES = [
         /* « Tapis & Textile » — split-tapis-textile.php, 2026-10-02. */
         203 => [
-            'tapis' => ['id' => 217, 'types' => ['Zerbia', 'Tapis', 'Hanbel', 'Boucherouite'],
+            'tapis' => ['id' => 217, 'types' => ['Zerbia', 'Tapis', 'Hanbel', 'Boucherouite', 'Tapis en cuir'],
                 'name' => ['fr' => 'Tapis', 'ar' => 'الزرابي', 'en' => 'Rugs']],
             'coussins' => ['id' => 218, 'types' => ['Coussin'],
                 'name' => ['fr' => 'Coussins', 'ar' => 'الوسائد', 'en' => 'Cushions']],
@@ -150,10 +151,10 @@ final class ShelfMap
            Rugs, cushions and throws are also on 203's shelves: the same Types,
            one more place — a family is where the client looks, not what it is.
            Absent, as everywhere: « Coffret » (1258, 1913, 1914). Not ranged, the
-           owner's questions still open: « Tapis en cuir » (1930), « Cadre photo
-           numérique » (1999, no Type). */
+           owner's question still open: « Cadre photo numérique » (1999, no Type).
+           « Tapis en cuir » (1930) is on « Tapis » since the owner's answer. */
         204 => [
-            'tapis' => ['id' => 250, 'types' => ['Zerbia', 'Tapis', 'Hanbel', 'Boucherouite'],
+            'tapis' => ['id' => 250, 'types' => ['Zerbia', 'Tapis', 'Hanbel', 'Boucherouite', 'Tapis en cuir'],
                 'name' => ['fr' => 'Tapis', 'ar' => 'الزرابي', 'en' => 'Rugs']],
             'coussins' => ['id' => 251, 'types' => ['Coussin', 'Couverture'],
                 'name' => ['fr' => 'Coussins & plaids', 'ar' => 'الوسائد والأغطية', 'en' => 'Cushions & throws']],
