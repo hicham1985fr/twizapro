@@ -90,14 +90,31 @@ final class MarketplaceShowcase
             'interests' => array_map(function (array $c) use ($idLang): array {
                 return $this->card($c, $idLang);
             }, array_slice($others, 0, self::INTERESTS)),
-            'universes' => array_map(function (array $c) use ($idLang): array {
-                return $this->card($c, $idLang);
-            }, $this->showcase->branch(TagRepository::universeRoot(), $idLang)),
+            'universes' => $this->universes($idLang),
             'featured' => $this->featuredBlock($featured, $idLang),
             'bestsellers' => $this->present($this->showcase->withGoodPhotos(
                 $this->showcase->bestSellers(self::BESTSELLERS * 4), self::BESTSELLERS), $idLang),
             'all_url' => '#js-product-list-header',
         ];
+    }
+
+    /**
+     * The territorial univers. Since ADR-331 they are twizauniverse's
+     * entities, read through its directory when that module is on; before it,
+     * the children of « Nos Univers ».
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    private function universes(int $idLang): array
+    {
+        if (class_exists('\\Twiza\\Universe\\Universe\\Application\\UniverseDirectory')
+            && \Twiza\Universe\Universe\Application\UniverseDirectory::available()) {
+            return (new \Twiza\Universe\Universe\Application\UniverseDirectory())->cards($idLang);
+        }
+
+        return array_map(function (array $c) use ($idLang): array {
+            return $this->card($c, $idLang);
+        }, $this->showcase->branch(TagRepository::universeRoot(), $idLang));
     }
 
     /**
