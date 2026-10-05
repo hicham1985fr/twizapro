@@ -89,4 +89,28 @@ final class Scope
 
         return true;
     }
+
+    /**
+     * The places of a scope that another of its places already covers —
+     * Khémisset beside its own province adds nothing.
+     *
+     * @param array<string, string[]> $lineages each place => its lineage (the place first)
+     *
+     * @return string[] the redundant places' keys
+     */
+    public static function redundant(array $lineages): array
+    {
+        $out = [];
+
+        foreach ($lineages as $key => $lineage) {
+            foreach (array_keys($lineages) as $other) {
+                if ($other !== $key && in_array($other, $lineage, true)) {
+                    $out[] = (string) $key;
+                    break;
+                }
+            }
+        }
+
+        return $out;
+    }
 }

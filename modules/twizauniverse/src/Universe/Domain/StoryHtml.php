@@ -1,0 +1,135 @@
+<?php
+/**
+ * TWIZA Universe — a univers' story, as the page may print it.
+ *
+ * ┌────────────────────────────────────────────────────────────────────────┐
+ * │  The page prints the story as HTML (`nofilter`): paragraphs, bold, a   │
+ * │  list, a link. So what an employee types — or pastes out of Word, as  │
+ * │  every cooperative description was — is cleaned ON SAVE to a short    │
+ * │  list of tags with NO attribute but a link's address, and that       │
+ * │  address only http(s), mailto or a path on this site. Scripts,        │
+ * │  styles, frames, event handlers and Word's spans do not survive.      │
+ * │                                                                        │
+ * │  Plain text with blank lines becomes paragraphs.                       │
+ * └────────────────────────────────────────────────────────────────────────┘
+ *
+ * @license Proprietary
+ */
+
+declare(strict_types=1);
+
+namespace Twiza\Universe\Universe\Domain;
+
+if (!defined('_PS_VERSION_')) {
+    exit;
+}
+
+final class StoryHtml
+{
+    /** Kept, without their attributes (the link keeps its address). */
+    public const TAGS = ['p', 'br', 'strong', 'b', 'em', 'i', 'ul', 'ol', 'li', 'h3', 'a', 'blockquote'];
+
+    /** Dropped WITH their content. Every other tag is unwrapped: its text stays. */
+    private const DROP = ['script', 'style', 'iframe', 'object', 'embed', 'template', 'noscript', 'head', 'title', 'meta', 'link', 'svg', 'math', 'form'];
+
+    public static function clean(string $html): string
+    {
+        $html = trim(str_replace("\r\n", "\n", $html));
+
+        if ($html === '') {
+            return '';
+        }
+
+        /* Plain text: its blank lines are its paragraphs. */
+        if (preg_match('~<[a-z!/]~i', $html) !== 1) {
+            $paragraphs = preg_split('/\n\s*\n/', $html) ?: [];
+
+            return implode("\n", array_map(static function (string $p): string {
+                return '<p>' . nl2br(htmlspecialchars(trim($p), ENT_QUOTES, 'UTF-8'), false) . '</p>';
+            }, array_filter($paragraphs, static function (string $p): bool {
+                return trim($p) !== '';
+            })));
+        }
+
+        $dom = new \DOMDocument('1.0', 'UTF-8');
+        $previous = libxml_use_internal_errors(true);
+        $dom->loadHTML('<?xml encoding="UTF-8"><div id="tw-story-root">' . $html . '</div>', LIBXML_NONET);
+        libxml_clear_errors();
+        libxml_use_internal_errors($previous);
+
+        $root = $dom->getElementById('tw-story-root');
+
+        if ($root === null) {
+            return '';
+        }
+
+        self::walk($root);
+
+        $out = '';
+
+        foreach (iterator_to_array($root->childNodes) as $child) {
+            $out .= $dom->saveHTML($child);
+        }
+
+        return trim($out);
+    }
+
+    private static function walk(\DOMNode $node): void
+    {
+        foreach (iterator_to_array($node->childNodes) as $child) {
+            if ($child instanceof \DOMComment || $child instanceof \DOMProcessingInstruction) {
+                $node->removeChild($child);
+                continue;
+            }
+
+            if (!$child instanceof \DOMElement) {
+                continue;
+            }
+
+            $tag = strtolower($child->tagName);
+
+            if (in_array($tag, self::DROP, true)) {
+                $node->removeChild($child);
+                continue;
+            }
+
+            self::walk($child);
+
+            if (!in_array($tag, self::TAGS, true)) {
+                while ($child->firstChild !== null) {
+                    $node->insertBefore($child->firstChild, $child);
+                }
+
+                $node->removeChild($child);
+                continue;
+            }
+
+            $href = $tag === 'a' ? trim($child->getAttribute('href')) : '';
+
+            foreach (iterator_to_array($child->attributes) as $attribute) {
+                $child->removeAttribute($attribute->nodeName);
+            }
+
+            if ($tag === 'a') {
+                if (self::isSafeHref($href)) {
+                    $child->setAttribute('href', $href);
+
+                    if (preg_match('~^https?://~i', $href) === 1) {
+                        $child->setAttribute('rel', 'noopener');
+                    }
+                } else {
+                    while ($child->firstChild !== null) {
+                        $node->insertBefore($child->firstChild, $child);
+                    }
+
+                    $node->removeChild($child);
+                }
+            }
+        }
+    }
+
+    public static function isSafeHref(string $href): bool
+    {
+        return preg_match('~^(https?://[^\s<>"]+|mailto:[^\s<>"]+|/(?!/)[^\s<>"]*)$~i', $href) === 1;
+    }
+}
