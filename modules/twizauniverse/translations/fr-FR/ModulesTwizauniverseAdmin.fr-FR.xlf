@@ -481,6 +481,322 @@
         <source>Other place</source>
         <target>Autre lieu</target>
       </trans-unit>
+      <trans-unit id="61cc55aa0453184734c3fa0b621eda6fa874bd83" resname="Add">
+        <source>Add</source>
+        <target>Ajouter</target>
+      </trans-unit>
+      <trans-unit id="954287964d323fe7aba5404b949b6045a115dad5" resname="Add a product">
+        <source>Add a product</source>
+        <target>Ajouter un produit</target>
+      </trans-unit>
+      <trans-unit id="2093d441c645144398dfdd8c908018471ec5b2bd" resname="Add a univers">
+        <source>Add a univers</source>
+        <target>Ajouter un univers</target>
+      </trans-unit>
+      <trans-unit id="b68734c259106d131c65a8db8af829cf4fc02fda" resname="Added">
+        <source>Added</source>
+        <target>Ajouté</target>
+      </trans-unit>
+      <trans-unit id="d70f93df5e8f9b55be44fbeee9d203972e3383d4" resname="Address">
+        <source>Address</source>
+        <target>Adresse</target>
+      </trans-unit>
+      <trans-unit id="25f9ee4d552ca956973aade5e6b4c2ab389d4ef2" resname="Admitted categories">
+        <source>Admitted categories</source>
+        <target>Catégories admises</target>
+      </trans-unit>
+      <trans-unit id="82e011710de6f00b8e546e30c806f1e9c7d6bdc5" resname="A field [%iso%] is too long: %field%.">
+        <source>A field [%iso%] is too long: %field%.</source>
+        <target>Un champ [%iso%] est trop long : %field%.</target>
+      </trans-unit>
+      <trans-unit id="32a9557651a3ddaa643418177dc6a30f1d4275ca" resname="All of Morocco">
+        <source>All of Morocco</source>
+        <target>Tout le Maroc</target>
+      </trans-unit>
+      <trans-unit id="5f06e486908550967783b1a8808d9e4d0e20240e" resname="All univers">
+        <source>All univers</source>
+        <target>Tous les univers</target>
+      </trans-unit>
+      <trans-unit id="add3c5d2ce38832cbaf3b123309d7afac109ab7f" resname="already covered by another place">
+        <source>already covered by another place</source>
+        <target>déjà couvert par un autre lieu</target>
+      </trans-unit>
+      <trans-unit id="015c85156896422b9b945518ff6b266d5452d86f" resname="An old address still leads to this univers: it cannot be deleted. Switch it off instead.">
+        <source>An old address still leads to this univers: it cannot be deleted. Switch it off instead.</source>
+        <target>Une ancienne adresse mène encore à cet univers : il ne peut pas être supprimé. Désactivez-le plutôt.</target>
+      </trans-unit>
+      <trans-unit id="3c690809ca2fb58e3defe90eec94ff132e583fea" resname="A univers is a territory and the craft it is known for: a page of its own, a geographic scope of any places (a region, provinces, a city, a douar), the categories it admits, and its products. « Maroc », the whole country, is the Marketplace.">
+        <source>A univers is a territory and the craft it is known for: a page of its own, a geographic scope of any places (a region, provinces, a city, a douar), the categories it admits, and its products. « Maroc », the whole country, is the Marketplace.</source>
+        <target>Un univers est un territoire et le savoir-faire qui fait sa réputation : une page à lui, un périmètre géographique fait de lieux de tout niveau (une région, des provinces, une ville, un douar), les catégories qu’il admet et ses produits. « Maroc », le pays entier, est la Marketplace.</target>
+      </trans-unit>
+      <trans-unit id="14c208d300198acc2bee9f79ece564c973b4032d" resname="By hand">
+        <source>By hand</source>
+        <target>À la main</target>
+      </trans-unit>
+      <trans-unit id="d692a5bef927c4191d7868aec599f5e8aa7d0492" resname="By the rule">
+        <source>By the rule</source>
+        <target>Par la règle</target>
+      </trans-unit>
+      <trans-unit id="6ccb60071be8f00760a3824d9f7d0fad57de789f" resname="Categories">
+        <source>Categories</source>
+        <target>Catégories</target>
+      </trans-unit>
+      <trans-unit id="08bd5ae60cadb1369b2d0f5183a58cece1c057f1" resname="Categories updated.">
+        <source>Categories updated.</source>
+        <target>Catégories mises à jour.</target>
+      </trans-unit>
+      <trans-unit id="1ae9839f0c8d94aaa85c9a178ee90f5ce53ae03e" resname="Choose a category.">
+        <source>Choose a category.</source>
+        <target>Choisissez une catégorie.</target>
+      </trans-unit>
+      <trans-unit id="601057f0f18685fca5c2add6cd543ff4a44d339f" resname="Choose a place.">
+        <source>Choose a place.</source>
+        <target>Choisissez un lieu.</target>
+      </trans-unit>
+      <trans-unit id="e6c6379b6e09a219fa43e76f6ce5914fd66be757" resname="Choose a product.">
+        <source>Choose a product.</source>
+        <target>Choisissez un produit.</target>
+      </trans-unit>
+      <trans-unit id="fea5a5204c1e1f9daed10de3f7b60c8632a34275" resname="City, commune or locality">
+        <source>City, commune or locality</source>
+        <target>Ville, commune ou localité</target>
+      </trans-unit>
+      <trans-unit id="d523ebbd10146cdfd39dee077f04c9d08468d0bc" resname="Country">
+        <source>Country</source>
+        <target>Pays</target>
+      </trans-unit>
+      <trans-unit id="252a32f2ff3a84b3e68ab97f93b418502a273444" resname="deleted product">
+        <source>deleted product</source>
+        <target>produit supprimé</target>
+      </trans-unit>
+      <trans-unit id="fcb626e6b501d77ca5c3339aa7cc864536b6d8dc" resname="Delete this univers, its scope, its categories and its list of products. The products themselves are not touched.">
+        <source>Delete this univers, its scope, its categories and its list of products. The products themselves are not touched.</source>
+        <target>Supprimer cet univers, son périmètre, ses catégories et sa liste de produits. Les produits eux-mêmes ne sont pas touchés.</target>
+      </trans-unit>
+      <trans-unit id="130e624c3ab9afe7a5ac5b5f36d9b865d1dbe08d" resname="Description for search engines">
+        <source>Description for search engines</source>
+        <target>Description pour les moteurs de recherche</target>
+      </trans-unit>
+      <trans-unit id="d7f4ce55acfcbf4eae1b8d6aea07ef59c90b90d0" resname="Each admits its subcategories too. The rule of step 3 will only take products from these.">
+        <source>Each admits its subcategories too. The rule of step 3 will only take products from these.</source>
+        <target>Chacune admet aussi ses sous-catégories. La règle de l’étape 3 ne prendra des produits que dans celles-ci.</target>
+      </trans-unit>
+      <trans-unit id="98fe7961b52eb8a9fe527bb332e09ebccc59dc53" resname="Empty: made from the name.">
+        <source>Empty: made from the name.</source>
+        <target>Vide : formée à partir du nom.</target>
+      </trans-unit>
+      <trans-unit id="c0a0e13c1b59da4a749d7868ec439c94fd24d5b1" resname="Empty: the same as the default language.">
+        <source>Empty: the same as the default language.</source>
+        <target>Vide : la même que dans la langue par défaut.</target>
+      </trans-unit>
+      <trans-unit id="35ce21e3815d17386b6430f94d8db79822ce42d4" resname="Fixed once created: the scripts and their ledgers know the univers by it.">
+        <source>Fixed once created: the scripts and their ledgers know the univers by it.</source>
+        <target>Fixé à la création : les scripts et leurs registres connaissent l’univers par lui.</target>
+      </trans-unit>
+      <trans-unit id="b6f6b6449a23b2f220d97c1d73dabec673f08c71" resname="Hidden: no product on sale">
+        <source>Hidden: no product on sale</source>
+        <target>Masqué : aucun produit en vente</target>
+      </trans-unit>
+      <trans-unit id="97415954f3813280224e2e03c1e27d22261c300b" resname="Its name, reference or number">
+        <source>Its name, reference or number</source>
+        <target>Son nom, sa référence ou son numéro</target>
+      </trans-unit>
+      <trans-unit id="86504976a17c2208fa9ebf1ec6246c6be900ff97" resname="JPEG, PNG or WebP, at least %min% pixels wide, at most 8 MB. Without a photo, the page shows the cover of its newest product.">
+        <source>JPEG, PNG or WebP, at least %min% pixels wide, at most 8 MB. Without a photo, the page shows the cover of its newest product.</source>
+        <target>JPEG, PNG ou WebP, au moins %min% pixels de large, 8 Mo au plus. Sans photo, la page montre la couverture de son produit le plus récent.</target>
+      </trans-unit>
+      <trans-unit id="7c7f5d049fad2569721d446c4a811f9bd5da5393" resname="Level">
+        <source>Level</source>
+        <target>Niveau</target>
+      </trans-unit>
+      <trans-unit id="ea9676003762818513c636984faeaa0ae356839a" resname="Line">
+        <source>Line</source>
+        <target>Accroche</target>
+      </trans-unit>
+      <trans-unit id="b058a9b22f579cab7ac16513a1de431a941a51e5" resname="Locality">
+        <source>Locality</source>
+        <target>Localité</target>
+      </trans-unit>
+      <trans-unit id="3c76390662b305591788e1e8a798dfdd161089ca" resname="Lower-case letters, digits and dashes, e.g. cuivre-de-fes.">
+        <source>Lower-case letters, digits and dashes, e.g. cuivre-de-fes.</source>
+        <target>Minuscules, chiffres et tirets, p. ex. cuivre-de-fes.</target>
+      </trans-unit>
+      <trans-unit id="983095c0ea490112eada61885b77c38a69048fd9" resname="Marketplace">
+        <source>Marketplace</source>
+        <target>Marketplace</target>
+      </trans-unit>
+      <trans-unit id="b990bddf07356bb2ab7e9f7ae80e26b89200d3c8" resname="« Maroc » holds the whole country: its scope does not change.">
+        <source>« Maroc » holds the whole country: its scope does not change.</source>
+        <target>« Maroc » couvre tout le pays : son périmètre ne change pas.</target>
+      </trans-unit>
+      <trans-unit id="689474155d31cb36e3a97129b50fc84343c647d0" resname="« Maroc » is the Marketplace and shows the whole catalogue: it needs no product put in by hand.">
+        <source>« Maroc » is the Marketplace and shows the whole catalogue: it needs no product put in by hand.</source>
+        <target>« Maroc » est la Marketplace et montre tout le catalogue : il n’a besoin d’aucun produit ajouté à la main.</target>
+      </trans-unit>
+      <trans-unit id="56fe77827dd84bf476e2763c89684e8696fbfe46" resname="« Maroc » is the Marketplace: it stays open.">
+        <source>« Maroc » is the Marketplace: it stays open.</source>
+        <target>« Maroc » est la Marketplace : il reste ouvert.</target>
+      </trans-unit>
+      <trans-unit id="84169b71b0aca97cafe2a8886ed7810cc76f4717" resname="No category yet">
+        <source>No category yet</source>
+        <target>Aucune catégorie pour l’instant</target>
+      </trans-unit>
+      <trans-unit id="0a5a19471a78106d28a6f2b75f9a6b5fe768d2b4" resname="No scope yet">
+        <source>No scope yet</source>
+        <target>Aucun périmètre pour l’instant</target>
+      </trans-unit>
+      <trans-unit id="edab07670719a002f360391b294fd8001f2765ed" resname="One sentence under the name, on the page and on its card.">
+        <source>One sentence under the name, on the page and on its card.</source>
+        <target>Une phrase sous le nom, sur la page et sur sa carte.</target>
+      </trans-unit>
+      <trans-unit id="8137c8d1f2b90a71ac9a1cc32f15028a4a1e14f7" resname="On sale">
+        <source>On sale</source>
+        <target>En vente</target>
+      </trans-unit>
+      <trans-unit id="a9c61b5ae33b4fc8c3c2c88e34fb125fcb39b914" resname="Paragraphs separated by a blank line. Bold, italics, lists and links are kept; everything else pasted in is removed on saving.">
+        <source>Paragraphs separated by a blank line. Bold, italics, lists and links are kept; everything else pasted in is removed on saving.</source>
+        <target>Paragraphes séparés par une ligne vide. Le gras, l’italique, les listes et les liens sont gardés ; tout le reste collé ici est retiré à l’enregistrement.</target>
+      </trans-unit>
+      <trans-unit id="d01d900383e44b2374d80860d4d86b317de21077" resname="Photo">
+        <source>Photo</source>
+        <target>Photo</target>
+      </trans-unit>
+      <trans-unit id="c32a0147f2e47a52e082fe2dd4b6aaa36084a4cb" resname="Place">
+        <source>Place</source>
+        <target>Lieu</target>
+      </trans-unit>
+      <trans-unit id="dd3b86d1ef21b9fb2e1edc30f524e7afb491b1ad" resname="Product">
+        <source>Product</source>
+        <target>Produit</target>
+      </trans-unit>
+      <trans-unit id="fe0a091fdbfb3e9c31b7a1bd7975974938e702fa" resname="Products">
+        <source>Products</source>
+        <target>Produits</target>
+      </trans-unit>
+      <trans-unit id="9a4baf1baff78bcdd86b62246efb4ae045c9f8e2" resname="Products updated.">
+        <source>Products updated.</source>
+        <target>Produits mis à jour.</target>
+      </trans-unit>
+      <trans-unit id="e963907dac5cd5c017869b4c96c18021c9bd058b" resname="Remove">
+        <source>Remove</source>
+        <target>Retirer</target>
+      </trans-unit>
+      <trans-unit id="777af99c6de324227afce1e2f7a620fd8235bd61" resname="Remove this photo">
+        <source>Remove this photo</source>
+        <target>Retirer cette photo</target>
+      </trans-unit>
+      <trans-unit id="efc007a393f66cdb14d57d385822a3d9e36ef873" resname="Save">
+        <source>Save</source>
+        <target>Enregistrer</target>
+      </trans-unit>
+      <trans-unit id="4651a34e4df9619783ad372f905d6d3b84e9d76d" resname="Scope">
+        <source>Scope</source>
+        <target>Périmètre</target>
+      </trans-unit>
+      <trans-unit id="4f5cf4114a23f7a52ef3e7e7a2b4f238a4a7900f" resname="Scope updated.">
+        <source>Scope updated.</source>
+        <target>Périmètre mis à jour.</target>
+      </trans-unit>
+      <trans-unit id="3e44c920427e845df4958295eb8c3045b55fcfd5" resname="Switch">
+        <source>Switch</source>
+        <target>Basculer</target>
+      </trans-unit>
+      <trans-unit id="c1d905447abc29f3cbbbfa4019f8e026ca30a766" resname="The address [%iso%] is already used by another univers.">
+        <source>The address [%iso%] is already used by another univers.</source>
+        <target>L’adresse [%iso%] est déjà utilisée par un autre univers.</target>
+      </trans-unit>
+      <trans-unit id="d66608d573b0e03fd567ef65eda28305fc962dd3" resname="The address [%iso%] is invalid: lower-case letters, digits, dashes.">
+        <source>The address [%iso%] is invalid: lower-case letters, digits, dashes.</source>
+        <target>L’adresse [%iso%] est invalide : minuscules, chiffres, tirets.</target>
+      </trans-unit>
+      <trans-unit id="e42e5b47b196902240e4cc2ccffcdb14047e7a56" resname="The code is invalid: 2 to 48 lower-case letters, digits and single dashes.">
+        <source>The code is invalid: 2 to 48 lower-case letters, digits and single dashes.</source>
+        <target>Le code est invalide : 2 à 48 minuscules, chiffres et tirets simples.</target>
+      </trans-unit>
+      <trans-unit id="3934ccd883c669c8defe8256e08bb6f7deb22223" resname="The photo could not be received.">
+        <source>The photo could not be received.</source>
+        <target>La photo n’a pas pu être reçue.</target>
+      </trans-unit>
+      <trans-unit id="8c469d21e20c3b2c43c2ca68b96043d2d72c1813" resname="The photo could not be stored.">
+        <source>The photo could not be stored.</source>
+        <target>La photo n’a pas pu être enregistrée.</target>
+      </trans-unit>
+      <trans-unit id="5d4f2f95b7f7f79937fc5906ef5396deed587812" resname="The photo is larger than 8 MB.">
+        <source>The photo is larger than 8 MB.</source>
+        <target>La photo dépasse 8 Mo.</target>
+      </trans-unit>
+      <trans-unit id="7bee5381767b899ca0a0eafa30bc1e9199751b12" resname="The photo must be a JPEG, PNG or WebP image.">
+        <source>The photo must be a JPEG, PNG or WebP image.</source>
+        <target>La photo doit être une image JPEG, PNG ou WebP.</target>
+      </trans-unit>
+      <trans-unit id="7313e216901ee2e84c04b7566f72a8722874a4be" resname="The photo must be at least 1000 pixels wide.">
+        <source>The photo must be at least 1000 pixels wide.</source>
+        <target>La photo doit faire au moins 1000 pixels de large.</target>
+      </trans-unit>
+      <trans-unit id="9dff325b2a7b5f643edeb3e900aa1d1a2a15c099" resname="The places the univers covers, at any level: a region, provinces, a city, a douar. A product belongs to it when its partner stands inside one of them and its category is admitted (from step 3; for now products are put in by hand).">
+        <source>The places the univers covers, at any level: a region, provinces, a city, a douar. A product belongs to it when its partner stands inside one of them and its category is admitted (from step 3; for now products are put in by hand).</source>
+        <target>Les lieux que couvre l’univers, à tout niveau : une région, des provinces, une ville, un douar. Un produit lui appartient quand son partenaire se trouve dans l’un d’eux et que sa catégorie est admise (à partir de l’étape 3 ; pour l’instant les produits sont ajoutés à la main).</target>
+      </trans-unit>
+      <trans-unit id="7c454f72685f1f51e98d8a9960409122b8ef30d2" resname="The story">
+        <source>The story</source>
+        <target>L’histoire</target>
+      </trans-unit>
+      <trans-unit id="9d9aa16e043ab75512cae448680f715f9097ed6f" resname="The univers could not be saved.">
+        <source>The univers could not be saved.</source>
+        <target>L’univers n’a pas pu être enregistré.</target>
+      </trans-unit>
+      <trans-unit id="8e0c1838875577696c0cdd07aa03577275962cfb" resname="This code is already used by another univers.">
+        <source>This code is already used by another univers.</source>
+        <target>Ce code est déjà utilisé par un autre univers.</target>
+      </trans-unit>
+      <trans-unit id="3a415b82e690374ade64f07126c7382a7e0cdb2d" resname="This product was added by the rule: it cannot be removed by hand.">
+        <source>This product was added by the rule: it cannot be removed by hand.</source>
+        <target>Ce produit a été ajouté par la règle : il ne peut pas être retiré à la main.</target>
+      </trans-unit>
+      <trans-unit id="6844aa69b5b8c4b8e4ff666a3b081ba18e6281f7" resname="This univers cannot be deleted: it is « Maroc », or an old address still leads to it. Switch it off instead.">
+        <source>This univers cannot be deleted: it is « Maroc », or an old address still leads to it. Switch it off instead.</source>
+        <target>Cet univers ne peut pas être supprimé : c’est « Maroc », ou une ancienne adresse y mène encore. Désactivez-le plutôt.</target>
+      </trans-unit>
+      <trans-unit id="a547d754bac7d4259ed8152f9ba75d588e58556e" resname="This univers does not exist.">
+        <source>This univers does not exist.</source>
+        <target>Cet univers n’existe pas.</target>
+      </trans-unit>
+      <trans-unit id="b2d9173394f31ea115c9765210a9883bc434aa23" resname="Title for search engines">
+        <source>Title for search engines</source>
+        <target>Titre pour les moteurs de recherche</target>
+      </trans-unit>
+      <trans-unit id="2c82a6896ab748d04fec890b396e83f762e63c36" resname="Type two letters of a city, commune or douar">
+        <source>Type two letters of a city, commune or douar</source>
+        <target>Tapez deux lettres d’une ville, commune ou d’un douar</target>
+      </trans-unit>
+      <trans-unit id="08771266c907021de086fb4d8ef4b4f70c5d6541" resname="Univers">
+        <source>Univers</source>
+        <target>Univers</target>
+      </trans-unit>
+      <trans-unit id="f928b04703dd39de13cd7122393a1d88c30f0d71" resname="Univers created. Now give it a scope and its categories.">
+        <source>Univers created. Now give it a scope and its categories.</source>
+        <target>Univers créé. Donnez-lui maintenant un périmètre et ses catégories.</target>
+      </trans-unit>
+      <trans-unit id="947f888d14183595c42d87a63873ae48a2b80301" resname="Univers deleted.">
+        <source>Univers deleted.</source>
+        <target>Univers supprimé.</target>
+      </trans-unit>
+      <trans-unit id="ae45ecb63800c4c057da45842614352da63fa3e6" resname="Univers saved.">
+        <source>Univers saved.</source>
+        <target>Univers enregistré.</target>
+      </trans-unit>
+      <trans-unit id="553919379880ac1c110f344ebe198df32a4806b0" resname="Univers updated.">
+        <source>Univers updated.</source>
+        <target>Univers mis à jour.</target>
+      </trans-unit>
+      <trans-unit id="69bd4ef9fbd0894a22759c3766b859defbdedbc8" resname="View">
+        <source>View</source>
+        <target>Voir</target>
+      </trans-unit>
+      <trans-unit id="50a9a4cd009d19653f1b7befd52326b313195f3a" resname="View on the shop">
+        <source>View on the shop</source>
+        <target>Voir sur la boutique</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>
