@@ -6092,3 +6092,26 @@ body.tw-place-page .tw-uv-hero .tw-uv-hero__title{ margin:0; color:var(--ink); f
 .tw-uv-region .tw-uv-h2 a{ color:inherit; text-decoration:none; }
 .tw-uv-region .tw-uv-h2 a:hover{ color:var(--accent-deep); }
 .tw-place-back a{ color:var(--accent-deep); font-weight:500; }
+/* ============================================================
+   ADR-331 step 5 — the map of Morocco on /univers
+   ============================================================
+   The owner's SVG, inline. A region holding univers is in the accent
+   colour, one without is grey (§7); each is a link (keyboard included).
+   CSS beats the drawing's own fill attributes, so any map takes these. */
+.tw-map{ margin:0 0 1.25rem; max-width:760px; }
+.tw-map__svg{ display:block; width:100%; height:auto; }
+.tw-map__region, .tw-map__region *{ stroke:#fff; stroke-width:1; transition:fill .15s; }
+.tw-map__region.is-on, .tw-map__region.is-on *{ fill:var(--accent); }
+.tw-map__region.is-off, .tw-map__region.is-off *{ fill:#d9d2c6; }
+.tw-map__region.is-unknown, .tw-map__region.is-unknown *{ fill:#eee8de; }
+.tw-map__link:hover .tw-map__region.is-on, .tw-map__link:hover .tw-map__region.is-on *,
+.tw-map__link:focus-visible .tw-map__region.is-on, .tw-map__link:focus-visible .tw-map__region.is-on *{ fill:var(--accent-deep); }
+.tw-map__link:hover .tw-map__region.is-off, .tw-map__link:hover .tw-map__region.is-off *,
+.tw-map__link:focus-visible .tw-map__region.is-off, .tw-map__link:focus-visible .tw-map__region.is-off *{ fill:#bdb4a5; }
+.tw-map__link:focus-visible{ outline:none; }
+.tw-map__link:focus-visible .tw-map__region, .tw-map__link:focus-visible .tw-map__region *{ stroke:var(--ink); stroke-width:2; }
+.tw-map__legend{ display:flex; flex-wrap:wrap; align-items:center; gap:6px 14px; margin-top:.6rem; color:var(--muted); font-size:13.5px; }
+.tw-map__key{ display:inline-block; width:14px; height:14px; border-radius:3px; vertical-align:-2px; margin-inline-end:4px; }
+.tw-map__key.is-on{ background:var(--accent); }
+.tw-map__key.is-off{ background:#d9d2c6; }
+.tw-uv-regions .tw-place-links a.is-on{ border-color:var(--accent); }
