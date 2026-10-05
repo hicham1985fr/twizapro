@@ -8613,3 +8613,28 @@ leaving them external, which P17-E4 already flagged as a durability risk.
   in ADR-328); empty univers are kept off the index and the showcase until
   the membership engine (step 3) fills it. The public count is therefore 5.
   Next: 2c, the back-office univers screen.
+- **Step 2c done — 2026-10-05 (owner: « نعم، ابدأ بالخطوة 2c »).**
+  twizauniverse 1.3.0: the screen `AdminTwizaUniverse`, beside the geography
+  one and with its access rights. The list (scope, categories, products, open
+  or not, and « hidden » when nothing is on sale); one univers: per active
+  language its name, address, line, story, search-engine title and
+  description; its photo; its scope (a region or a province from a list, a
+  city, commune or locality found by typing — a place another of its places
+  already covers is marked); its admitted categories; its products, added by
+  searching name, reference or number. Rules (`UniverseRules`): the code is
+  fixed once created; an address is what the route admits (the default
+  language's is made from its name without accents, another language's
+  defaults to it); « Maroc » keeps the whole country, is never switched off,
+  never deleted; a univers an old address leads to is not deleted. The story
+  is cleaned on save (`StoryHtml`: p, br, b/strong, i/em, lists, h3,
+  blockquote, links in http(s)/mailto/site paths). A photo is checked by its
+  content (JPEG/PNG/WebP, ≤ 8 MB, ≥ 1000 px wide) and stored in
+  `img/twizauniverse/` — not in the module, which is code. A product the rule
+  of step 3 adds is shown and not removable by hand (that will be an
+  exclusion). Every write is POST, logged, and answered by a redirect.
+  Corrected: the public count counted an empty univers; it now counts what a
+  visitor can open (5).
+  Verified from the CLI on a throwaway univers (created switched off,
+  deleted, nothing left): every action and every refusal; the screen rendered
+  in FR and AR. Not verifiable from the CLI: the browser upload itself
+  (`move_uploaded_file`) — to be tried once from the screen.
