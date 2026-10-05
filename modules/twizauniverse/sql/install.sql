@@ -247,3 +247,48 @@ CREATE TABLE IF NOT EXISTS `PREFIX_ts_universe_feature` (
   `id_feature_value` INT UNSIGNED NOT NULL,
   PRIMARY KEY (`id_ts_universe`, `id_feature_value`)
 ) ENGINE=ENGINE_TYPE DEFAULT CHARSET=utf8mb4;
+
+/* ADR-331 step 4 — a region's or a city's page: what an editor writes on the
+   one template. What is computed (counts, univers, products, neighbours) is
+   not stored. level = region | city. */
+CREATE TABLE IF NOT EXISTS `PREFIX_ts_place_page` (
+  `id_ts_place_page` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `level` VARCHAR(12) NOT NULL,
+  `id_place` INT UNSIGNED NOT NULL,
+  `active` TINYINT(1) UNSIGNED NOT NULL DEFAULT 1,
+  `hero_image` VARCHAR(255) NULL DEFAULT NULL,
+  `created_by_employee` INT UNSIGNED NOT NULL DEFAULT 0,
+  `created_at` DATETIME NOT NULL,
+  `updated_at` DATETIME NOT NULL,
+  PRIMARY KEY (`id_ts_place_page`),
+  UNIQUE KEY `uq_ts_place_page` (`level`, `id_place`)
+) ENGINE=ENGINE_TYPE DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS `PREFIX_ts_place_page_lang` (
+  `id_ts_place_page` INT UNSIGNED NOT NULL,
+  `id_lang` INT UNSIGNED NOT NULL,
+  `tagline` VARCHAR(255) NULL DEFAULT NULL,
+  `story` TEXT NULL,
+  `meta_title` VARCHAR(255) NULL DEFAULT NULL,
+  `meta_description` VARCHAR(512) NULL DEFAULT NULL,
+  PRIMARY KEY (`id_ts_place_page`, `id_lang`)
+) ENGINE=ENGINE_TYPE DEFAULT CHARSET=utf8mb4;
+
+/* « Crafts and know-how »: cards on a place's page. */
+CREATE TABLE IF NOT EXISTS `PREFIX_ts_place_card` (
+  `id_ts_place_card` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `id_ts_place_page` INT UNSIGNED NOT NULL,
+  `position` INT UNSIGNED NOT NULL DEFAULT 0,
+  `image` VARCHAR(255) NULL DEFAULT NULL,
+  `active` TINYINT(1) UNSIGNED NOT NULL DEFAULT 1,
+  PRIMARY KEY (`id_ts_place_card`),
+  KEY `idx_ts_place_card_page` (`id_ts_place_page`, `position`)
+) ENGINE=ENGINE_TYPE DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS `PREFIX_ts_place_card_lang` (
+  `id_ts_place_card` INT UNSIGNED NOT NULL,
+  `id_lang` INT UNSIGNED NOT NULL,
+  `title` VARCHAR(128) NOT NULL DEFAULT '',
+  `text` TEXT NULL,
+  PRIMARY KEY (`id_ts_place_card`, `id_lang`)
+) ENGINE=ENGINE_TYPE DEFAULT CHARSET=utf8mb4;

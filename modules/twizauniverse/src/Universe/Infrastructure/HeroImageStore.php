@@ -32,6 +32,9 @@ final class HeroImageStore
 
     public const MIN_WIDTH = 1000;
 
+    /** A card is a third of the page: 600 px is enough. */
+    public const CARD_MIN_WIDTH = 600;
+
     private const TYPES = [IMAGETYPE_JPEG => 'jpg', IMAGETYPE_PNG => 'png', IMAGETYPE_WEBP => 'webp'];
 
     public static function dir(): string
@@ -59,7 +62,7 @@ final class HeroImageStore
      *
      * @return array{ok: bool, file: string, error: string} error is an English message id for the screen
      */
-    public function store(array $upload, string $code): array
+    public function store(array $upload, string $code, int $minWidth = self::MIN_WIDTH): array
     {
         $fail = static function (string $error): array {
             return ['ok' => false, 'file' => '', 'error' => $error];
@@ -69,7 +72,7 @@ final class HeroImageStore
             return $fail('The photo could not be received.');
         }
 
-        $error = self::check((string) $upload['tmp_name'], (int) $upload['size']);
+        $error = self::check((string) $upload['tmp_name'], (int) $upload['size'], $minWidth);
 
         if ($error !== '') {
             return $fail($error);
@@ -100,7 +103,7 @@ final class HeroImageStore
      * What is wrong with a file as a univers photo, or '' — by its content,
      * never its name.
      */
-    public static function check(string $path, int $size): string
+    public static function check(string $path, int $size, int $minWidth = self::MIN_WIDTH): string
     {
         if ($size > self::MAX_BYTES) {
             return 'The photo is larger than 8 MB.';
@@ -112,8 +115,8 @@ final class HeroImageStore
             return 'The photo must be a JPEG, PNG or WebP image.';
         }
 
-        if ((int) $info[0] < self::MIN_WIDTH) {
-            return 'The photo must be at least 1000 pixels wide.';
+        if ((int) $info[0] < $minWidth) {
+            return $minWidth >= self::MIN_WIDTH ? 'The photo must be at least 1000 pixels wide.' : 'The picture must be at least 600 pixels wide.';
         }
 
         return '';
