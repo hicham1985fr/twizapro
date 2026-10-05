@@ -6147,3 +6147,8 @@ body.tw-place-page .tw-uv-hero .tw-uv-hero__title{ margin:0; color:var(--ink); f
 @media (max-width:520px){
   .tw-explore__list{ grid-template-columns:1fr; }
 }
+/* The theme's « #main a:hover » carries an id and outranks a class: a button
+   whose hover paints an accent background must say white at #main's weight,
+   or its text takes the same colour as its background and disappears. */
+#main .tw-uv-index__all:hover, #main .tw-uv-index__all:focus-visible,
+#main .tw-explore__univers a:hover, #main .tw-explore__univers a:focus-visible{ color:#fff; }
