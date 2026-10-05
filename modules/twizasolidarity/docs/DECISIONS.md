@@ -8796,3 +8796,28 @@ leaving them external, which P17-E4 already flagged as a durability risk.
   page linked from the footer satisfies the licence), or replace it with a
   drawing that does not require attribution. `bin/map-v1.php` still holds
   the credit text; re-running it, or filling the screen's field, restores it.
+
+## ADR-326 addendum — « Maison & Décoration » gets its shelves (2026-10-05)
+
+- **Owner:** « طبّق رفوف Maison & Décoration », after asking why the family had
+  no « Catégories » filter: ps_facetedsearch lists the CHILDREN of the page's
+  category, and 204 had none — its products sit, as everyone's, in the
+  coarse business tree under « Univers du Maroc » (« Artisanat & Objets »).
+- **Types first.** 47 of the 125 had no `Type`; each was proposed from its
+  name and description and approved (`bin/catalog/types-maison-deco.php`,
+  ledger + `--rollback`): 13 new values (FR/AR/EN — Tableau, Bougie, Boîte,
+  Porte-menu, Salon, Fauteuil, Salle à manger, Pouf, Table, Banc, Revêtement,
+  Tajine, Ustensile); 2133, a side table typed « Plateau », became « Table ».
+- **Eight shelves** in `ShelfMap` (250–257): Tapis · Coussins & plaids ·
+  Vannerie · Table & cuisine · Tableaux & déco murale · Bougies & lumière ·
+  Objets & rangement · Mobilier & aménagement — created and filled by
+  `split-family.php --family=204` (120 links, `rollback-family-204.json`),
+  filters by `facets-family.php` (« Catégories » on 204, the family's set on
+  each shelf). Six new icons in the shelf strip, keyed by slug.
+- **Not ranged:** the three « Coffret » (as in every family); « Tapis en
+  cuir » (1930) and « Cadre photo numérique » (1999, no Type) — the owner's
+  questions are still open, with a third: whether the salons and dining sets
+  also go into the empty family « Mobilier » (208).
+- **Seen, not changed:** three descriptions name a maker (« Coopérative
+  Rim », « Belkhir Cuir », « l'artiste Souad »), against the rule that no
+  maker is named on a product page; reported to the owner.
