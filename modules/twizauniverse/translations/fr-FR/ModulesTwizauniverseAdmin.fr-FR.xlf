@@ -961,6 +961,30 @@
         <source>This product was added by the rule: exclude it instead.</source>
         <target>Ce produit a été ajouté par la règle : excluez-le plutôt.</target>
       </trans-unit>
+      <trans-unit id="065ad7f2187359586354c5ea832cf0206eca7ea2" resname="Product types updated.">
+        <source>Product types updated.</source>
+        <target>Types de produits mis à jour.</target>
+      </trans-unit>
+      <trans-unit id="c35a5d720faaa72fa68daa024699aa9c8e1e6966" resname="Choose a product type.">
+        <source>Choose a product type.</source>
+        <target>Choisissez un type de produit.</target>
+      </trans-unit>
+      <trans-unit id="9456db5d8a34a91e4281c901809c42ca36cb403a" resname="Admitted product types">
+        <source>Admitted product types</source>
+        <target>Types de produits admis</target>
+      </trans-unit>
+      <trans-unit id="4d040c41e0bf48d4a085fba1f9437143de92e017" resname="Beside its categories, a univers may admit products by what they are: a « Type » (Zerbia, Hanbel) or a « Matière » (Cuivre). A product joins when it is in an admitted category OR of an admitted type. For « Tapis d’Azilal », the type Zerbia alone keeps a boucherouite out.">
+        <source>Beside its categories, a univers may admit products by what they are: a « Type » (Zerbia, Hanbel) or a « Matière » (Cuivre). A product joins when it is in an admitted category OR of an admitted type. For « Tapis d’Azilal », the type Zerbia alone keeps a boucherouite out.</source>
+        <target>À côté de ses catégories, un univers peut admettre des produits par ce qu’ils sont : un « Type » (Zerbia, Hanbel) ou une « Matière » (Cuivre). Un produit entre quand il est dans une catégorie admise OU d’un type admis. Pour « Tapis d’Azilal », le seul type Zerbia laisse un boucherouite dehors.</target>
+      </trans-unit>
+      <trans-unit id="bcbd00273aa394e875872df9baff980c35335d2d" resname="No product type: only the categories count.">
+        <source>No product type: only the categories count.</source>
+        <target>Aucun type de produit : seules les catégories comptent.</target>
+      </trans-unit>
+      <trans-unit id="87f406c0375b5dc79b3cae46227e5b9056e83809" resname="The rule needs a scope, and at least one category or product type.">
+        <source>The rule needs a scope, and at least one category or product type.</source>
+        <target>La règle a besoin d’un périmètre, et d’au moins une catégorie ou un type de produit.</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

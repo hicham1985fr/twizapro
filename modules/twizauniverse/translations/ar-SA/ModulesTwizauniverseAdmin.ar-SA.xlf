@@ -961,6 +961,30 @@
         <source>This product was added by the rule: exclude it instead.</source>
         <target>أُضيف هذا المنتج بالقاعدة: استثنِه بدلاً من ذلك.</target>
       </trans-unit>
+      <trans-unit id="065ad7f2187359586354c5ea832cf0206eca7ea2" resname="Product types updated.">
+        <source>Product types updated.</source>
+        <target>حُدِّثت أنواع المنتجات.</target>
+      </trans-unit>
+      <trans-unit id="c35a5d720faaa72fa68daa024699aa9c8e1e6966" resname="Choose a product type.">
+        <source>Choose a product type.</source>
+        <target>اختر نوع منتج.</target>
+      </trans-unit>
+      <trans-unit id="9456db5d8a34a91e4281c901809c42ca36cb403a" resname="Admitted product types">
+        <source>Admitted product types</source>
+        <target>أنواع المنتجات المقبولة</target>
+      </trans-unit>
+      <trans-unit id="4d040c41e0bf48d4a085fba1f9437143de92e017" resname="Beside its categories, a univers may admit products by what they are: a « Type » (Zerbia, Hanbel) or a « Matière » (Cuivre). A product joins when it is in an admitted category OR of an admitted type. For « Tapis d’Azilal », the type Zerbia alone keeps a boucherouite out.">
+        <source>Beside its categories, a univers may admit products by what they are: a « Type » (Zerbia, Hanbel) or a « Matière » (Cuivre). A product joins when it is in an admitted category OR of an admitted type. For « Tapis d’Azilal », the type Zerbia alone keeps a boucherouite out.</source>
+        <target>إلى جانب الفئات، يمكن للعالم أن يقبل المنتجات بحسب ماهيّتها: «النوع» (زربية، حنبل) أو «المادة» (نحاس). يدخل المنتج حين يكون في فئة مقبولة أو من نوع مقبول. في «زرابي أزيلال» مثلاً، يكفي قبول نوع «زربية» وحده لإبقاء البوشرويط خارجاً.</target>
+      </trans-unit>
+      <trans-unit id="bcbd00273aa394e875872df9baff980c35335d2d" resname="No product type: only the categories count.">
+        <source>No product type: only the categories count.</source>
+        <target>لا نوع منتج: الفئات وحدها هي المعتبرة.</target>
+      </trans-unit>
+      <trans-unit id="87f406c0375b5dc79b3cae46227e5b9056e83809" resname="The rule needs a scope, and at least one category or product type.">
+        <source>The rule needs a scope, and at least one category or product type.</source>
+        <target>تحتاج القاعدة إلى نطاق، وإلى فئة أو نوع منتج واحد على الأقل.</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>
