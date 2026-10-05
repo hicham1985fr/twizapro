@@ -6098,7 +6098,7 @@ body.tw-place-page .tw-uv-hero .tw-uv-hero__title{ margin:0; color:var(--ink); f
    The owner's SVG, inline. A region holding univers is in the accent
    colour, one without is grey (§7); each is a link (keyboard included).
    CSS beats the drawing's own fill attributes, so any map takes these. */
-.tw-map{ margin:0 0 1.25rem; max-width:760px; }
+.tw-map{ position:relative; margin:0; }
 .tw-map__svg{ display:block; width:100%; height:auto; }
 .tw-map__region, .tw-map__region *{ stroke:#fff; stroke-width:1; transition:fill .15s; }
 .tw-map__region.is-on, .tw-map__region.is-on *{ fill:var(--accent); }
@@ -6114,4 +6114,36 @@ body.tw-place-page .tw-uv-hero .tw-uv-hero__title{ margin:0; color:var(--ink); f
 .tw-map__key{ display:inline-block; width:14px; height:14px; border-radius:3px; vertical-align:-2px; margin-inline-end:4px; }
 .tw-map__key.is-on{ background:var(--accent); }
 .tw-map__key.is-off{ background:#d9d2c6; }
-.tw-uv-regions .tw-place-links a.is-on{ border-color:var(--accent); }
+/* « Explore Morocco region by region »: the list and the map side by side,
+   the map first on a phone. The grid mirrors itself in Arabic. */
+.tw-explore{ margin:0 0 2.25rem; padding:clamp(18px,2.4vw,32px); border:1px solid var(--line);
+  border-radius:var(--radius); background:linear-gradient(180deg,#fff 0%, var(--cream) 100%); }
+.tw-explore--map{ display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.1fr); gap:clamp(20px,3vw,48px); align-items:start; }
+.tw-explore__lead{ margin:0 0 1rem; color:#4a4037; font-size:15px; line-height:1.6; }
+.tw-explore__list{ list-style:none; margin:0; padding:0; display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:4px 14px; }
+.tw-explore__region{ padding:.5rem .65rem; border-radius:10px; border:1px solid transparent; transition:background .15s, border-color .15s; }
+.tw-explore__region.is-hover{ background:#fff; border-color:var(--line); }
+.tw-explore__name{ font-weight:600; font-size:14.5px; color:var(--ink); text-decoration:none; }
+.tw-explore__region.is-on .tw-explore__name::before{ content:''; display:inline-block; width:8px; height:8px; border-radius:50%;
+  background:var(--accent); margin-inline-end:6px; vertical-align:1px; }
+.tw-explore__name:hover, .tw-explore__name:focus-visible{ color:var(--accent-deep); }
+.tw-explore__count{ display:block; color:var(--muted); font-size:12.5px; }
+.tw-explore__univers{ list-style:none; margin:.35rem 0 0; padding:0; display:flex; flex-wrap:wrap; gap:4px; }
+.tw-explore__univers a{ display:inline-block; padding:.15rem .55rem; border-radius:999px; background:var(--accent-soft);
+  color:var(--accent-deep); font-size:12.5px; font-weight:500; text-decoration:none; }
+.tw-explore__univers a:hover, .tw-explore__univers a:focus-visible{ background:var(--accent); color:#fff; }
+.tw-map__link.is-hover .tw-map__region.is-on, .tw-map__link.is-hover .tw-map__region.is-on *{ fill:var(--accent-deep); }
+.tw-map__link.is-hover .tw-map__region.is-off, .tw-map__link.is-hover .tw-map__region.is-off *{ fill:#bdb4a5; }
+.tw-map__tip{ position:absolute; z-index:2; pointer-events:none; display:flex; flex-direction:column; gap:2px; max-width:240px;
+  padding:.45rem .7rem; border-radius:8px; background:var(--ink); color:#fff; font-size:13px; line-height:1.35; box-shadow:0 6px 18px rgba(0,0,0,.18); }
+.tw-map__tip[hidden]{ display:none; }
+.tw-map__tip strong{ font-weight:600; }
+.tw-map__credit{ margin:.45rem 0 0; color:var(--muted); font-size:11.5px; line-height:1.4; }
+.tw-map__credit a{ color:inherit; text-decoration:underline; text-underline-offset:2px; }
+@media (max-width:900px){
+  .tw-explore--map{ grid-template-columns:1fr; }
+  .tw-explore--map .tw-map{ order:-1; max-width:520px; margin-inline:auto; width:100%; }
+}
+@media (max-width:520px){
+  .tw-explore__list{ grid-template-columns:1fr; }
+}
