@@ -42,6 +42,9 @@
             <td class="text-center">
               {$u.members_count|intval}
               {if !$u.is_root && $u.products < 1}<br><span class="ts-badge ts-warning">{l s='Hidden: no product on sale' d='Modules.Twizauniverse.Admin'}</span>{/if}
+              {if isset($ts_pending[$u.id_ts_universe]) && ($ts_pending[$u.id_ts_universe].add || $ts_pending[$u.id_ts_universe].remove)}
+                <br><span class="ts-badge ts-info" title="{l s='What the rule would change' d='Modules.Twizauniverse.Admin'}">{l s='Rule' d='Modules.Twizauniverse.Admin'}: +{$ts_pending[$u.id_ts_universe].add|intval} −{$ts_pending[$u.id_ts_universe].remove|intval}</span>
+              {/if}
             </td>
             <td class="text-center">{$u.position|intval}</td>
             <td class="text-center">
@@ -64,6 +67,48 @@
         </tbody>
       </table>
     </div>
+  </div>
+
+  <div class="panel">
+    <div class="panel-heading"><i class="icon-cogs"></i> {l s='Membership rule' d='Modules.Twizauniverse.Admin'}</div>
+    <p class="ts-intro">{l s='A product joins a univers when an approved, active partner located inside its scope offers it (approved or draft offer) and the product is in one of its admitted categories. Demonstration partners never count. Products put in by hand stay; excluded products never join.' d='Modules.Twizauniverse.Admin'}</p>
+    <form method="post" action="{$ts_form_action|escape:'html':'UTF-8'}" class="ts-inline-form">
+      <strong>{l s='Automatic runs' d='Modules.Twizauniverse.Admin'}:</strong>
+      {if $ts_auto}<span class="ts-badge ts-ok">{l s='On' d='Modules.Twizauniverse.Admin'}</span>{else}<span class="ts-badge ts-warning">{l s='Off' d='Modules.Twizauniverse.Admin'}</span>{/if}
+      <span class="ts-muted">{l s='When on: every %min% minutes, and at once after a scope or categories change.' d='Modules.Twizauniverse.Admin' sprintf=['%min%' => $ts_auto_every]}</span>
+      {if $ts_can_edit}
+        <input type="hidden" name="auto" value="{if $ts_auto}0{else}1{/if}">
+        <button type="submit" name="submitTsUniverseAuto" class="btn btn-default btn-sm">{if $ts_auto}{l s='Switch off' d='Modules.Twizauniverse.Admin'}{else}{l s='Switch on' d='Modules.Twizauniverse.Admin'}{/if}</button>
+      {/if}
+    </form>
+    <h4>{l s='Runs' d='Modules.Twizauniverse.Admin'}</h4>
+    {if $ts_runs}
+      <table class="table ts-table">
+        <thead><tr><th>#</th><th>{l s='When' d='Modules.Twizauniverse.Admin'}</th><th>{l s='By' d='Modules.Twizauniverse.Admin'}</th><th class="text-center">{l s='Added' d='Modules.Twizauniverse.Admin'}</th><th class="text-center">{l s='Taken out' d='Modules.Twizauniverse.Admin'}</th><th></th></tr></thead>
+        <tbody>
+        {foreach from=$ts_runs item=run}
+          <tr>
+            <td>{$run.id_ts_universe_run|intval}</td>
+            <td>{$run.created_at|escape:'html':'UTF-8'}</td>
+            <td>{if $run.trigger == 'auto'}{l s='Automatic' d='Modules.Twizauniverse.Admin'}{elseif $run.trigger == 'cli'}{l s='Command line' d='Modules.Twizauniverse.Admin'}{else}{l s='This screen' d='Modules.Twizauniverse.Admin'}{/if}</td>
+            <td class="text-center">{$run.added|intval}</td>
+            <td class="text-center">{$run.removed|intval}</td>
+            <td class="text-right">
+              {if $run.rolled_back_at}<span class="ts-badge ts-warning">{l s='Undone' d='Modules.Twizauniverse.Admin'} {$run.rolled_back_at|escape:'html':'UTF-8'}</span>
+              {elseif $ts_can_edit && $run.id_ts_universe_run == $ts_last_open_run}
+                <form method="post" action="{$ts_form_action|escape:'html':'UTF-8'}" class="ts-inline-form">
+                  <input type="hidden" name="id_run" value="{$run.id_ts_universe_run|intval}">
+                  <button type="submit" name="submitTsUniverseUndo" class="btn btn-default btn-sm"><i class="icon-undo"></i> {l s='Undo' d='Modules.Twizauniverse.Admin'}</button>
+                </form>
+              {/if}
+            </td>
+          </tr>
+        {/foreach}
+        </tbody>
+      </table>
+    {else}
+      <p class="ts-muted">{l s='No run yet.' d='Modules.Twizauniverse.Admin'}</p>
+    {/if}
   </div>
 
 {else}
@@ -270,6 +315,37 @@
     {/if}
   </div>
 
+  {* ─────────────────────────── the rule ─────────────────────────── *}
+  {if $ts_rule}
+    <div class="panel">
+      <div class="panel-heading"><i class="icon-cogs"></i> {l s='Membership rule' d='Modules.Twizauniverse.Admin'}</div>
+      {if !$ts_rule.ready}
+        <p><span class="ts-badge ts-warning">{l s='The rule needs a scope and at least one category.' d='Modules.Twizauniverse.Admin'}</span></p>
+      {else}
+        <p>{l s='The rule finds %found% product(s) here. Put in by hand and also found: %manual%. Excluded: %excluded%.' d='Modules.Twizauniverse.Admin' sprintf=['%found%' => $ts_rule.found, '%manual%' => $ts_rule.manual, '%excluded%' => $ts_rule.excluded]}</p>
+        {if $ts_rule.add || $ts_rule.remove}
+          {if $ts_rule.add}
+            <h4>{l s='It would add' d='Modules.Twizauniverse.Admin'}</h4>
+            <ul>{foreach from=$ts_rule.add item=a}<li>#{$a.id|intval} — {$a.name|escape:'html':'UTF-8'} <span class="ts-muted">({l s='offered by' d='Modules.Twizauniverse.Admin'} {$a.via|escape:'html':'UTF-8'})</span></li>{/foreach}</ul>
+          {/if}
+          {if $ts_rule.remove}
+            <h4>{l s='It would take out' d='Modules.Twizauniverse.Admin'}</h4>
+            <ul>{foreach from=$ts_rule.remove item=a}<li>#{$a.id|intval} — {$a.name|escape:'html':'UTF-8'}</li>{/foreach}</ul>
+          {/if}
+          {if $ts_can_edit}
+            <form method="post" action="{$ts_form_action|escape:'html':'UTF-8'}&amp;id_ts_universe={$tsId}">
+              <input type="hidden" name="id_ts_universe" value="{$tsId}">
+              <button type="submit" name="submitTsUniverseRule" class="btn btn-primary"><i class="icon-check"></i> {l s='Apply the rule to this univers' d='Modules.Twizauniverse.Admin'}</button>
+              <span class="help-block">{l s='Recorded as a run: it can be undone from the list of univers.' d='Modules.Twizauniverse.Admin'}</span>
+            </form>
+          {/if}
+        {else}
+          <p><span class="ts-badge ts-ok">{l s='Up to date: the rule has nothing to change.' d='Modules.Twizauniverse.Admin'}</span></p>
+        {/if}
+      {/if}
+    </div>
+  {/if}
+
   {* ─────────────────────────── the products ─────────────────────────── *}
   <div class="panel">
     <div class="panel-heading"><i class="icon-tags"></i> {l s='Products' d='Modules.Twizauniverse.Admin'} <span class="badge">{$ts_members|@count}</span></div>
@@ -294,6 +370,12 @@
                     <input type="hidden" name="id_ts_universe" value="{$tsId}"><input type="hidden" name="id_product" value="{$m.id_product|intval}">
                     <button type="submit" name="submitTsUniverseProductRemove" class="btn btn-default btn-sm"><i class="icon-remove"></i> {l s='Remove' d='Modules.Twizauniverse.Admin'}</button>
                   </form>
+                {elseif $ts_can_edit}
+                  <form method="post" action="{$ts_form_action|escape:'html':'UTF-8'}&amp;id_ts_universe={$tsId}" class="ts-inline-form ts-uv-exclude">
+                    <input type="hidden" name="id_ts_universe" value="{$tsId}"><input type="hidden" name="id_product" value="{$m.id_product|intval}">
+                    <input type="text" name="reason" maxlength="255" class="form-control input-sm" placeholder="{l s='Why (optional)' d='Modules.Twizauniverse.Admin'}">
+                    <button type="submit" name="submitTsUniverseExclude" class="btn btn-default btn-sm"><i class="icon-ban"></i> {l s='Exclude' d='Modules.Twizauniverse.Admin'}</button>
+                  </form>
                 {/if}
               </td>
             </tr>
@@ -301,6 +383,23 @@
           </tbody>
         </table>
       </div>
+    {/if}
+    {if $ts_exclusions}
+      <h4>{l s='Excluded' d='Modules.Twizauniverse.Admin'} <span class="badge">{$ts_exclusions|@count}</span></h4>
+      <ul class="ts-uv-chips">
+        {foreach from=$ts_exclusions item=e}
+          <li class="ts-uv-chip ts-uv-chip--warn">#{$e.id_product|intval} {$e.name|escape:'html':'UTF-8'}
+            {if $e.reason}<em>{$e.reason|escape:'html':'UTF-8'}</em>{/if}
+            <span class="ts-muted">{$e.created_at|escape:'html':'UTF-8'}</span>
+            {if $ts_can_edit}
+              <form method="post" action="{$ts_form_action|escape:'html':'UTF-8'}&amp;id_ts_universe={$tsId}" class="ts-inline-form">
+                <input type="hidden" name="id_ts_universe" value="{$tsId}"><input type="hidden" name="id_product" value="{$e.id_product|intval}">
+                <button type="submit" name="submitTsUniverseLift" class="btn btn-link btn-xs" title="{l s='Lift the exclusion' d='Modules.Twizauniverse.Admin'}">×</button>
+              </form>
+            {/if}
+          </li>
+        {/foreach}
+      </ul>
     {/if}
     {if $ts_can_edit}
       <form method="post" action="{$ts_form_action|escape:'html':'UTF-8'}&amp;id_ts_universe={$tsId}" class="ts-uv-add" data-ts-product-form>

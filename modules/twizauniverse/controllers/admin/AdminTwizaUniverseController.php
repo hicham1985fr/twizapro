@@ -28,12 +28,14 @@
  */
 
 use Twiza\Universe\Infrastructure\FormLanguages;
+use Twiza\Universe\Universe\Application\MembershipEngine;
 use Twiza\Universe\Universe\Application\UniverseDirectory;
 use Twiza\Universe\Universe\Domain\Scope;
 use Twiza\Universe\Universe\Domain\StoryHtml;
 use Twiza\Universe\Universe\Domain\UniverseRules;
 use Twiza\Universe\Universe\Infrastructure\HeroImageStore;
 use Twiza\Universe\Universe\Infrastructure\LineageRepository;
+use Twiza\Universe\Universe\Infrastructure\MembershipRepository;
 use Twiza\Universe\Universe\Infrastructure\PlaceDirectory;
 use Twiza\Universe\Universe\Infrastructure\UniverseRepository;
 
@@ -52,6 +54,12 @@ class AdminTwizaUniverseController extends ModuleAdminController
         'product' => 'Products updated.',
         'toggled' => 'Univers updated.',
         'deleted' => 'Univers deleted.',
+        'ruled' => 'The rule was applied.',
+        'unchanged' => 'The rule had nothing to change.',
+        'excluded' => 'The product is excluded from this univers.',
+        'lifted' => 'The exclusion is lifted.',
+        'auto' => 'Automatic runs updated.',
+        'undone' => 'The run was undone. Automatic runs are paused.',
     ];
 
     /** @var UniverseRepository */
@@ -118,7 +126,8 @@ class AdminTwizaUniverseController extends ModuleAdminController
     {
         $actions = ['submitTsUniverse', 'submitTsUniversePlace', 'submitTsUniversePlaceRemove', 'submitTsUniverseCategory',
             'submitTsUniverseCategoryRemove', 'submitTsUniverseProduct', 'submitTsUniverseProductRemove',
-            'submitTsUniverseToggle', 'submitTsUniverseDelete'];
+            'submitTsUniverseToggle', 'submitTsUniverseDelete', 'submitTsUniverseRule', 'submitTsUniverseExclude',
+            'submitTsUniverseLift', 'submitTsUniverseAuto', 'submitTsUniverseUndo'];
         $action = '';
 
         foreach ($actions as $candidate) {
@@ -182,6 +191,22 @@ class AdminTwizaUniverseController extends ModuleAdminController
                 break;
             case 'submitTsUniverseDelete':
                 $this->processUniverseDelete($id, $universe);
+                break;
+            case 'submitTsUniverseRule':
+                $this->processUniverseRule($id, $universe);
+                break;
+            case 'submitTsUniverseExclude':
+                $this->processUniverseExclude($id, true);
+                break;
+            case 'submitTsUniverseLift':
+                $this->processUniverseExclude($id, false);
+                break;
+            case 'submitTsUniverseAuto':
+                MembershipEngine::setAutomatic((string) Tools::getValue('auto') === '1');
+                $this->done('auto', 0, 'automatic runs ' . (MembershipEngine::isAutomatic() ? 'on' : 'off'));
+                break;
+            case 'submitTsUniverseUndo':
+                $this->processUniverseUndo();
                 break;
         }
 
@@ -384,6 +409,7 @@ class AdminTwizaUniverseController extends ModuleAdminController
         $current = $this->repository->places($id);
         $current[] = ['level' => $level, 'id_place' => $idPlace];
         $this->repository->setPlaces($id, UniverseRules::scopeToSave(false, $current));
+        $this->followRule($id);
         $this->done('place', $id, 'univers #' . $id . ' scope + ' . Scope::key($level, $idPlace));
     }
 
@@ -399,6 +425,7 @@ class AdminTwizaUniverseController extends ModuleAdminController
             return Scope::key($p['level'], (int) $p['id_place']) !== $key;
         }));
         $this->repository->setPlaces($id, UniverseRules::scopeToSave(false, $kept));
+        $this->followRule($id);
         $this->done('place', $id, 'univers #' . $id . ' scope - ' . $key);
     }
 
@@ -420,6 +447,7 @@ class AdminTwizaUniverseController extends ModuleAdminController
         }
 
         $this->repository->setCategories($id, $current);
+        $this->followRule($id);
         $this->done('category', $id, 'univers #' . $id . ' category ' . ($add ? '+ ' : '- ') . $idCategory);
     }
 
@@ -434,11 +462,14 @@ class AdminTwizaUniverseController extends ModuleAdminController
         }
 
         if ($add) {
+            /* Putting a product in by hand is the person's word: it lifts an exclusion, and a « rule » row becomes theirs. */
+            (new MembershipRepository())->lift($id, $idProduct);
             $this->repository->addProduct($id, $idProduct, 'manual', (int) $this->context->employee->id);
+            $this->repository->makeManual($id, $idProduct, (int) $this->context->employee->id);
         } else {
             foreach ($this->repository->products($id) as $row) {
                 if ((int) $row['id_product'] === $idProduct && (string) $row['source'] !== 'manual') {
-                    $this->errors[] = $this->module->t('This product was added by the rule: it cannot be removed by hand.');
+                    $this->errors[] = $this->module->t('This product was added by the rule: exclude it instead.');
 
                     return;
                 }
@@ -498,6 +529,66 @@ class AdminTwizaUniverseController extends ModuleAdminController
         $this->done('deleted', $id, 'deleted univers #' . $id . ' ' . $universe['code']);
     }
 
+    /** Write the rule for this univers now — what the panel previewed. */
+    private function processUniverseRule(int $id, ?array $universe): void
+    {
+        if ($universe === null || (int) $universe['is_root'] === 1) {
+            return;
+        }
+
+        $run = (new MembershipEngine($this->repository))->run('screen', (int) $this->context->employee->id, $id);
+        $this->done($run > 0 ? 'ruled' : 'unchanged', $id, 'univers #' . $id . ' rule applied' . ($run > 0 ? ' (run ' . $run . ')' : ' (nothing to change)'));
+    }
+
+    private function processUniverseExclude(int $id, bool $exclude): void
+    {
+        $idProduct = (int) Tools::getValue('id_product');
+
+        if ($id < 1 || $idProduct < 1) {
+            $this->errors[] = $this->module->t('Choose a product.');
+
+            return;
+        }
+
+        $members = new MembershipRepository();
+
+        if ($exclude) {
+            $members->exclude($id, $idProduct, trim((string) Tools::getValue('reason')), (int) $this->context->employee->id);
+        } else {
+            $members->lift($id, $idProduct);
+        }
+
+        $this->done($exclude ? 'excluded' : 'lifted', $id, 'univers #' . $id . ($exclude ? ' excluded ' : ' exclusion lifted ') . $idProduct);
+    }
+
+    private function processUniverseUndo(): void
+    {
+        $idRun = (int) Tools::getValue('id_run');
+        $result = (new MembershipEngine($this->repository))->rollback($idRun, (int) $this->context->employee->id);
+
+        if (!$result['ok']) {
+            $this->errors[] = $this->module->t('Only the newest run not yet undone can be undone.');
+
+            return;
+        }
+
+        $this->done('undone', 0, 'run ' . $idRun . ' undone: ' . $result['undone'] . ' put back, ' . $result['skipped'] . ' left (touched since)');
+    }
+
+    /**
+     * After a change to a scope or the categories: when the runs are
+     * automatic, the rule follows at once for that univers.
+     */
+    private function followRule(int $id): void
+    {
+        if (MembershipEngine::isAutomatic()) {
+            try {
+                (new MembershipEngine($this->repository))->run('screen', (int) $this->context->employee->id, $id);
+            } catch (\Throwable $e) {
+                $this->warnings[] = $this->module->t('The rule could not follow this change; it will at the next automatic run.');
+            }
+        }
+    }
     /* ═══════════════════════════ search (AJAX) ═══════════════════════════ */
 
     public function ajaxProcessSearchPlaces()
@@ -564,7 +655,16 @@ class AdminTwizaUniverseController extends ModuleAdminController
             ];
         }
 
-        $this->context->smarty->assign(['ts_universes' => $rows, 'ts_view' => 'list']);
+        $pending = [];
+
+        foreach ((new MembershipEngine($this->repository))->plan() as $uid => $p) {
+            $pending[$uid] = ['add' => count($p['plan']->add), 'remove' => count($p['plan']->remove)];
+        }
+
+        $members = new MembershipRepository();
+        $this->context->smarty->assign(['ts_universes' => $rows, 'ts_view' => 'list', 'ts_pending' => $pending,
+            'ts_runs' => $members->runs(10), 'ts_last_open_run' => $members->lastOpenRun(),
+            'ts_auto' => MembershipEngine::isAutomatic(), 'ts_auto_every' => (int) (MembershipEngine::CHECK_EVERY / 60)]);
 
         return $this->context->smarty->fetch(_PS_MODULE_DIR_ . 'twizauniverse/views/templates/admin/universe.tpl');
     }
@@ -635,6 +735,8 @@ class AdminTwizaUniverseController extends ModuleAdminController
             'ts_categories' => $categories,
             'ts_category_tree' => $tree,
             'ts_members' => $members,
+            'ts_rule' => $id > 0 && (int) $universe['is_root'] !== 1 ? $this->rulePreview($id, $idLang) : null,
+            'ts_exclusions' => $id > 0 ? (new MembershipRepository())->exclusions($id, $idLang) : [],
             'ts_hero_url' => $hero !== '' && $card !== null ? $card['image'] : '',
             'ts_public_url' => $universe !== null
                 ? $directory->link($id, (string) $universe['link_rewrite'], (int) $universe['is_root'] === 1, $idLang) : '',
@@ -674,6 +776,41 @@ class AdminTwizaUniverseController extends ModuleAdminController
         }
 
         return $out;
+    }
+
+    /**
+     * What the rule would do here, for the panel: each product it would add
+     * with the partners behind it (employees only — never on the storefront),
+     * each it would take out.
+     *
+     * @return array<string, mixed>
+     */
+    private function rulePreview(int $id, int $idLang): array
+    {
+        $plan = (new MembershipEngine($this->repository))->plan($id)[$id] ?? null;
+
+        if ($plan === null) {
+            return ['found' => 0, 'add' => [], 'remove' => [], 'manual' => 0, 'excluded' => 0, 'ready' => false];
+        }
+
+        $name = static function (int $idProduct) use ($idLang): string {
+            return (string) Product::getProductName($idProduct, null, $idLang);
+        };
+        $add = [];
+
+        foreach ($plan['plan']->add as $idProduct) {
+            $add[] = ['id' => $idProduct, 'name' => $name($idProduct), 'via' => implode(', ', $plan['evidence'][$idProduct] ?? [])];
+        }
+
+        $remove = [];
+
+        foreach ($plan['plan']->remove as $idProduct) {
+            $remove[] = ['id' => $idProduct, 'name' => $name($idProduct)];
+        }
+
+        return ['found' => count($plan['evidence']), 'add' => $add, 'remove' => $remove,
+            'manual' => count($plan['plan']->manual), 'excluded' => count($plan['plan']->excluded),
+            'ready' => $plan['places'] > 0 && $plan['categories'] > 0];
     }
 
     private function levelLabel(string $level): string

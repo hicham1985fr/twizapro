@@ -852,3 +852,5 @@
 .ts-uv .ts-uv-results .btn-link { display: block; width: 100%; text-align: start; white-space: normal; }
 .ts-uv .ts-uv-thumb img { border-radius: 3px; object-fit: cover; }
 .ts-uv [hidden] { display: none !important; }
+.ts-uv .ts-uv-exclude { display: inline-flex; gap: 4px; align-items: center; }
+.ts-uv .ts-uv-exclude .form-control { width: 160px; }
