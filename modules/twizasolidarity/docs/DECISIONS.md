@@ -8638,3 +8638,37 @@ leaving them external, which P17-E4 already flagged as a durability risk.
   deleted, nothing left): every action and every refusal; the screen rendered
   in FR and AR. Not verifiable from the CLI: the browser upload itself
   (`move_uploaded_file`) — to be tried once from the screen.
+- **Step 3a done — 2026-10-05 (owner: « نعم، ابدأ بالخطوة الثالثة »): the engine, built and NOT applied.**
+  twizauniverse 1.4.0. `MembershipRuleQuery` finds, per univers, the products
+  offered (approved or draft offer) by a partner that is approved, active and
+  not a demonstration partner (the storefront's marker), standing inside the
+  scope — its city, and that city's province and region — and lying in an
+  admitted category's subtree. Partners have no locality: a scope of
+  localities alone finds none. `MembershipPlan` (pure) turns that into what
+  to add and take out: a « manual » row is never touched, an excluded
+  product never added (and its « rule » row taken out). `MembershipRepository`
+  writes a run and its ledger (`ts_universe_run`, `_run_change`) in one
+  transaction; only the newest open run can be undone, a row touched since
+  is left, a univers deleted since gets nothing back. Exclusions
+  (`ts_universe_exclusion`) keep who, when and why; putting a product in by
+  hand lifts its exclusion and makes a « rule » row the person's.
+  Automatic (owner: « بطريقة تلقائية »): no cron on this host, so every
+  request may run it — at most hourly, from actionDispatcher, never breaking
+  a page — and the screen runs it for a univers whose scope or categories it
+  changes. It starts OFF (`TS_UNIVERSE_AUTO`), and an undo pauses it.
+  The screen: per univers, what the rule would add (with the partner behind
+  each — employees only) and take out, and « Apply »; « Exclude » on a rule
+  row, the exclusions with « Lift »; on the list, the pending changes per
+  univers, the automatic switch, the runs with « Undo ». CLI:
+  `bin/membership.php` (dry run, --apply, --runs, --rollback).
+  Dry run on the real univers: ONE addition in six — #1250 « Tapis
+  Boucherouite » (Coopérative Al Qods, Boulemane/Taza) into « Tapis Beni
+  Ouarain ». The category condition is what starves it: the univers admit
+  134/133 (6 and 11 products) while 13 of 24 rugs and 9 of 13 copper pieces
+  sit directly in « Marketplace »; no partner stands in the city of Fès. Not
+  applied: the owner decides how to widen the condition.
+  Incident in the trial: the automatic-run test ran over ALL univers and put
+  #1250 on the public « Tapis Beni Ouarain » page from 01:13:34 for about
+  three minutes; undone through its own ledger. Its undo then gave 66 rows
+  back to the deleted probe univers (deleted by hand; the undo now refuses).
+  The trial's univers, rows and runs are all gone; the ledger is empty.
