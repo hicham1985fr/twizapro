@@ -145,6 +145,31 @@ final class ShelfMap
             'dattes-cafe' => ['id' => 244, 'types' => ['Dattes', 'Café'],
                 'name' => ['fr' => 'Dattes & Café', 'ar' => 'التمور والقهوة', 'en' => 'Dates & coffee']],
         ],
+        /* « Maison & Décoration » — owner, 2026-10-05: « طبّق رفوف Maison & Décoration ».
+           The 47 products without a Type were typed first (types-maison-deco.php).
+           Rugs, cushions and throws are also on 203's shelves: the same Types,
+           one more place — a family is where the client looks, not what it is.
+           Absent, as everywhere: « Coffret » (1258, 1913, 1914). Not ranged, the
+           owner's questions still open: « Tapis en cuir » (1930), « Cadre photo
+           numérique » (1999, no Type). */
+        204 => [
+            'tapis' => ['id' => 250, 'types' => ['Zerbia', 'Tapis', 'Hanbel', 'Boucherouite'],
+                'name' => ['fr' => 'Tapis', 'ar' => 'الزرابي', 'en' => 'Rugs']],
+            'coussins' => ['id' => 251, 'types' => ['Coussin', 'Couverture'],
+                'name' => ['fr' => 'Coussins & plaids', 'ar' => 'الوسائد والأغطية', 'en' => 'Cushions & throws']],
+            'vannerie' => ['id' => 252, 'types' => ['Panier'],
+                'name' => ['fr' => 'Vannerie', 'ar' => 'السلال والضفائر', 'en' => 'Basketry']],
+            'table-cuisine' => ['id' => 253, 'types' => ['Plateau', 'Nappe', 'Théière', 'Mug', 'Gobelet', 'Gourde', 'Bol', 'Poterie', 'Tajine', 'Ustensile'],
+                'name' => ['fr' => 'Table & cuisine', 'ar' => 'المائدة والمطبخ', 'en' => 'Table & kitchen']],
+            'tableaux' => ['id' => 254, 'types' => ['Tableau'],
+                'name' => ['fr' => 'Tableaux & déco murale', 'ar' => 'اللوحات وزينة الجدران', 'en' => 'Paintings & wall decor']],
+            'bougies-lumiere' => ['id' => 255, 'types' => ['Bougie', 'Lampe'],
+                'name' => ['fr' => 'Bougies & lumière', 'ar' => 'الشموع والإنارة', 'en' => 'Candles & light']],
+            'objets-rangement' => ['id' => 256, 'types' => ['Sculpture', 'Boîte', 'Porte-menu'],
+                'name' => ['fr' => 'Objets & rangement', 'ar' => 'التحف وعلب الترتيب', 'en' => 'Objects & storage']],
+            'mobilier-amenagement' => ['id' => 257, 'types' => ['Salon', 'Fauteuil', 'Salle à manger', 'Pouf', 'Table', 'Banc', 'Revêtement'],
+                'name' => ['fr' => 'Mobilier & aménagement', 'ar' => 'الأثاث والتهيئة', 'en' => 'Furniture & fittings']],
+        ],
     ];
 
     /** @return int[] the families that have shelves */
