@@ -48406,7 +48406,7 @@ $r->test('1040. The membership engine: what the rule adds and takes out, who ove
     $r->assert(strpos($rule, "IFNULL(co.`external_source`, \\'\\') <> \\''") !== false
         && strpos($rule, "co.`active` = 1 AND co.`status` = \\'approved\\'") !== false,
         'a partner counts when approved, active and not a demonstration partner');
-    $r->assert(strpos($rule, "if (\$where === '' || \$categories === [])") !== false, 'no category, no product: the category condition stays');
+    $r->assert(strpos($rule, "if (\$where === '' || \$what === '')") !== false, 'no scope, or neither a category nor a type, no product (option 1: see 1041)');
 
     /* ── the ledger ── */
     $repo = strip_php_comments((string) file_get_contents($u . '/src/Universe/Infrastructure/MembershipRepository.php'));
@@ -48426,13 +48426,13 @@ $r->test('1040. The membership engine: what the rule adds and takes out, who ove
     $up = (string) file_get_contents($u . '/upgrade/upgrade-1.4.0.php');
     $r->assert(strpos($up, "Configuration::updateValue('TS_UNIVERSE_AUTO', '0');") !== false, 'the automatic runs start off');
     $purge = (string) file_get_contents($u . '/src/Universe/Infrastructure/UniverseRepository.php');
-    $r->assert(strpos($purge, "'ts_universe_product', 'ts_universe_exclusion', 'ts_universe_category'") !== false, 'deleting a univers deletes its exclusions');
+    $r->assert(strpos($purge, "'ts_universe_product', 'ts_universe_exclusion', 'ts_universe_feature', 'ts_universe_category'") !== false, 'deleting a univers deletes its exclusions');
 
     /* ── the screen ── */
     $ctl = strip_php_comments((string) file_get_contents($u . '/controllers/admin/AdminTwizaUniverseController.php'));
     $r->assert(strpos($ctl, '(new MembershipRepository())->lift($id, $idProduct);') !== false
         && strpos($ctl, '$this->repository->makeManual(') !== false, 'putting a product in by hand lifts its exclusion and makes the row a person\'s');
-    $r->assert(substr_count($ctl, '$this->followRule($id);') === 3, 'a scope or categories change is followed by the rule when automatic');
+    $r->assert(substr_count($ctl, '$this->followRule($id);') === 4, 'a scope, categories or types change is followed by the rule when automatic');
     $sql = (string) file_get_contents($u . '/sql/install.sql');
     foreach (['ts_universe_exclusion', 'ts_universe_run', 'ts_universe_run_change'] as $t) {
         $r->assert(strpos($sql, 'CREATE TABLE IF NOT EXISTS `PREFIX_' . $t . '`') !== false, $t . ' is created only if absent');
@@ -48453,6 +48453,58 @@ $r->test('1040. The membership engine: what the rule adds and takes out, who ove
 
     $r->assert(strpos((string) file_get_contents($moduleDir . '/docs/DECISIONS.md'), 'Step 3a done — 2026-10-05') !== false,
         'DECISIONS.md records step 3a');
+});
+
+$r->test('1041. A univers admits product types beside its categories: category OR type (ADR-331 step 3, owner\'s option 1)', function (TestRunner $r) use ($moduleDir) {
+    $u = twiza_universe_dir();
+    $Q = \Twiza\Universe\Universe\Infrastructure\MembershipRuleQuery::class;
+
+    $r->assertSame('', $Q::productCondition([], []), 'neither a category nor a type: no product');
+    $both = $Q::productCondition([134], [144, 145]);
+    $r->assert(strpos($both, 'category_product') !== false && strpos($both, '`id_feature_value` IN (144, 145)') !== false
+        && strpos($both, ') OR EXISTS (') !== false, 'a category OR a type');
+    $types = $Q::productCondition([], [144]);
+    $r->assert(strpos($types, 'category_product') === false && strpos($types, 'IN (144)') !== false, 'types alone are enough');
+    $r->assert(strpos($Q::productCondition([0, -3], [0]), 'IN') === false && $Q::productCondition([0], [0]) === '', 'empty ids are dropped');
+    $rule = strip_php_comments((string) file_get_contents($u . '/src/Universe/Infrastructure/MembershipRuleQuery.php'));
+    $r->assert(strpos($rule, "if (\$where === '' || \$what === '')") !== false, 'the geographic condition still stands with it');
+
+    $engine = (string) file_get_contents($u . '/src/Universe/Application/MembershipEngine.php');
+    $r->assert(strpos($engine, '$this->rule->find($places, $categories, $types)') !== false, 'the engine passes the types');
+    $sql = (string) file_get_contents($u . '/sql/install.sql');
+    $r->assert(strpos($sql, 'CREATE TABLE IF NOT EXISTS `PREFIX_ts_universe_feature`') !== false && is_file($u . '/upgrade/upgrade-1.5.0.php'),
+        'ts_universe_feature, created only if absent (1.5.0)');
+    $repo = (string) file_get_contents($u . '/src/Universe/Infrastructure/UniverseRepository.php');
+    $r->assert(strpos($repo, "'ts_universe_exclusion', 'ts_universe_feature', 'ts_universe_category'") !== false, 'deleting a univers deletes its types');
+
+    $script = (string) file_get_contents($u . '/bin/univers-types.php');
+    $r->assert(strpos($script, "'tapis-d-azilal' => ['types' => [['Type', 'Zerbia']], 'drop' => [134]]") !== false,
+        '« Tapis d’Azilal » admits Zerbia alone, not « Univers du Tapis » — where a boucherouite sits');
+    $r->assert(strpos($script, "'cuivre-de-fes' => ['types' => [['Matière', 'Cuivre']], 'drop' => []]") !== false, '« Cuivre de Fès » keeps its category and admits copper');
+    $r->assert(strpos($script, "fl.`name` = \\'' . pSQL(\$feature)") !== false && strpos($script, '--rollback') !== false,
+        'types are found by name, never by id, and the change can be undone');
+    $r->assert(stripos(strip_php_comments($script), 'ts_universe_product') === false, 'the script changes what univers admit, never who is in them');
+
+    $ctl = strip_php_comments((string) file_get_contents($u . '/controllers/admin/AdminTwizaUniverseController.php'));
+    $r->assert(strpos($ctl, "'ready' => \$plan['places'] > 0 && (\$plan['categories'] > 0 || \$plan['types'] > 0)") !== false,
+        'the screen calls a univers ready with a scope and a category or a type');
+    $r->assert(substr_count($ctl, '$this->followRule($id);') === 4, 'a change of types is followed by the rule too');
+
+    $tpl = (string) file_get_contents($u . '/views/templates/admin/universe.tpl');
+    preg_match_all("/l s='([^']*)' d='Modules\\.Twizauniverse\\.Admin'/", $tpl, $m);
+    preg_match_all("/->t\\('([^']*)'/", $ctl, $m2);
+    preg_match_all("/=> '([A-Z][^']*\\.)'/", $ctl, $m3);
+    $missing = [];
+    foreach (['fr-FR', 'ar-SA'] as $loc) {
+        $xlf = (string) file_get_contents($u . '/translations/' . $loc . '/ModulesTwizauniverseAdmin.' . $loc . '.xlf');
+        foreach (array_unique(array_merge($m[1], $m2[1], $m3[1])) as $s) {
+            if (strpos($xlf, 'id="' . sha1($s) . '"') === false) { $missing[] = $loc . ': ' . $s; }
+        }
+    }
+    $r->assertSame([], $missing, 'the whole univers screen speaks French and Arabic');
+
+    $r->assert(strpos((string) file_get_contents($moduleDir . '/docs/DECISIONS.md'), 'Option 1 done — 2026-10-05') !== false,
+        'DECISIONS.md records the owner\'s option 1');
 });
 
 exit($r->summary());
