@@ -1295,8 +1295,12 @@ class TwizaSolidarity extends Module
                 (int) Tools::getValue('id_category') === (int) Configuration::get('PS_HOME_CATEGORY')
                 && Tools::getValue('controller') === 'category');
 
-            $this->context->smarty->assign('ts_universes',
-                $this->branchChildren(194, $idLang));
+            /* ADR-331: the univers are twizauniverse's entities. */
+            $universes = class_exists('\\Twiza\\Universe\\Universe\\Application\\UniverseDirectory')
+                && \Twiza\Universe\Universe\Application\UniverseDirectory::available()
+                ? (new \Twiza\Universe\Universe\Application\UniverseDirectory())->cards($idLang)
+                : $this->branchChildren(194, $idLang);
+            $this->context->smarty->assign('ts_universes', $universes);
         } catch (\Throwable $e) {
             /* silence: a list of links is not worth a 500 */
         }

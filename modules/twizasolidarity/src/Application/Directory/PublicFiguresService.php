@@ -87,8 +87,12 @@ class PublicFiguresService
            compte quand même : la page parle des entrées que la boutique PROPOSE,
            pas de ce qui est déjà rempli. Depuis ADR-328 (2026-10-04), TWIZA Gift
            et TWIZA Design ne sont plus des univers mais des collections : cinq. */
-        $universes = (int) $db->getValue(
-            'SELECT COUNT(*) FROM `' . $prefix . 'category` WHERE `id_parent` = 194 AND `active` = 1');
+        /* ADR-331 (2026-10-05): the univers are twizauniverse's entities now —
+           the territorial ones, « Maroc » not counted. */
+        $universes = class_exists('\\Twiza\\Universe\\Universe\\Application\\UniverseDirectory')
+            && \Twiza\Universe\Universe\Application\UniverseDirectory::available()
+            ? (new \Twiza\Universe\Universe\Application\UniverseDirectory())->count()
+            : (int) $db->getValue('SELECT COUNT(*) FROM `' . $prefix . 'category` WHERE `id_parent` = 194 AND `active` = 1');
 
         return self::$cache = [
             'cooperatives' => (int) ($row['cooperatives'] ?? 0),
