@@ -1,6 +1,14 @@
 <?php
 /**
- * The business tree — « what the product IS » — under « Art du Maroc » (186).
+ * The business tree — « what the product IS » — under the shop's home
+ * category (`PS_HOME_CATEGORY`, the Marketplace).
+ *
+ * ROOT. Applied on 2026-10-06 under « Art du Maroc » (186); the same day the
+ * owner made its twelve trades top categories and switched 186 off (ADR-334:
+ * « قم بجعل جميع التصنيفات الفرعية في التصنيف Art du Maroc تصنيفات عليا »),
+ * then had this script take the home category as its root (« عدّل سكربت
+ * الشجرة المهنية ليعتبر التصنيف الرئيسي جذراً »). The root is read from the
+ * shop's setting, never written: it is not renamed, and it is the Marketplace.
  *
  * Owner, 2026-10-06: « نعم، أوافق على القرارات الأربعة كما أوصيت », i.e.
  *   1. eleven parent categories (the six trades of the 2026-09-26 split, the
@@ -24,8 +32,8 @@
  * │     Mug, Tajine, Lampe, Boîte) by its `Matière` (feature 4): copper,   │
  * │     brass or silver is dinanderie; ceramic or terracotta is pottery;  │
  * │     zellige is zellige; leather is leatherwork.                        │
- * │  What none of these decides stays under « Art du Maroc », default     │
- * │  unchanged, and is listed: no Type (105 on 2026-10-06), a Coffret    │
+ * │  What none of these decides keeps its default category, unchanged,   │
+ * │  and is listed: no Type (105 on 2026-10-06), a Coffret    │
  * │  (several trades), a Plateau or a Lampe with no matter.              │
  * └────────────────────────────────────────────────────────────────────────┘
  *
@@ -38,12 +46,22 @@
  *   php modules/twizatags/bin/taxonomy/business-tree.php            dry run
  *   php modules/twizatags/bin/taxonomy/business-tree.php --apply
  *   php modules/twizatags/bin/taxonomy/business-tree.php --rollback  everything back, in reverse order
+ *
+ * The rollback undoes THIS script's ledger only. It does not undo ADR-334:
+ * the trades that were already children of 186 before the tree (Beauté &
+ * Soin, Habillement, Terroir, Cuir, Bijoux, Artisanat & Objets and the
+ * reused 187, 188, 189, 193) stay under the home category, and 186 stays
+ * off — their state before ADR-334 is in
+ * twiza-tools/backups/art-du-maroc-flatten-2026-10-06.json.
  */
 define('_PS_ADMIN_DIR_', '/home/u811419378/domains/twiza.pro/public_html/adminstationa');
 require_once dirname(__DIR__, 4) . '/config/config.inc.php';
 while (ob_get_level() > 0) { ob_end_flush(); }
 
-const ROOT = 186;
+define('ROOT', (int) Configuration::get('PS_HOME_CATEGORY'));
+if (ROOT <= 0) {
+    exit("STOPPED: PS_HOME_CATEGORY is not set.\n");
+}
 const F_TYPE = 7;
 const F_MATTER = 4;
 const LANG_FR = 2;
@@ -155,6 +173,21 @@ function byMatter(string $type, array $matters): ?string
    PrestaShop reads the shop copy for the breadcrumb and the canonical URL.
    This is the only place the script names the shop table, and the only
    column it writes there is id_category_default — never a price (test 637). */
+/**
+ * A category moved under another parent, its access groups KEPT:
+ * Category::update() rewrites them from `groupBox`, and an empty groupBox
+ * means the three default groups — a category open to fewer would open up.
+ */
+function moveCategory(int $id, int $parent): bool
+{
+    $c = new Category($id);
+    $c->groupBox = array_map('intval', array_column((array) Db::getInstance()->executeS(
+        'SELECT id_group FROM `' . _DB_PREFIX_ . 'category_group` WHERE id_category = ' . $id), 'id_group'));
+    $c->id_parent = $parent;
+
+    return (bool) $c->update();
+}
+
 function setDefaultCategory(Db $db, int $idProduct, int $idCategory): void
 {
     foreach (['product', 'product_shop'] as $t) {
@@ -184,9 +217,7 @@ if ($rollback) {
         }
     }
     foreach (array_reverse($L['moved']) as $m) {
-        $c = new Category((int) $m['id']);
-        $c->id_parent = (int) $m['parent'];
-        $c->update();
+        moveCategory((int) $m['id'], (int) $m['parent']);
     }
     foreach ($L['positions'] ?? [] as $p) {
         $db->update('category', ['position' => (int) $p['position']], 'id_category = ' . (int) $p['id_category']);
@@ -329,15 +360,14 @@ $move = static function (int $id, int $parent) use ($db, &$L, $save): void {
     }
     $L['moved'][] = ['id' => $id, 'parent' => $old];
     $save();
-    $c = new Category($id);
-    $c->id_parent = $parent;
-    if (!$c->update()) {
+    if (!moveCategory($id, $parent)) {
         exit("STOPPED: category $id could not be moved. The ledger holds what was done (--rollback).\n");
     }
 };
 
 /* ── 3 · the categories ───────────────────────────────────────────────────── */
-$rename(ROOT, 'Art du Maroc', 'فن المغرب', 'Art du Maroc', 'art-du-maroc');
+/* The root is the home category: never renamed (on 2026-10-06 the first run
+   renamed « Univers du Maroc » 186 « Art du Maroc » — the ledger keeps it). */
 
 $ids = [];
 foreach (PARENTS as $key => [$id, $fr, $ar, $en, $slug]) {
@@ -421,7 +451,7 @@ foreach ($ids as $key => $idCat) {
     }
     $save();
 }
-/* « Art du Maroc » itself: « Catégories » first, now that it has a tree. */
+/* The root itself (the Marketplace): « Catégories » first, if it has none. */
 if ((int) $db->getValue("SELECT COUNT(*) FROM `{$P}layered_category` WHERE id_category = " . ROOT . " AND type = 'category'") === 0) {
     $db->insert('layered_category', ['id_shop' => $shop, 'controller' => 'category', 'id_category' => ROOT, 'id_value' => 0,
         'type' => 'category', 'position' => 0, 'filter_type' => 0, 'filter_show_limit' => 0]);
