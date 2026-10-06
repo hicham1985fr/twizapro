@@ -200,6 +200,17 @@ class TwizaSuperTags extends Module
         } catch (\Throwable $e) {
             $this->context->smarty->assign('st_header_bar', []);
         }
+
+        /* phase 5 — the Marketplace (the shop's root category): the tags of a
+           type placed there, in the row the theme's entry blocks keep for it */
+        if (Tools::getValue('controller') === 'category'
+            && (int) Tools::getValue('id_category') === (int) Configuration::get('PS_HOME_CATEGORY')) {
+            try {
+                $this->context->smarty->assign('st_marketplace', (new TagPages())->marketplace((int) $this->context->language->id));
+            } catch (\Throwable $e) {
+                $this->context->smarty->assign('st_marketplace', []);
+            }
+        }
     }
     /* ═══════════════════════════ phase 2: the category form ═══════════════════════════ */
 

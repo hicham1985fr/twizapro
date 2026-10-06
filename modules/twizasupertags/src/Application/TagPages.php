@@ -125,6 +125,29 @@ final class TagPages
         return $out;
     }
 
+    /**
+     * The Marketplace's doors (phase 5): the tags of a type shown there, that
+     * hold a product, in the type's then the tag's order — each opening its
+     * page, with how many creations it holds.
+     *
+     * @return array<int, array{name: string, url: string, count: int}>
+     */
+    public function marketplace(int $idLang): array
+    {
+        $this->load();
+        $out = [];
+
+        foreach ($this->products->placed('place_marketplace') as $id => $count) {
+            $out[] = [
+                'name' => (string) ($this->tags[$id]['names'][$idLang] ?? ''),
+                'url' => $this->link($id, $idLang),
+                'count' => (int) $count,
+            ];
+        }
+
+        return $out;
+    }
+
     public function count(int $idTag, int $idChip = 0): int
     {
         return $this->products->count($idTag, $idChip);
