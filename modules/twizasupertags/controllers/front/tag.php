@@ -1,7 +1,8 @@
 <?php
 /**
- * TWIZA Super Tags — a tag's page: /tag/{id}-{name}, its products, and above
- * them the chips that narrow it (phase 3).
+ * TWIZA Super Tags — a tag's page: /tag/{id}-{name}, its products, above
+ * them the chips that narrow it (phase 3), beside them the filter (phase 4:
+ * Univers, Type, Matière, Prix — the category page's layout, left column).
  *
  * ┌────────────────────────────────────────────────────────────────────────┐
  * │  A ProductListingFrontController, with the univers pages' two lessons:  │
@@ -22,8 +23,11 @@ if (!defined('_PS_VERSION_')) {
 require_once _PS_MODULE_DIR_ . 'twizasupertags/config/autoload.php';
 
 use PrestaShop\PrestaShop\Core\Product\Search\ProductSearchQuery;
+use PrestaShop\PrestaShop\Core\Product\Search\ProductSearchResult;
 use PrestaShop\PrestaShop\Core\Product\Search\SortOrder;
+use Twiza\SuperTags\Application\TagFacets;
 use Twiza\SuperTags\Application\TagPages;
+use Twiza\SuperTags\Domain\TagFilters;
 use Twiza\SuperTags\Infrastructure\TagProductSearchProvider;
 use Twiza\SuperTags\Infrastructure\TagProductsQuery;
 
@@ -43,6 +47,15 @@ class TwizasupertagsTagModuleFrontController extends ProductListingFrontControll
 
     /** @var bool */
     private $notFound = false;
+
+    /** @var TagFilters|null */
+    private $filters = null;
+
+    /** @var TagFacets|null */
+    private $facets = null;
+
+    /** @var array<string, mixed>|null the panel, built once for the facets and the chips */
+    private $facetView = null;
 
     public function __construct()
     {
@@ -74,6 +87,67 @@ class TwizasupertagsTagModuleFrontController extends ProductListingFrontControll
         $chip = (int) Tools::getValue('chip');
         $chips = array_column($this->pages->chips($id, 0, $idLang), 'id');
         $this->chip = in_array($chip, $chips, true) ? $chip : 0;
+
+        $this->facets = new TagFacets(null, $this->pages);
+        $this->filters = $this->facets->filters($_GET, $id, $this->chip, $idLang);
+    }
+
+    /** The category page's layout: the filter in the left column (right, in Arabic). */
+    public function getLayout()
+    {
+        return $this->notFound ? parent::getLayout() : $this->context->shop->theme->getLayoutPath('layout-left-column');
+    }
+
+    /**
+     * The filter panel, where PrestaShop puts a category's: in
+     * $listing.rendered_facets — so the theme's « show the filters » button,
+     * its phone drawer and its ajax refresh all work as on a category page.
+     */
+    protected function renderFacets(ProductSearchResult $result)
+    {
+        $view = $this->facetView();
+
+        if ($view === null || ($view['facets'] === [] && $view['price'] === null && !$view['any'])) {
+            return '';
+        }
+
+        return $this->context->smarty->fetch('module:twizasupertags/views/templates/front/facets.tpl');
+    }
+
+    /** What narrows the page, as chips above the products — where a category page puts them. */
+    protected function renderActiveFilters(ProductSearchResult $result)
+    {
+        if ($this->facetView() === null) {
+            return '';
+        }
+
+        return $this->context->smarty->fetch('module:twizasupertags/views/templates/front/active-filters.tpl');
+    }
+
+    /** @return array<string, mixed>|null */
+    private function facetView()
+    {
+        if ($this->notFound || $this->facets === null) {
+            return null;
+        }
+
+        if ($this->facetView === null) {
+            $this->facetView = $this->facets->view((int) $this->tag['id'], $this->chip, $this->filters, (int) $this->context->language->id, [
+                'univers' => $this->module->tShop('Univers'),
+                'type' => $this->module->tShop('Type'),
+                'matiere' => $this->module->tShop('Material'),
+                'price' => $this->module->tShop('Price'),
+            ], (string) Tools::getValue('order'));
+            $this->context->smarty->assign('st_facets', $this->facetView);
+        }
+
+        return $this->facetView;
+    }
+
+    public function setMedia()
+    {
+        parent::setMedia();
+        $this->registerStylesheet('twizasupertags-tag', 'modules/twizasupertags/views/css/tag.1.css', ['media' => 'all', 'priority' => 200]);
     }
 
     public function initContent()
@@ -118,7 +192,7 @@ class TwizasupertagsTagModuleFrontController extends ProductListingFrontControll
         return new TagProductSearchProvider(new TagProductsQuery(), (int) $this->tag['id'], $this->chip, [
             (new SortOrder('product', 'date_add', 'desc'))->setLabel($this->module->tShop('Newest first')),
             (new SortOrder('product', 'name', 'asc'))->setLabel($this->getTranslator()->trans('Name, A to Z', [], 'Shop.Theme.Catalog')),
-        ]);
+        ], $this->filters ? $this->filters->forQuery(TagFacets::FACETS) : []);
     }
 
     public function getCanonicalURL()
@@ -152,7 +226,7 @@ class TwizasupertagsTagModuleFrontController extends ProductListingFrontControll
         }
 
         /* a narrowed page is the same page: one address for search engines */
-        if ($this->chip > 0) {
+        if ($this->chip > 0 || ($this->filters && !$this->filters->isEmpty())) {
             $page['meta']['robots'] = 'noindex';
         }
 

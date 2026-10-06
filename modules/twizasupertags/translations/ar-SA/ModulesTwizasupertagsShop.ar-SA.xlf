@@ -29,6 +29,58 @@
         <source>Newest first</source>
         <target>الأحدث أولًا</target>
       </trans-unit>
+      <trans-unit id="08771266c907021de086fb4d8ef4b4f70c5d6541" resname="Univers">
+        <source>Univers</source>
+        <target>العوالم</target>
+      </trans-unit>
+      <trans-unit id="3deb7456519697ecf4eefc455516c969a3681bae" resname="Type">
+        <source>Type</source>
+        <target>النوع</target>
+      </trans-unit>
+      <trans-unit id="d8169782b57c7a9e9f0104c69acc402891ffee68" resname="Material">
+        <source>Material</source>
+        <target>المادّة</target>
+      </trans-unit>
+      <trans-unit id="3e8248e32edfca0c629622b5b669c2d9ce4d0917" resname="Price">
+        <source>Price</source>
+        <target>السعر</target>
+      </trans-unit>
+      <trans-unit id="96e578211aa295317cf257310712fa28ccd8f6c6" resname="Filters">
+        <source>Filters</source>
+        <target>عوامل التصفية</target>
+      </trans-unit>
+      <trans-unit id="c043160a89ba0acd714977735d49455f662b1c79" resname="Clear all">
+        <source>Clear all</source>
+        <target>إعادة تعيين الكل</target>
+      </trans-unit>
+      <trans-unit id="3f66052a107eaf9bae7cad0f61fb462f47ec2c47" resname="From">
+        <source>From</source>
+        <target>من</target>
+      </trans-unit>
+      <trans-unit id="ae79ea1e9c6391a9ed83a2e18a031b835feec0c9" resname="To">
+        <source>To</source>
+        <target>إلى</target>
+      </trans-unit>
+      <trans-unit id="cfea419c3b4e8b02ee586e70a28bf846e44cdda4" resname="Apply">
+        <source>Apply</source>
+        <target>تطبيق</target>
+      </trans-unit>
+      <trans-unit id="4487d15edb2e9d417cf8555ae62d93d43af325d6" resname="Prices on this page: %from% – %to%">
+        <source>Prices on this page: %from% – %to%</source>
+        <target>الأسعار في هذه الصفحة: من %from% إلى %to%</target>
+      </trans-unit>
+      <trans-unit id="15363eb576e7d76a9719f1def4ebf8e91edf29f9" resname="Active filters">
+        <source>Active filters</source>
+        <target>عوامل التصفية النشطة</target>
+      </trans-unit>
+      <trans-unit id="8db8d1ceb36ff393e488db6ee7ae125a76f11f15" resname="Remove the filter %facet%: %value%">
+        <source>Remove the filter %facet%: %value%</source>
+        <target>إزالة عامل التصفية %facet%: %value%</target>
+      </trans-unit>
+      <trans-unit id="9d01dd559bdd86f5c608892822c57052e93837a8" resname="No creation matches these filters.">
+        <source>No creation matches these filters.</source>
+        <target>لا يوجد إبداع يطابق عوامل التصفية هذه.</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

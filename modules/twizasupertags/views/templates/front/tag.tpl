@@ -3,13 +3,30 @@
  *
  * Top to bottom: the tag (name, its words, how many creations), the chips —
  * the tags the same categories carry, of a type shown as chips — then the
- * shop's own listing (sorting, paging, cards). The filter of phase 4 comes
- * beside the listing.
+ * shop's own listing (sorting, paging, cards). Beside it, the filter of
+ * phase 4 (facets.tpl), in the wrapper ps_facetedsearch draws on a category
+ * page — so the theme's « Afficher les filtres » drawer opens it on a phone.
  *
  * The chips reuse the theme's .tw-tags / .tw-tag: a chip is a door, so it is
  * a link, with its count, and « All » undoes it.
  *}
 {extends file='catalog/listing/product-list.tpl'}
+
+{block name='left_column'}
+  <div id="left-column" class="col-xs-12 col-md-4 col-lg-3">
+    {if !empty($listing.rendered_facets)}
+      <div id="search_filters_wrapper" class="hidden-sm-down">
+        <div id="search_filter_controls" class="hidden-md-up">
+          <button class="btn btn-secondary ok">
+            <i class="material-icons rtl-no-flip">&#xE876;</i>
+            {l s='OK' d='Shop.Theme.Actions'}
+          </button>
+        </div>
+        {$listing.rendered_facets nofilter}
+      </div>
+    {/if}
+  </div>
+{/block}
 
 {block name='content'}
   <section id="main" class="tw-stag">
@@ -48,9 +65,14 @@
     {if $listing.products|count}
       <section id="products" class="tw-stag__products">
         {include file='catalog/_partials/products-top.tpl' listing=$listing}
+        <div class="tw-chips-wrap">{$listing.rendered_active_filters nofilter}</div>
         {include file='catalog/_partials/products.tpl' listing=$listing productClass="col-xs-12 col-sm-6 col-xl-4"}
         {include file='catalog/_partials/products-bottom.tpl' listing=$listing}
       </section>
+    {elseif $st_facets.any|default:false}
+      {* a price typed by hand can leave nothing: say so, and keep the way back *}
+      <div class="tw-chips-wrap">{$listing.rendered_active_filters nofilter}</div>
+      <p class="tw-stag__empty">{l s='No creation matches these filters.' d='Modules.Twizasupertags.Shop'}</p>
     {else}
       <p class="tw-stag__empty">{l s='No creation carries this tag yet.' d='Modules.Twizasupertags.Shop'}</p>
     {/if}
