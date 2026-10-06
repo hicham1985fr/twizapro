@@ -26,6 +26,7 @@ if (!defined('_PS_VERSION_')) {
 
 require_once __DIR__ . '/config/autoload.php';
 
+use Twiza\Universe\Extension\Partners;
 use Twiza\Universe\Geography\Infrastructure\RegionSeeder;
 use Twiza\Universe\Universe\Application\MembershipEngine;
 use Twiza\Universe\Universe\Application\UniverseDirectory;
@@ -33,7 +34,7 @@ use Twiza\Universe\Universe\Infrastructure\UniverseRepository;
 
 class TwizaUniverse extends Module
 {
-    public const MODULE_VERSION = '1.7.0';
+    public const MODULE_VERSION = '1.8.0';
 
     /** ADR-331 step 2: the univers' addresses, and the old univers categories sent on. */
     public const HOOKS = ['moduleRoutes', 'actionDispatcher'];
@@ -96,10 +97,30 @@ class TwizaUniverse extends Module
         return parent::install()
             && $this->installTables()
             && $this->seedRegions()
+            && $this->installPartnersHook()
             && $this->registerHook(self::HOOKS)
             && $this->installTab()
             && $this->installUniverseTab()
             && $this->installPlaceTab();
+    }
+
+    /**
+     * The hook a partner module answers with a PartnerProvider (1.8.0): this
+     * module asks it what the public supply is and what stands in a place,
+     * instead of reading that module's tables.
+     */
+    public function installPartnersHook(): bool
+    {
+        if ((int) Hook::getIdByName(Partners::HOOK) > 0) {
+            return true;
+        }
+
+        $hook = new Hook();
+        $hook->name = Partners::HOOK;
+        $hook->title = 'TWIZA Universe: partner providers';
+        $hook->description = 'Return a Twiza\\Universe\\Extension\\PartnerProvider for the partners your module owns.';
+
+        return (bool) $hook->add();
     }
 
     /** The geography is business data — partners stand on it — so an uninstall never drops it. */
