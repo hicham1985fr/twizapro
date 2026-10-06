@@ -3369,7 +3369,7 @@ CREATE TABLE IF NOT EXISTS `PREFIX_ts_till_movement` (
 
 -- POS-CASH-5 (schema 37): the parts one sale was paid with.
 -- ONE ROW PER TENDER. « Mixed » is not a payment method — it is a count
--- of these. The movement above stays one row carrying the sale's amount;
+-- of these. The movement above stays one row carrying the sale's amount,
 -- these say how it was paid, and only the cash ones reach the drawer.
 CREATE TABLE IF NOT EXISTS `PREFIX_ts_till_tender` (
   `id_ts_till_tender` INT UNSIGNED NOT NULL AUTO_INCREMENT,
@@ -3387,7 +3387,7 @@ CREATE TABLE IF NOT EXISTS `PREFIX_ts_till_tender` (
 ) ENGINE=ENGINE_TYPE DEFAULT CHARSET=utf8mb4;
 
 -- POS-CASH-6 (schema 38): a discount is a decision somebody took.
--- The PrestaShop cart rule makes the ORDER charge less; this says who
+-- The PrestaShop cart rule makes the ORDER charge less, this says who
 -- decided and why. Never read by settlement, which takes its figures
 -- from the batch snapshot and not from any sale price.
 CREATE TABLE IF NOT EXISTS `PREFIX_ts_pos_discount` (
