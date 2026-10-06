@@ -8877,3 +8877,55 @@ The default category is also kept in the shop row, so the script names
 `product_shop` — in one function, writing `id_category_default` only.
 Test 637 exempts that function and nothing else, and fails if it writes
 any other column (tried by mutation). Test 1046 holds the rest.
+
+## The split modules stand alone — 2026-10-06 (owner: « نعم، ابدأ بالخطوتين الأولى والثانية »)
+
+twizabadges, twizatags and twizauniverse had left this module in their code
+(ADR-327, 328, 331), but not in their data: this module still created their
+16 tables, and twizauniverse and twizacontent still read this module's
+tables and files. Both ties are cut.
+
+**1 — one owner per table.** The eight `ts_geo_*`, the four `ts_badge*`
+and the four `ts_tag_*` leave `sql/install.sql` and the owned, business and
+schema-version lists (versions 24, 39, 43 and 62 now introduce nothing
+here; their tables kept their names and data). Each is created by its own
+module's install.sql; the three tables of the retired tag inheritance move
+to twizatags, which reads their history. The geography is read here every
+day, so **twizauniverse is a declared dependency** (`$this->dependencies`);
+the badges stay optional behind BadgesModule.
+
+A fresh-install simulation (each module's install.sql, split the way that
+module splits it, under a throwaway prefix, compared column by column with
+the live tables) found two installs that had never worked, hidden because
+the tables already existed: twizauniverse's `ts_geo_alias` was cut off in
+the middle of a comment, and two `;` inside `--` comments split this
+module's POS statements so `ts_pos_discount` was never created. Both fixed
+first, in their own commits; now 98 + 23 + 4 + 5 tables, 0 differences.
+
+**2 — asked, never read.**
+- twizauniverse 1.8.0 creates `actionTwizaUniversePartners`; this module
+  answers with `PartnerUniverseProvider` (supply, partners, usage) and
+  applies its own rules first — which partner is public, which offer
+  counts, where a partner stands. The membership rule, the place pages and
+  the geography deletion guard use the answer. Checked against the old
+  code on every univers, region, province and city: 11 377 comparisons,
+  0 differences.
+- **No answer is not an empty answer.** If a module registered on the hook
+  does not answer (disabled, broken) — or none is registered — the supply
+  is NULL: the membership engine plans nothing and writes nothing (it
+  would otherwise take every product out of every univers on the next
+  hourly run), the place pages show no product, and a place cannot be
+  deleted (« partners_unanswered »).
+- twizacontent 1.5.0 creates `actionTwizaPublicFigures` and asks; this
+  module answers with PublicFiguresService. twizacontent no longer loads a
+  file from this module — which also failed silently whenever this module
+  had not been loaded first. Figures unchanged (10 · 8 · 906 · 12 · 5).
+- The geography screen's blocked-deletion message now reads « label
+  (count) » in FR and AR — the labels were untranslated keys, and an Arabic
+  count never stands before its noun.
+
+Noted, not changed: « filières » on the home page reads 12 since the
+business tree — it counts the categories directly under 186.
+
+Test 1047 holds all of it; 59, 87, 571, 589, 637, 1018, 1040, 1041, 1043 and
+the hook lists were restated, not loosened.
