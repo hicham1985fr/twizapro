@@ -8929,3 +8929,56 @@ business tree — it counts the categories directly under 186.
 
 Test 1047 holds all of it; 59, 87, 571, 589, 637, 1018, 1040, 1041, 1043 and
 the hook lists were restated, not loosened.
+
+### ADR-332 — Keywords become their own module: a word is written once on its source, every word knows its sources, and the engine runs by itself once the owner switches it on
+
+**Context — 2026-10-06 (owner: « حسنا قم بالخطوات الثلاث »).** The third of
+three steps after the split modules stood alone: (1) the catalogue scripts
+left `bin/` for twizatags, (2) each split module took its own tests, (3) the
+search keywords of CPS §7 got a module. What existed: a screen of decisions
+(`AdminTsTaxonomy`, two tables, both empty), and an engine run by hand
+(`bin/taxonomy/inherit.php`) reading its vocabulary from a PHP file — idle
+since 2026-09-29, with 4 206 words waiting on 176 products and 621 links to
+take out on 24.
+
+**Decision.**
+1. **`twizakeywords`** owns `ts_taxonomy_word` and `ts_taxonomy_exclusion`
+   (names and rows kept) and three new tables: `ts_keyword_source` (the
+   words each source hands down, per language or all, stamped removed, never
+   deleted), `ts_keyword_term` (a term looked for in a product name) and
+   `ts_keyword_managed` (every word the engine wrote — the registry that lets
+   it take a synonym out, T08, and never a word a person typed).
+2. **Sources:** a category (its whole SUBTREE — R4; today identical to the
+   direct link, the business tree linked every product to its parents), a
+   feature value, a term in the name, and any kind another module answers
+   for through `actionTwizaKeywordSources` — the univers, answered by
+   twizauniverse 1.9.0. This module reads no other module's table.
+3. **The engine** (`KeywordEngine`) is inherit.php's rules, unchanged: union
+   of the sources, then the words declared not inheritable, then R8, then a
+   diff against `ps_product_tag` that never touches a typed word. **Checked
+   on the live catalogue: the same plan, word for word** (kept 15 968, the
+   same 4 206 additions on the same 176 products, the same removals).
+   A plan is NULL when a provider does not answer — no silence is read as
+   « this product is in no univers ».
+4. **It is installed OFF** (`TS_KEYWORDS_AUTO = 0`). Switched on, it follows
+   a product save (after the form wrote its categories, on both product
+   pages) and runs a batch of 60 every 5 minutes, in the back office only.
+   « Apply now » writes 120 products per click.
+5. **The screen** (`AdminTwizaKeywords`, the old screen's rights inherited,
+   the old tab deleted by twizasolidarity 1.76.0): the engine's plan with a
+   sample, the sources editor, one product explained, the word flags, R8.
+   The product page shows « Tags hérités » read-only with each word's
+   sources (CPS §13), through `displayAdminProductsExtra`.
+6. Seeded once from inherit.php's vocabulary (`data/seed-vocabulary.php`,
+   529 words on 125 sources; three value names exist nowhere in the shop),
+   matched EXACTLY — the column's collation ignores accents and the old
+   array lookup did not.
+
+**Not done, said:** the Arabic search still finds Arabic words only through
+PrestaShop's transliteration (TAXONOMY_PHASE2's open question); the business
+categories have no words yet; the 4 206 waiting words are the owner's to
+apply.
+
+**Tests:** twizakeywords 982, 1048–1053 (its own suite); twizauniverse 1054;
+twizasolidarity 982 keeps the migration's history; mutation: dropping the
+« typed by a person » guard fails four assertions.
