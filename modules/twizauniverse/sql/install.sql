@@ -100,7 +100,11 @@ CREATE TABLE IF NOT EXISTS `PREFIX_ts_geo_alias` (
 
   PRIMARY KEY (`id_ts_geo_alias`),
   /* §8 — "aliases must map to exactly one canonical geography target". The
-     application checks it so the reason is readable;
+     application checks it so the reason is readable, the index makes it true
+     even when somebody bypasses the application. */
+  UNIQUE KEY `uq_ts_geo_alias_key` (`scope`, `alias_normalised`),
+  KEY `idx_ts_geo_alias_target` (`scope`, `id_target`)
+) ENGINE=ENGINE_TYPE DEFAULT CHARSET=utf8mb4;
 
 CREATE TABLE IF NOT EXISTS `PREFIX_ts_geo_postcode` (
   `id_ts_geo_postcode` INT UNSIGNED NOT NULL AUTO_INCREMENT,
