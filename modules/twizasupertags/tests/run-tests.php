@@ -11,7 +11,7 @@
  * SAFETY: no test opens a database connection, writes a file, or touches
  * store data. The bootstrap installs inert stand-ins for PrestaShop's API.
  *
- * Topics: 1056, 1057, 1058, 1059, 1060
+ * Topics: 1056, 1057, 1058, 1059, 1060, 1061
  *
  * @license Proprietary
  */
@@ -371,5 +371,26 @@ $r->test('1060. Phase 4 — the filter beside a tag\'s products: Univers, Type, 
     foreach (['العوالم', 'النوع', 'المادّة', 'السعر'] as $w) {
         $r->assert(strpos($ar, '<target>' . $w . '</target>') !== false, 'the Arabic facet names are the category page\'s: ' . $w);
     }
+});
+
+$r->test('1061. Phase 5 — the tags of a type placed « on the Marketplace » are its row of families, never beside twizatags\' (owner: « نعم، ابدأ بالمرحلة الخامسة », 2026-10-06)', function (TestRunner $r) {
+    $dir = twiza_supertags_dir();
+    $p = strip_php_comments((string) file_get_contents($dir . '/src/Application/TagPages.php'));
+    $r->assert(strpos($p, "\$this->products->placed('place_marketplace') as \$id => \$count") !== false,
+        'the Marketplace\'s tags: a type placed there, a tag that holds a product (placed() has HAVING on products)');
+
+    $main = strip_php_comments((string) file_get_contents($dir . '/twizasupertags.php'));
+    $r->assert(strpos($main, "(int) Tools::getValue('id_category') === (int) Configuration::get('PS_HOME_CATEGORY')") !== false
+        && strpos($main, "Tools::getValue('controller') === 'category'") !== false, 'only on the shop\'s root category, named by the shop\'s setting, not an id');
+    $r->assert(strpos($main, "\$this->context->smarty->assign('st_marketplace', []);") !== false, 'a row of links never breaks the page');
+
+    $theme = dirname($dir, 2) . '/themes/twiza/templates/catalog';
+    $e = (string) @file_get_contents($theme . '/_partials/tw-entry-blocks.tpl');
+    $r->assert(strpos($e, "{if !empty(\$ts_families)}\n  {assign var=twEnFamilyList value=\$ts_families}\n{else}\n  {assign var=twEnFamilyList value=\$st_marketplace|default:[]}") !== false,
+        'twizatags\' families win if it is switched back on: never two rows');
+    $r->assert(strpos($e, '{foreach from=$twEnFamilyList item=family}') !== false && strpos($e, '{foreach from=$ts_families') === false, 'the row draws whichever list is there');
+    $r->assert(substr_count($e, '{if') === substr_count($e, '{/if}'), 'tw-entry-blocks.tpl is balanced');
+    $c = (string) @file_get_contents($theme . '/listing/category.tpl');
+    $r->assert(strpos($c, '!empty($st_marketplace)') !== false, 'the subcategory list stays hidden when the tags are the way in');
 });
 exit($r->summary());
