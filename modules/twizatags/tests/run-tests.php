@@ -838,14 +838,18 @@ $r->test('1025. The catalogue pages follow the mockup — a trail without the in
 });
 
 
-$r->test('1046. The business tree under « Art du Maroc »: a product placed by what it IS, read from its Type, its trade, its matter — never guessed (owner, 2026-10-06)', function (TestRunner $r) {
+$r->test('1046. The business tree under the home category (« Art du Maroc » until ADR-334): a product placed by what it IS, read from its Type, its trade, its matter — never guessed (owner, 2026-10-06)', function (TestRunner $r) {
     $f = twiza_tags_dir() . '/bin/taxonomy/business-tree.php';
     $r->assert(is_file($f), 'the script is kept with the module');
     $src = (string) file_get_contents($f);
     $code = strip_php_comments($src);
 
-    $r->assert(strpos($code, 'const ROOT = 186;') !== false, 'the tree grows under « Art du Maroc » (186)');
-    $r->assert(strpos($code, "\$rename(ROOT, 'Art du Maroc', 'فن المغرب'") !== false, 'decision 4: its French name is the one its Arabic and its address already had');
+    /* ADR-334 (owner, 2026-10-06): 186 flattened and off — the tree grows under the home category */
+    $r->assert(strpos($code, "define('ROOT', (int) Configuration::get('PS_HOME_CATEGORY'));") !== false && strpos($code, 'const ROOT = 186;') === false,
+        'the tree grows under the home category, read from the shop\'s setting, no longer under « Art du Maroc » (186)');
+    $r->assert(strpos($code, '$rename(ROOT') === false, 'the root is never renamed: it is the Marketplace (decision 4 was applied once to 186, the ledger keeps it)');
+    $r->assert(strpos($code, '$c->groupBox = array_map(') !== false && substr_count($code, 'moveCategory(') >= 3,
+        'a moved category keeps its access groups — Category::update() resets them from an empty groupBox — on apply and on rollback');
     $r->assert(strpos($code, 'const F_TYPE = 7;') !== false && strpos($code, 'const F_MATTER = 4;') !== false,
         'it reads the Type (feature 7) and the matter (feature 4)');
 
