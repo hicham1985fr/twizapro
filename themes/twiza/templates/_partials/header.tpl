@@ -87,6 +87,12 @@
      which stays as it is. Set by twizatags; absent, nothing is drawn and the
      page keeps its old offset (see --tw-top in twiza.4.css). *}
   {include file='module:twizatags/views/templates/hook/collection_bar.tpl' collections=$ts_collection_bar|default:[]}
+  {* ADR-333 — the Super Tags of a type shown « under the header », set by
+     twizasupertags, in the same row and classes. Never two rows: the old
+     bar wins if twizatags is ever switched back on. *}
+  {if empty($ts_collection_bar)}
+    {include file='module:twizasupertags/views/templates/hook/header_bar.tpl' bar=$st_header_bar|default:[]}
+  {/if}
 </header>
 
 {include file='_partials/tw-favorites.tpl'}
