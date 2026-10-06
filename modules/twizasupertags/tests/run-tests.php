@@ -336,7 +336,7 @@ $r->test('1060. Phase 4 — the filter beside a tag\'s products: Univers, Type, 
     $a = strip_php_comments((string) file_get_contents($dir . '/src/Application/TagFacets.php'));
     $r->assert(strpos($a, "public const FACETS = ['univers' => 6, 'type' => 7, 'matiere' => 4];") !== false,
         'Univers (« Origine », kept by twizauniverse), Type, Matière — the category page\'s order');
-    $r->assert(strpos($a, 'if (count($values) > 1 || $filters->values($key) !== []) {') !== false, 'a facet with one value and nothing ticked narrows nothing: not drawn');
+    $r->assert(strpos($a, 'if (count($values) > 1 || $filters->values($key) !== [] || ') !== false, 'a facet with one value and nothing ticked narrows nothing: not drawn');
     $r->assert(strpos($a, "+ (\$idChip > 0 ? ['chip' => (string) \$idChip] : [])") !== false, 'the price form keeps the chip (a GET form drops its action\'s query)');
 
     $c = strip_php_comments((string) file_get_contents($dir . '/controllers/front/tag.php'));
@@ -411,6 +411,8 @@ $r->test('1062. The « Catégorie » facet first on a tag\'s page, and a renamed
     $r->assert(strpos($q, "\$this->where(\$idTag, \$idChip, \$filters, 0, false, true)") !== false, 'the categories are counted with the OTHER filters applied');
     $a = strip_php_comments((string) file_get_contents($dir . '/src/Application/TagFacets.php'));
     $r->assert(strpos($a, '$lists = [TagFilters::CATEGORY => $this->query->categoryValues(') !== false, '« Catégorie » first, as on a category page');
+    $r->assert(strpos($a, '|| ($key === TagFilters::CATEGORY && $values !== [])) {') !== false,
+        '« Catégorie » is drawn even with one category: it says where the page\'s products come from (owner, 2026-10-06)');
     $c = strip_php_comments((string) file_get_contents($dir . '/controllers/front/tag.php'));
     $r->assert(strpos($c, "'categorie' => \$this->module->tShop('Category'),") !== false, 'its label');
     $r->assert(strpos($c, "\$keep = array_diff_key(\$_GET, array_flip(['fc', 'module', 'controller', 'id_stag', 'rewrite', 'isolang', 'id_lang']));") !== false,
