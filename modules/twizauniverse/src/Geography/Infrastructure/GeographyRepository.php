@@ -13,6 +13,8 @@
 
 namespace Twiza\Universe\Geography\Infrastructure;
 
+use Twiza\Universe\Extension\Partners;
+use Twiza\Universe\Universe\Domain\Scope;
 use Twiza\Universe\Geography\Domain\AreaType;
 use Twiza\Universe\Geography\Domain\DeletionOutcome;
 use Twiza\Universe\Infrastructure\FormLanguages;
@@ -440,40 +442,33 @@ class GeographyRepository
     /**
      * How many records depend on this geography row?
      *
-     * Used to refuse deletion. As P3+ adds sales points, this method gains their
-     * counts — the guard is the single place that has to change.
+     * Used to refuse deletion. This module counts its own rows; what OTHER
+     * modules keep in a place — a partner, a sales point — they answer
+     * through Partners::usage(), and a module that does not answer makes the
+     * place undeletable (« partners_unanswered »), never deletable.
      *
      * @return array<string, int> dependency label => count
      */
     public function regionUsage(int $idRegion): array
     {
         return [
-            'cooperatives' => $this->countReferences('ts_cooperative', 'id_ts_geo_region', $idRegion),
             'provinces' => $this->countReferences(self::TABLE_PROVINCE, 'id_ts_geo_region', $idRegion),
             'cities' => $this->countReferences(self::TABLE_CITY, 'id_ts_geo_region', $idRegion),
-            /* Registered in P3. Omitting it would let a region be deleted out
-               from under a sales point — a test asserts this key is present. */
-            'sales_points' => $this->countReferences('ts_sales_point', 'id_ts_geo_region', $idRegion),
-        ];
+        ] + Partners::usage(Scope::REGION, $idRegion);
     }
 
     /** @return array<string, int> */
     public function provinceUsage(int $idProvince): array
     {
         return [
-            'cooperatives' => $this->countReferences('ts_cooperative', 'id_ts_geo_province', $idProvince),
             'cities' => $this->countReferences(self::TABLE_CITY, 'id_ts_geo_province', $idProvince),
-            'sales_points' => $this->countReferences('ts_sales_point', 'id_ts_geo_province', $idProvince),
-        ];
+        ] + Partners::usage(Scope::PROVINCE, $idProvince);
     }
 
     /** @return array<string, int> */
     public function cityUsage(int $idCity): array
     {
-        return [
-            'cooperatives' => $this->countReferences('ts_cooperative', 'id_ts_geo_city', $idCity),
-            'sales_points' => $this->countReferences('ts_sales_point', 'id_ts_geo_city', $idCity),
-        ];
+        return Partners::usage(Scope::CITY, $idCity);
     }
 
     /**

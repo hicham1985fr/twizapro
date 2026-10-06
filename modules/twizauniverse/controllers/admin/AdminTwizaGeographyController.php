@@ -16,6 +16,7 @@
  * @license Proprietary
  */
 
+use Twiza\Universe\Extension\Partners;
 use Twiza\Universe\Geography\Domain\AreaType;
 use Twiza\Universe\Geography\Domain\DeletionOutcome;
 use Twiza\Universe\Geography\Domain\GeographyValidator;
@@ -503,8 +504,12 @@ class AdminTwizaGeographyController extends ModuleAdminController
 
             case DeletionOutcome::BLOCKED_IN_USE:
                 $parts = [];
+                /* « label (count) »: an Arabic count never stands before its noun.
+                   A partner module that did not answer has no count to give. */
                 foreach ($outcome->blockingDependencies() as $dependency => $count) {
-                    $parts[] = $count . ' ' . $this->module->t($dependency);
+                    $parts[] = $dependency === Partners::UNANSWERED
+                        ? $this->module->t($dependency)
+                        : $this->module->t($dependency) . ' (' . (int) $count . ')';
                 }
                 $this->errors[] = sprintf(
                     $this->module->t('%s cannot be deleted: it is still referenced by %s. Disable it instead.'),

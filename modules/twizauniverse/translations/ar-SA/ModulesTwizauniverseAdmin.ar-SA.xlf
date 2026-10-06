@@ -1209,6 +1209,22 @@
         <source>Its address (https)</source>
         <target>عنوانه (https)</target>
       </trans-unit>
+      <trans-unit id="3c97299cad5df4817486fc63cf38194f90a5f3e1" resname="cooperatives">
+        <source>cooperatives</source>
+        <target>الشركاء</target>
+      </trans-unit>
+      <trans-unit id="800bf157726bb28c3eb74e906305bd3e6796cf5a" resname="sales_points">
+        <source>sales_points</source>
+        <target>نقاط البيع</target>
+      </trans-unit>
+      <trans-unit id="c035693e2826ef04c4bfa7fafa956478976712d7" resname="provinces">
+        <source>provinces</source>
+        <target>الأقاليم</target>
+      </trans-unit>
+      <trans-unit id="4c313b3b8038a3102d693ca0e8066c164211dcc4" resname="partners_unanswered">
+        <source>partners_unanswered</source>
+        <target>وحدة الشركاء، وهي لا تجيب — أعد تفعيلها للتحقق</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>
