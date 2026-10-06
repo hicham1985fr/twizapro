@@ -24,9 +24,9 @@
  * │  PS_CANONICAL_REDIRECT = 2, which --apply sets (recorded).            │
  * └────────────────────────────────────────────────────────────────────────┘
  *
- *   php modules/twizasolidarity/bin/seo/fix-rewrites.php            dry run (counts + examples)
- *   php modules/twizasolidarity/bin/seo/fix-rewrites.php --apply
- *   php modules/twizasolidarity/bin/seo/fix-rewrites.php --rollback  every address and the setting back
+ *   php modules/twizatags/bin/seo/fix-rewrites.php            dry run (counts + examples)
+ *   php modules/twizatags/bin/seo/fix-rewrites.php --apply
+ *   php modules/twizatags/bin/seo/fix-rewrites.php --rollback  every address and the setting back
  */
 define('_PS_ADMIN_DIR_', '/home/u811419378/domains/twiza.pro/public_html/adminstationa');
 require_once dirname(__DIR__, 4) . '/config/config.inc.php';

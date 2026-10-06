@@ -18,8 +18,8 @@
  * `Search::indexation(false)` SANS identifiant ne réindexe rien : on boucle.
  *
  * Usage :
- *   php modules/twizasolidarity/bin/i18n/import-ar.php            (simulation)
- *   php modules/twizasolidarity/bin/i18n/import-ar.php --apply    (écrit)
+ *   php modules/twizatags/bin/i18n/import-ar.php            (simulation)
+ *   php modules/twizatags/bin/i18n/import-ar.php --apply    (écrit)
  */
 define('_PS_ADMIN_DIR_', '/home/u811419378/domains/twiza.pro/public_html/adminstationa');
 require_once 'config/config.inc.php';

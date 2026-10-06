@@ -35,9 +35,9 @@
  * 189, 193; 133 and 134 move under the tree as « Art du Métal » and
  * « Tapis » — their Arabic names already said so.
  *
- *   php modules/twizasolidarity/bin/taxonomy/business-tree.php            dry run
- *   php modules/twizasolidarity/bin/taxonomy/business-tree.php --apply
- *   php modules/twizasolidarity/bin/taxonomy/business-tree.php --rollback  everything back, in reverse order
+ *   php modules/twizatags/bin/taxonomy/business-tree.php            dry run
+ *   php modules/twizatags/bin/taxonomy/business-tree.php --apply
+ *   php modules/twizatags/bin/taxonomy/business-tree.php --rollback  everything back, in reverse order
  */
 define('_PS_ADMIN_DIR_', '/home/u811419378/domains/twiza.pro/public_html/adminstationa');
 require_once dirname(__DIR__, 4) . '/config/config.inc.php';

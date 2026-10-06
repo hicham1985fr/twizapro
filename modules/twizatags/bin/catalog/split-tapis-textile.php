@@ -35,8 +35,8 @@
  * et chaque lien ajouté, avant que quoi que ce soit ne soit écrit.
  *
  * Usage :
- *   php modules/twizasolidarity/bin/catalog/split-tapis-textile.php          (simulation)
- *   php modules/twizasolidarity/bin/catalog/split-tapis-textile.php --apply  (écrit)
+ *   php modules/twizatags/bin/catalog/split-tapis-textile.php          (simulation)
+ *   php modules/twizatags/bin/catalog/split-tapis-textile.php --apply  (écrit)
  */
 define('_PS_ADMIN_DIR_', '/home/u811419378/domains/twiza.pro/public_html/adminstationa');
 require_once 'config/config.inc.php';

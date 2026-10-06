@@ -4,7 +4,7 @@
  * spécialités (docs/TAXONOMY_SPECIALITIES_PROPOSAL.md). Lecture seule :
  * aucun INSERT, UPDATE ni DELETE.
  *
- *   php modules/twizasolidarity/bin/taxonomy/specialities-survey.php [--list=CODE]
+ *   php modules/twizatags/bin/taxonomy/specialities-survey.php [--list=CODE]
  *
  * --list=C1 imprime les produits d'une feuille ; --list=? ceux que les règles
  * ne savent pas ranger.

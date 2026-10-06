@@ -43,9 +43,9 @@
  * catégorie). Ce script les signale à chaque passage ; il ne les retire pas.
  *
  * Usage :
- *   php modules/twizasolidarity/bin/catalog/split-family.php --family=207           (simulation)
- *   php modules/twizasolidarity/bin/catalog/split-family.php --family=207 --apply   (écrit)
- *   php modules/twizasolidarity/bin/catalog/split-family.php --family=214 --extra=approuve.csv [--apply]
+ *   php modules/twizatags/bin/catalog/split-family.php --family=207           (simulation)
+ *   php modules/twizatags/bin/catalog/split-family.php --family=207 --apply   (écrit)
+ *   php modules/twizatags/bin/catalog/split-family.php --family=214 --extra=approuve.csv [--apply]
  */
 define('_PS_ADMIN_DIR_', '/home/u811419378/domains/twiza.pro/public_html/adminstationa');
 require_once dirname(__DIR__, 4) . '/config/config.inc.php';

@@ -20,9 +20,9 @@
  * The copper products rule 203 ← 133 brought into « Tapis & Textile » are
  * listed (copper-in-tapis.csv) for the owner, never moved here.
  *
- *   php modules/twizasolidarity/bin/taxonomy/freeze-inheritance.php            dry run
- *   php modules/twizasolidarity/bin/taxonomy/freeze-inheritance.php --apply
- *   php modules/twizasolidarity/bin/taxonomy/freeze-inheritance.php --rollback  puts back exactly what --apply changed
+ *   php modules/twizatags/bin/taxonomy/freeze-inheritance.php            dry run
+ *   php modules/twizatags/bin/taxonomy/freeze-inheritance.php --apply
+ *   php modules/twizatags/bin/taxonomy/freeze-inheritance.php --rollback  puts back exactly what --apply changed
  *
  * The ledger (freeze-inheritance.applied.json) lists the rule, ledger and
  * exception ids it changed. Nothing is sent outward.

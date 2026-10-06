@@ -18,7 +18,7 @@
  * `ar_proposed` est rempli DANS LA SESSION, à la main — aucun service externe
  * n'est appelé, ici ou ailleurs (contrainte 1).
  *
- * Usage : php modules/twizasolidarity/bin/i18n/export-ar.php [combien] [--all]
+ * Usage : php modules/twizatags/bin/i18n/export-ar.php [combien] [--all]
  *   combien   nombre de PRODUITS (pas de lignes) ; 250 par défaut
  *   --all     inclure aussi ceux qui ont déjà de l'arabe
  */

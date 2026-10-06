@@ -14,7 +14,7 @@
  *   = français    rempli, mais identique au champ français
  *   sans arabe    rempli, différent du français, et sans un seul caractère arabe
  *
- * LECTURE SEULE. Usage : php modules/twizasolidarity/bin/i18n/measure-ar.php
+ * LECTURE SEULE. Usage : php modules/twizatags/bin/i18n/measure-ar.php
  */
 define('_PS_ADMIN_DIR_', '/home/u811419378/domains/twiza.pro/public_html/adminstationa');
 require_once 'config/config.inc.php';
