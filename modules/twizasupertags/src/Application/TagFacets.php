@@ -1,7 +1,8 @@
 <?php
 /**
  * TWIZA Super Tags — the filter beside a tag's products (phase 4, owner:
- * « اوكي » to Univers, Type, Matière, Prix).
+ * « اوكي » to Univers, Type, Matière, Prix; « Catégorie » first, owner
+ * 2026-10-06: « نعم، أضف عامل التصنيف »).
  *
  * The same facets a category page shows, in its order and with its names,
  * read from the same places: the univers from the feature « Origine » that
@@ -45,7 +46,7 @@ final class TagFacets
     public function filters(array $get, int $idTag, int $idChip, int $idLang): TagFilters
     {
         $f = TagFilters::fromQuery($get, self::FACETS);
-        $known = [];
+        $known = [TagFilters::CATEGORY => array_keys($this->query->categoryValues($idTag, $idChip, [], $idLang))];
 
         foreach (self::FACETS as $key => $idFeature) {
             $known[$key] = array_keys($this->query->featureValues($idFeature, $idTag, $idChip, [], $idLang));
@@ -72,11 +73,18 @@ final class TagFacets
         };
         $facets = [];
         $active = [];
+        $applied = $filters->forQuery(self::FACETS);
+        /* the tag's categories first, as a category page puts « Catégorie » first */
+        $lists = [TagFilters::CATEGORY => $this->query->categoryValues($idTag, $idChip, $applied, $idLang)];
 
         foreach (self::FACETS as $key => $idFeature) {
+            $lists[$key] = $this->query->featureValues($idFeature, $idTag, $idChip, $applied, $idLang);
+        }
+
+        foreach ($lists as $key => $list) {
             $values = [];
 
-            foreach ($this->query->featureValues($idFeature, $idTag, $idChip, $filters->forQuery(self::FACETS), $idLang) as $id => $v) {
+            foreach ($list as $id => $v) {
                 $on = $filters->has($key, $id);
                 $values[] = ['id' => $id, 'name' => $v['name'], 'count' => $v['count'], 'active' => $on, 'url' => $url($filters->toggled($key, $id))];
 
@@ -91,7 +99,7 @@ final class TagFacets
             }
         }
 
-        $range = $this->query->priceRange($idTag, $idChip, $filters->forQuery(self::FACETS));
+        $range = $this->query->priceRange($idTag, $idChip, $applied);
         $price = null;
 
         if ($range !== null && ($range[1] > $range[0] || $filters->price() !== null)) {

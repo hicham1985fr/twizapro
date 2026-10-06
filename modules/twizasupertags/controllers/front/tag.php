@@ -138,6 +138,7 @@ class TwizasupertagsTagModuleFrontController extends ProductListingFrontControll
 
         if ($this->facetView === null) {
             $this->facetView = $this->facets->view((int) $this->tag['id'], $this->chip, $this->filters, (int) $this->context->language->id, [
+                'categorie' => $this->module->tShop('Category'),
                 'univers' => $this->module->tShop('Univers'),
                 'type' => $this->module->tShop('Type'),
                 'matiere' => $this->module->tShop('Material'),

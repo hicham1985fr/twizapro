@@ -81,6 +81,10 @@
         <source>No creation matches these filters.</source>
         <target>Aucune création ne correspond à ces filtres.</target>
       </trans-unit>
+      <trans-unit id="a3c686e711e4720f99b4562bb3dbaae7ab658cf2" resname="Category">
+        <source>Category</source>
+        <target>Catégorie</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

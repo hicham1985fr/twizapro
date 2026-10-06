@@ -1,7 +1,7 @@
 <?php
 /**
  * TWIZA Super Tags — the filters of a tag's page (phase 4), as they travel in
- * the address: ?type=145,146&univers=12&matiere=31&prix=100-500.
+ * the address: ?categorie=283&type=145,146&univers=12&matiere=31&prix=100-500.
  *
  * Every filter is a LINK, never a form the page has to post: a visitor can
  * share it, the back button undoes it, and it works without JavaScript. A
@@ -26,6 +26,9 @@ final class TagFilters
     /** The price's parameter in the address. */
     public const PRICE = 'prix';
 
+    /** The « Catégorie » facet's parameter: default categories, not a feature. */
+    public const CATEGORY = 'categorie';
+
     /** @var array<string, int[]> facet key => chosen value ids */
     private $values = [];
 
@@ -43,7 +46,7 @@ final class TagFilters
     {
         $f = new self();
 
-        foreach (array_keys($facets) as $key) {
+        foreach (array_merge([self::CATEGORY], array_keys($facets)) as $key) {
             $ids = array_values(array_unique(array_filter(array_map('intval', explode(',', (string) ($get[$key] ?? ''))), static function (int $id): bool {
                 return $id > 0;
             })));
@@ -141,11 +144,11 @@ final class TagFilters
     }
 
     /**
-     * What the query reads: id_feature => ids, and the price.
+     * What the query reads: id_feature => ids, the categories, and the price.
      *
      * @param array<string, int> $facets
      *
-     * @return array{features: array<int, int[]>, price: array{0: float, 1: float}|null}
+     * @return array{features: array<int, int[]>, categories: int[], price: array{0: float, 1: float}|null}
      */
     public function forQuery(array $facets): array
     {
@@ -157,7 +160,7 @@ final class TagFilters
             }
         }
 
-        return ['features' => $features, 'price' => $this->price];
+        return ['features' => $features, 'categories' => $this->values(self::CATEGORY), 'price' => $this->price];
     }
 
     /** The address's parameters, in a stable order. @return array<string, string> */

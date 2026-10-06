@@ -48,9 +48,9 @@ final class TagProductsQuery
      * these (and these), narrowed by the filters — all of them, or all but
      * one (a facet counts its values with the OTHER filters applied).
      *
-     * @param array{features?: array<int, int[]>, price?: array{0: float, 1: float}|null} $filters
+     * @param array{features?: array<int, int[]>, categories?: int[], price?: array{0: float, 1: float}|null} $filters
      */
-    private function where(int $idTag, int $idChip, array $filters = [], int $exceptFeature = 0, bool $exceptPrice = false): string
+    private function where(int $idTag, int $idChip, array $filters = [], int $exceptFeature = 0, bool $exceptPrice = false, bool $exceptCategory = false): string
     {
         $in = static function (array $ids): string {
             return implode(', ', array_map('intval', $ids)) ?: '0';
@@ -59,6 +59,11 @@ final class TagProductsQuery
 
         if ($idChip > 0) {
             $sql .= ' AND p.`id_category_default` IN (' . $in($this->categoriesOf($idChip)) . ')';
+        }
+
+        /* the « Catégorie » facet: among the tag's own categories, those ticked */
+        if (!$exceptCategory && !empty($filters['categories'])) {
+            $sql .= ' AND p.`id_category_default` IN (' . $in($filters['categories']) . ')';
         }
 
         /* a facet's values are OR'd, facets are AND'd */
@@ -112,6 +117,30 @@ final class TagProductsQuery
              WHERE ' . $this->where($idTag, $idChip, $filters, $idFeature) . '
              GROUP BY fp.`id_feature_value`, vl.`value`
              ORDER BY n DESC, vl.`value`');
+        $out = [];
+
+        foreach (is_array($rows) ? $rows : [] as $r) {
+            $out[(int) $r['id']] = ['name' => (string) $r['name'], 'count' => (int) $r['n']];
+        }
+
+        return $out;
+    }
+
+    /**
+     * The « Catégorie » facet: the default categories of the page's products,
+     * with the OTHER filters applied — id category => [name, count], most first.
+     *
+     * @return array<int, array{name: string, count: int}>
+     */
+    public function categoryValues(int $idTag, int $idChip, array $filters, int $idLang): array
+    {
+        $rows = $this->db->executeS('SELECT p.`id_category_default` AS id, cl.`name`, COUNT(*) AS n
+              FROM `' . _DB_PREFIX_ . 'product` p
+              JOIN `' . _DB_PREFIX_ . 'category_lang` cl ON cl.`id_category` = p.`id_category_default` AND cl.`id_lang` = ' . $idLang . '
+                   AND cl.`id_shop` = ' . (int) \Configuration::get('PS_SHOP_DEFAULT') . '
+             WHERE ' . $this->where($idTag, $idChip, $filters, 0, false, true) . '
+             GROUP BY p.`id_category_default`, cl.`name`
+             ORDER BY n DESC, cl.`name`');
         $out = [];
 
         foreach (is_array($rows) ? $rows : [] as $r) {
