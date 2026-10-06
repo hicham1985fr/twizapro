@@ -9103,3 +9103,17 @@ the chips on a tag page. **Next phases:** (2) the field in the category form,
   Tapis, Linge de maison ← Tapis & Textile + Maison & Décoration (the CPS's
   example for rugs and textiles); Tissus ← Tapis & Textile. So Tapis & Textile
   holds 52 products (by their default category), Maison & Décoration 47.
+- **Phase 3 done — 2026-10-06 (owner: « نعم، ابدأ بالمرحلة الثالثة »), twizasupertags 1.2.0.**
+  A tag's page at `/tag/{id}-{name}` — the Arabic address too
+  (`/ar/tag/1-الزرابي-والنسيج`, PrestaShop's own rewrite pattern): its
+  products (by DEFAULT category, active and visible, sorted and paged by the
+  shop), and above them the chips — the active tags of a chips type carried
+  by the same categories, each with the products in common; « All » undoes
+  the chip; a narrowed page is noindex, an unknown chip is ignored, a wrong
+  name 301s, an unknown tag 404s. The bar under the header lists the tags of
+  a header type that hold a product, in the collection bar's own row and
+  classes, the current one marked; the theme draws it only when the old bar
+  is empty. Live: Tapis & Textile 52 (chip Maison & Décoration 47 — page 4
+  holds 11, 36 + 11), Maison & Décoration 47; Art de la table, empty, is not
+  in the bar. Seen in Chromium, FR, AR and phone width. Test 1059.
+  Phase 4 (the filter beside the listing) next.
