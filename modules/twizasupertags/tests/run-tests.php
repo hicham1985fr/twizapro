@@ -11,7 +11,7 @@
  * SAFETY: no test opens a database connection, writes a file, or touches
  * store data. The bootstrap installs inert stand-ins for PrestaShop's API.
  *
- * Topics: 1056, 1057, 1058, 1059, 1060, 1061
+ * Topics: 1056, 1057, 1058, 1059, 1060, 1061, 1062
  *
  * @license Proprietary
  */
@@ -310,7 +310,7 @@ $r->test('1060. Phase 4 — the filter beside a tag\'s products: Univers, Type, 
     $r->assertSame([], $f->values('other'), 'an unknown key is no filter');
     $r->assertSame([100.0, 500.0], $f->price(), 'a price is « min-max »');
     $r->assertSame(['matiere' => '64', 'type' => '56,59', 'prix' => '100-500'], $f->toQuery(), 'the address, in a stable order');
-    $r->assertSame(['features' => [7 => [56, 59], 4 => [64]], 'price' => [100.0, 500.0]], $f->forQuery($F), 'the query reads features by id');
+    $r->assertSame(['features' => [7 => [56, 59], 4 => [64]], 'categories' => [], 'price' => [100.0, 500.0]], $f->forQuery($F), 'the query reads features by id');
     $r->assertSame(null, TagFilters::fromQuery(['prix' => '500-100'], $F)->price(), 'a reversed « min-max » is no price');
     $r->assertSame([100.0, 500.0], TagFilters::fromQuery(['prix_min' => '500', 'prix_max' => '100'], $F)->price(), 'the two boxes, typed in either order');
     $r->assertSame(null, TagFilters::fromQuery(['prix_min' => 'abc', 'prix_max' => '100'], $F)->price(), 'a box that is not a number is no price');
@@ -392,5 +392,32 @@ $r->test('1061. Phase 5 — the tags of a type placed « on the Marketplace » a
     $r->assert(substr_count($e, '{if') === substr_count($e, '{/if}'), 'tw-entry-blocks.tpl is balanced');
     $c = (string) @file_get_contents($theme . '/listing/category.tpl');
     $r->assert(strpos($c, '!empty($st_marketplace)') !== false, 'the subcategory list stays hidden when the tags are the way in');
+});
+
+$r->test('1062. The « Catégorie » facet first on a tag\'s page, and a renamed tag keeps its filters (owner: « نعم، أضف عامل التصنيف », 2026-10-06)', function (TestRunner $r) {
+    $F = ['univers' => 6, 'type' => 7, 'matiere' => 4];
+    $f = TagFilters::fromQuery(['categorie' => '283,134', 'type' => '56'], $F);
+    $r->assertSame([134, 283], $f->values(TagFilters::CATEGORY), 'the categories are read from the address');
+    $r->assertSame(['features' => [7 => [56]], 'categories' => [134, 283], 'price' => null], $f->forQuery($F),
+        'they go to the query apart from the features: a category is not a feature');
+    $r->assertSame(['categorie' => '134,283', 'type' => '56'], $f->toQuery(), 'and back into the address');
+    $r->assertSame([134], $f->keepOnly(['categorie' => [134], 'type' => [56]])->values('categorie'), 'a category not on the page is dropped');
+
+    $dir = twiza_supertags_dir();
+    $q = strip_php_comments((string) file_get_contents($dir . '/src/Infrastructure/TagProductsQuery.php'));
+    $r->assert(strpos($q, "if (!\$exceptCategory && !empty(\$filters['categories'])) {") !== false
+        && strpos($q, "' AND p.`id_category_default` IN (' . \$in(\$filters['categories']) . ')'") !== false,
+        'a category narrows by DEFAULT category, the module\'s one rule of membership');
+    $r->assert(strpos($q, "\$this->where(\$idTag, \$idChip, \$filters, 0, false, true)") !== false, 'the categories are counted with the OTHER filters applied');
+    $a = strip_php_comments((string) file_get_contents($dir . '/src/Application/TagFacets.php'));
+    $r->assert(strpos($a, '$lists = [TagFilters::CATEGORY => $this->query->categoryValues(') !== false, '« Catégorie » first, as on a category page');
+    $c = strip_php_comments((string) file_get_contents($dir . '/controllers/front/tag.php'));
+    $r->assert(strpos($c, "'categorie' => \$this->module->tShop('Category'),") !== false, 'its label');
+    $r->assert(strpos($c, "\$keep = array_diff_key(\$_GET, array_flip(['fc', 'module', 'controller', 'id_stag', 'rewrite', 'isolang', 'id_lang']));") !== false,
+        'a renamed tag 301s with its chip, filters, sort and page');
+    foreach (['fr-FR' => 'Catégorie', 'ar-SA' => 'التصنيف'] as $loc => $word) {
+        $xlf = (string) file_get_contents($dir . '/translations/' . $loc . '/ModulesTwizasupertagsShop.' . $loc . '.xlf');
+        $r->assert(strpos($xlf, 'id="' . sha1('Category') . '"') !== false && strpos($xlf, '<target>' . $word . '</target>') !== false, $loc . ': ' . $word);
+    }
 });
 exit($r->summary());
