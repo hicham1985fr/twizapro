@@ -27,3 +27,55 @@ CREATE TABLE IF NOT EXISTS `PREFIX_ts_tag_season` (
   `updated_at` DATETIME NOT NULL,
   PRIMARY KEY (`id_category_tag`)
 ) ENGINE=ENGINE_TYPE DEFAULT CHARSET=utf8mb4;
+
+-- The inheritance rules of ADR-323, retired by ADR-328 and kept as history
+-- (RuleHistoryRepository reads them). They were twizasolidarity's.
+
+CREATE TABLE IF NOT EXISTS `PREFIX_ts_tag_rule` (
+  `id_ts_tag_rule` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `id_category_tag` INT UNSIGNED NOT NULL,
+  `id_category_source` INT UNSIGNED NOT NULL,
+  `active` TINYINT(1) UNSIGNED NOT NULL DEFAULT 1,
+  `created_by_employee` INT UNSIGNED NOT NULL,
+  `created_at` DATETIME NOT NULL,
+  `withdrawn_by_employee` INT UNSIGNED NULL DEFAULT NULL,
+  `withdrawn_at` DATETIME NULL DEFAULT NULL,
+  `reactivated_by_employee` INT UNSIGNED NULL DEFAULT NULL,
+  `reactivated_at` DATETIME NULL DEFAULT NULL,
+  PRIMARY KEY (`id_ts_tag_rule`),
+  UNIQUE KEY `uq_ts_tag_rule` (`id_category_tag`, `id_category_source`),
+  KEY `idx_ts_tag_rule_active` (`active`, `id_category_tag`)
+) ENGINE=ENGINE_TYPE DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS `PREFIX_ts_tag_product_override` (
+  `id_ts_tag_product_override` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `id_product` INT UNSIGNED NOT NULL,
+  `id_category_tag` INT UNSIGNED NOT NULL,
+  `mode` VARCHAR(8) NOT NULL,
+  `reason` VARCHAR(255) NULL DEFAULT NULL,
+  `active` TINYINT(1) UNSIGNED NOT NULL DEFAULT 1,
+  `created_by_employee` INT UNSIGNED NOT NULL,
+  `created_at` DATETIME NOT NULL,
+  `withdrawn_by_employee` INT UNSIGNED NULL DEFAULT NULL,
+  `withdrawn_at` DATETIME NULL DEFAULT NULL,
+  `live_key` VARCHAR(24) GENERATED ALWAYS AS (IF(`active` = 1, CONCAT(`id_product`, ':', `id_category_tag`), NULL)) STORED,
+  PRIMARY KEY (`id_ts_tag_product_override`),
+  UNIQUE KEY `uq_ts_tag_override_live` (`live_key`),
+  KEY `idx_ts_tag_override_tag` (`id_category_tag`, `active`),
+  KEY `idx_ts_tag_override_product` (`id_product`, `active`)
+) ENGINE=ENGINE_TYPE DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS `PREFIX_ts_tag_inherited` (
+  `id_ts_tag_inherited` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `id_product` INT UNSIGNED NOT NULL,
+  `id_category_tag` INT UNSIGNED NOT NULL,
+  `id_category_source` INT UNSIGNED NOT NULL,
+  `origin` VARCHAR(8) NOT NULL,
+  `active` TINYINT(1) UNSIGNED NOT NULL DEFAULT 1,
+  `held_at` DATETIME NOT NULL,
+  `released_at` DATETIME NULL DEFAULT NULL,
+  `release_reason` VARCHAR(16) NULL DEFAULT NULL,
+  PRIMARY KEY (`id_ts_tag_inherited`),
+  UNIQUE KEY `uq_ts_tag_inherited` (`id_product`, `id_category_tag`),
+  KEY `idx_ts_tag_inherited_tag` (`id_category_tag`, `active`)
+) ENGINE=ENGINE_TYPE DEFAULT CHARSET=utf8mb4;
