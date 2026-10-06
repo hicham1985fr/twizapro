@@ -9233,3 +9233,16 @@ What followed, by the owner's choice when asked:
   Undoes the back-office removal of 20:03 (log row 15). Tapis & Textile
   holds 52 again; under the chip Maison & Décoration, 47 — Tapis 24, Linge
   de maison 23 — and « Catégorie » shows both.
+- **Installed on twiza.ma as it is — 2026-10-06 23:57 (owner: twiza.ma, « التثبيت كما هو الآن »).**
+  twizasupertags 1.4.0, copied without `tests/`, installed with
+  `bin/console`, container and catalogue caches cleared. Database dumped
+  first: `twiza-tools/backups/twiza-ma-before-supertags-20261006-2356.sql.gz`
+  (mode 600). Its screen sits under « Catalogue » (no AdminTsParentSetup
+  there: twizasolidarity 1.21.0 is installed but off). Tables empty. Pages
+  answer as before, a tag address 404s until a tag exists. What twiza.ma
+  lacks, accepted by the owner for now: its theme has no styles or slots for
+  the bar, the chips, the filter panel or the Marketplace row; no Type (7)
+  or Origine (6) feature, so the filter has Catégorie, Matière, Prix; and
+  885 of its 897 products have « Univers du Maroc » as default category, so a
+  tag on any other category holds nothing until its catalogue is placed.
+  Not committed in twiza.ma's own repository.
