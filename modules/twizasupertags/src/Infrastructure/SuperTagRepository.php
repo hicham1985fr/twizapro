@@ -134,7 +134,7 @@ final class SuperTagRepository
         }
 
         foreach ($names as $idLang => $name) {
-            $rewrite = \Tools::str2url($name) ?: ('tag-' . $id);
+            $rewrite = self::rewrite($name) ?: ('tag-' . $id);
             $existing = $this->db->getRow('SELECT `description`, `meta_title`, `meta_description` FROM `' . _DB_PREFIX_ . 'ts_stag_lang`
                  WHERE `id_ts_stag` = ' . $id . ' AND `id_lang` = ' . (int) $idLang);
             $this->db->insert('ts_stag_lang', [
@@ -149,6 +149,16 @@ final class SuperTagRepository
         }
 
         return $id;
+    }
+
+    /**
+     * A tag's address, as the shop builds a product's since 2026-10-05: a
+     * Latin name with its accents folded (« Décoration » → decoration, never a
+     * percent-encoded « d%C3%A9coration »), an Arabic name kept Arabic.
+     */
+    public static function rewrite(string $name): string
+    {
+        return (string) \Tools::str2url(preg_match('~\p{Arabic}~u', $name) === 1 ? $name : \Tools::replaceAccentedChars($name));
     }
 
     /* ═══════════════════════════ the tree ═══════════════════════════ */
