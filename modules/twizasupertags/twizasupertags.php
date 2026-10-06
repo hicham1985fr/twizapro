@@ -36,7 +36,7 @@ use Twiza\SuperTags\Application\TagPages;
 
 class TwizaSuperTags extends Module
 {
-    public const MODULE_VERSION = '1.3.0';
+    public const MODULE_VERSION = '1.4.0';
 
     public const TAB_CLASS = 'AdminTwizaSuperTags';
 
