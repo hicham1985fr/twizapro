@@ -9083,3 +9083,11 @@ the chips on a tag page. **Next phases:** (2) the field in the category form,
   allowed (a refused one is logged). A deleted category's assignments go
   (`actionCategoryDelete`, children included). Tried on the real form service
   with test rows, then deleted. Test 1058.
+- **First types and tags — 2026-10-06 (owner: « أنشئ الأنواع (النوع 1 والنوع ب) والوسوم الرئيسية الخمسة التي جاءت في كراس الورد »).**
+  Through the screen: types « Type 1 / النوع 1 » (type_1) and « Type B /
+  النوع ب » (type_b), shown nowhere yet; the five Super Tags of the CPS
+  (§ table « Super Tags / Familles commerciales »): Tapis & Textile, Maison &
+  Décoration, Art de la table, Luminaires, Cadeaux & Coffrets — Arabic names
+  taken from the collection categories 203, 204, 205, 206, 209 — all five in
+  Type 1. No category carries them yet. A tag's address folds Latin accents
+  (maison-decoration), as product addresses do since 2026-10-05.
