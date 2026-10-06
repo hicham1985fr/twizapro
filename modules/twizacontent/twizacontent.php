@@ -60,6 +60,14 @@ class Twizacontent extends Module
     const MODEL_DESTS = ['shop', 'terr', 'contact', 'univers'];
 
     /**
+     * Le hook par lequel ce module DEMANDE les chiffres mesurés (1.5.0).
+     * Chaque module qui possède une réponse la rend : twizasolidarity les
+     * partenaires, les territoires, les produits, les filières et les univers.
+     * Ce module ne lit plus aucun fichier d'un autre module.
+     */
+    const FIGURES_HOOK = 'actionTwizaPublicFigures';
+
+    /**
      * Schema generation of the saved "Notre modèle" record.
      *
      * 1 = the original seven-section page (hero / pourquoi / 6 étapes / équipe /
@@ -173,7 +181,7 @@ class Twizacontent extends Module
     {
         $this->name = 'twizacontent';
         $this->tab = 'front_office_features';
-        $this->version = '1.4.0';
+        $this->version = '1.5.0';
         $this->author = 'Twiza';
         $this->need_instance = 0;
         $this->ps_versions_compliancy = ['min' => '1.7.0.0', 'max' => _PS_VERSION_];
@@ -193,6 +201,7 @@ class Twizacontent extends Module
             && $this->registerHook('moduleRoutes')
             && $this->registerHook('filterCmsContent')
             && $this->registerHook('filterProductContent')
+            && $this->installFiguresHook()
             && $this->ensureUploadDir()
             && $this->ensureUploadDir(TwizaBuilder::UPLOAD_SUB)
             && TwizaBuilder::installTables()
@@ -1258,16 +1267,8 @@ class Twizacontent extends Module
         $measured = $this->measuredNumbers();
 
         if ($measured !== [] && !empty($out['stats']) && is_array($out['stats'])) {
-            $universes = '';
-
-            if (class_exists('\\Twiza\\Solidarity\\Application\\Directory\\PublicFiguresService')) {
-                try {
-                    $universes = (string) (new \Twiza\Solidarity\Application\Directory\PublicFiguresService())
-                        ->figures()['universes'];
-                } catch (\Throwable $e) {
-                    $universes = '';
-                }
-            }
+            $figures = $this->publicFigures();
+            $universes = isset($figures['universes']) ? (string) $figures['universes'] : '';
 
             /* Position par position, comme le gabarit les lit : univers, puis
                artisans (retiré), puis territoires. */
@@ -2464,6 +2465,56 @@ class Twizacontent extends Module
      *
      * @return array<string,string>
      */
+    /** Le hook FIGURES_HOOK, créé s'il manque : c'est ce module qui pose la question. */
+    public function installFiguresHook()
+    {
+        if ((int) Hook::getIdByName(self::FIGURES_HOOK) > 0) {
+            return true;
+        }
+
+        $hook = new Hook();
+        $hook->name = self::FIGURES_HOOK;
+        $hook->title = 'TWIZA Content: public figures';
+        $hook->description = 'Return [figure => number] for the figures your module can prove (cooperatives, territories, products, trades, universes).';
+
+        return (bool) $hook->add();
+    }
+
+    /**
+     * Les chiffres mesurés, demandés une fois par requête aux modules qui les
+     * possèdent. Pour chaque chiffre, la première réponse l'emporte. Un module
+     * absent, éteint ou qui échoue ne répond rien — et rien n'est affiché à
+     * la place d'un chiffre inventé.
+     *
+     * @return array<string,int>
+     */
+    private function publicFigures()
+    {
+        static $figures = null;
+
+        if ($figures !== null) {
+            return $figures;
+        }
+
+        $figures = [];
+
+        try {
+            $answers = Hook::exec(self::FIGURES_HOOK, [], null, true);
+        } catch (\Throwable $e) {
+            $answers = [];
+        }
+
+        foreach (is_array($answers) ? $answers : [] as $answer) {
+            foreach (is_array($answer) ? $answer : [] as $key => $value) {
+                if (!isset($figures[$key]) && is_numeric($value)) {
+                    $figures[(string) $key] = (int) $value;
+                }
+            }
+        }
+
+        return $figures;
+    }
+
     /**
      * Les chiffres que la BOUTIQUE peut prouver, s'ils sont disponibles.
      *
@@ -2471,7 +2522,8 @@ class Twizacontent extends Module
      * « 25+ coopératives » en accueil, « 800+ » sur la page modèle, « 600+
      * artisans » sur trois pages, pendant que la base en comptait dix avec une
      * offre active. Le module twizasolidarity possède les coopératives et les
-     * offres, donc il possède la réponse ; ce module l'affiche.
+     * offres, donc il possède la réponse ; ce module la demande (FIGURES_HOOK)
+     * et l'affiche.
      *
      * n_artisans ne revient PAS d'ici, et c'est délibéré : rien dans cette base
      * ne compte une personne. La valeur saisie reste ce qu'elle est — un
@@ -2484,25 +2536,12 @@ class Twizacontent extends Module
      */
     private function measuredNumbers()
     {
-        if (!class_exists('\\Twiza\\Solidarity\\Application\\Directory\\PublicFiguresService')) {
-            /* L ordre de chargement des modules n est pas garanti : sur une vraie
-               page cette classe manquait et les vieux chiffres passaient sans un
-               mot. Elle ne depend que de \Db, donc on la charge. */
-            $file = _PS_MODULE_DIR_ . 'twizasolidarity/src/Application/Directory/PublicFiguresService.php';
+        $f = $this->publicFigures();
 
-            if (is_file($file)) {
-                require_once $file;
+        foreach (['cooperatives', 'territories', 'products', 'trades'] as $key) {
+            if (!isset($f[$key])) {
+                return [];
             }
-        }
-
-        if (!class_exists('\\Twiza\\Solidarity\\Application\\Directory\\PublicFiguresService')) {
-            return [];
-        }
-
-        try {
-            $f = (new \Twiza\Solidarity\Application\Directory\PublicFiguresService())->figures();
-        } catch (\Throwable $e) {
-            return [];
         }
 
         return [
