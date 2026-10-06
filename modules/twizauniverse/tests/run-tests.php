@@ -13,7 +13,7 @@
  * SAFETY: no test opens a database connection, writes a file, or touches
  * store data. The bootstrap installs inert stand-ins for PrestaShop's API.
  *
- * Topics: 27, 656, 657, 660, 661, 663, 848, 849, 850, 851, 1038, 1039, 1041, 1042, 1043, 1044, 1045
+ * Topics: 27, 656, 657, 660, 661, 663, 848, 849, 850, 851, 1038, 1039, 1041, 1042, 1043, 1044, 1045, 1054
  *
  * @license Proprietary
  */
@@ -1393,7 +1393,8 @@ $r->test('1038. The univers are entities with pages of their own; the univers ca
 
     /* ── the addresses ── */
     $main = strip_php_comments((string) file_get_contents($u . '/twizauniverse.php'));
-    $r->assert(strpos($main, "public const HOOKS = ['moduleRoutes', 'actionDispatcher'];") !== false, 'the module hooks the routes and the dispatcher');
+    $r->assert(strpos($main, "public const HOOKS = ['moduleRoutes', 'actionDispatcher', 'actionTwizaKeywordSources'];") !== false,
+        'the module hooks the routes and the dispatcher (and, since 1.9.0, answers twizakeywords)');
     $r->assert(preg_match("/MODULE_VERSION = '([0-9.]+)'/", $main, $v) === 1 && version_compare($v[1], '1.2.0', '>=')
         && is_file($u . '/upgrade/upgrade-1.2.0.php'),
         '1.2.0 registers them on an installed shop');
@@ -1848,4 +1849,18 @@ $r->test('1045. The map on /univers: the owner\'s kit read by its slugs, the dra
     $r->assert(strpos((string) file_get_contents(twiza_decisions_md()), 'Step 5 done — 2026-10-05') !== false, 'DECISIONS.md records step 5');
 });
 
+$r->test('1054. The univers hand search words down: twizakeywords asks, this module answers which univers exist and who belongs (1.9.0)', function (TestRunner $r) {
+    $dir = twiza_universe_dir();
+    $p = strip_php_comments((string) file_get_contents($dir . '/src/Universe/Infrastructure/UniverseKeywordProvider.php'));
+    $main = strip_php_comments((string) file_get_contents($dir . '/twizauniverse.php'));
+    $r->assert(strpos($p, 'final class UniverseKeywordProvider implements KeywordSourceProvider') !== false, 'a KeywordSourceProvider');
+    $r->assert(strpos($p, "if ((int) \$row['is_root'] !== 1) {") !== false && strpos($p, 'u.`is_root` = 0') !== false,
+        '« Maroc », the root, holds everything and hands down nothing');
+    $r->assert(strpos($p, 'p.`active` = 1') !== false, 'only active products are members');
+    $r->assert(strpos($p, 'ts_keyword') === false, 'it writes no word: the words are twizakeywords\'');
+    $r->assert(strpos($main, "if (!interface_exists('\\\\Twiza\\\\Keywords\\\\Extension\\\\KeywordSourceProvider')) {") !== false,
+        'it answers only when twizakeywords is there to define the interface');
+    $up = (string) file_get_contents($dir . '/upgrade/upgrade-1.9.0.php');
+    $r->assert(strpos($up, "\$module->registerHook('actionTwizaKeywordSources')") !== false, 'upgrade 1.9.0 registers the answer');
+});
 exit($r->summary());

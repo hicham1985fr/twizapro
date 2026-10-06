@@ -34,10 +34,10 @@ use Twiza\Universe\Universe\Infrastructure\UniverseRepository;
 
 class TwizaUniverse extends Module
 {
-    public const MODULE_VERSION = '1.8.0';
+    public const MODULE_VERSION = '1.9.0';
 
     /** ADR-331 step 2: the univers' addresses, and the old univers categories sent on. */
-    public const HOOKS = ['moduleRoutes', 'actionDispatcher'];
+    public const HOOKS = ['moduleRoutes', 'actionDispatcher', 'actionTwizaKeywordSources'];
 
     /** JSON: { "old category id": univers id, or 0 for the univers index }. */
     public const CFG_REDIRECTS = 'TS_UNIVERSE_REDIRECTS';
@@ -369,6 +369,20 @@ class TwizaUniverse extends Module
      * language; « Nos Univers » itself to the index. Fired before the
      * controller runs, so the switched-off category never answers 404.
      */
+    /**
+     * twizakeywords asks which univers exist and which products each holds,
+     * so the words written on a univers reach its products (CPS §7). Nothing
+     * is returned when twizakeywords is not there to define the interface.
+     */
+    public function hookActionTwizaKeywordSources($params)
+    {
+        if (!interface_exists('\\Twiza\\Keywords\\Extension\\KeywordSourceProvider')) {
+            return [];
+        }
+
+        return [new \Twiza\Universe\Universe\Infrastructure\UniverseKeywordProvider()];
+    }
+
     public function hookActionDispatcher($params)
     {
         /* ADR-331 step 3 — the membership rule, when its automatic runs are on:
