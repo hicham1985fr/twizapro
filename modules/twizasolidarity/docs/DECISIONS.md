@@ -8840,3 +8840,40 @@ leaving them external, which P17-E4 already flagged as a durability risk.
   the names do not fit. Classic's « #header a » outranks any class, so the
   pill's colours are restated at #header's weight. Tried in the live page
   by injected CSS before it was written.
+
+## The business tree — 2026-10-06 (owner: « نعم، أوافق على القرارات الأربعة كما أوصيت »)
+
+The CPS (« CPS_TWIZA_Taxonomie_Marketplace_Detaille final ») asks for a tree
+of what a product IS, apart from the tags (collections, ADR-328) and the
+univers (where it comes from, ADR-331). It now stands under 186:
+
+- **Decision 1 — eleven parents.** The six trades of the 2026-09-26 split,
+  the CPS's Art du Textile / Art du Métal / Art de la Terre, Art du Bois,
+  Vannerie, Décoration & objets; 28 categories created, 133 and 134 moved
+  under the tree (their Arabic names already said so), the empty 187, 188,
+  189 and 193 reused.
+- **Decision 2 — the tree stops at the category.** The product's Type stays
+  a characteristic; the tree does not repeat the 801 Types already entered.
+- **Decision 3 — the default category moves.** 783 of 906 active products
+  now have their business category as default, so their address and
+  breadcrumb follow it; every old address answers 301
+  (PS_CANONICAL_REDIRECT = 2 since 2026-10-05).
+- **Decision 4 — « Univers du Maroc » is « Art du Maroc »** in French, as in
+  Arabic and in its address.
+
+**Placement is read, never guessed:** by Type; a Type two trades share
+(Huile, Poudre, Plantes séchées, Ceinture) by the trade the product is
+already in; a craft object of no stated matter (Plateau, Mug, Tajine, Lampe,
+Boîte) by its Matière. **Additive:** 744 links + 78 parent links (the facet
+« category » counts direct links only), no link removed; « Artisanat &
+Objets » (213) keeps its 134 as the catch-all. 95 filter rows.
+`bin/taxonomy/business-tree.php`, ledger `business-tree.applied.json`
+(403 on the web), `--rollback` puts everything back, positions included.
+
+**Not placed — 123, listed for the owner:** 105 with no Type, 11 « Plateau »
+and 1 « Lampe » with no matter, 6 « Coffret » (several trades).
+
+The default category is also kept in the shop row, so the script names
+`product_shop` — in one function, writing `id_category_default` only.
+Test 637 exempts that function and nothing else, and fails if it writes
+any other column (tried by mutation). Test 1046 holds the rest.
