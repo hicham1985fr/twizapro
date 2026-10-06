@@ -9117,3 +9117,27 @@ the chips on a tag page. **Next phases:** (2) the field in the category form,
   holds 11, 36 + 11), Maison & Décoration 47; Art de la table, empty, is not
   in the bar. Seen in Chromium, FR, AR and phone width. Test 1059.
   Phase 4 (the filter beside the listing) next.
+- **Phase 4 done — 2026-10-06 (owner: « اوكي » to Univers, Type, Matière, Prix), twizasupertags 1.3.0.**
+  The filter beside a tag's products: the category page's four facets, in
+  its order and with its names (FR Univers · Type · Matière · Prix, AR
+  العوالم · النوع · المادّة · السعر), read from the same places — features 6
+  « Origine » (kept by twizauniverse), 7 Type, 4 Matière, and the price from
+  ps_facetedsearch's own `layered_price_index` (this module computes no
+  price). A facet's values are OR'd, facets AND'd; each value is counted with
+  the OTHER filters applied, and a value no product carries is not offered;
+  a facet with one value and nothing ticked is not drawn. **Every value is a
+  link** (`?type=56,59&matiere=64&prix=100-500`): shareable, undone by the
+  back button, no JavaScript needed; the price is a GET form whose hidden
+  fields carry the chip and the sort. The panel lands in
+  `$listing.rendered_facets` and the active chips in
+  `rendered_active_filters`, so the theme's « Afficher les filtres » button,
+  its phone drawer and the shop's ajax sort/paging work as on a category
+  page; the layout is left-column. A filtered page is noindex; values not on
+  the page are dropped from the address; a hand-typed price that leaves
+  nothing says « Aucune création ne correspond à ces filtres. » with the way
+  back. Its stylesheet is `views/css/tag.1.css` — the number is bumped on
+  every edit, the CDN ignoring mtime. Live on Tapis & Textile (52), each
+  count checked against SQL written apart: Tapis 6, Laine 8, both 1, Azilal
+  2, 100–500 Dh 30, with the chip Maison & Décoration 26. Seen in Chromium,
+  FR, AR and the phone drawer. Test 1060. Phase 5 (Marketplace placement)
+  next.
