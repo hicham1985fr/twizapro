@@ -1,6 +1,7 @@
 <?php
 /**
- * TWIZA Solidarity — reading and writing the taxonomy decisions of CPS §16-2.
+ * TWIZA Keywords — reading and writing the decisions of CPS §16-2 (moved from
+ * twizasolidarity, tables and rows kept).
  *
  * ┌────────────────────────────────────────────────────────────────────────┐
  * │  IT READS THREE PLACES AND OWNS TWO OF THEM.                            │
@@ -10,7 +11,7 @@
  * │                                                                        │
  * │  Read only: `ps_tag` and `ps_product_tag`, for the two flags that are   │
  * │  MEASURED rather than stored — `searchable` and `language`. Nothing     │
- * │  here writes a tag: the taxonomy scripts do that, and a second writer   │
+ * │  here writes a tag: KeywordEngine does, and a second writer             │
  * │  would be a second answer to what a product carries.                   │
  * └────────────────────────────────────────────────────────────────────────┘
  *
@@ -19,16 +20,16 @@
 
 declare(strict_types=1);
 
-namespace Twiza\Solidarity\Infrastructure\Persistence;
+namespace Twiza\Keywords\Infrastructure;
 
 use Db;
-use Twiza\Solidarity\Domain\Taxonomy\TaxonomyWordPolicy;
+use Twiza\Keywords\Domain\KeywordPolicy;
 
 if (!defined('_PS_VERSION_')) {
     exit;
 }
 
-final class TaxonomyWordRepository
+final class DecisionRepository
 {
     public const TABLE_WORD = 'ts_taxonomy_word';
     public const TABLE_EXCLUSION = 'ts_taxonomy_exclusion';
@@ -123,7 +124,7 @@ final class TaxonomyWordRepository
      */
     public function setInheritable(string $word, bool $inheritable, int $idEmployee, string $note = ''): bool
     {
-        $key = TaxonomyWordPolicy::normalise($word);
+        $key = KeywordPolicy::normalise($word);
 
         if ($key === '') {
             return false;
@@ -154,7 +155,7 @@ final class TaxonomyWordRepository
         return (bool) $this->db->insert(self::TABLE_WORD, [
             'word' => pSQL($key),
             'inheritable' => 0,
-            'policy_version' => pSQL(TaxonomyWordPolicy::VERSION),
+            'policy_version' => pSQL(KeywordPolicy::VERSION),
             'note_internal' => pSQL($note),
             'decided_by_employee' => $idEmployee,
             'decided_at' => pSQL($now),
@@ -166,7 +167,7 @@ final class TaxonomyWordRepository
     /** R8 — record that this product does not take this word. */
     public function addExclusion(int $idProduct, string $word, string $reason, int $idEmployee): bool
     {
-        $key = TaxonomyWordPolicy::normalise($word);
+        $key = KeywordPolicy::normalise($word);
 
         if ($idProduct < 1 || $key === '') {
             return false;
@@ -189,7 +190,7 @@ final class TaxonomyWordRepository
             'id_product' => $idProduct,
             'word' => pSQL($key),
             'reason' => pSQL($reason),
-            'policy_version' => pSQL(TaxonomyWordPolicy::VERSION),
+            'policy_version' => pSQL(KeywordPolicy::VERSION),
             'excluded_by_employee' => $idEmployee,
             'excluded_at' => pSQL($now),
             'created_at' => pSQL($now),
@@ -206,7 +207,7 @@ final class TaxonomyWordRepository
      */
     public function revokeExclusion(int $idProduct, string $word, int $idEmployee, string $reason = ''): bool
     {
-        $key = TaxonomyWordPolicy::normalise($word);
+        $key = KeywordPolicy::normalise($word);
 
         if ($idProduct < 1 || $key === '') {
             return false;
@@ -236,7 +237,7 @@ final class TaxonomyWordRepository
         $where = '';
 
         if (trim($search) !== '') {
-            $where = ' WHERE t.`name` LIKE \'%' . pSQL(TaxonomyWordPolicy::normalise($search)) . '%\'';
+            $where = ' WHERE t.`name` LIKE \'%' . pSQL(KeywordPolicy::normalise($search)) . '%\'';
         }
 
         $rows = $this->db->executeS(
@@ -259,7 +260,7 @@ final class TaxonomyWordRepository
         $exclusionCounts = $this->exclusionCountsByWord();
 
         foreach ($rows as &$row) {
-            $key = TaxonomyWordPolicy::normalise((string) $row['word']);
+            $key = KeywordPolicy::normalise((string) $row['word']);
             $row['normalised'] = $key;
 
             /* MEASURED, not stored: a word carried by at least one product is
@@ -296,21 +297,34 @@ final class TaxonomyWordRepository
     }
 
     /**
-     * Every exclusion, with the product's name, for the screen's second list.
+     * The exclusions IN FORCE, with the product's name, for the screen's list.
+     *
+     * Live only: the first screen listed revoked ones too, each with an
+     * « allow again » button for a word that was already allowed. The revoked
+     * ones are counted (revokedCount) and kept, never shown as if in force.
      *
      * @return array<int, array<string, mixed>>
      */
-    public function exclusionRows(int $idLang, int $limit = 200): array
+    public function exclusionRows(int $idLang, int $limit = 200, int $idProduct = 0): array
     {
         $rows = $this->db->executeS(
             'SELECT e.*, pl.`name` AS product_name
                FROM `' . _DB_PREFIX_ . self::TABLE_EXCLUSION . '` e
                LEFT JOIN `' . _DB_PREFIX_ . 'product_lang` pl
                       ON pl.`id_product` = e.`id_product` AND pl.`id_lang` = ' . $idLang . '
+                     AND pl.`id_shop` = ' . (int) \Configuration::get('PS_SHOP_DEFAULT') . '
+              WHERE e.`revoked_at` IS NULL' . ($idProduct > 0 ? ' AND e.`id_product` = ' . $idProduct : '') . '
               ORDER BY e.`excluded_at` DESC
               LIMIT ' . max(1, min(1000, $limit)));
 
         return is_array($rows) ? $rows : [];
+    }
+
+    /** How many exclusions were lifted — kept as the record that they existed. */
+    public function revokedCount(): int
+    {
+        return (int) $this->db->getValue('SELECT COUNT(*) FROM `' . _DB_PREFIX_ . self::TABLE_EXCLUSION . '`
+              WHERE `revoked_at` IS NOT NULL');
     }
 
     /** Does this product exist and is it one the catalogue still holds? */
