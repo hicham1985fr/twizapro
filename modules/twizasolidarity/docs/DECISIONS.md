@@ -9223,3 +9223,9 @@ What followed, by the owner's choice when asked:
   ADR — the header says where the state before ADR-334 is kept. The older
   one-off scripts beside it (split186, pass2, trades, survey, facets-all,
   export-ar) still name 186: they describe what was done, and are not rerun.
+- **« Catégorie » with a single value — 2026-10-06 (owner chose it when asked why the facet vanished under a chip).**
+  On « tag Tapis & Textile » with the chip « Maison & Décoration », the two
+  tags share only Tapis (Linge de maison lost the first at 20:03), so every
+  product came from one category and the one-value rule hid « Catégorie ».
+  That rule now spares « Catégorie » alone: it also tells where the page's
+  products come from. Univers, Type, Matière keep it. ADR-333.
