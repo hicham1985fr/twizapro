@@ -80,7 +80,12 @@ class TwizasupertagsTagModuleFrontController extends ProductListingFrontControll
         }
 
         if ((string) Tools::getValue('rewrite') !== $this->tag['rewrite']) {
-            Tools::redirect($this->pages->link($id, $idLang), __PS_BASE_URI__, null, 'HTTP/1.1 301 Moved Permanently');
+            /* a renamed tag: same page under its new name — the chip, the
+               filters, the sort and the page travel with it */
+            $keep = array_diff_key($_GET, array_flip(['fc', 'module', 'controller', 'id_stag', 'rewrite', 'isolang', 'id_lang']));
+            $to = $this->pages->link($id, $idLang);
+            Tools::redirect($keep === [] ? $to : $to . (strpos($to, '?') === false ? '?' : '&') . http_build_query($keep),
+                __PS_BASE_URI__, null, 'HTTP/1.1 301 Moved Permanently');
         }
 
         /* a chip that is not one of this page's is ignored, never an empty page */
