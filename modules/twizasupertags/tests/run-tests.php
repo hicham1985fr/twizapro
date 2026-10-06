@@ -1,0 +1,213 @@
+<?php
+/**
+ * TWIZA Super Tags — its own test runner.
+ *
+ * Phase 1 of the module (owner, 2026-10-06): the rule of the tags, the screen.
+ * Topic numbers continue the project's single sequence.
+ *
+ * Run:  php modules/twizasupertags/tests/run-tests.php
+ * Exit: 0 = all passed, 1 = at least one failure.
+ *
+ * SAFETY: no test opens a database connection, writes a file, or touches
+ * store data. The bootstrap installs inert stand-ins for PrestaShop's API.
+ *
+ * Topics: 1056, 1057
+ *
+ * @license Proprietary
+ */
+
+declare(strict_types=1);
+
+require_once __DIR__ . '/bootstrap.php';
+require_once dirname(__DIR__) . '/twizasupertags.php';
+
+use Twiza\SuperTags\Domain\TagRules;
+
+function twiza_supertags_dir(): string
+{
+    return dirname(__DIR__);
+}
+
+final class TestRunner
+{
+    private int $passed = 0;
+    private int $failed = 0;
+    private string $current = '';
+    /** @var string[] */
+    private array $failures = [];
+
+    public function test(string $name, callable $body): void
+    {
+        $this->current = $name;
+        echo "\n  " . $name . "\n";
+
+        try {
+            $body($this);
+        } catch (\Throwable $e) {
+            $this->fail('threw ' . get_class($e) . ': ' . $e->getMessage());
+        }
+    }
+
+    public function assert(bool $condition, string $description): void
+    {
+        if ($condition) {
+            ++$this->passed;
+            echo "    PASS  " . $description . "\n";
+
+            return;
+        }
+
+        $this->fail($description);
+    }
+
+    public function assertSame($expected, $actual, string $description): void
+    {
+        $ok = $expected === $actual;
+        $this->assert(
+            $ok,
+            $description . ($ok ? '' : sprintf(' (expected %s, got %s)', var_export($expected, true), var_export($actual, true)))
+        );
+    }
+
+    private function fail(string $description): void
+    {
+        ++$this->failed;
+        $this->failures[] = $this->current . ' :: ' . $description;
+        echo "    FAIL  " . $description . "\n";
+    }
+
+    public function summary(): int
+    {
+        $total = $this->passed + $this->failed;
+        echo "\n" . str_repeat('-', 68) . "\n";
+        echo sprintf("  Assertions: %d   Passed: %d   Failed: %d\n", $total, $this->passed, $this->failed);
+
+        if ($this->failed > 0) {
+            echo "\n  Failures:\n";
+            foreach ($this->failures as $failure) {
+                echo "    - " . $failure . "\n";
+            }
+            echo "\n  RESULT: FAILED\n";
+
+            return 1;
+        }
+
+        echo "  RESULT: ALL PASSED\n";
+
+        return 0;
+    }
+}
+
+function strip_php_comments(string $source): string
+{
+    $out = '';
+
+    foreach (token_get_all($source) as $token) {
+        if (is_array($token)) {
+            if (in_array($token[0], [T_COMMENT, T_DOC_COMMENT], true)) {
+                continue;
+            }
+            $out .= $token[1];
+
+            continue;
+        }
+        $out .= $token;
+    }
+
+    return $out;
+}
+
+/** The same idea for SQL: `--` lines and block comments carry prose. */
+function strip_sql_comments(string $sql): string
+{
+    $sql = preg_replace('#/\*.*?\*/#s', '', $sql) ?? $sql;
+
+    return preg_replace('/^\s*--.*$/m', '', $sql) ?? $sql;
+}
+
+$r = new TestRunner();
+
+$r->test('1056. A category chooses its tags among its parent\'s, at every level; a tag taken off a parent leaves the categories under it (owner, 2026-10-06)', function (TestRunner $r) {
+    $R = TagRules::class;
+    /* home 2 → 186 → 188 → 134 ; 2 → 202 → 203 */
+    $parents = [186 => 2, 188 => 186, 134 => 188, 202 => 2, 203 => 202, 2 => 1];
+
+    $r->assertSame([1, 2, 3], $R::allowed(true, [], [3, 1, 2]), 'a top category chooses among every tag');
+    $r->assertSame([1, 2], $R::allowed(false, [2, 1], [1, 2, 3]), 'a child among its parent\'s, and only those');
+    $r->assertSame([], $R::allowed(false, [], [1, 2, 3]), 'a parent with no tag leaves its child nothing to choose');
+
+    $ok = [186 => [1, 2], 188 => [1], 134 => [1]];
+    $r->assertSame([], $R::prune($parents, $ok, 2), 'a tree that follows the rule has nothing to take away');
+    $r->assertSame([134 => [2]], $R::prune($parents, [186 => [1, 2], 188 => [1], 134 => [1, 2]], 2),
+        'a grandchild carrying what its parent does not is pruned — even when the grandparent has it');
+    $r->assertSame([134 => [1], 188 => [1]], $R::prune($parents, [186 => [2], 188 => [1], 134 => [1]], 2),
+        'pruned top-down: a tag lost at one level is lost below it');
+
+    /* « Tapis » (134) moved under « Familles commerciales » › 203, which carries only 3 */
+    $moved = $parents;
+    $moved[134] = 203;
+    $r->assertSame([134 => [1]], $R::prune($moved, [186 => [1, 2], 188 => [1], 134 => [1], 202 => [3], 203 => [3]], 2),
+        'a category moved under a parent that lacks its tag loses it');
+
+    $r->assertSame([134, 186, 188], $R::cascade(186, 1, $parents, $ok), 'a tag taken off a parent: it, and every category under it that carries it');
+    $r->assertSame([134, 188], $R::cascade(188, 1, $parents, $ok), 'from the middle: it and below, never above');
+    $r->assertSame([], $R::cascade(203, 1, $parents, $ok), 'a category that does not carry the tag loses nothing');
+    $r->assert($R::isUnder(134, 186, $parents) && !$R::isUnder(186, 134, $parents) && !$R::isUnder(203, 186, $parents), 'under means under');
+
+    $r->assertSame('', $R::refuseName('Cadeaux'), 'a name');
+    $r->assertSame('', $R::refuseName('هدايا'), 'an Arabic name');
+    foreach (['' => 'empty', 'a<b' => 'markup', 'x=y' => 'an equals sign', str_repeat('x', 129) => 'too long'] as $bad => $what) {
+        $r->assert($R::refuseName((string) $bad) !== '', $what . ' is refused');
+    }
+    $r->assert($R::isValidCode('occasion') && $R::isValidCode('style_2') && !$R::isValidCode('Occasion') && !$R::isValidCode('2x') && !$R::isValidCode('a'),
+        'a type code: lower case, digits, _, from a letter');
+});
+
+$r->test('1057. The module: its tables and nothing else, assignments checked before written and logged when taken away, a screen per right, FR + AR', function (TestRunner $r) {
+    $dir = twiza_supertags_dir();
+    $sql = strip_sql_comments((string) file_get_contents($dir . '/sql/install.sql'));
+    preg_match_all('~CREATE TABLE IF NOT EXISTS `PREFIX_([a-z_]+)`~', $sql, $m);
+    $r->assertSame(\TwizaSuperTags::TABLES, $m[1], 'the module creates exactly the tables it declares');
+    $raw = (string) file_get_contents($dir . '/sql/install.sql');
+    $r->assertSame(0, preg_match('~/\*(?:(?!\*/).)*;\s*\n(?:(?!\*/).)*\*/~s', $raw), 'no semicolon inside a comment');
+
+    $service = strip_php_comments((string) file_get_contents($dir . '/src/Application/AssignmentService.php'));
+    $r->assert(strpos($service, 'if (!in_array($idTag, $this->allowedFor($idCategory), true)) {') < strpos($service, '$this->repository->assign('),
+        'the rule is checked before a tag is given');
+    $r->assert(strpos($service, "'cascade from ' . \$idCategory") !== false, 'a cascade is logged with its reason');
+    $repo = strip_php_comments((string) file_get_contents($dir . '/src/Infrastructure/SuperTagRepository.php'));
+    $r->assert(substr_count($repo, "->delete('") === 1 && strpos($repo, "->delete('ts_stag_category'") !== false,
+        'the only thing deleted is an assignment — and the log keeps it');
+    $r->assert(strpos($repo, "\$this->log('unassign'") !== false && strpos($repo, "\$this->log('assign'") !== false, 'both acts are logged');
+    $r->assert(strpos($repo, 'p.`id_category_default` = c.`id_category`') !== false, 'a category\'s products are those whose DEFAULT category it is');
+
+    $main = strip_php_comments((string) file_get_contents($dir . '/twizasupertags.php'));
+    $r->assert(stripos($main, 'DROP TABLE') === false, 'an uninstall drops no table');
+
+    $c = (string) file_get_contents($dir . '/controllers/admin/AdminTwizaSuperTagsController.php');
+    $r->assert(strpos($c, "\$this->table = 'ts_stag';") !== false, 'the table is a LITERAL — a module class before parent::__construct() is a hard 500');
+    $r->assert(strpos($c, "REQUEST_METHOD'] !== 'POST'") !== false && strpos($c, '$this->context->employee->id') !== false, 'POST only, by the session\'s employee');
+    foreach (["'assign' => 'edit'", "'unassign' => 'delete'", "'repair' => 'edit'", "'save_type' => \$id > 0 ? 'edit' : 'add'"] as $grant) {
+        $r->assert(strpos($c, $grant) !== false, 'a grant for ' . $grant);
+    }
+    $tpl = (string) file_get_contents($dir . '/views/templates/admin/supertags.tpl');
+    $r->assert(substr_count($tpl, '{if') === substr_count($tpl, '{/if}'), 'the template is balanced');
+    $r->assert(strpos($tpl, "onsubmit=\"return confirm(") !== false, 'taking a tag off a parent asks first, with the count');
+
+    $strings = [];
+    preg_match_all("~\{l s='((?:[^'\\\\]|\\\\.)*)'~", $tpl, $mm);
+    foreach ($mm[1] as $s) { $strings[stripslashes($s)] = true; }
+    preg_match_all("~->t\('((?:[^'\\\\]|\\\\.)*)'~", $c, $mm);
+    foreach ($mm[1] as $s) { $strings[stripslashes($s)] = true; }
+    $missing = [];
+    foreach (['fr-FR', 'ar-SA'] as $loc) {
+        $xlf = (string) file_get_contents($dir . '/translations/' . $loc . '/ModulesTwizasupertagsAdmin.' . $loc . '.xlf');
+        foreach (array_keys($strings) as $s) {
+            if (strpos($xlf, 'id="' . sha1($s) . '"') === false) { $missing[] = $loc . ': ' . $s; }
+        }
+    }
+    $r->assert(count($strings) > 40, 'the screen\'s sentences were read');
+    $r->assertSame([], $missing, 'every one speaks French and Arabic');
+});
+
+exit($r->summary());
