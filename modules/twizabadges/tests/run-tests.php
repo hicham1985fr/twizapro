@@ -1,0 +1,477 @@
+<?php
+/**
+ * TWIZA Badges — its own test runner.
+ *
+ * These topics test this module alone. They lived in twizasolidarity's
+ * runner until 2026-10-06, when each module that left it took its own
+ * tests; their numbers are kept so the decision log still points at them.
+ * The topics that test how twizasolidarity USES this module stay there.
+ *
+ * Run:  php modules/twizabadges/tests/run-tests.php
+ * Exit: 0 = all passed, 1 = at least one failure.
+ *
+ * SAFETY: no test opens a database connection, writes a file, or touches
+ * store data. The bootstrap installs inert stand-ins for PrestaShop's API.
+ *
+ * Topics: 961, 971
+ *
+ * @license Proprietary
+ */
+
+declare(strict_types=1);
+
+require_once __DIR__ . '/bootstrap.php';
+
+
+function twiza_badges_dir(): string
+{
+    return dirname(__DIR__);
+}
+
+/** The project's decision register — one log for every TWIZA module (ADR numbers are global). */
+function twiza_decisions_md(): string
+{
+    return dirname(__DIR__, 2) . '/twizasolidarity/docs/DECISIONS.md';
+}
+
+function twiza_theme_dir(): string
+{
+    return dirname(__DIR__, 3) . '/themes';
+}
+
+final class TestRunner
+{
+    private int $passed = 0;
+    private int $failed = 0;
+    private string $current = '';
+    /** @var string[] */
+    private array $failures = [];
+
+    public function test(string $name, callable $body): void
+    {
+        $this->current = $name;
+        echo "\n  " . $name . "\n";
+
+        try {
+            $body($this);
+        } catch (\Throwable $e) {
+            $this->fail('threw ' . get_class($e) . ': ' . $e->getMessage());
+        }
+    }
+
+    public function assert(bool $condition, string $description): void
+    {
+        if ($condition) {
+            ++$this->passed;
+            echo "    PASS  " . $description . "\n";
+
+            return;
+        }
+
+        $this->fail($description);
+    }
+
+    public function assertSame($expected, $actual, string $description): void
+    {
+        $ok = $expected === $actual;
+        $this->assert(
+            $ok,
+            $description . ($ok ? '' : sprintf(' (expected %s, got %s)', var_export($expected, true), var_export($actual, true)))
+        );
+    }
+
+    private function fail(string $description): void
+    {
+        ++$this->failed;
+        $this->failures[] = $this->current . ' :: ' . $description;
+        echo "    FAIL  " . $description . "\n";
+    }
+
+    public function summary(): int
+    {
+        $total = $this->passed + $this->failed;
+        echo "\n" . str_repeat('-', 68) . "\n";
+        echo sprintf("  Assertions: %d   Passed: %d   Failed: %d\n", $total, $this->passed, $this->failed);
+
+        if ($this->failed > 0) {
+            echo "\n  Failures:\n";
+            foreach ($this->failures as $failure) {
+                echo "    - " . $failure . "\n";
+            }
+            echo "\n  RESULT: FAILED\n";
+
+            return 1;
+        }
+
+        echo "  RESULT: ALL PASSED\n";
+
+        return 0;
+    }
+}
+
+function strip_php_comments(string $source): string
+{
+    $out = '';
+
+    foreach (token_get_all($source) as $token) {
+        if (is_array($token)) {
+            if (in_array($token[0], [T_COMMENT, T_DOC_COMMENT], true)) {
+                continue;
+            }
+            $out .= $token[1];
+
+            continue;
+        }
+        $out .= $token;
+    }
+
+    return $out;
+}
+
+$r = new TestRunner();
+
+
+$r->test('961. One place decides what publishes, and the queries are not it',
+function (TestRunner $r) {
+    /* ┌──────────────────────────────────────────────────────────────────┐
+       │  THE FAILURE THIS GUARDS AGAINST IS A WHERE CLAUSE.              │
+       │                                                                  │
+       │  Five surfaces read badges: the product card, the product page,  │
+       │  the cooperative page, the category page and the cooperative's   │
+       │  own view. The natural way to write each is a query that filters │
+       │  out unverified claims — and then there are five copies of the   │
+       │  publishing rule, and the day an expiry is added four of them    │
+       │  still show an expired certificate to a customer.                │
+       │                                                                  │
+       │  So `BadgePublication` decides and nothing else does. This reads │
+       │  the repository to make sure no SQL in it has an opinion.        │
+       └──────────────────────────────────────────────────────────────────┘ */
+    $publication = 'Twiza\\Badges\\Domain\\BadgePublication';
+    $code = 'Twiza\\Badges\\Domain\\BadgeCode';
+    $semantics = 'Twiza\\Badges\\Domain\\BadgeSemantics';
+
+    foreach ([
+        $publication,
+        $code,
+        'Twiza\\Badges\\Infrastructure\\BadgeRepository',
+        'Twiza\\Badges\\Application\\BadgeCatalogueService',
+        'Twiza\\Badges\\Application\\BadgeAssignmentService',
+        'Twiza\\Badges\\Application\\BadgeAttestationService',
+        'Twiza\\Badges\\Application\\BadgeDisplayService',
+    ] as $class) {
+        $r->assert(class_exists($class), $class . ' exists');
+    }
+
+    /* ── 1. FIVE STATES, AND « NOT PUBLISHED » IS FOUR OF THEM ─────────
+       A boolean would make the admin screen impossible to write honestly:
+       the employee who assigned a badge and cannot find it on the page
+       needs to know WHICH of the four it is. */
+    $now = '2026-09-25 12:00:00';
+    $live = ['withdrawn_at' => null, 'expires_at' => null];
+
+    $r->assertSame($publication::PUBLISHED,
+        $publication::status(true, $semantics::DESCRIPTIVE, null, $now),
+        'a description publishes with no attestation at all');
+
+    $r->assertSame($publication::AWAITING_ATTESTATION,
+        $publication::status(true, $semantics::CLAIM, null, $now),
+        'and a claim assigned to something does NOT');
+
+    $r->assertSame($publication::PUBLISHED,
+        $publication::status(true, $semantics::CLAIM, $live, $now),
+        'until somebody verifies it');
+
+    $r->assertSame($publication::WITHDRAWN,
+        $publication::status(true, $semantics::CLAIM,
+            ['withdrawn_at' => '2026-09-01 08:00:00', 'expires_at' => null], $now),
+        'and it stops the moment that is withdrawn');
+
+    /* AN EXPIRY IS A REAL DATE ON A REAL CERTIFICATE. A verification that
+       ran out is not a verification, and nothing has to be withdrawn by
+       hand for it to stop showing. */
+    $r->assertSame($publication::EXPIRED,
+        $publication::status(true, $semantics::CLAIM,
+            ['withdrawn_at' => null, 'expires_at' => '2026-09-24 23:59:59'], $now),
+        'an expired verification publishes nothing');
+
+    $r->assertSame($publication::PUBLISHED,
+        $publication::status(true, $semantics::CLAIM,
+            ['withdrawn_at' => null, 'expires_at' => '2026-12-31 23:59:59'], $now),
+        'while one that has not run out still does');
+
+    /* THE CATALOGUE SWITCH BEATS EVERYTHING. It is the emergency brake:
+       one field, and the badge is gone from every surface at once. It
+       would be a poor brake if a live attestation could override it. */
+    $r->assertSame($publication::BADGE_INACTIVE,
+        $publication::status(false, $semantics::CLAIM, $live, $now),
+        'switching the badge off beats a live verification');
+    $r->assertSame($publication::BADGE_INACTIVE,
+        $publication::status(false, $semantics::DESCRIPTIVE, null, $now),
+        'and beats a description too');
+
+    $r->assert(!$publication::isPublished(true, $semantics::CLAIM, null, $now),
+        'and the boolean is built out of the state, not beside it');
+
+    /* ── 2. A CODE IS NEVER TRANSLATED, SO IT IS NEVER AMBIGUOUS ───────
+       The collation here is case-insensitive: `bio` and `BIO` would
+       collide inside the unique index and surface as an engine error at
+       INSERT. Refusing lowercase turns that into a sentence. */
+    $r->assertSame('', $code::refusalFor('HANDMADE'), 'a plain code is accepted');
+    $r->assertSame('', $code::refusalFor('COOP_VERIFIED-2026'), 'and so are - and _');
+    $r->assert($code::refusalFor('') !== '', 'an empty code is refused');
+
+    /* NORMALISING AND VALIDATING LIVE IN ONE CLASS. They did not at first —
+       this class refused `handmade` while the service quietly uppercased it,
+       and a probe caught the two giving different answers to one question.
+       `bio` and `BIO` are the same code, which the case-insensitive
+       collation was going to decide anyway; deciding it here means the
+       duplicate check names the badge that already holds it. */
+    $r->assertSame('HANDMADE', $code::normalise('  handmade  '),
+        'a code has exactly one stored form');
+    $r->assertSame('', $code::refusalFor('handmade'),
+        'so lowercase is normalised, not refused');
+    $r->assert($code::refusalFor('HAS SPACE') !== '', 'a code has no spaces in it');
+
+    /* And the service does not keep its own copy of that rule. */
+    $catalogueSource = strip_php_comments((string) file_get_contents(
+        twiza_badges_dir() . '/src/Application/BadgeCatalogueService.php'));
+
+    $r->assert(strlen($catalogueSource) > 1000, 'the catalogue service was actually read');
+    $r->assert(stripos($catalogueSource, 'strtoupper') === false,
+        'BadgeCatalogueService normalises through BadgeCode, never beside it');
+    $r->assert($code::refusalFor('2026BADGE') !== '', 'and one starting with a digit');
+    $r->assert($code::refusalFor('صناعة يدوية') !== '',
+        'a code is not a name — the name is the translated field');
+    $r->assert($code::refusalFor(str_repeat('A', $code::MAX_LENGTH + 1)) !== '',
+        'and one wider than its column');
+
+    /* ── 3. THE REPOSITORY HAS NO OPINION ABOUT PUBLISHING ─────────────*/
+    $repository = strip_php_comments((string) file_get_contents(
+        twiza_badges_dir() . '/src/Infrastructure/BadgeRepository.php'));
+
+    $r->assert(strlen($repository) > 2000, 'the repository was actually read');
+
+    foreach (['descriptive', 'claim', 'BadgeSemantics', 'BadgePublication'] as $needle) {
+        $r->assert(strpos($repository, $needle) === false,
+            'no query in BadgeRepository decides anything by "' . $needle . '"');
+    }
+
+    /* ── 4. AND THE DISPLAY SERVICE INHERITS NOTHING ───────────────────
+       A product shows the badges assigned to THAT PRODUCT. Not its
+       category's, and not its cooperative's — TWIZA is the seller and the
+       cooperative is a visible supplier, so « تعاونية موثقة » beside a
+       price is a claim nobody made. Worse when a product has two
+       cooperatives, which this catalogue already has.
+
+       THE INVARIANT IS « NEVER ADDS », AND F6 MADE THE DIFFERENCE MATTER.
+
+       This was a flat word ban, and the word ban WAS the guarantee: a file
+       that never names anywhere to walk to cannot walk. F6 needed the
+       service to REMOVE a badge — « من تعاونية شريكة » drawn on five products
+       of a reseller — which required naming the product entity type and one
+       gate. Suppression is the opposite of inheritance, but a word ban cannot
+       tell them apart.
+
+       So the ban stays, at full breadth, over the file with those two lines
+       REMOVED — the pattern topic 630 already uses for the repositories that
+       must name a catalogue write in order to look for one. And the two
+       exempt lines are then asserted positively: the gate may only be read in
+       a boolean position, and the ONLY thing appended to the output is a row
+       that came back from this entity's own assignments. */
+    $displayRaw = strip_php_comments((string) file_get_contents(
+        twiza_badges_dir() . '/src/Application/BadgeDisplayService.php'));
+
+    $r->assert(strlen($displayRaw) > 1000, 'the display service was actually read');
+
+    /* The two lines F6 added, named here so the ban below cannot be widened by
+       accident: if either disappears, `$exempt` stops matching and the ban
+       reports the word it was hiding. */
+    $exempt = [
+        '$entityType === BadgeEntityType::PRODUCT',
+        /* ADR-327: the maker gate is the partner module's, asked through the providers. */
+        'Providers::mayDrawMakerBadges($wanted)',
+        'use Twiza\Badges\Extension\Providers;',
+        'use Twiza\Badges\Domain\BadgeEntityType;',
+    ];
+
+    $display = $displayRaw;
+
+    foreach ($exempt as $line) {
+        $r->assert(strpos($display, $line) !== false,
+            'the exemption is still load-bearing: ' . $line);
+        $display = str_replace($line, '', $display);
+    }
+
+    foreach (['categor', 'cooperativ', 'id_product', 'getParent', 'JOIN', 'Product', 'Category'] as $needle) {
+        $r->assert(stripos($display, $needle) === false,
+            'BadgeDisplayService has no way to reach a "' . $needle . '"');
+    }
+
+    /* NEVER ADDS. Everything appended to a product's badge list comes from the
+       repository call for that product's own assignments — one append site,
+       and the suppression is a `continue` rather than a second source. */
+    $r->assertSame(1, substr_count($displayRaw, 'self::$cache[$bucket][(int) $id][] ='),
+        'exactly one place appends a badge, and it is this entity own assignments');
+    $r->assert(preg_match('~mayDrawMakerBadges\(\$wanted\)~', $displayRaw) === 1,
+        'the gate is called once, for the batch');
+    $r->assert(preg_match('~\$mayDrawMaker\[[^]]+\] \?\? true\) === false\s*\)\s*\{\s*continue;~s', $displayRaw) === 1,
+        'and its answer can only skip a row — never introduce one');
+
+    /* ── 5. A BADGE IS A WORD ON A PAGE ────────────────────────────────
+       Not an input to stock, price, allocation or settlement — and not a
+       reason to send anybody anything. This store sends nothing outward
+       and the capability is not built, not even behind a flag. */
+    $services = glob(twiza_badges_dir() . '/src/Application/*.php') ?: [];
+
+    $r->assert(count($services) >= 4, 'every badge service is read, off the directory');
+
+    foreach ($services as $path) {
+        $source = strip_php_comments((string) file_get_contents($path));
+        $name = basename($path);
+
+        foreach ([
+            'Mail::', 'mail(', 'whatsapp', 'curl_', 'file_get_contents(\'http',
+            'Notifier', 'sendMessage',
+        ] as $needle) {
+            $r->assert(stripos($source, $needle) === false,
+                $name . ' sends nothing outward ("' . $needle . '")');
+        }
+
+        /* ADR-327 §4 (owner, 2026-10-04) — a badge may now INFORM the
+           allocation: a preferring badge tips a near tie, a gating badge
+           admits its holders. It still never ALLOCATES: the word stays
+           allowed only as the column and the read-only answer, and nothing
+           here reads or writes stock, prices or settlements. */
+        $allocationWord = in_array($name, ['AllocationPreference.php', 'BadgeCatalogueService.php'], true)
+            ? [] : ['Allocation'];
+
+        foreach (array_merge([
+            'StockAvailable', 'ts_stock_movement', 'ts_ledger',
+            'price', 'Settlement',
+        ], $allocationWord) as $needle) {
+            $r->assert(stripos($source, $needle) === false,
+                $name . ' is display only, and never touches "' . $needle . '"');
+        }
+
+        if ($name === 'AllocationPreference.php') {
+            foreach (['INSERT ', 'UPDATE ', 'DELETE ', 'ts_allocation'] as $write) {
+                $r->assert(stripos($source, $write) === false,
+                    'the preference only answers — it writes nothing and reads no allocation (' . trim($write) . ')');
+            }
+        }
+    }
+});
+
+
+$r->test('971. A card draws one pill, and the page draws them all', function (TestRunner $r) {
+    /* WAVE A — A6, the CPS's T10. Three products were drawing three pills on
+       their card. More than one wraps or clips, pushes the price down and turns
+       a signal into wallpaper — so a card takes ONE and the product page takes
+       everything, because someone reading a sheet asked for detail.
+
+       A6 first set the limit to two, while the theme already hid every pill
+       after the first: the markup counted two, the screen showed one. Two
+       measured: in French « D’une coopérative partenaire » + « Série limitée »
+       overflow the card at 1200, 768, 390 and 360px. So the limit is one, and
+       the last assertion below ties it to the stylesheet's rule.
+
+       Proven by EXECUTION against an in-memory Db, so no database is touched:
+       forCard() is pure, and a test that only grepped for « array_slice »
+       would pass on a slice of the wrong length or the wrong end. */
+    require_once __DIR__ . '/InMemoryDb.php';
+
+    $display = new \Twiza\Badges\Application\BadgeDisplayService(
+        new \Twiza\Badges\Infrastructure\BadgeRepository(new InMemoryDb([])));
+
+    $r->assertSame(2, \Twiza\Badges\Application\BadgeDisplayService::CARD_MAX,
+        'a card takes two');
+
+    $four = [
+        ['name' => 'first'], ['name' => 'second'], ['name' => 'third'], ['name' => 'fourth'],
+    ];
+
+    $capped = $display->forCard($four);
+
+    $r->assertSame(2, count($capped), 'four badges become two on a card');
+    $r->assertSame('second', $capped[1]['name'], 'the second is the second that arrived');
+    $r->assertSame('first', $capped[0]['name'], 'and it is the FIRST one, in the order they arrived');
+
+    /* Fewer than the limit passes through untouched, and none stays none —
+       the card must not invent an empty pill row. */
+    $r->assertSame(1, count($display->forCard([['name' => 'only']])), 'one stays one');
+    $r->assertSame([], $display->forCard([]), 'none stays none');
+
+    /* Keys are re-indexed: a list handed to Smarty with holes iterates oddly. */
+    $sparse = [7 => ['name' => 'a'], 9 => ['name' => 'b'], 11 => ['name' => 'c']];
+    $r->assertSame([0, 1], array_keys($display->forCard($sparse)),
+        'and the result is a list, not a map with holes');
+    $r->assertSame('a', $display->forCard($sparse)[0]['name'],
+        'whose first entry is the first that arrived');
+
+    /* The ORDER the slice depends on is the repository's, and it has a
+       tiebreak. Every badge carries position 0 today, so without the id the
+       « first one » would be whatever the database felt like returning and the
+       card would change between page loads. */
+    $repo = (string) file_get_contents(
+        twiza_badges_dir() . '/src/Infrastructure/BadgeRepository.php');
+    $r->assert(strpos($repo, 'ORDER BY b.`position` ASC, b.`id_ts_badge` ASC') !== false,
+        'the batch read orders by position AND id');
+
+    /* The limit is applied in PHP, once, and handed to the card as its own
+       list — four surfaces include the same partial, so a limit written in a
+       template is a limit the other three do not have. */
+    $main = (string) file_get_contents(twiza_badges_dir() . '/twizabadges.php');  /* ADR-327 */
+    $r->assert(strpos($main, "['ts_badges_card'] =") !== false,
+        'the presented product carries a separate card list');
+    $r->assert(strpos($main, '->forCard($badges)') !== false,
+        'built by the service that owns the number');
+    $r->assert(strpos($main, "['ts_badges'] = \$badges") !== false,
+        'while the full list stays for the page');
+
+    $partial = (string) file_get_contents(
+        twiza_badges_dir() . '/views/templates/hook/badges.tpl');
+    $r->assert(strpos($partial, 'CARD_MAX') === false
+        && strpos($partial, 'array_slice') === false
+        && strpos($partial, '|slice') === false,
+        'and the shared partial still decides nothing');
+
+    $card = twiza_theme_dir() . '/twiza/templates/_partials/tw-product-card.tpl';
+
+    if (is_file($card)) {
+        $cardBody = (string) file_get_contents($card);
+        $r->assert(strpos($cardBody, 'ts_badges_card') !== false,
+            'the card reads the capped list');
+        $r->assert(strpos($cardBody, 'default:$product.ts_badges') !== false,
+            'and falls back to the full list if the hook never ran, rather than showing nothing');
+    }
+
+    /* The stylesheet hides every card pill after the Nth. That N must be
+       CARD_MAX: a smaller one hides pills the module sent (what A6 shipped),
+       a larger one lets through pills the card has no room for. */
+    $css = twiza_theme_dir() . '/twiza/assets/css/twiza.4.css';
+
+    if (is_file($css)) {
+        $cssBody = (string) file_get_contents($css);
+        $hideFrom = \Twiza\Badges\Application\BadgeDisplayService::CARD_MAX + 1;
+        $r->assert(preg_match('/\.product \.tw-badges__list \.tw-badge:nth-child\(n\+(\d+)\)/', $cssBody, $m) === 1
+            && (int) $m[1] === $hideFrom,
+            'and the theme hides card pills from exactly CARD_MAX + 1');
+    }
+
+    /* A SECOND PILL IS NEVER CLIPPED: the theme hides one that would not fit
+       whole. Without that script, two long pills on a phone are exactly the
+       mid-word cut that once sent the card down to one. */
+    $js = twiza_theme_dir() . '/twiza/assets/js/custom.4.js';
+
+    if (is_file($js) && is_file($css)) {
+        $jsBody = (string) file_get_contents($js);
+        $r->assert(strpos($jsBody, 'function badgeFit()') !== false
+            && strpos($jsBody, 'badgeFit();') !== false
+            && strpos($jsBody, 'tw-badge--nofit') !== false,
+            'the theme measures each card and marks a pill that does not fit');
+        $r->assert(preg_match('/\.tw-badge--nofit\s*\{\s*display:\s*none/', $cssBody) === 1,
+            'and the stylesheet hides what it marked');
+    }
+});
+
+exit($r->summary());
