@@ -36164,7 +36164,9 @@ function (TestRunner $r) {
             substr($catalogue, 0, 5) . ' carries every counter string ('
                 . count($missing) . ' missing)');
     }
-});$r->test('905. A basket holds more than one article, and reserves all of it or none',
+});
+
+$r->test('905. A basket holds more than one article, and reserves all of it or none',
 function (TestRunner $r) use ($moduleDir) {
     /* ┌────────────────────────────────────────────────────────────────────┐
        │  ONE ASSIGNMENT HELD THE WHOLE MODULE TO A SINGLE ARTICLE.         │
@@ -36321,7 +36323,9 @@ function (TestRunner $r) use ($moduleDir) {
         $moduleDir . '/src/Infrastructure/Persistence/CartContextIntegrityRepository.php');
     $r->assert(strpos($integrity, 'CartPlanService::MAX_BASKET_LINES') !== false,
         'and the diagnostic reads it rather than repeating it');
-});$r->test('906. The kiosk column came fifteen phases before the registry',
+});
+
+$r->test('906. The kiosk column came fifteen phases before the registry',
 function (TestRunner $r) use ($moduleDir) {
     /* ┌────────────────────────────────────────────────────────────────────┐
        │  `ts_cart_context.kiosk_device_id` HAS EXISTED SINCE P8.           │
@@ -36460,7 +36464,9 @@ function (TestRunner $r) use ($moduleDir) {
     $r->assert(preg_match(
         "/'kiosk_context_device_not_registered',\s*self::SEVERITY_WARNING/", $integrity) === 1,
         'and an unregistered key is reported, not treated as corruption');
-});$r->test('907. The counter shelf is grouped and searchable, and neither touches availability',
+});
+
+$r->test('907. The counter shelf is grouped and searchable, and neither touches availability',
 function (TestRunner $r) use ($moduleDir) {
     /* ┌────────────────────────────────────────────────────────────────────┐
        │  A HEADING IS A READING AID. A TOTAL IS A FACT.                    │
@@ -36566,7 +36572,9 @@ function (TestRunner $r) use ($moduleDir) {
         'the counter repository still computes no price');
     $r->assert(strpos($controller, 'getPriceStatic') === false,
         'and neither does the controller');
-});$r->test('908. A styled class is only written where the stylesheet can reach it',
+});
+
+$r->test('908. A styled class is only written where the stylesheet can reach it',
 function (TestRunner $r) use ($moduleDir) {
     /* ┌────────────────────────────────────────────────────────────────────┐
        │  `pos.tpl` SHIPPED WITHOUT THE `ts-admin` WRAPPER.                 │
@@ -36708,7 +36716,9 @@ function (TestRunner $r) use ($moduleDir) {
 
     /* Named for a screen reader, in the language the page is in. */
     $r->assert(strpos($pos, 'aria-label') !== false, 'and the field says what it is');
-});$r->test('909. The kiosk shows one showroom, and promises nothing it cannot keep',
+});
+
+$r->test('909. The kiosk shows one showroom, and promises nothing it cannot keep',
 function (TestRunner $r) use ($moduleDir) {
     /* ┌────────────────────────────────────────────────────────────────────┐
        │  THE FIRST SURFACE IN THIS MODULE A CUSTOMER STANDS IN FRONT OF.   │
@@ -36832,7 +36842,9 @@ function (TestRunner $r) use ($moduleDir) {
     $r->assert(strpos($css, 'min-height: 48px') !== false, 'every target is at least 48px');
     $r->assert(strpos($css, 'margin-inline') !== false,
         'and the layout is written in logical properties, because the shop is RTL');
-});$r->test('910. The counter serves a kiosk code, and the code is spent once',
+});
+
+$r->test('910. The counter serves a kiosk code, and the code is spent once',
 function (TestRunner $r) use ($moduleDir) {
     /* ┌────────────────────────────────────────────────────────────────────┐
        │  THE LINES ARE RE-QUOTED. THE KIOSK'S QUOTE IS NOT REUSED.         │
@@ -36963,7 +36975,9 @@ function (TestRunner $r) use ($moduleDir) {
         'and what it was reaching for is stated properly');
     $r->assert(strpos($reservations, "f.`fulfillment_status` = \\'completed\\'") !== false,
         'a consumed reservation must have something that consumed it');
-});$r->test('911. The kiosk shows what is here, then what the region makes',
+});
+
+$r->test('911. The kiosk shows what is here, then what the region makes',
 function (TestRunner $r) use ($moduleDir) {
     /* ┌────────────────────────────────────────────────────────────────────┐
        │  TWO PROMISES, NEVER ONE LIST.                                     │
@@ -37070,7 +37084,9 @@ function (TestRunner $r) use ($moduleDir) {
 
         $r->assertSame([], $missing, substr($catalogue, 0, 5) . ' carries them');
     }
-});$r->test('912. The counter can ring more than one article, and assembles nothing new',
+});
+
+$r->test('912. The counter can ring more than one article, and assembles nothing new',
 function (TestRunner $r) use ($moduleDir) {
     /* ┌────────────────────────────────────────────────────────────────────┐
        │  A CASHIER SERVING SOMEBODY WITH THREE THINGS RANG THREE SALES.    │
@@ -37170,7 +37186,9 @@ function (TestRunner $r) use ($moduleDir) {
 
         $r->assertSame([], $missing, substr($catalogue, 0, 5) . ' carries the basket words');
     }
-});$r->test('913. The counter can answer « we do not have it, but she makes it »',
+});
+
+$r->test('913. The counter can answer « we do not have it, but she makes it »',
 function (TestRunner $r) use ($moduleDir) {
     /* ┌────────────────────────────────────────────────────────────────────┐
        │  THE KIOSK SAYS « ASK AT THE COUNTER ».                            │
@@ -37255,7 +37273,9 @@ function (TestRunner $r) use ($moduleDir) {
        « we could order it » the moment a search hid it above. */
     $r->assert(strpos($controller, '$this->regionCatalogue($selected, $idLang, $whole, $search)') !== false,
         'the exclusion is computed from the unfiltered shelf');
-});$r->test('914. The health screen says whether an invitation can actually leave',
+});
+
+$r->test('914. The health screen says whether an invitation can actually leave',
 function (TestRunner $r) use ($moduleDir) {
     /* ┌────────────────────────────────────────────────────────────────────┐
        │  THE INVITATION PATH IS COMPLETE AND 194 COOPERATIVES STILL        │
@@ -37340,7 +37360,9 @@ function (TestRunner $r) use ($moduleDir) {
 
         $r->assertSame([], $missing, substr($catalogue, 0, 5) . ' carries the delivery words');
     }
-});$r->test('915. No Arabic string counts a noun in a way that is right for one number only',
+});
+
+$r->test('915. No Arabic string counts a noun in a way that is right for one number only',
 function (TestRunner $r) use ($moduleDir) {
     /* ┌────────────────────────────────────────────────────────────────────┐
        │  ARABIC COUNTS A NOUN THREE DIFFERENT WAYS.                        │
@@ -37487,7 +37509,9 @@ function (TestRunner $r) use ($moduleDir) {
 
     $r->assertSame([], $bare,
         'no Arabic label placed after a number is a bare counted noun');
-});$r->test('916. A domain label an operator reads goes through the translator', function (TestRunner $r) use ($moduleDir) {
+});
+
+$r->test('916. A domain label an operator reads goes through the translator', function (TestRunner $r) use ($moduleDir) {
     /* ── WHAT THIS IS ABOUT ──
        Every enum in the domain carries a labels() map: stored value => the
        English words for it. Those words are catalogue sources. Handed to
@@ -37594,7 +37618,9 @@ function (TestRunner $r) use ($moduleDir) {
     $r->assert($seen > 100, 'the domain does define labels to check (' . $seen . ')');
     $r->assertSame([], $missing,
         'every domain label has a target in both catalogues');
-});$r->test('917. The cooperative space has sections, and every action has a door', function (TestRunner $r) use ($moduleDir) {
+});
+
+$r->test('917. The cooperative space has sections, and every action has a door', function (TestRunner $r) use ($moduleDir) {
     $S = 'Twiza\Solidarity\Domain\Space\SpaceSection';
 
     /* ── 1. THE VOCABULARY ──────────────────────────────────────────────
@@ -37820,7 +37846,9 @@ function (TestRunner $r) use ($moduleDir) {
     }
 
     $r->assertSame([], $physical, 'no physical side where a logical one exists');
-});$r->test('918. The space speaks to a cooperative in one register, and calls TWIZA one name', function (TestRunner $r) use ($moduleDir) {
+});
+
+$r->test('918. The space speaks to a cooperative in one register, and calls TWIZA one name', function (TestRunner $r) use ($moduleDir) {
     /* ── WHAT THIS IS ABOUT ──
        The vendor space addressed the same reader as أنت in half its sentences
        and أنتم in the other half, and wrote the shop's name « TWIZA » in Latin
@@ -37933,7 +37961,9 @@ function (TestRunner $r) use ($moduleDir) {
 
     $r->assertSame([], $roleWords,
         'the owner role has one Arabic word on this surface, and it is not two');
-});$r->test('919. Selling at a counter is authorized per building, like receiving', function (TestRunner $r) use ($moduleDir) {
+});
+
+$r->test('919. Selling at a counter is authorized per building, like receiving', function (TestRunner $r) use ($moduleDir) {
     $A = 'Twiza\Solidarity\Domain\SalesPoint\SalesPointAuthorization';
 
     /* ── 1. THE OPERATION EXISTS, AND IS THE FOURTH ─────────────────────
@@ -38130,7 +38160,9 @@ function (TestRunner $r) use ($moduleDir) {
        An assertion that cannot fail is worse than none, because it reads as
        coverage. The question needs live rows, so it belongs with the integrity
        checks that run against the real database and appear on the health
-       screen: `access_sellable_point_without_operator`. */});$r->test('920. Sales-point access is granted on a screen, by a named employee', function (TestRunner $r) use ($moduleDir) {
+       screen: `access_sellable_point_without_operator`. */});
+
+$r->test('920. Sales-point access is granted on a screen, by a named employee', function (TestRunner $r) use ($moduleDir) {
     /* ── WHY THIS SCREEN EXISTS ──
        The table, the repository, the domain rules and four integrity checks
        all shipped with P17-D6. The screen did not, so every grant had to be
@@ -38269,7 +38301,9 @@ function (TestRunner $r) use ($moduleDir) {
     }
 
     $r->assertSame([], $missing, 'every word on the sales-point screen is translated');
-});$r->test('921. A drawer has two states, four movements, and one arithmetic', function (TestRunner $r) use ($moduleDir) {
+});
+
+$r->test('921. A drawer has two states, four movements, and one arithmetic', function (TestRunner $r) use ($moduleDir) {
     $S = 'Twiza\Solidarity\Domain\Till\TillSessionStatus';
     $T = 'Twiza\Solidarity\Domain\Till\TillMovementType';
     $P = 'Twiza\Solidarity\Domain\Till\TillPolicy';
@@ -38444,7 +38478,9 @@ function (TestRunner $r) use ($moduleDir) {
         $r->assert(strpos($expectation, $figure) === false,
             'and no drawer figure is derived from an order (' . $figure . ')');
     }
-});$r->test('922. POS-CASH-2: the cashier is told what to collect, and the figure is accountable',
+});
+
+$r->test('922. POS-CASH-2: the cashier is told what to collect, and the figure is accountable',
 function (TestRunner $r) use ($moduleDir) {
     /* ┌────────────────────────────────────────────────────────────────────┐
        │  THE COUNTER ASKED FOR « WHAT THE CUSTOMER HANDED OVER » BESIDE NO │
@@ -38638,7 +38674,9 @@ function (TestRunner $r) use ($moduleDir) {
                 $locale . ' carries « ' . substr($string, 0, 24) . ' »');
         }
     }
-});$r->test('923. POS-CASH-4: the Z report, and the three things that stop it flattering',
+});
+
+$r->test('923. POS-CASH-4: the Z report, and the three things that stop it flattering',
 function (TestRunner $r) use ($moduleDir) {
     /* ┌────────────────────────────────────────────────────────────────────┐
        │  THE OUTPUT OF THE DRAWER, AND THE REASON THE DRAWER EXISTS.       │
@@ -38805,7 +38843,9 @@ function (TestRunner $r) use ($moduleDir) {
         'the change column does not borrow the word for « difference »');
     $r->assert(strpos($template, "l s='Closed at'") !== false,
         'and the closing column is a time, not an adjective');
-});$r->test('924. POS-CASH-5 (D-4): a sale may be paid two ways, and only the cash reaches the drawer',
+});
+
+$r->test('924. POS-CASH-5 (D-4): a sale may be paid two ways, and only the cash reaches the drawer',
 function (TestRunner $r) use ($moduleDir) {
     /* ┌────────────────────────────────────────────────────────────────────┐
        │  « MIXED » IS NOT A PAYMENT METHOD. IT IS A COUNT OF TENDERS.      │
@@ -38975,7 +39015,9 @@ function (TestRunner $r) use ($moduleDir) {
                 $locale . ' carries « ' . substr($string, 0, 26) . ' »');
         }
     }
-});$r->test('925. POS-CASH-6 (D-5): a discount is a name in the ledger, not a number in a policy',
+});
+
+$r->test('925. POS-CASH-6 (D-5): a discount is a name in the ledger, not a number in a policy',
 function (TestRunner $r) use ($moduleDir) {
     /* ┌────────────────────────────────────────────────────────────────────┐
        │  « BY AUTHORIZATION, NO CEILING. »                                 │
@@ -39133,7 +39175,9 @@ function (TestRunner $r) use ($moduleDir) {
                 $locale . ' carries « ' . substr($string, 0, 26) . ' »');
         }
     }
-});$r->test('926. POS-CASH-7: the receipt prints what the order recorded, rate and all',
+});
+
+$r->test('926. POS-CASH-7: the receipt prints what the order recorded, rate and all',
 function (TestRunner $r) use ($moduleDir) {
     /* ┌────────────────────────────────────────────────────────────────────┐
        │  THE STUDY SAID A RECEIPT COULD NOT SHIP BEFORE THE VAT QUESTION   │
@@ -39283,7 +39327,9 @@ function (TestRunner $r) use ($moduleDir) {
 
         $r->assertSame([], $missing, $locale . ' carries every receipt string');
     }
-});$r->test('927. POS-CASH-8: a counter return is a door into P13, and it moves no money',
+});
+
+$r->test('927. POS-CASH-8: a counter return is a door into P13, and it moves no money',
 function (TestRunner $r) use ($moduleDir) {
     /* ┌────────────────────────────────────────────────────────────────────┐
        │  THE STUDY CALLED THIS THE LARGEST OF THE SEVEN PIECES. IT IS THE  │
@@ -39398,7 +39444,9 @@ function (TestRunner $r) use ($moduleDir) {
                 $locale . ' carries « ' . substr($string, 0, 26) . ' »');
         }
     }
-});$r->test('928. The Arabic vocabulary is one word per thing, and the code is not renamed',
+});
+
+$r->test('928. The Arabic vocabulary is one word per thing, and the code is not renamed',
 function (TestRunner $r) use ($moduleDir) {
     /* ┌────────────────────────────────────────────────────────────────────┐
        │  THE SAME PLACE WAS CALLED FOUR THINGS, AND THE OWNER COULD NOT    │
@@ -39627,7 +39675,9 @@ function (TestRunner $r) use ($moduleDir) {
         'and the selling tab names the ACT, so it cannot collide with a place');
     $r->assertSame('الصندوق', $labels[$tabs::TILL_TAB_CLASS]['ar'] ?? '',
         'while the till keeps its own word');
-});$r->test('929. POS-TERMINAL T1/T2: a screen a cashier stands at, and it does not pretend to sell',
+});
+
+$r->test('929. POS-TERMINAL T1/T2: a screen a cashier stands at, and it does not pretend to sell',
 function (TestRunner $r) use ($moduleDir) {
     /* ┌────────────────────────────────────────────────────────────────────┐
        │  `AdminTsPos` IS HOW AN ADMINISTRATOR LOOKS AT A COUNTER.          │
@@ -39840,7 +39890,9 @@ function (TestRunner $r) use ($moduleDir) {
 
         $r->assertSame([], $missing, $locale . ' carries every terminal string');
     }
-});$r->test('932. A screen with no admin chrome still has to carry its own stylesheet',
+});
+
+$r->test('932. A screen with no admin chrome still has to carry its own stylesheet',
 function (TestRunner $r) use ($moduleDir) {
     /* ┌──────────────────────────────────────────────────────────────────┐
        │  THE TERMINAL SHIPPED WITH NO STYLESHEET AT ALL, AND EVERY       │
@@ -39888,7 +39940,9 @@ function (TestRunner $r) use ($moduleDir) {
 
     $r->assert($checked > 0,
         'and at least one controller actually matched — an empty loop proves nothing');
-});$r->test('933. The showroom travels between the three counter screens',
+});
+
+$r->test('933. The showroom travels between the three counter screens',
 function (TestRunner $r) use ($moduleDir) {
     /* ┌──────────────────────────────────────────────────────────────────┐
        │  FOUR NAMES FOR ONE IDEA, AND NOT ONE LINK BETWEEN THE SCREENS.  │
@@ -39945,7 +39999,9 @@ function (TestRunner $r) use ($moduleDir) {
         'the bar links to the url the navigation built');
     $r->assert(strpos($partial, '$screen.current') !== false,
         'and the screen you are on is not a link to itself');
-});$r->test('934. No form carries the request\'s echo of the token',
+});
+
+$r->test('934. No form carries the request\'s echo of the token',
 function (TestRunner $r) use ($moduleDir) {
     /* ┌──────────────────────────────────────────────────────────────────┐
        │  `terminal.tpl` CARRIES A THREE-LINE COMMENT WARNING ABOUT THIS, │
@@ -39974,7 +40030,9 @@ function (TestRunner $r) use ($moduleDir) {
         $r->assert(strpos($markup, "value=\"{\$smarty.get.token") === false,
             basename($file) . ' carries the controller\'s token, not the request\'s');
     }
-});$r->test('935. The brand is spelled one way',
+});
+
+$r->test('935. The brand is spelled one way',
 function (TestRunner $r) use ($moduleDir) {
     /* ┌──────────────────────────────────────────────────────────────────┐
        │  «تويزا» AND «تويزة» WERE BOTH SHIPPING.                          │
@@ -40020,7 +40078,9 @@ function (TestRunner $r) use ($moduleDir) {
 
     $r->assert(substr_count($catalogue, $right) > 20,
         'and the catalogue really names the company');
-});$r->test('936. A folded section opens itself when it is holding an answer',
+});
+
+$r->test('936. A folded section opens itself when it is holding an answer',
 function (TestRunner $r) use ($moduleDir) {
     /* ┌──────────────────────────────────────────────────────────────────┐
        │  THE COUNTER CARRIED EIGHT PANELS, ALL OPEN, ALL THE TIME.       │
@@ -40080,7 +40140,9 @@ function (TestRunner $r) use ($moduleDir) {
             $why
         );
     }
-});$r->test('937. The counter and the terminal read a payment the same way',
+});
+
+$r->test('937. The counter and the terminal read a payment the same way',
 function (TestRunner $r) {
     /* ┌──────────────────────────────────────────────────────────────────┐
        │  TWO COPIES OF THE CODE THAT DECIDES WHAT A CUSTOMER HANDED OVER.│
@@ -40148,7 +40210,9 @@ function (TestRunner $r) {
         $r->assert(strpos($body, 'PaymentMethod::') === false,
             'and names no payment method of its own');
     }
-});$r->test('938. Reopening a drawer is not the same click twice',
+});
+
+$r->test('938. Reopening a drawer is not the same click twice',
 function (TestRunner $r) use ($moduleDir) {
     /* ┌──────────────────────────────────────────────────────────────────┐
        │  « THE TILL WAS ALREADY OPEN » — ok: true, AND NO TILL OPEN.     │
@@ -40197,7 +40261,9 @@ function (TestRunner $r) use ($moduleDir) {
        drawer is reading whether one is open, and that must stay first. */
     $r->assert(strpos($body, 'openFor($salesPointId) !== null') !== false,
         'an open drawer still refuses a second one before any key is built');
-});$r->test('939. POS-TERMINAL T5: one print port, and a link that works without it',
+});
+
+$r->test('939. POS-TERMINAL T5: one print port, and a link that works without it',
 function (TestRunner $r) use ($moduleDir) {
     /* ┌──────────────────────────────────────────────────────────────────┐
        │  D-T1 IS REVERSIBLE ONLY IF THE SEAM HOLDS.                      │
@@ -40271,7 +40337,9 @@ function (TestRunner $r) use ($moduleDir) {
         $r->assert(strpos($port, $outward) === false,
             'the port does not reach the network (' . $outward . ')');
     }
-});$r->test('940. POS-TERMINAL T6: the region and the country, and neither can be sold',
+});
+
+$r->test('940. POS-TERMINAL T6: the region and the country, and neither can be sold',
 function (TestRunner $r) use ($moduleDir) {
     /* ┌──────────────────────────────────────────────────────────────────┐
        │  A TILE THAT LOOKS TAPPABLE AND REFUSES IS WORSE THAN NO TILE.   │
@@ -40352,7 +40420,9 @@ function (TestRunner $r) use ($moduleDir) {
        tomorrow for the same jar. */
     $r->assert(strpos($controller, '$onShelf') !== false,
         'the browse grids exclude what the room already holds');
-});$r->test('941. POS-TERMINAL T7: an order held, and not a dirham taken for it',
+});
+
+$r->test('941. POS-TERMINAL T7: an order held, and not a dirham taken for it',
 function (TestRunner $r) use ($moduleDir) {
     /* ┌──────────────────────────────────────────────────────────────────┐
        │  THE SEVEN-STEP SALE, STOPPED AFTER FIVE.                        │
@@ -40418,7 +40488,9 @@ function (TestRunner $r) use ($moduleDir) {
 
     $r->assert($buttonAt !== false && $elseAt !== false && $buttonAt < $elseAt,
         'and the button is inside that branch, not after it');
-});$r->test('942. POS-TERMINAL T7: the queue is read at the counter that took the order',
+});
+
+$r->test('942. POS-TERMINAL T7: the queue is read at the counter that took the order',
 function (TestRunner $r) use ($moduleDir) {
     /* ┌──────────────────────────────────────────────────────────────────┐
        │  THE FULFILMENT'S OWN POINT IS THE WRONG ONE TO ASK.             │
@@ -40490,7 +40562,9 @@ function (TestRunner $r) use ($moduleDir) {
        cashier must see without clicking. */
     $r->assert(strpos($markup, "{if \$scope == 'waiting'}") !== false,
         'the waiting count is drawn whatever tab is open');
-});$r->test('943. The move a manager can see is a sentence, not a movement',
+});
+
+$r->test('943. The move a manager can see is a sentence, not a movement',
 function (TestRunner $r) use ($moduleDir) {
     /* ┌──────────────────────────────────────────────────────────────────┐
        │  ADR-060 REFUSED EXACTLY THE SHORTCUT THIS COULD BECOME.         │
@@ -40550,7 +40624,9 @@ function (TestRunner $r) use ($moduleDir) {
 
     $r->assert(strpos($markup, 'nothing here moves it') !== false,
         'and the sentence says plainly that it moves nothing');
-});$r->test('944. POS-TERMINAL T8: the agent reaches the loopback and nowhere else',
+});
+
+$r->test('944. POS-TERMINAL T8: the agent reaches the loopback and nowhere else',
 function (TestRunner $r) use ($moduleDir) {
     /* ┌──────────────────────────────────────────────────────────────────┐
        │  A PRINT PORT THAT COULD BE POINTED AT A HOST ON THE INTERNET    │
@@ -40623,7 +40699,9 @@ function (TestRunner $r) use ($moduleDir) {
         'the doc records why the agent is handed a URL and not text');
     $r->assert(strpos($doc, 'behind an admin login') !== false,
         'and names the part of T8 that is not solved');
-});$r->test('945. The menu is three doors, and every tab is behind one of them',
+});
+
+$r->test('945. The menu is three doors, and every tab is behind one of them',
 function (TestRunner $r) {
     /* ┌──────────────────────────────────────────────────────────────────┐
        │  SIXTEEN TABS LISTED FLAT IS WHAT « I FEEL LOST » LOOKS LIKE.    │
@@ -40725,7 +40803,9 @@ function (TestRunner $r) {
         $r->assert(!is_file(__DIR__ . '/../controllers/admin/' . $group . 'Controller.php'),
             $group . ' is a grouping row, not a screen');
     }
-});$r->test('930. POS-TERMINAL T4: the tender pad sells, and the script decides nothing',
+});
+
+$r->test('930. POS-TERMINAL T4: the tender pad sells, and the script decides nothing',
 function (TestRunner $r) use ($moduleDir) {
     $controller = strip_php_comments((string) file_get_contents(
         $moduleDir . '/controllers/admin/AdminTsTerminalController.php'));
@@ -40834,7 +40914,9 @@ function (TestRunner $r) use ($moduleDir) {
                 $locale . ' carries « ' . $string . ' »');
         }
     }
-});$r->test('931. POS-TERMINAL T4b: the grid is live, and the server still owns the markup',
+});
+
+$r->test('931. POS-TERMINAL T4b: the grid is live, and the server still owns the markup',
 function (TestRunner $r) use ($moduleDir) {
     $controller = strip_php_comments((string) file_get_contents(
         $moduleDir . '/controllers/admin/AdminTsTerminalController.php'));
@@ -40932,7 +41014,9 @@ function (TestRunner $r) use ($moduleDir) {
         'the endpoint comes from the markup');
     $r->assert(strpos($script, 'getAttribute(\'data-endpoint\')') !== false,
         'and the script only reads it');
-});$r->test('946. No front-office screen prints a state in the words the ledger uses',
+});
+
+$r->test('946. No front-office screen prints a state in the words the ledger uses',
 function (TestRunner $r) {
     /* ┌──────────────────────────────────────────────────────────────────┐
        │  A COOPERATIVE READ « completed » IN AN ARABIC PAGE.             │
@@ -41032,7 +41116,9 @@ function (TestRunner $r) {
        that exists AND is not empty. Two guards over one rule drift; the
        older and stricter one keeps it. What 604 cannot see is a state
        printed with no string at all, which is what 1 to 3 above are. */
-});$r->test('947. A cooperative is told the place, and every identifier reads left to right',
+});
+
+$r->test('947. A cooperative is told the place, and every identifier reads left to right',
 function (TestRunner $r) {
     /* ┌──────────────────────────────────────────────────────────────────┐
        │  « PILOT-SP-001 » IS NOT AN ANSWER TO « WHERE DID IT GO ».       │
@@ -41142,7 +41228,9 @@ function (TestRunner $r) {
         'and still forces left-to-right');
     $r->assert(strpos($block, 'unicode-bidi: isolate') !== false,
         'and still isolates it from the Arabic around it');
-});$r->test('948. The receiving screen names the place it is sending goods to',
+});
+
+$r->test('948. The receiving screen names the place it is sending goods to',
 function (TestRunner $r) {
     /* ┌──────────────────────────────────────────────────────────────────┐
        │  THE SAME TABLE ANSWERED « WHICH PARTNER » WITH A NAME AND       │
@@ -41215,7 +41303,9 @@ function (TestRunner $r) {
        2026-09-24; 949 asserts the rule over both catalogues, so the
        two literals are not named here any more. Replaced, not
        added to — which is what the note in their place promised. */
-});$r->test('949. « مرفق » is masculine, and every word that points back at it knows',
+});
+
+$r->test('949. « مرفق » is masculine, and every word that points back at it knows',
 function (TestRunner $r) {
     /* ┌──────────────────────────────────────────────────────────────────┐
        │  A FIND-AND-REPLACE CHANGED THE NOUN AND NOTHING ELSE.           │
@@ -41344,7 +41434,9 @@ function (TestRunner $r) {
        is stricter than the limb was — it also asserts the inflected
        shapes by name. Two guards over one rule drift; the one whose
        subject it is keeps it. This test is about AGREEMENT. */
-});$r->test('950. A dark kiosk names the job in front of it, not the likeliest one',
+});
+
+$r->test('950. A dark kiosk names the job in front of it, not the likeliest one',
 function (TestRunner $r) use ($moduleDir) {
     /* ┌──────────────────────────────────────────────────────────────────┐
        │  FOUR REFUSALS WENT IN AND ONE SENTENCE CAME OUT.                │
@@ -41429,7 +41521,9 @@ function (TestRunner $r) use ($moduleDir) {
         $r->assertSame([], $absent,
             $locale . ' answers in its own language: ' . implode(' | ', $absent));
     }
-});$r->test('951. The demo seeder cannot run where it was not invited, and cannot run twice',
+});
+
+$r->test('951. The demo seeder cannot run where it was not invited, and cannot run twice',
 function (TestRunner $r) use ($moduleDir) {
     /* ┌──────────────────────────────────────────────────────────────────┐
        │  THIS ENVIRONMENT IS DEVELOPMENT BY DECLARATION, NOT DETECTION.  │
@@ -41572,7 +41666,9 @@ function (TestRunner $r) use ($moduleDir) {
         $r->assert(strpos($stepSource, $forbidden) === false,
             'nor does the step: ' . $forbidden);
     }
-});$r->test('952. A demo sign-in is a real sign-in, and the demo mark opens nothing else',
+});
+
+$r->test('952. A demo sign-in is a real sign-in, and the demo mark opens nothing else',
 function (TestRunner $r) use ($moduleDir) {
     /* ┌──────────────────────────────────────────────────────────────────┐
        │  THE CHECK SAID « NOBODY CAN SIGN IN TO THIS » ABOUT AN ACCOUNT  │
@@ -41666,7 +41762,9 @@ function (TestRunner $r) use ($moduleDir) {
     $r->assert(strpos($step, '$customer->newsletter = 0;') !== false
         && strpos($step, '$customer->optin = 0;') !== false,
         'and is opted out of everything this shop could send');
-});$r->test('953. The demo poses the allocator a question it cannot currently be asked',
+});
+
+$r->test('953. The demo poses the allocator a question it cannot currently be asked',
 function (TestRunner $r) use ($moduleDir) {
     /* ┌──────────────────────────────────────────────────────────────────┐
        │  ONE SUPPLIER PER PRODUCT SHOWS AN ALLOCATOR THAT CANNOT BE SEEN.│
@@ -41798,7 +41896,9 @@ function (TestRunner $r) use ($moduleDir) {
         'ownership is decided by the triple, not by a code');
     $r->assert(preg_match('/INSERT\s+INTO/i', $source) !== 1,
         'and the step writes no SQL of its own');
-});$r->test('954. The demo receives goods the way a bench does, and the module keeps refusing it',
+});
+
+$r->test('954. The demo receives goods the way a bench does, and the module keeps refusing it',
 function (TestRunner $r) use ($moduleDir) {
     /* ┌──────────────────────────────────────────────────────────────────┐
        │  THE MODULE REFUSED THIS STEP FOUR TIMES, AND WAS RIGHT EVERY    │
@@ -41917,7 +42017,9 @@ function (TestRunner $r) use ($moduleDir) {
         'the ledger is reached through the commit service');
     $r->assert(strpos($source, 'ReceivingCommitService::ALREADY_COMMITTED') !== false,
         'and a replay is read as success, not as a refusal');
-});$r->test('955. The demo sells without anything leaving, and settles without touching what it did not sell',
+});
+
+$r->test('955. The demo sells without anything leaving, and settles without touching what it did not sell',
 function (TestRunner $r) use ($moduleDir) {
     /* ┌──────────────────────────────────────────────────────────────────┐
        │  TWO RULES, AND BOTH OF THEM ARE ABOUT WHAT MUST *NOT* HAPPEN.   │
@@ -42036,7 +42138,9 @@ function (TestRunner $r) use ($moduleDir) {
 
     $r->assert(strpos($settlementSource, "'60.000000'") !== false,
         'and the recorded amount is a decimal string at scale 6');
-});$r->test('957. A returned unit opens a batch, and a credit needs a physical event',
+});
+
+$r->test('957. A returned unit opens a batch, and a credit needs a physical event',
 function (TestRunner $r) use ($moduleDir) {
     /* ┌──────────────────────────────────────────────────────────────────┐
        │  A BATCH STARTS THREE WAYS, AND THE CHECK KNEW TWO.              │
@@ -42121,7 +42225,9 @@ function (TestRunner $r) use ($moduleDir) {
         'the demo inspects with the reversal decisions');
     $r->assert(strpos($step, 'Domain\\Receiving\\InspectionDecision') === false,
         'and not with receiving\'s, which mean something else');
-});$r->test('958. The demo asks the shelf what it is short of, and never answers for it',
+});
+
+$r->test('958. The demo asks the shelf what it is short of, and never answers for it',
 function (TestRunner $r) use ($moduleDir) {
     /* ┌──────────────────────────────────────────────────────────────────┐
        │  AN ABANDONED SHIPMENT IS NOT HARMLESS. IT IS PROMISED SUPPLY.   │
@@ -42230,7 +42336,9 @@ function (TestRunner $r) use ($moduleDir) {
 
     $r->assert(in_array('approved', $outcomes, true), 'one request is approved');
     $r->assert(in_array('cancelled', $outcomes, true), 'and one is withdrawn');
-});$r->test('959. A fingerprint is checked against every field it is made of',
+});
+
+$r->test('959. A fingerprint is checked against every field it is made of',
 function (TestRunner $r) use ($moduleDir) {
     /* ┌──────────────────────────────────────────────────────────────────┐
        │  EIGHT COLUMNS FOR A NINE-FIELD FINGERPRINT.                     │
@@ -42309,7 +42417,9 @@ function (TestRunner $r) use ($moduleDir) {
         'the batch-opening origins are read from the domain too');
     $r->assert(count($movement::batchOpening()) >= 5,
         'and there are still five of them');
-});$r->test('960. A badge names what it may sit on, and a claim never publishes itself',
+});
+
+$r->test('960. A badge names what it may sit on, and a claim never publishes itself',
 function (TestRunner $r) use ($moduleDir) {
     /* ┌──────────────────────────────────────────────────────────────────┐
        │  THE NAME OF A BADGE NEVER DECIDES WHETHER IT IS A CLAIM.        │
@@ -42469,7 +42579,9 @@ function (TestRunner $r) use ($moduleDir) {
     $r->assert(strpos($sql, 'evidence_blob') === false
         && strpos($sql, 'evidence_file') === false,
         'and never the evidence itself');
-});$r->test('961. One place decides what publishes, and the queries are not it',
+});
+
+$r->test('961. One place decides what publishes, and the queries are not it',
 function (TestRunner $r) use ($moduleDir) {
     /* ┌──────────────────────────────────────────────────────────────────┐
        │  THE FAILURE THIS GUARDS AGAINST IS A WHERE CLAUSE.              │
@@ -42698,7 +42810,9 @@ function (TestRunner $r) use ($moduleDir) {
             }
         }
     }
-});$r->test('962. Assigning a badge and publishing a claim are two permissions',
+});
+
+$r->test('962. Assigning a badge and publishing a claim are two permissions',
 function (TestRunner $r) use ($moduleDir) {
     /* ┌──────────────────────────────────────────────────────────────────┐
        │  THE TWO-PERSON RULE IS BUILT OUT OF ROWS THE SHOP ALREADY HAS.  │
@@ -42831,7 +42945,9 @@ function (TestRunner $r) use ($moduleDir) {
     foreach (['fr' => 'Vignettes produits', 'ar' => 'شارات المنتجات', 'en' => 'Product badges'] as $iso => $name) {
         $r->assert(strpos($badgesMain, "'" . $iso . "' => '" . $name . "'") !== false, 'the tab is named in ' . $iso);
     }
-});$r->test('963. A product shows its own badges, and there is no path to anyone else\'s',
+});
+
+$r->test('963. A product shows its own badges, and there is no path to anyone else\'s',
 function (TestRunner $r) use ($moduleDir) {
     /* ┌──────────────────────────────────────────────────────────────────┐
        │  THE STOREFRONT IS WHERE INHERITANCE WOULD ARRIVE BY ACCIDENT.   │
@@ -42948,7 +43064,9 @@ function (TestRunner $r) use ($moduleDir) {
         'the cache lives for one request');
     $r->assert(strpos($display, 'public static function forget()') !== false,
         'and can be dropped by a probe that writes and reads back');
-});$r->test('964. A cooperative sees its badges, including the ones nobody has verified',
+});
+
+$r->test('964. A cooperative sees its badges, including the ones nobody has verified',
 function (TestRunner $r) use ($moduleDir) {
     /* ┌──────────────────────────────────────────────────────────────────┐
        │  IT READS. THERE IS NO WRITE PATH FROM HERE, AND NONE TO ADD.    │
@@ -43067,7 +43185,9 @@ function (TestRunner $r) use ($moduleDir) {
         'the panel names who sets these');
     $r->assert(strpos($readModel, "'read_only' => true") !== false,
         'and says so in the view it hands over');
-});$r->test('965. A badge link has no foreign key, so something has to notice',
+});
+
+$r->test('965. A badge link has no foreign key, so something has to notice',
 function (TestRunner $r) use ($moduleDir) {
     /* ┌──────────────────────────────────────────────────────────────────┐
        │  THE LOOSENESS IS DELIBERATE. THE SILENCE WOULD NOT BE.          │
@@ -43174,7 +43294,9 @@ function (TestRunner $r) use ($moduleDir) {
         $r->assert(substr_count($diagnostics, "'" . $key . "'") >= 1,
             $key . ' is named in words for whoever reads the screen');
     }
-});$r->test('966. A shape is a closed key, and it waits for the words to be true',
+});
+
+$r->test('966. A shape is a closed key, and it waits for the words to be true',
 function (TestRunner $r) use ($moduleDir) {
     /* ┌──────────────────────────────────────────────────────────────────┐
        │  A FREE TEXT FIELD CANNOT SAFELY BECOME AN ICON.                 │
