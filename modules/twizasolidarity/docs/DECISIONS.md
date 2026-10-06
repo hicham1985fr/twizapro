@@ -9091,3 +9091,15 @@ the chips on a tag page. **Next phases:** (2) the field in the category form,
   taken from the collection categories 203, 204, 205, 206, 209 — all five in
   Type 1. No category carries them yet. A tag's address folds Latin accents
   (maison-decoration), as product addresses do since 2026-10-05.
+- **Containers, places, and the first assignments — 2026-10-06 (owner: « ابدأ بالفئة العليا فن النسيج · 1. الشريط تحت الهيدر · 2. النوع أ هي التي تظهر »).**
+  The owner called « Art du Textile » a TOP category, but it sits under « Art
+  du Maroc », the default category of the 122 products still without a
+  business category (figs, olives, clothes): giving « Art du Maroc » a tag so
+  its children could choose it would have tagged those 122. So a category can
+  be made a **container** (setting `TS_STAG_CONTAINERS`, on the screen; only a
+  child of the home): it carries no tag, its children are top and choose
+  among all. « Art du Maroc » is the first. Type 1 is « النوع أ / Type A »,
+  shown in the bar under the header and as chips. Given: Art du Textile,
+  Tapis, Linge de maison ← Tapis & Textile + Maison & Décoration (the CPS's
+  example for rugs and textiles); Tissus ← Tapis & Textile. So Tapis & Textile
+  holds 52 products (by their default category), Maison & Décoration 47.
