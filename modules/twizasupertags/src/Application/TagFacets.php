@@ -93,8 +93,11 @@ final class TagFacets
                 }
             }
 
-            /* a facet with one value and nothing ticked narrows nothing */
-            if (count($values) > 1 || $filters->values($key) !== []) {
+            /* a facet with one value and nothing ticked narrows nothing — except
+               « Catégorie », which also says where the page's products come from
+               (owner, 2026-10-06: a chip can leave one category, and the facet
+               vanished) */
+            if (count($values) > 1 || $filters->values($key) !== [] || ($key === TagFilters::CATEGORY && $values !== [])) {
                 $facets[] = ['key' => $key, 'label' => $labels[$key], 'values' => $values, 'active' => $filters->values($key) !== []];
             }
         }
