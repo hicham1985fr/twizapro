@@ -8831,3 +8831,12 @@ leaving them external, which P17-E4 already flagged as a durability risk.
   question, not in the answer. « Mobilier » has no filter: six products of
   one Type pass only « Style » under the rule. Still open: « Cadre photo
   numérique » (1999); the makers named in three descriptions.
+- **ADR-330 addendum — 2026-10-06 (owner: « أحتاج أن تظهر الوسوم التي تظهر في هيدر الصفحة تحت القائمة الرئيسية بشكل مميز … كبطاقات كما تظهر الوسوم عند تصفح وسم رئيسي »).**
+  The collection bar under the header is no longer a row of underlined
+  links: each collection is the same pill as the tags on a tag page
+  (`.tw-tag`: thin border, white, orange tint on hover, solid orange when
+  current), on a light cream band, so it reads apart from PrestaShop's main
+  menu. 52 px high (48 px under 1080 px); it still scrolls sideways when
+  the names do not fit. Classic's « #header a » outranks any class, so the
+  pill's colours are restated at #header's weight. Tried in the live page
+  by injected CSS before it was written.
