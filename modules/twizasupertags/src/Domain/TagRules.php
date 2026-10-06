@@ -7,7 +7,9 @@
  * │  A child inherits the parent's LIST, never its tags: a child of a      │
  * │  category carrying three tags may carry any of those three, and       │
  * │  carries none until somebody chooses. The rule applies at every level. │
- * │  A top category — directly under the shop's home — chooses among all.  │
+ * │  A top category — directly under a CONTAINER: the shop's home, or a    │
+ * │  category the owner made one (« Art du Maroc », which only groups the │
+ * │  trades) — chooses among all. A container carries no tag itself.       │
  * │                                                                        │
  * │  So a tag taken off a parent leaves every descendant that carried it,  │
  * │  and a category moved under a parent that lacks one of its tags loses  │
@@ -53,18 +55,18 @@ final class TagRules
      *
      * @param array<int, int>   $parents     id_category => id_parent, for the whole tree
      * @param array<int, int[]> $assignments id_category => [id tag]
-     * @param int               $home        the shop's home category (its children are top)
+     * @param int[]             $containers  the home and the containers: their children are top, they carry nothing
      *
      * @return array<int, int[]> id_category => [id tag] to take away
      */
-    public static function prune(array $parents, array $assignments, int $home): array
+    public static function prune(array $parents, array $assignments, array $containers): array
     {
         $kept = [];
         $remove = [];
-        $depth = static function (int $id) use ($parents, $home): int {
+        $depth = static function (int $id) use ($parents): int {
             $d = 0;
 
-            for ($p = $id; isset($parents[$p]) && $p !== $home && $d < 100; $p = $parents[$p]) {
+            for ($p = $id; isset($parents[$p]) && $parents[$p] > 0 && $d < 100; $p = $parents[$p]) {
                 ++$d;
             }
 
@@ -77,7 +79,13 @@ final class TagRules
 
         foreach ($ids as $id) {
             $parent = $parents[$id] ?? 0;
-            $isTop = $parent === $home;
+            $isTop = in_array($parent, $containers, true);
+
+            if (in_array($id, $containers, true)) {
+                $remove[$id] = array_values(array_unique(array_map('intval', $assignments[$id])));
+
+                continue;
+            }
 
             foreach (array_unique(array_map('intval', $assignments[$id])) as $tag) {
                 if ($isTop || in_array($tag, $kept[$parent] ?? [], true)) {

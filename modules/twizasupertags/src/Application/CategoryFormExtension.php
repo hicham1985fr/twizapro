@@ -76,15 +76,15 @@ final class CategoryFormExtension
     }
 
     /**
-     * What the script needs: every category's tags, and the home. A child of
-     * home may choose any tag.
+     * What the script needs: every category's tags, and the containers (the
+     * home included). A child of a container may choose any tag.
      *
-     * @return array{home: int, carried: array<int, int[]>, all: int[]}
+     * @return array{tops: int[], carried: array<int, int[]>, all: int[]}
      */
     public function scriptData(): array
     {
         return [
-            'home' => AssignmentService::home(),
+            'tops' => AssignmentService::containers(),
             'carried' => $this->repository->assignments(),
             'all' => array_keys($this->repository->tags()),
         ];
@@ -149,6 +149,6 @@ final class CategoryFormExtension
     /** @return int[] for a category under this parent, the tags it may choose */
     public static function allowedUnder(int $idParent, array $data): array
     {
-        return TagRules::allowed($idParent === (int) $data['home'], $data['carried'][$idParent] ?? [], $data['all']);
+        return TagRules::allowed(in_array($idParent, array_map('intval', $data['tops']), true), $data['carried'][$idParent] ?? [], $data['all']);
     }
 }

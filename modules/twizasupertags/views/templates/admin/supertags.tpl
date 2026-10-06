@@ -151,6 +151,15 @@
   <div class="panel">
     <div class="panel-heading"><i class="icon-sitemap"></i> {l s='The categories and their tags' d='Modules.Twizasupertags.Admin'}</div>
     <p class="st-note">{l s='A category chooses among the tags of its parent; a top category among all. A product carries the tags of its default category.' d='Modules.Twizasupertags.Admin'}</p>
+    <form method="post" action="{$st_action|escape:'html':'UTF-8'}" class="form-inline">
+      <input type="hidden" name="st_do" value="set_containers" />
+      <strong>{l s='Containers' d='Modules.Twizasupertags.Admin'}</strong>
+      <span class="st-note">{l s='— a container only groups other categories: it carries no tag, and its children are top categories that choose among all.' d='Modules.Twizasupertags.Admin'}</span><br />
+      {foreach from=$st_container_choices item=cc}
+        <label class="st-place"><input type="checkbox" name="st_containers[]" value="{$cc.id|intval}"{if in_array($cc.id, $st_containers)} checked{/if}{if !$st_can_edit} disabled{/if} /> {$cc.name|escape:'html':'UTF-8'}</label>
+      {/foreach}
+      {if $st_can_edit}<button type="submit" name="submitTwizaSuperTags" class="btn btn-default btn-xs">{l s='Save the containers' d='Modules.Twizasupertags.Admin'}</button>{/if}
+    </form>
     {if $st_violations}
       <div class="alert alert-warning">
         {l s='Some assignments no longer follow the rule — a category was moved under another parent:' d='Modules.Twizasupertags.Admin'} {$st_violations|intval}
@@ -172,7 +181,7 @@
       <tbody>
         {foreach from=$st_tree item=c}
           <tr{if !$c.active} class="st-off"{/if}>
-            <td class="st-name" style="padding-inline-start: {($c.depth * 22 + 8)|intval}px">{if $c.top}<strong>{$c.name|escape:'html':'UTF-8'}</strong>{else}{$c.name|escape:'html':'UTF-8'}{/if} <small class="st-note">#{$c.id|intval}</small></td>
+            <td class="st-name" style="padding-inline-start: {($c.depth * 22 + 8)|intval}px">{if $c.top || $c.container}<strong>{$c.name|escape:'html':'UTF-8'}</strong>{else}{$c.name|escape:'html':'UTF-8'}{/if} <small class="st-note">#{$c.id|intval}</small>{if $c.container} <span class="badge">{l s='container' d='Modules.Twizasupertags.Admin'}</span>{/if}</td>
             <td>{$c.products|intval}</td>
             <td>
               {foreach from=$c.chips item=chip}
@@ -198,6 +207,8 @@
                   </select>
                   <button type="submit" name="submitTwizaSuperTags" class="btn btn-default btn-sm">+</button>
                 </form>
+              {elseif $c.container}
+                <span class="st-note">{l s='carries no tag — its children choose among all' d='Modules.Twizasupertags.Admin'}</span>
               {elseif !$c.offer && !$c.top}
                 <span class="st-note">{l s='its parent carries no other tag' d='Modules.Twizasupertags.Admin'}</span>
               {/if}

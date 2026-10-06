@@ -53,6 +53,7 @@ class AdminTwizaSuperTagsController extends ModuleAdminController
         $assigned = $this->repository->assignments();
         $parents = $this->repository->parents();
         $home = AssignmentService::home();
+        $containers = AssignmentService::containers();
         $all = array_keys($tags);
         $label = static function (array $names) use ($idLang): string {
             return (string) ($names[$idLang] ?? (reset($names) ?: '—'));
@@ -90,7 +91,8 @@ class AdminTwizaSuperTagsController extends ModuleAdminController
 
         foreach ($this->repository->tree($home, $idLang) as $id => $c) {
             $carries = $assigned[$id] ?? [];
-            $allowed = TagRules::allowed($c['parent'] === $home, $assigned[$c['parent']] ?? [], $all);
+            $isContainer = in_array($id, $containers, true);
+            $allowed = $isContainer ? [] : TagRules::allowed(in_array($c['parent'], $containers, true), $assigned[$c['parent']] ?? [], $all);
             $chips = [];
 
             foreach ($carries as $idTag) {
@@ -108,7 +110,7 @@ class AdminTwizaSuperTagsController extends ModuleAdminController
                 }
             }
 
-            $treeRows[] = $c + ['chips' => $chips, 'offer' => $offer, 'top' => $c['parent'] === $home];
+            $treeRows[] = $c + ['chips' => $chips, 'offer' => $offer, 'top' => in_array($c['parent'], $containers, true), 'container' => $isContainer];
         }
 
         $editType = (int) Tools::getValue('st_type');
@@ -119,7 +121,11 @@ class AdminTwizaSuperTagsController extends ModuleAdminController
             'st_types' => $typeRows,
             'st_tags' => $tagRows,
             'st_tree' => $treeRows,
-            'st_violations' => count(TagRules::prune($parents, $assigned, $home)),
+            'st_violations' => count(TagRules::prune($parents, $assigned, $containers)),
+            'st_container_choices' => array_values(array_filter($this->repository->tree($home, $idLang), static function (array $c) use ($home): bool {
+                return $c['parent'] === $home;
+            })),
+            'st_containers' => $containers,
             'st_type_form' => $editType > 0 && isset($types[$editType]) ? $types[$editType] + ['id' => $editType] : null,
             'st_tag_form' => $editTag > 0 && isset($tags[$editTag]) ? $tags[$editTag] + ['id' => $editTag] : null,
             'st_type_options' => array_map(static function (array $t) use ($label): string {
@@ -151,6 +157,7 @@ class AdminTwizaSuperTagsController extends ModuleAdminController
             'assign' => 'edit',
             'unassign' => 'delete',
             'repair' => 'edit',
+            'set_containers' => 'edit',
         ];
 
         if (!isset($needs[$action])) {
@@ -185,6 +192,12 @@ class AdminTwizaSuperTagsController extends ModuleAdminController
                 $this->confirmations[] = count($lost) > 1
                     ? sprintf($this->module->t('The tag is taken off the category and off the categories under it that carried it: %d in all.'), count($lost))
                     : $this->module->t('The tag is taken off the category.');
+                break;
+            case 'set_containers':
+                $this->assignments->setContainers(array_map('intval', (array) Tools::getValue('st_containers', [])));
+                $removed = $this->assignments->repair((int) $this->context->employee->id);
+                $this->confirmations[] = $this->module->t('The containers are saved.')
+                    . ($removed ? ' ' . sprintf($this->module->t('Assignments the tree no longer allows, taken away: %d.'), array_sum(array_map('count', $removed))) : '');
                 break;
             case 'repair':
                 $removed = $this->assignments->repair($employee);

@@ -1,6 +1,6 @@
 {*
  * TWIZA Super Tags — in the category form, show only the tags the chosen
- * parent carries (all of them under the shop's home), and follow the parent
+ * parent carries (all of them under the home or a container), and follow the parent
  * as it changes. A convenience: the save checks the rule again.
  *}
 <script>
@@ -16,7 +16,7 @@
     return checked ? parseInt(checked.value, 10) : 0;
   }
   function allowed(idParent) {
-    if (idParent === data.home) { return data.all; }
+    if (data.tops.indexOf(idParent) !== -1) { return data.all; }
     return data.carried[idParent] || [];
   }
   function apply() {

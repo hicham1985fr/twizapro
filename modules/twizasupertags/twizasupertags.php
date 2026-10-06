@@ -170,7 +170,7 @@ class TwizaSuperTags extends Module
 
             $params['form_builder']->add(CategoryFormExtension::FIELD, \Symfony\Component\Form\Extension\Core\Type\ChoiceType::class, [
                 'label' => $this->t('Super Tags'),
-                'help' => $this->t('Only the tags of the parent category can be chosen; a category directly under the home, among all. Its products carry them through their default category.'),
+                'help' => $this->t('Only the tags of the parent category can be chosen; a category directly under the home or a container, among all. Its products carry them through their default category.'),
                 'choices' => $choices,
                 'multiple' => true,
                 'expanded' => true,

@@ -27,10 +27,36 @@ final class AssignmentService
         $this->repository = $repository ?: new SuperTagRepository();
     }
 
-    /** The shop's home category: its children are the top ones. */
+    /** The categories the owner made containers (besides the home). */
+    public const CFG_CONTAINERS = 'TS_STAG_CONTAINERS';
+
+    /** The shop's home category. */
     public static function home(): int
     {
         return (int) \Configuration::get('PS_HOME_CATEGORY') ?: 2;
+    }
+
+    /**
+     * The home and the containers: their children are the top categories,
+     * which choose among every tag, and they carry no tag themselves.
+     *
+     * @return int[]
+     */
+    public static function containers(): array
+    {
+        $ids = array_filter(array_map('intval', explode(',', (string) \Configuration::get(self::CFG_CONTAINERS))));
+
+        return array_values(array_unique(array_merge([self::home()], $ids)));
+    }
+
+    /** Only a child of the home may be made a container. @param int[] $ids */
+    public function setContainers(array $ids): void
+    {
+        $parents = $this->repository->parents();
+        $keep = array_values(array_filter(array_unique(array_map('intval', $ids)), static function (int $id) use ($parents): bool {
+            return ($parents[$id] ?? 0) === self::home();
+        }));
+        \Configuration::updateValue(self::CFG_CONTAINERS, implode(',', $keep));
     }
 
     /** @return int[] the tags this category may choose among */
@@ -39,7 +65,7 @@ final class AssignmentService
         $parents = $this->repository->parents();
         $parent = $parents[$idCategory] ?? 0;
 
-        return TagRules::allowed($parent === self::home(), $this->repository->assignments()[$parent] ?? [],
+        return TagRules::allowed(in_array($parent, self::containers(), true), $this->repository->assignments()[$parent] ?? [],
             array_keys($this->repository->tags()));
     }
 
@@ -56,6 +82,10 @@ final class AssignmentService
 
         if (!isset($parents[$idCategory]) || $idCategory === self::home()) {
             return 'This category cannot carry a tag.';
+        }
+
+        if (in_array($idCategory, self::containers(), true)) {
+            return 'This category is a container: it carries no tag, its children choose among all.';
         }
 
         if (!in_array($idTag, $this->allowedFor($idCategory), true)) {
@@ -92,7 +122,7 @@ final class AssignmentService
      */
     public function repair(int $idEmployee): array
     {
-        $remove = TagRules::prune($this->repository->parents(), $this->repository->assignments(), self::home());
+        $remove = TagRules::prune($this->repository->parents(), $this->repository->assignments(), self::containers());
 
         foreach ($remove as $idCategory => $tags) {
             foreach ($tags as $idTag) {

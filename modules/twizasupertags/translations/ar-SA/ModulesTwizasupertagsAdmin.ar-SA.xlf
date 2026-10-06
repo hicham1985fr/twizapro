@@ -257,6 +257,38 @@
         <source>The parent category carries no tag: there is nothing to choose here. Give tags to the parent first.</source>
         <target>الفئة الأم لا تحمل أي وسم، فلا شيء يُختار هنا. أعطِ الأم وسومًا أولًا.</target>
       </trans-unit>
+      <trans-unit id="e040a458f46532a90ec69fa0b4bfc33ba151c98b" resname="Containers">
+        <source>Containers</source>
+        <target>الحاويات</target>
+      </trans-unit>
+      <trans-unit id="38e537d45eb29e9a2c73f41b837406cd412b99a7" resname="— a container only groups other categories: it carries no tag, and its children are top categories that choose among all.">
+        <source>— a container only groups other categories: it carries no tag, and its children are top categories that choose among all.</source>
+        <target>— الحاوية تجمع فئات أخرى فقط: لا تحمل أي وسم، وأبناؤها فئات عليا تختار من كل الوسوم.</target>
+      </trans-unit>
+      <trans-unit id="d46f48f974eab74f086c473e0616c74a4eae6a6c" resname="Save the containers">
+        <source>Save the containers</source>
+        <target>احفظ الحاويات</target>
+      </trans-unit>
+      <trans-unit id="255a762c36cdae2fe950e67e8b8a4efb260e7540" resname="container">
+        <source>container</source>
+        <target>حاوية</target>
+      </trans-unit>
+      <trans-unit id="c7406a2bd5ce7fd938351b4cab4ec6137e9db091" resname="carries no tag — its children choose among all">
+        <source>carries no tag — its children choose among all</source>
+        <target>لا تحمل وسمًا — أبناؤها يختارون من الكل</target>
+      </trans-unit>
+      <trans-unit id="e6c5ef59aabca6ad0e25248832df93c5b39588a6" resname="The containers are saved.">
+        <source>The containers are saved.</source>
+        <target>حُفظت الحاويات.</target>
+      </trans-unit>
+      <trans-unit id="8692bb0690f0bd47b285b772f89ba84825180d04" resname="This category is a container: it carries no tag, its children choose among all.">
+        <source>This category is a container: it carries no tag, its children choose among all.</source>
+        <target>هذه الفئة حاوية: لا تحمل وسمًا، وأبناؤها يختارون من كل الوسوم.</target>
+      </trans-unit>
+      <trans-unit id="1e52c5a0c4fe685eda72ba381f266fc19e670d08" resname="Only the tags of the parent category can be chosen; a category directly under the home or a container, among all. Its products carry them through their default category.">
+        <source>Only the tags of the parent category can be chosen; a category directly under the home or a container, among all. Its products carry them through their default category.</source>
+        <target>لا يمكن اختيار إلا وسوم الفئة الأم، والفئة الواقعة مباشرة تحت الرئيسية أو تحت حاوية تختار من كل الوسوم. وتحملها منتجاتها عبر فئتها الافتراضية.</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>
