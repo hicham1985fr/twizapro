@@ -137,17 +137,22 @@ $r->test('1056. A category chooses its tags among its parent\'s, at every level;
     $r->assertSame([], $R::allowed(false, [], [1, 2, 3]), 'a parent with no tag leaves its child nothing to choose');
 
     $ok = [186 => [1, 2], 188 => [1], 134 => [1]];
-    $r->assertSame([], $R::prune($parents, $ok, 2), 'a tree that follows the rule has nothing to take away');
-    $r->assertSame([134 => [2]], $R::prune($parents, [186 => [1, 2], 188 => [1], 134 => [1, 2]], 2),
+    $r->assertSame([], $R::prune($parents, $ok, [2]), 'a tree that follows the rule has nothing to take away');
+    $r->assertSame([134 => [2]], $R::prune($parents, [186 => [1, 2], 188 => [1], 134 => [1, 2]], [2]),
         'a grandchild carrying what its parent does not is pruned — even when the grandparent has it');
-    $r->assertSame([134 => [1], 188 => [1]], $R::prune($parents, [186 => [2], 188 => [1], 134 => [1]], 2),
+    $r->assertSame([134 => [1], 188 => [1]], $R::prune($parents, [186 => [2], 188 => [1], 134 => [1]], [2]),
         'pruned top-down: a tag lost at one level is lost below it');
 
     /* « Tapis » (134) moved under « Familles commerciales » › 203, which carries only 3 */
     $moved = $parents;
     $moved[134] = 203;
-    $r->assertSame([134 => [1]], $R::prune($moved, [186 => [1, 2], 188 => [1], 134 => [1], 202 => [3], 203 => [3]], 2),
+    $r->assertSame([134 => [1]], $R::prune($moved, [186 => [1, 2], 188 => [1], 134 => [1], 202 => [3], 203 => [3]], [2]),
         'a category moved under a parent that lacks its tag loses it');
+
+    /* A CONTAINER (owner, 2026-10-06: « Art du Maroc » only groups the trades): it carries no tag, its children are top. */
+    $r->assertSame([186 => [1]], $R::prune($parents, [186 => [1], 188 => [1]], [2, 186]), 'a container carries no tag — what it was given is taken away');
+    $r->assertSame([], $R::prune($parents, [188 => [1, 3], 134 => [1]], [2, 186]), 'its children are top: they choose among all, and their children among theirs');
+    $r->assertSame([134 => [3]], $R::prune($parents, [188 => [1], 134 => [1, 3]], [2, 186]), 'and the rule holds below them');
 
     $r->assertSame([134, 186, 188], $R::cascade(186, 1, $parents, $ok), 'a tag taken off a parent: it, and every category under it that carries it');
     $r->assertSame([134, 188], $R::cascade(188, 1, $parents, $ok), 'from the middle: it and below, never above');
@@ -215,10 +220,11 @@ $r->test('1057. The module: its tables and nothing else, assignments checked bef
 $r->test('1058. Phase 2 — the field in the category form: the parent\'s tags only, checked again on save, a cascade for what is unchecked, a deletion forgotten', function (TestRunner $r) {
     $dir = twiza_supertags_dir();
     $E = \Twiza\SuperTags\Application\CategoryFormExtension::class;
-    $data = ['home' => 2, 'carried' => [186 => [1, 2], 188 => [1]], 'all' => [1, 2, 3]];
+    $data = ['tops' => [2], 'carried' => [186 => [1, 2], 188 => [1]], 'all' => [1, 2, 3]];
     $r->assertSame([1, 2, 3], $E::allowedUnder(2, $data), 'under the home: every tag');
     $r->assertSame([1], $E::allowedUnder(188, $data), 'under a category: what it carries');
     $r->assertSame([], $E::allowedUnder(203, $data), 'under a category that carries none: nothing');
+    $r->assertSame([1, 2, 3], $E::allowedUnder(186, ['tops' => [2, 186]] + $data), 'under a container: every tag');
 
     $main = strip_php_comments((string) file_get_contents($dir . '/twizasupertags.php'));
     foreach (['actionCategoryFormBuilderModifier', 'actionAfterCreateCategoryFormHandler', 'actionAfterUpdateCategoryFormHandler',
