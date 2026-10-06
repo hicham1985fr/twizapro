@@ -11,7 +11,7 @@
  * SAFETY: no test opens a database connection, writes a file, or touches
  * store data. The bootstrap installs inert stand-ins for PrestaShop's API.
  *
- * Topics: 1056, 1057, 1058
+ * Topics: 1056, 1057, 1058, 1059
  *
  * @license Proprietary
  */
@@ -251,6 +251,54 @@ $r->test('1058. Phase 2 — the field in the category form: the parent\'s tags o
         'its data and its sentence arrive JSON-encoded');
     $up = (string) file_get_contents($dir . '/upgrade/upgrade-1.1.0.php');
     $r->assert(strpos($up, 'foreach (TwizaSuperTags::HOOKS as $hook)') !== false, 'upgrade 1.1.0 registers every hook');
+});
+
+$r->test('1059. Phase 3 — a tag\'s page: products by their default category, chips that narrow, the bar under the header, one address per language', function (TestRunner $r) {
+    $dir = twiza_supertags_dir();
+    $q = strip_php_comments((string) file_get_contents($dir . '/src/Infrastructure/TagProductsQuery.php'));
+    $r->assert(strpos($q, "p.`id_category_default` IN (' . \$in(\$this->categoriesOf(\$idTag)) . ')") !== false,
+        'a product is in a tag by its DEFAULT category (owner)');
+    $r->assert(strpos($q, "AND p.`id_category_default` IN (' . \$in(\$this->categoriesOf(\$idChip)) . ')") !== false, 'a chip narrows to the products of both');
+    $r->assert(substr_count($q, "p.`active` = 1 AND p.`visibility` IN (\\'both\\', \\'catalog\\')") >= 3, 'only products the shop shows, everywhere');
+    $r->assert(strpos($q, '`place_chips` = 1') !== false && strpos($q, 'HAVING n > 0') !== false, 'chips: a type shown as chips, and never an empty one');
+
+    $c = strip_php_comments((string) file_get_contents($dir . '/controllers/front/tag.php'));
+    $r->assert(strpos($c, "\$this->module = Module::getInstanceByName('twizasupertags');") < strpos($c, 'parent::__construct();'),
+        'the module is fetched before the parent constructor (a listing controller is not a module one)');
+    $r->assert(strpos($c, 'php_self') === false, 'no php_self — the univers lesson: a 500 on the web only');
+    $r->assert(strpos($c, "header('HTTP/1.1 404 Not Found');") !== false && strpos($c, "'HTTP/1.1 301 Moved Permanently'") !== false,
+        'an unknown tag is a 404, a wrong name a 301');
+    $r->assert(strpos($c, '$this->chip = in_array($chip, $chips, true) ? $chip : 0;') !== false, 'a chip that is not this page\'s is ignored, never an empty page');
+    $r->assert(strpos($c, "\$page['meta']['robots'] = 'noindex';") !== false, 'a narrowed page is not indexed: one address for search engines');
+
+    $main = strip_php_comments((string) file_get_contents($dir . '/twizasupertags.php'));
+    $r->assert(strpos($main, "'rule' => 'tag/{id_stag}-{rewrite}'") !== false, 'the address is /tag/{id}-{name}');
+    $r->assert(strpos($main, "'[_a-zA-Z0-9\\x{0600}-\\x{06FF}\\pL\\pS-]*'") !== false, 'with PrestaShop\'s own pattern, so an Arabic name is an address');
+    $r->assert(strpos($main, "\$this->context->smarty->assign('st_header_bar', []);") !== false, 'the bar never breaks a page');
+
+    $theme = (string) @file_get_contents(dirname($dir, 2) . '/themes/twiza/templates/_partials/header.tpl');
+    $r->assert(strpos($theme, "{if empty(\$ts_collection_bar)}") !== false && strpos($theme, 'module:twizasupertags/views/templates/hook/header_bar.tpl') !== false,
+        'the theme draws the bar, never beside the old collection bar');
+    foreach (['front/tag.tpl', 'hook/header_bar.tpl'] as $t) {
+        $tpl = (string) file_get_contents($dir . '/views/templates/' . $t);
+        $r->assert(substr_count($tpl, '{if') === substr_count($tpl, '{/if}'), $t . ' is balanced');
+    }
+
+    $strings = [];
+    foreach (['front/tag.tpl', 'hook/header_bar.tpl'] as $t) {
+        preg_match_all("~\{l s='((?:[^'\\\\]|\\\\.)*)' d='Modules.Twizasupertags.Shop'~", (string) file_get_contents($dir . '/views/templates/' . $t), $m);
+        foreach ($m[1] as $s) { $strings[stripslashes($s)] = true; }
+    }
+    $missing = [];
+    foreach (['fr-FR', 'ar-SA'] as $loc) {
+        $xlf = (string) file_get_contents($dir . '/translations/' . $loc . '/ModulesTwizasupertagsShop.' . $loc . '.xlf');
+        foreach (array_keys($strings) + ['x' => 'Newest first'] as $s) {
+            if (strpos($xlf, 'id="' . sha1((string) $s) . '"') === false) { $missing[] = $loc . ': ' . $s; }
+        }
+    }
+    $r->assertSame([], $missing, 'what a visitor reads speaks French and Arabic');
+    $ar = (string) file_get_contents($dir . '/translations/ar-SA/ModulesTwizasupertagsShop.ar-SA.xlf');
+    $r->assert(strpos($ar, '<target>إبداعات: %count%</target>') !== false, 'and an Arabic count never stands before its noun');
 });
 
 exit($r->summary());
