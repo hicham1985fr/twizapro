@@ -43,8 +43,14 @@ final class TagProductsQuery
              WHERE `id_ts_stag` = ' . $idTag), 'id_category'));
     }
 
-    /** WHERE for the products the shop shows whose default category is among these (and these). */
-    private function where(int $idTag, int $idChip): string
+    /**
+     * WHERE for the products the shop shows whose default category is among
+     * these (and these), narrowed by the filters — all of them, or all but
+     * one (a facet counts its values with the OTHER filters applied).
+     *
+     * @param array{features?: array<int, int[]>, price?: array{0: float, 1: float}|null} $filters
+     */
+    private function where(int $idTag, int $idChip, array $filters = [], int $exceptFeature = 0, bool $exceptPrice = false): string
     {
         $in = static function (array $ids): string {
             return implode(', ', array_map('intval', $ids)) ?: '0';
@@ -55,16 +61,89 @@ final class TagProductsQuery
             $sql .= ' AND p.`id_category_default` IN (' . $in($this->categoriesOf($idChip)) . ')';
         }
 
+        /* a facet's values are OR'd, facets are AND'd */
+        foreach ($filters['features'] ?? [] as $idFeature => $values) {
+            if ((int) $idFeature === $exceptFeature || $values === []) {
+                continue;
+            }
+
+            $sql .= ' AND EXISTS (SELECT 1 FROM `' . _DB_PREFIX_ . 'feature_product` fp' . (int) $idFeature . '
+                WHERE fp' . (int) $idFeature . '.`id_product` = p.`id_product` AND fp' . (int) $idFeature . '.`id_feature_value` IN (' . $in($values) . '))';
+        }
+
+        if (!$exceptPrice && !empty($filters['price'])) {
+            [$min, $max] = $filters['price'];
+            $sql .= ' AND EXISTS (SELECT 1 FROM `' . _DB_PREFIX_ . 'layered_price_index` lpi
+                WHERE lpi.`id_product` = p.`id_product` AND ' . $this->priceScope('lpi') . '
+                  AND lpi.`price_max` >= ' . (float) $min . ' AND lpi.`price_min` <= ' . (float) $max . ')';
+        }
+
         return $sql;
     }
 
-    public function count(int $idTag, int $idChip = 0): int
+    /**
+     * The price a filter reads is PrestaShop's OWN, from ps_facetedsearch's
+     * index (tax included, as a customer sees it) — this module computes no
+     * price.
+     */
+    private function priceScope(string $alias): string
     {
-        return (int) $this->db->getValue('SELECT COUNT(*) FROM `' . _DB_PREFIX_ . 'product` p WHERE ' . $this->where($idTag, $idChip));
+        $ctx = \Context::getContext();
+
+        return $alias . '.`id_shop` = ' . (int) ($ctx->shop->id ?? \Configuration::get('PS_SHOP_DEFAULT'))
+            . ' AND ' . $alias . '.`id_currency` = ' . (int) ($ctx->currency->id ?? \Configuration::get('PS_CURRENCY_DEFAULT'))
+            . ' AND ' . $alias . '.`id_country` = ' . (int) ($ctx->country->id ?? \Configuration::get('PS_COUNTRY_DEFAULT'));
+    }
+
+    /**
+     * One facet's values among the page's products, with the OTHER filters
+     * applied: id value => [name, count], most first.
+     *
+     * @param array{features?: array<int, int[]>, price?: array{0: float, 1: float}|null} $filters
+     *
+     * @return array<int, array{name: string, count: int}>
+     */
+    public function featureValues(int $idFeature, int $idTag, int $idChip, array $filters, int $idLang): array
+    {
+        $rows = $this->db->executeS('SELECT fp.`id_feature_value` AS id, vl.`value` AS name, COUNT(DISTINCT p.`id_product`) AS n
+              FROM `' . _DB_PREFIX_ . 'product` p
+              JOIN `' . _DB_PREFIX_ . 'feature_product` fp ON fp.`id_product` = p.`id_product` AND fp.`id_feature` = ' . $idFeature . '
+              JOIN `' . _DB_PREFIX_ . 'feature_value_lang` vl ON vl.`id_feature_value` = fp.`id_feature_value` AND vl.`id_lang` = ' . $idLang . '
+             WHERE ' . $this->where($idTag, $idChip, $filters, $idFeature) . '
+             GROUP BY fp.`id_feature_value`, vl.`value`
+             ORDER BY n DESC, vl.`value`');
+        $out = [];
+
+        foreach (is_array($rows) ? $rows : [] as $r) {
+            $out[(int) $r['id']] = ['name' => (string) $r['name'], 'count' => (int) $r['n']];
+        }
+
+        return $out;
+    }
+
+    /**
+     * The lowest and highest price among the page's products, with the other
+     * filters applied, or null when none has a price in the index.
+     *
+     * @return array{0: float, 1: float}|null
+     */
+    public function priceRange(int $idTag, int $idChip, array $filters): ?array
+    {
+        $r = $this->db->getRow('SELECT MIN(lpi.`price_min`) AS lo, MAX(lpi.`price_max`) AS hi
+              FROM `' . _DB_PREFIX_ . 'product` p
+              JOIN `' . _DB_PREFIX_ . 'layered_price_index` lpi ON lpi.`id_product` = p.`id_product` AND ' . $this->priceScope('lpi') . '
+             WHERE ' . $this->where($idTag, $idChip, $filters, 0, true));
+
+        return $r && $r['hi'] !== null ? [(float) $r['lo'], (float) $r['hi']] : null;
+    }
+
+    public function count(int $idTag, int $idChip = 0, array $filters = []): int
+    {
+        return (int) $this->db->getValue('SELECT COUNT(*) FROM `' . _DB_PREFIX_ . 'product` p WHERE ' . $this->where($idTag, $idChip, $filters));
     }
 
     /** @return int[] one page of the listing */
-    public function ids(int $idTag, int $idChip, string $orderBy, string $orderWay, int $offset, int $limit, int $idLang): array
+    public function ids(int $idTag, int $idChip, string $orderBy, string $orderWay, int $offset, int $limit, int $idLang, array $filters = []): array
     {
         $order = ['name' => 'pl.`name`', 'date_add' => 'p.`date_add`', 'position' => 'p.`date_add`'][$orderBy] ?? 'p.`date_add`';
         $way = strtoupper($orderWay) === 'ASC' ? 'ASC' : 'DESC';
@@ -72,7 +151,7 @@ final class TagProductsQuery
               FROM `' . _DB_PREFIX_ . 'product` p
               LEFT JOIN `' . _DB_PREFIX_ . 'product_lang` pl ON pl.`id_product` = p.`id_product` AND pl.`id_lang` = ' . $idLang . '
                    AND pl.`id_shop` = ' . (int) \Configuration::get('PS_SHOP_DEFAULT') . '
-             WHERE ' . $this->where($idTag, $idChip) . '
+             WHERE ' . $this->where($idTag, $idChip, $filters) . '
              ORDER BY ' . $order . ' ' . $way . ', p.`id_product` DESC
              LIMIT ' . max(0, $offset) . ', ' . max(1, $limit));
 

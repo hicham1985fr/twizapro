@@ -34,13 +34,17 @@ final class TagProductSearchProvider implements ProductSearchProviderInterface
     /** @var SortOrder[] */
     private $sortOrders;
 
+    /** @var array{features?: array<int, int[]>, price?: array{0: float, 1: float}|null} */
+    private $filters;
+
     /** @param SortOrder[] $sortOrders */
-    public function __construct(TagProductsQuery $query, int $idTag, int $idChip, array $sortOrders)
+    public function __construct(TagProductsQuery $query, int $idTag, int $idChip, array $sortOrders, array $filters = [])
     {
         $this->query = $query;
         $this->idTag = $idTag;
         $this->idChip = $idChip;
         $this->sortOrders = $sortOrders;
+        $this->filters = $filters;
     }
 
     public function runQuery(ProductSearchContext $context, ProductSearchQuery $query)
@@ -49,13 +53,13 @@ final class TagProductSearchProvider implements ProductSearchProviderInterface
         $perPage = max(1, (int) $query->getResultsPerPage());
         $page = max(1, (int) $query->getPage());
         $ids = $this->query->ids($this->idTag, $this->idChip, (string) $sort->getField(), (string) $sort->getDirection(),
-            ($page - 1) * $perPage, $perPage, (int) $context->getIdLang());
+            ($page - 1) * $perPage, $perPage, (int) $context->getIdLang(), $this->filters);
 
         $result = new ProductSearchResult();
         $result->setProducts(array_map(static function (int $id): array {
             return ['id_product' => $id];
         }, $ids));
-        $result->setTotalProductsCount($this->query->count($this->idTag, $this->idChip));
+        $result->setTotalProductsCount($this->query->count($this->idTag, $this->idChip, $this->filters));
         $result->setAvailableSortOrders($this->sortOrders);
 
         return $result;
