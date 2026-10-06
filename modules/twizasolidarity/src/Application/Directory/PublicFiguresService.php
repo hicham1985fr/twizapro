@@ -70,14 +70,18 @@ class PublicFiguresService
         $products = (int) $db->getValue(
             'SELECT COUNT(*) FROM `' . $prefix . 'product` WHERE `active` = 1');
 
-        /* Les métiers : les rayons de la branche « فن المغرب » qui portent
-           vraiment des produits actifs. Un rayon vide n'est pas une filière. */
+        /* Les métiers : les catégories de tête de la boutique qui portent
+           vraiment des produits actifs. Un rayon vide n'est pas une filière.
+           Jusqu'au 2026-10-06 c'étaient les enfants de « Art du Maroc »
+           (186) ; le propriétaire les a remontés sous l'accueil et a désactivé
+           186. « Nos Univers » (194, désactivée) et « Familles commerciales »
+           (202, sans produit propre) ne comptent pas, par les mêmes conditions. */
         $trades = (int) $db->getValue(
             'SELECT COUNT(*) FROM (
                 SELECT cp.`id_category`
                   FROM `' . $prefix . 'category_product` cp
                   INNER JOIN `' . $prefix . 'category` c
-                          ON c.`id_category` = cp.`id_category` AND c.`id_parent` = 186 AND c.`active` = 1
+                          ON c.`id_category` = cp.`id_category` AND c.`id_parent` = ' . (int) \Configuration::get('PS_HOME_CATEGORY') . ' AND c.`active` = 1
                   INNER JOIN `' . $prefix . 'product` p
                           ON p.`id_product` = cp.`id_product` AND p.`active` = 1
                  GROUP BY cp.`id_category`
