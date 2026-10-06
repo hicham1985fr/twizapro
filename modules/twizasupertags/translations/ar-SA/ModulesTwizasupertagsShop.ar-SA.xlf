@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xliff xmlns="urn:oasis:names:tc:xliff:document:1.2" version="1.2">
+  <file source-language="en-US" target-language="ar-SA" datatype="plaintext" original="not.available">
+    <header>
+      <tool tool-id="twizasupertags" tool-name="TWIZA Super Tags"/>
+    </header>
+    <body>
+      <trans-unit id="c068a8b35ddd3c9e632ecd15808feba07cfaeecf" resname="%count% creations">
+        <source>%count% creations</source>
+        <target>إبداعات: %count%</target>
+      </trans-unit>
+      <trans-unit id="92d2568bab9e40bd0a72c7dfacc2525142cb33a3" resname="Narrow this page">
+        <source>Narrow this page</source>
+        <target>تضييق هذه الصفحة</target>
+      </trans-unit>
+      <trans-unit id="6a72085653e4c5be8c7640c868ef787cbcf063d1" resname="All">
+        <source>All</source>
+        <target>الكل</target>
+      </trans-unit>
+      <trans-unit id="77407dc8d337468343f20a3411fd79bcbb60c773" resname="No creation carries this tag yet.">
+        <source>No creation carries this tag yet.</source>
+        <target>لا يحمل أي إبداع هذا الوسم بعد.</target>
+      </trans-unit>
+      <trans-unit id="bb62bff7203b12faf46b6c9d7352779df925666b" resname="Super Tags">
+        <source>Super Tags</source>
+        <target>الوسوم الفائقة</target>
+      </trans-unit>
+      <trans-unit id="f5ec7772ca9b92a08a694c87d915a94a1b025729" resname="Newest first">
+        <source>Newest first</source>
+        <target>الأحدث أولًا</target>
+      </trans-unit>
+    </body>
+  </file>
+</xliff>

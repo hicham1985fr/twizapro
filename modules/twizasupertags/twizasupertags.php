@@ -18,6 +18,7 @@
  *
  * Phase 1: the types, the tags, the screen that gives them to categories.
  * Phase 2: the field in PrestaShop's category form (CategoryFormExtension).
+ * Phase 3: a tag's page (/tag/{id}-{name}) with its chips, and the bar under the header.
  *
  * NOTHING HERE SENDS ANYTHING, AND NOTHING READS A PRICE.
  *
@@ -31,10 +32,11 @@ if (!defined('_PS_VERSION_')) {
 require_once __DIR__ . '/config/autoload.php';
 
 use Twiza\SuperTags\Application\CategoryFormExtension;
+use Twiza\SuperTags\Application\TagPages;
 
 class TwizaSuperTags extends Module
 {
-    public const MODULE_VERSION = '1.1.0';
+    public const MODULE_VERSION = '1.2.0';
 
     public const TAB_CLASS = 'AdminTwizaSuperTags';
 
@@ -49,6 +51,9 @@ class TwizaSuperTags extends Module
         'actionAfterUpdateCategoryFormHandler',
         'displayBackOfficeCategory',
         'actionCategoryDelete',
+        /* phase 3 — a tag's page and the bar under the header */
+        'moduleRoutes',
+        'displayHeader',
     ];
 
     public function __construct()
@@ -154,6 +159,47 @@ class TwizaSuperTags extends Module
     public function t(string $id, array $parameters = []): string
     {
         return $this->trans($id, $parameters, 'Modules.Twizasupertags.Admin');
+    }
+
+    /** A string a VISITOR reads. */
+    public function tShop(string $id, array $parameters = []): string
+    {
+        return $this->trans($id, $parameters, 'Modules.Twizasupertags.Shop');
+    }
+
+    /* ═══════════════════════════ phase 3: the storefront ═══════════════════════════ */
+
+    /** A tag's page: /tag/{id}-{name} — the id first, because two languages give two names. */
+    public function hookModuleRoutes()
+    {
+        return [
+            'module-twizasupertags-tag' => [
+                'controller' => 'tag',
+                'rule' => 'tag/{id_stag}-{rewrite}',
+                'keywords' => [
+                    'id_stag' => ['regexp' => '[0-9]+', 'param' => 'id_stag'],
+                    /* PrestaShop's own Dispatcher::REWRITE_PATTERN: an Arabic name is an address too */
+                    'rewrite' => ['regexp' => '[_a-zA-Z0-9\x{0600}-\x{06FF}\pL\pS-]*', 'param' => 'rewrite'],
+                ],
+                'params' => ['fc' => 'module', 'module' => $this->name, 'controller' => 'tag'],
+            ],
+        ];
+    }
+
+    /**
+     * The bar under the header, on every page: the tags of a type shown
+     * there. The theme includes views/templates/hook/header_bar.tpl with it.
+     * NOTHING HERE MAY BREAK A PAGE.
+     */
+    public function hookDisplayHeader()
+    {
+        try {
+            $current = Tools::getValue('module') === $this->name ? (int) Tools::getValue('id_stag') : 0;
+            $this->context->smarty->assign('st_header_bar',
+                (new TagPages())->headerBar((int) $this->context->language->id, $current));
+        } catch (\Throwable $e) {
+            $this->context->smarty->assign('st_header_bar', []);
+        }
     }
     /* ═══════════════════════════ phase 2: the category form ═══════════════════════════ */
 
