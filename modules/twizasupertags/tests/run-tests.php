@@ -11,7 +11,7 @@
  * SAFETY: no test opens a database connection, writes a file, or touches
  * store data. The bootstrap installs inert stand-ins for PrestaShop's API.
  *
- * Topics: 1056, 1057, 1058, 1059
+ * Topics: 1056, 1057, 1058, 1059, 1060
  *
  * @license Proprietary
  */
@@ -22,6 +22,7 @@ require_once __DIR__ . '/bootstrap.php';
 require_once dirname(__DIR__) . '/twizasupertags.php';
 
 use Twiza\SuperTags\Domain\TagRules;
+use Twiza\SuperTags\Domain\TagFilters;
 
 function twiza_supertags_dir(): string
 {
@@ -301,4 +302,74 @@ $r->test('1059. Phase 3 — a tag\'s page: products by their default category, c
     $r->assert(strpos($ar, '<target>إبداعات: %count%</target>') !== false, 'and an Arabic count never stands before its noun');
 });
 
+
+$r->test('1060. Phase 4 — the filter beside a tag\'s products: Univers, Type, Matière, Prix, as on a category page; every value a link (owner « اوكي », 2026-10-06)', function (TestRunner $r) {
+    $F = ['univers' => 6, 'type' => 7, 'matiere' => 4];
+    $f = TagFilters::fromQuery(['type' => '59,56,56,-3,x', 'matiere' => '64', 'other' => '9', 'prix' => '100-500'], $F);
+    $r->assertSame([56, 59], $f->values('type'), 'ids read once, sorted, positive only');
+    $r->assertSame([], $f->values('other'), 'an unknown key is no filter');
+    $r->assertSame([100.0, 500.0], $f->price(), 'a price is « min-max »');
+    $r->assertSame(['matiere' => '64', 'type' => '56,59', 'prix' => '100-500'], $f->toQuery(), 'the address, in a stable order');
+    $r->assertSame(['features' => [7 => [56, 59], 4 => [64]], 'price' => [100.0, 500.0]], $f->forQuery($F), 'the query reads features by id');
+    $r->assertSame(null, TagFilters::fromQuery(['prix' => '500-100'], $F)->price(), 'a reversed « min-max » is no price');
+    $r->assertSame([100.0, 500.0], TagFilters::fromQuery(['prix_min' => '500', 'prix_max' => '100'], $F)->price(), 'the two boxes, typed in either order');
+    $r->assertSame(null, TagFilters::fromQuery(['prix_min' => 'abc', 'prix_max' => '100'], $F)->price(), 'a box that is not a number is no price');
+    $r->assert(TagFilters::fromQuery([], $F)->isEmpty(), 'no address, no filter');
+
+    $t = $f->toggled('type', 56);
+    $r->assertSame([59], $t->values('type'), 'a ticked value unticks');
+    $r->assertSame([56, 59], $f->values('type'), 'and the filters it came from are untouched');
+    $r->assertSame([12], $f->toggled('univers', 12)->values('univers'), 'an unticked value ticks');
+    $r->assertSame([], $f->toggled('matiere', 64)->toQuery()['matiere'] ?? [], 'the last value of a facet takes the facet away');
+    $r->assertSame([56], $f->keepOnly(['type' => [56, 57], 'matiere' => []])->values('type'), 'a value no product carries any more is dropped');
+    $r->assertSame([], $f->keepOnly(['type' => [56]])->values('matiere'), 'with its facet when nothing is left');
+    $r->assertSame(null, $f->withPrice(null)->price(), 'the price comes off alone');
+
+    $dir = twiza_supertags_dir();
+    $q = strip_php_comments((string) file_get_contents($dir . '/src/Infrastructure/TagProductsQuery.php'));
+    $r->assert(strpos($q, "if ((int) \$idFeature === \$exceptFeature || \$values === []) {") !== false,
+        'a facet counts its values with the OTHER filters applied');
+    $r->assert(strpos($q, "`id_feature_value` IN (' . \$in(\$values) . '))'") !== false, 'a facet\'s values are OR\'d, the facets AND\'d (one EXISTS each)');
+    $r->assert(strpos($q, "'layered_price_index` lpi") !== false && strpos($q, 'getPrice') === false && strpos($q, 'specific_price') === false,
+        'the price is ps_facetedsearch\'s own index — this module computes no price');
+
+    $a = strip_php_comments((string) file_get_contents($dir . '/src/Application/TagFacets.php'));
+    $r->assert(strpos($a, "public const FACETS = ['univers' => 6, 'type' => 7, 'matiere' => 4];") !== false,
+        'Univers (« Origine », kept by twizauniverse), Type, Matière — the category page\'s order');
+    $r->assert(strpos($a, 'if (count($values) > 1 || $filters->values($key) !== []) {') !== false, 'a facet with one value and nothing ticked narrows nothing: not drawn');
+    $r->assert(strpos($a, "+ (\$idChip > 0 ? ['chip' => (string) \$idChip] : [])") !== false, 'the price form keeps the chip (a GET form drops its action\'s query)');
+
+    $c = strip_php_comments((string) file_get_contents($dir . '/controllers/front/tag.php'));
+    $r->assert(strpos($c, "getLayoutPath('layout-left-column')") !== false, 'the category page\'s layout: the filter in the side column');
+    $r->assert(strpos($c, 'protected function renderFacets(ProductSearchResult $result)') !== false
+        && strpos($c, 'protected function renderActiveFilters(ProductSearchResult $result)') !== false,
+        'the panel and the chips go where PrestaShop puts a category\'s — so the drawer and the ajax refresh work');
+    $r->assert(strpos($c, '$this->filters->forQuery(TagFacets::FACETS)') !== false, 'the products follow the filters');
+    $r->assert(preg_match("~views/css/tag\\.\\d+\\.css'~", $c) === 1, 'the stylesheet\'s name carries a number: the CDN ignores mtime');
+
+    $tag = (string) file_get_contents($dir . '/views/templates/front/tag.tpl');
+    $r->assert(strpos($tag, "{block name='left_column'}") !== false && strpos($tag, 'id="search_filters_wrapper"') !== false
+        && strpos($tag, 'id="search_filter_controls"') !== false, 'ps_facetedsearch\'s wrapper, for the phone drawer');
+    $r->assert(strpos($tag, "No creation matches these filters.") !== false, 'filters that leave nothing say so, with the way back');
+    $strings = [];
+    foreach (['front/tag.tpl', 'front/facets.tpl', 'front/active-filters.tpl'] as $t) {
+        $tpl = (string) file_get_contents($dir . '/views/templates/' . $t);
+        $r->assert(substr_count($tpl, '{if') === substr_count($tpl, '{/if}') && substr_count($tpl, '{foreach') === substr_count($tpl, '{/foreach}'), $t . ' is balanced');
+        preg_match_all("~\{l s='((?:[^'\\\\]|\\\\.)*)' d='Modules.Twizasupertags.Shop'~", $tpl, $m);
+        foreach ($m[1] as $s) { $strings[stripslashes($s)] = true; }
+    }
+    $r->assert(strpos((string) file_get_contents($dir . '/views/templates/front/facets.tpl'), '<form method="post"') === false, 'nothing posts: a filter is an address');
+    $missing = [];
+    foreach (['fr-FR', 'ar-SA'] as $loc) {
+        $xlf = (string) file_get_contents($dir . '/translations/' . $loc . '/ModulesTwizasupertagsShop.' . $loc . '.xlf');
+        foreach (array_merge(array_keys($strings), ['Univers', 'Type', 'Material', 'Price']) as $s) {
+            if (strpos($xlf, 'id="' . sha1((string) $s) . '"') === false) { $missing[] = $loc . ': ' . $s; }
+        }
+    }
+    $r->assertSame([], $missing, 'the filter speaks French and Arabic');
+    $ar = (string) file_get_contents($dir . '/translations/ar-SA/ModulesTwizasupertagsShop.ar-SA.xlf');
+    foreach (['العوالم', 'النوع', 'المادّة', 'السعر'] as $w) {
+        $r->assert(strpos($ar, '<target>' . $w . '</target>') !== false, 'the Arabic facet names are the category page\'s: ' . $w);
+    }
+});
 exit($r->summary());
