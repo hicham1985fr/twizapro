@@ -11,7 +11,7 @@
  * SAFETY: no test opens a database connection, writes a file, or touches
  * store data. The bootstrap installs inert stand-ins for PrestaShop's API.
  *
- * Topics: 1056, 1057
+ * Topics: 1056, 1057, 1058
  *
  * @license Proprietary
  */
@@ -208,6 +208,41 @@ $r->test('1057. The module: its tables and nothing else, assignments checked bef
     }
     $r->assert(count($strings) > 40, 'the screen\'s sentences were read');
     $r->assertSame([], $missing, 'every one speaks French and Arabic');
+});
+
+$r->test('1058. Phase 2 — the field in the category form: the parent\'s tags only, checked again on save, a cascade for what is unchecked, a deletion forgotten', function (TestRunner $r) {
+    $dir = twiza_supertags_dir();
+    $E = \Twiza\SuperTags\Application\CategoryFormExtension::class;
+    $data = ['home' => 2, 'carried' => [186 => [1, 2], 188 => [1]], 'all' => [1, 2, 3]];
+    $r->assertSame([1, 2, 3], $E::allowedUnder(2, $data), 'under the home: every tag');
+    $r->assertSame([1], $E::allowedUnder(188, $data), 'under a category: what it carries');
+    $r->assertSame([], $E::allowedUnder(203, $data), 'under a category that carries none: nothing');
+
+    $main = strip_php_comments((string) file_get_contents($dir . '/twizasupertags.php'));
+    foreach (['actionCategoryFormBuilderModifier', 'actionAfterCreateCategoryFormHandler', 'actionAfterUpdateCategoryFormHandler',
+              'displayBackOfficeCategory', 'actionCategoryDelete'] as $hook) {
+        $r->assert(strpos($main, "'" . $hook . "'") !== false && stripos($main, 'function hook' . $hook . '(') !== false, $hook . ' is registered and answered');
+    }
+    $r->assert(strpos($main, "'multiple' => true") !== false && strpos($main, "'expanded' => true") !== false && strpos($main, "'required' => false") !== false,
+        'checkboxes, none required');
+    $r->assert(strpos($main, "'data' => \$extension->carried((int) (\$params['id'] ?? 0))") !== false, 'what the category carries is checked when it opens');
+    $r->assert(substr_count($main, 'catch (\Throwable $e)') >= 4, 'nothing the tags do may break saving or deleting a category');
+
+    $ext = strip_php_comments((string) file_get_contents($dir . '/src/Application/CategoryFormExtension.php'));
+    $taken = strpos($ext, '$this->service->unassign(');
+    $repair = strpos($ext, '$this->service->repair(');
+    $given = strpos($ext, '$this->service->assign(');
+    $r->assert($taken !== false && $repair !== false && $given !== false && $taken < $repair && $repair < $given,
+        'on save: unchecked taken away (with its cascade), the subtree brought under the rule, then the checked given — through the service that checks the rule');
+    $r->assert(strpos($ext, "'category deleted'") !== false, 'a deleted category\'s assignments go, with the reason logged');
+
+    $tpl = (string) file_get_contents($dir . '/views/templates/hook/category_form.tpl');
+    $r->assert(strpos($tpl, "[name\$=\"[id_parent]\"]") !== false && strpos($tpl, 'box.checked = false;') !== false,
+        'the script follows the parent and unchecks what it hides');
+    $r->assert(strpos($tpl, '{$st_script_data nofilter}') !== false && strpos($tpl, '|json_encode nofilter') !== false,
+        'its data and its sentence arrive JSON-encoded');
+    $up = (string) file_get_contents($dir . '/upgrade/upgrade-1.1.0.php');
+    $r->assert(strpos($up, 'foreach (TwizaSuperTags::HOOKS as $hook)') !== false, 'upgrade 1.1.0 registers every hook');
 });
 
 exit($r->summary());
