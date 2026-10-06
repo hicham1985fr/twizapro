@@ -60,7 +60,7 @@ class TwizaSolidarity extends Module
      * Kept deliberately separate from SCHEMA_VERSION: code can change without
      * the database changing, and vice versa.
      */
-    public const MODULE_VERSION = '1.74.0';
+    public const MODULE_VERSION = '1.75.0';
 
     /**
      * Schema version — the database structure revision.
@@ -1393,6 +1393,37 @@ class TwizaSolidarity extends Module
         }
 
         return [new \Twiza\Solidarity\Infrastructure\Badges\PartnerBadgeProvider()];
+    }
+
+    /**
+     * twizauniverse asks what the public supply is and what stands in a
+     * place, instead of reading these tables. A partner, its offers and its
+     * sales points are this module's, and so are the rules that say which
+     * count: PartnerUniverseProvider applies them and answers.
+     */
+    public function hookActionTwizaUniversePartners($params)
+    {
+        if (!interface_exists('\\Twiza\\Universe\\Extension\\PartnerProvider')) {
+            return [];
+        }
+
+        return [new \Twiza\Solidarity\Infrastructure\Universe\PartnerUniverseProvider()];
+    }
+
+    /**
+     * twizacontent asks for the figures the storefront may state, instead of
+     * loading PublicFiguresService from this module's files. One definition
+     * per number, and it is here: PublicFiguresService.
+     *
+     * @return array<string, int>
+     */
+    public function hookActionTwizaPublicFigures($params)
+    {
+        try {
+            return (new \Twiza\Solidarity\Application\Directory\PublicFiguresService())->figures();
+        } catch (\Throwable $e) {
+            return [];
+        }
     }
 
     public function hookActionPresentProductListing($params)

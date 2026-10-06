@@ -167,7 +167,13 @@ class Installer
                        owns a partner: this module answers with
                        PartnerBadgeProvider. (BADGE-1's listing priming left
                        with the badges.) */
-                    'actionTwizaBadgesProviders'];
+                    'actionTwizaBadgesProviders',
+
+                    /* 1.75.0. twizauniverse asks who owns the partners:
+                       this module answers with PartnerUniverseProvider; and
+                       twizacontent asks for the public figures. */
+                    'actionTwizaUniversePartners',
+                    'actionTwizaPublicFigures'];
 
                 /* ADR-328. A product's save no longer reconciles main tags
                    here: inheritance is retired, and the shelves that follow a
