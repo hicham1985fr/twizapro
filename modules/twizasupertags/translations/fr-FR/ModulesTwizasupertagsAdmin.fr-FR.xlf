@@ -1,0 +1,250 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xliff xmlns="urn:oasis:names:tc:xliff:document:1.2" version="1.2">
+  <file source-language="en-US" target-language="fr-FR" datatype="plaintext" original="not.available">
+    <header>
+      <tool tool-id="twizasupertags" tool-name="TWIZA Super Tags"/>
+    </header>
+    <body>
+      <trans-unit id="09df0c9b0cb6734a5d8961a558aed852644baeed" resname="A category chooses among the tags of its parent; a top category among all. A product carries the tags of its default category.">
+        <source>A category chooses among the tags of its parent; a top category among all. A product carries the tags of its default category.</source>
+        <target>Une catégorie choisit parmi les tags de sa catégorie parente ; une catégorie de premier niveau parmi tous. Un produit porte les tags de sa catégorie par défaut.</target>
+      </trans-unit>
+      <trans-unit id="88710f846849d624f35ea7c54066cb9e2e187500" resname="A name cannot contain &lt; &gt; { } or =.">
+        <source>A name cannot contain &lt; &gt; { } or =.</source>
+        <target>Un nom ne peut contenir ni &lt; &gt; { } ni =.</target>
+      </trans-unit>
+      <trans-unit id="085e60e7c1c1e8d78e4b9138da5a8b556dcfc3db" resname="A tag belongs to one type, and the type says where its tags are shown.">
+        <source>A tag belongs to one type, and the type says where its tags are shown.</source>
+        <target>Un tag appartient à un type, et le type dit où ses tags sont affichés.</target>
+      </trans-unit>
+      <trans-unit id="a733b809d2f1233496ab516eed0f3ef75cf3791a" resname="Active">
+        <source>Active</source>
+        <target>Actif</target>
+      </trans-unit>
+      <trans-unit id="03d9e4cc4f31fb761d0d703622cbf4706aa9ea2a" resname="Another type already has this code.">
+        <source>Another type already has this code.</source>
+        <target>Un autre type porte déjà ce code.</target>
+      </trans-unit>
+      <trans-unit id="54284e84dbe8d59c25e0c1877510355a05ee06d9" resname="Assignments the tree no longer allows, taken away: %d.">
+        <source>Assignments the tree no longer allows, taken away: %d.</source>
+        <target>Attributions que l’arbre ne permet plus, retirées : %d.</target>
+      </trans-unit>
+      <trans-unit id="77dfd2135f4db726c47299bb55be26f7f4525a46" resname="Cancel">
+        <source>Cancel</source>
+        <target>Annuler</target>
+      </trans-unit>
+      <trans-unit id="85d3faac072c4dca9c92ec9d27fda3385f765d14" resname="Categories that carry it">
+        <source>Categories that carry it</source>
+        <target>Catégories qui le portent</target>
+      </trans-unit>
+      <trans-unit id="a3c686e711e4720f99b4562bb3dbaae7ab658cf2" resname="Category">
+        <source>Category</source>
+        <target>Catégorie</target>
+      </trans-unit>
+      <trans-unit id="62c6261dcebcaecebfe02d64aea1761dd264a3b8" resname="Choose the tag&apos;s type.">
+        <source>Choose the tag&apos;s type.</source>
+        <target>Choisissez le type du tag.</target>
+      </trans-unit>
+      <trans-unit id="adac69379a626c2436948a4ef1792c7d719ef929" resname="Code">
+        <source>Code</source>
+        <target>Code</target>
+      </trans-unit>
+      <trans-unit id="259baf50b2724dd72750a11ad576c92ab86385cf" resname="Create a type first: every tag belongs to one.">
+        <source>Create a type first: every tag belongs to one.</source>
+        <target>Créez d’abord un type : chaque tag appartient à un type.</target>
+      </trans-unit>
+      <trans-unit id="5301648dcf6b53cefc9ed52999aaa92d4603cae0" resname="Edit">
+        <source>Edit</source>
+        <target>Modifier</target>
+      </trans-unit>
+      <trans-unit id="b55ded3f30fde7614ff43148aaff54455b964a92" resname="Edit the tag">
+        <source>Edit the tag</source>
+        <target>Modifier le tag</target>
+      </trans-unit>
+      <trans-unit id="7bc8720cf621d6394d103aa8bc6f4cd8ce8307fb" resname="Edit the type">
+        <source>Edit the type</source>
+        <target>Modifier le type</target>
+      </trans-unit>
+      <trans-unit id="86c810d9c46b32e54fcb38ca025d5ef881c6f4c9" resname="Enter a name.">
+        <source>Enter a name.</source>
+        <target>Saisissez un nom.</target>
+      </trans-unit>
+      <trans-unit id="1c6bc1c72721b5c1912ce72969f7d5262e2e4b64" resname="Every assignment follows the rule. Nothing to change.">
+        <source>Every assignment follows the rule. Nothing to change.</source>
+        <target>Chaque attribution respecte la règle. Rien à changer.</target>
+      </trans-unit>
+      <trans-unit id="770b07eda8d5127cf45f9e5ae02433aad31003b8" resname="Give a tag">
+        <source>Give a tag</source>
+        <target>Donner un tag</target>
+      </trans-unit>
+      <trans-unit id="366b373312b0e1454ab9c0f3f66c45cb71f47ff8" resname="Its parent category does not carry this tag: give it to the parent first.">
+        <source>Its parent category does not carry this tag: give it to the parent first.</source>
+        <target>Sa catégorie parente ne porte pas ce tag : donnez-le d’abord au parent.</target>
+      </trans-unit>
+      <trans-unit id="0263f6d48982f1dc6845340760b8eefc788ea1dd" resname="Its tags">
+        <source>Its tags</source>
+        <target>Ses tags</target>
+      </trans-unit>
+      <trans-unit id="709a23220f2c3d64d1e1d6d18c4d5280f8d82fca" resname="Name">
+        <source>Name</source>
+        <target>Nom</target>
+      </trans-unit>
+      <trans-unit id="0a6181aadd01a4373127752b43ea9b3e66d9fa24" resname="New tag">
+        <source>New tag</source>
+        <target>Nouveau tag</target>
+      </trans-unit>
+      <trans-unit id="0b1678c1f0ea3e1edfd7d1dffa849695e82e9f1f" resname="New type">
+        <source>New type</source>
+        <target>Nouveau type</target>
+      </trans-unit>
+      <trans-unit id="236292af5e7572718efe7c88b6e1db4d392fc587" resname="No tag yet.">
+        <source>No tag yet.</source>
+        <target>Aucun tag pour l’instant.</target>
+      </trans-unit>
+      <trans-unit id="3885bb639862f09be42f39464e1da54bcd4ac837" resname="No type yet. Create the first one below.">
+        <source>No type yet. Create the first one below.</source>
+        <target>Aucun type pour l’instant. Créez le premier ci-dessous.</target>
+      </trans-unit>
+      <trans-unit id="fe0a091fdbfb3e9c31b7a1bd7975974938e702fa" resname="Products">
+        <source>Products</source>
+        <target>Produits</target>
+      </trans-unit>
+      <trans-unit id="e774b274d9111f3110be19a4036745f1faf857e1" resname="Save the tag">
+        <source>Save the tag</source>
+        <target>Enregistrer le tag</target>
+      </trans-unit>
+      <trans-unit id="05dae88755546b9ded0081835dbeb858ef45a75c" resname="Save the type">
+        <source>Save the type</source>
+        <target>Enregistrer le type</target>
+      </trans-unit>
+      <trans-unit id="66d03ce27e4eefdcced738773f6cab3c100d9e9d" resname="Shown on">
+        <source>Shown on</source>
+        <target>Affiché sur</target>
+      </trans-unit>
+      <trans-unit id="bfe93d77c1dbaf16a1631a389d680ec8922ba876" resname="Some assignments no longer follow the rule — a category was moved under another parent:">
+        <source>Some assignments no longer follow the rule — a category was moved under another parent:</source>
+        <target>Des attributions ne respectent plus la règle — une catégorie a été déplacée sous un autre parent :</target>
+      </trans-unit>
+      <trans-unit id="50f0e20d9a5a62e72198625c021d71393ee84458" resname="TWIZA Super Tags">
+        <source>TWIZA Super Tags</source>
+        <target>TWIZA Super Tags</target>
+      </trans-unit>
+      <trans-unit id="982963c1c41cbed8cab073724749592fe35c532b" resname="Tag">
+        <source>Tag</source>
+        <target>Tag</target>
+      </trans-unit>
+      <trans-unit id="345920215ffcdc209cb373ae966efb2585b39fd6" resname="Tag types">
+        <source>Tag types</source>
+        <target>Types de tags</target>
+      </trans-unit>
+      <trans-unit id="848eed0fbd5429f556b2982dec3ea87136e33e44" resname="Tags">
+        <source>Tags</source>
+        <target>Tags</target>
+      </trans-unit>
+      <trans-unit id="039a7f1fa46296748022559e848bd2e4e39e2752" resname="Tags given to categories, chosen among the parent category&apos;s, grouped by types that say where they are shown.">
+        <source>Tags given to categories, chosen among the parent category&apos;s, grouped by types that say where they are shown.</source>
+        <target>Des tags donnés aux catégories, choisis parmi ceux de la catégorie parente, regroupés par types qui disent où ils sont affichés.</target>
+      </trans-unit>
+      <trans-unit id="05f51b47eeb8ea0e7b3f0b436e4a57120c6d2d48" resname="Take the tag off">
+        <source>Take the tag off</source>
+        <target>Retirer le tag</target>
+      </trans-unit>
+      <trans-unit id="71cd6048a30124f183e5c2947ab4c9aed7e99caa" resname="Take them away">
+        <source>Take them away</source>
+        <target>Les retirer</target>
+      </trans-unit>
+      <trans-unit id="782430a7aa721971ecd9c15ab0a90b194aec0ab5" resname="That action is not available.">
+        <source>That action is not available.</source>
+        <target>Cette action n’est pas disponible.</target>
+      </trans-unit>
+      <trans-unit id="6ed24a701b5416022b1420d4ab8dad63a3b65360" resname="That name is too long (128 characters at most).">
+        <source>That name is too long (128 characters at most).</source>
+        <target>Ce nom est trop long (128 caractères au plus).</target>
+      </trans-unit>
+      <trans-unit id="ed0a028cb8bf84d2f42b779fb23027b4e3ae9d19" resname="The categories and their tags">
+        <source>The categories and their tags</source>
+        <target>Les catégories et leurs tags</target>
+      </trans-unit>
+      <trans-unit id="b9d5897f4888799f5873c83532f4a4f2594aa31a" resname="The code is made of lower-case letters, digits and _, starting with a letter.">
+        <source>The code is made of lower-case letters, digits and _, starting with a letter.</source>
+        <target>Le code est fait de minuscules, de chiffres et de _, et commence par une lettre.</target>
+      </trans-unit>
+      <trans-unit id="d6a1b811d967ae5202c8ba2f8c8abaf4b06d06c0" resname="The tag could not be given.">
+        <source>The tag could not be given.</source>
+        <target>Le tag n’a pas pu être donné.</target>
+      </trans-unit>
+      <trans-unit id="0fc996af09e589c579c700f96de692cbb5f8e8c3" resname="The tag could not be saved.">
+        <source>The tag could not be saved.</source>
+        <target>Le tag n’a pas pu être enregistré.</target>
+      </trans-unit>
+      <trans-unit id="f2cd1f93247d6e3aa02566b15ee670574bd68007" resname="The tag is given to the category.">
+        <source>The tag is given to the category.</source>
+        <target>Le tag est donné à la catégorie.</target>
+      </trans-unit>
+      <trans-unit id="d9d8f57c47faf211a7b48f128a993a3cb47d991e" resname="The tag is saved.">
+        <source>The tag is saved.</source>
+        <target>Le tag est enregistré.</target>
+      </trans-unit>
+      <trans-unit id="ae8b87e8ffe0d5bb564bb21b0aba530460f8a969" resname="The tag is taken off the category and off the categories under it that carried it: %d in all.">
+        <source>The tag is taken off the category and off the categories under it that carried it: %d in all.</source>
+        <target>Le tag est retiré de la catégorie et des catégories en dessous qui le portaient — catégories au total : %d.</target>
+      </trans-unit>
+      <trans-unit id="bdd70ac98f501f4ac60290bb480ed7a281f09515" resname="The tag is taken off the category.">
+        <source>The tag is taken off the category.</source>
+        <target>Le tag est retiré de la catégorie.</target>
+      </trans-unit>
+      <trans-unit id="6fd11218b03f2f4a36517390ce0eea6e4ad1f758" resname="The type could not be saved.">
+        <source>The type could not be saved.</source>
+        <target>Le type n’a pas pu être enregistré.</target>
+      </trans-unit>
+      <trans-unit id="989054ae12e5f1553130e1e8b5985045861a2927" resname="The type is saved.">
+        <source>The type is saved.</source>
+        <target>Le type est enregistré.</target>
+      </trans-unit>
+      <trans-unit id="50d910035d562be4ff892f5fab399a83613e7ae7" resname="This category cannot carry a tag.">
+        <source>This category cannot carry a tag.</source>
+        <target>Cette catégorie ne peut pas porter de tag.</target>
+      </trans-unit>
+      <trans-unit id="d9c8a7cb5d42be3a0778a971d3af464be7436845" resname="This tag does not exist.">
+        <source>This tag does not exist.</source>
+        <target>Ce tag n’existe pas.</target>
+      </trans-unit>
+      <trans-unit id="04c08cfba993c08fc17f0482d75125394a1e833b" resname="This tag will also leave the categories under it that carry it:">
+        <source>This tag will also leave the categories under it that carry it:</source>
+        <target>Ce tag quittera aussi les catégories en dessous qui le portent :</target>
+      </trans-unit>
+      <trans-unit id="3deb7456519697ecf4eefc455516c969a3681bae" resname="Type">
+        <source>Type</source>
+        <target>Type</target>
+      </trans-unit>
+      <trans-unit id="37a578ba6e0f3a5a2fcd998661523fd5f00bb797" resname="Uninstalling removes the screen only. Every type, tag and assignment is kept. Continue?">
+        <source>Uninstalling removes the screen only. Every type, tag and assignment is kept. Continue?</source>
+        <target>La désinstallation retire seulement l’écran. Chaque type, tag et attribution est conservé. Continuer ?</target>
+      </trans-unit>
+      <trans-unit id="22f7f062a19a5b61deb1101cdcbd2574dd93a528" resname="You do not have permission to do that here.">
+        <source>You do not have permission to do that here.</source>
+        <target>Vous n’avez pas le droit de faire cela ici.</target>
+      </trans-unit>
+      <trans-unit id="fdb4fa922f1f82ed227d355dfcdc61cd54191148" resname="its parent carries no other tag">
+        <source>its parent carries no other tag</source>
+        <target>sa catégorie parente ne porte aucun autre tag</target>
+      </trans-unit>
+      <trans-unit id="30535b67037e3ce033231aa739b2af80e336d5c8" resname="nowhere yet">
+        <source>nowhere yet</source>
+        <target>nulle part pour l’instant</target>
+      </trans-unit>
+      <trans-unit id="c207ff74106b45772326438f6d36b5d9926b5981" resname="the Marketplace">
+        <source>the Marketplace</source>
+        <target>la Marketplace</target>
+      </trans-unit>
+      <trans-unit id="2e0fd88b0fab63b985346b0dc4de03de5a89b612" resname="the bar under the header">
+        <source>the bar under the header</source>
+        <target>la barre sous l’en-tête</target>
+      </trans-unit>
+      <trans-unit id="2a42728347ac85b0a296889c5e877dc108e175e4" resname="the chips of a tag page">
+        <source>the chips of a tag page</source>
+        <target>les pastilles d’une page de tag</target>
+      </trans-unit>
+    </body>
+  </file>
+</xliff>
