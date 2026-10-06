@@ -180,6 +180,8 @@ $r->test('1057. The module: its tables and nothing else, assignments checked bef
         'the only thing deleted is an assignment — and the log keeps it');
     $r->assert(strpos($repo, "\$this->log('unassign'") !== false && strpos($repo, "\$this->log('assign'") !== false, 'both acts are logged');
     $r->assert(strpos($repo, 'p.`id_category_default` = c.`id_category`') !== false, 'a category\'s products are those whose DEFAULT category it is');
+    $r->assert(strpos($repo, '\\Tools::str2url(preg_match(\'~\\p{Arabic}~u\', $name) === 1 ? $name : \\Tools::replaceAccentedChars($name))') !== false,
+        'a tag\'s address: a Latin name with its accents folded (maison-decoration, never maison-décoration), an Arabic one kept Arabic');
 
     $main = strip_php_comments((string) file_get_contents($dir . '/twizasupertags.php'));
     $r->assert(stripos($main, 'DROP TABLE') === false, 'an uninstall drops no table');
