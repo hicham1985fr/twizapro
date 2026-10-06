@@ -9153,3 +9153,17 @@ the chips on a tag page. **Next phases:** (2) the field in the category form,
   are — visitors never read a type's name. Live in FR, AR and at phone width:
   Tapis & Textile 52, Maison & Décoration 47, above « Nos univers ». Test
   1061. The five phases of the owner's plan are done.
+- **The three remaining tags — 2026-10-06 (owner: « أسند الأوسمة الثلاثة الباقية إلى فئاتها »).**
+  The CPS places these tags by product TYPE (§4.2, §5); this module places
+  them by DEFAULT CATEGORY, so a tag goes only where a whole category is that
+  thing. **Art de la table** ← Art de la Terre › Céramique & poterie (bol,
+  mug, plateau, poterie) and Art du Métal › Dinanderie (théière, gourde,
+  gobelet, mug, tajine), the parents first so the children may choose it:
+  14 creations, live in the bar, on the Marketplace and with its filter.
+  Zellige (revêtements) and Objets en bois (sculptures) were left out.
+  **Luminaires and Cadeaux & Coffrets were NOT assigned**: no category is
+  either. The catalogue's one lantern and one lamp, and five of its
+  coffrets, sit in « Art du Maroc » (a container, untagged by design); the
+  other packs and coffrets are spread over Miel, Cheveux, Savons, Huiles,
+  Bijoux and Couscous — tagging those would call 56 honeys gifts. Left to
+  the owner: a category for each, or a placement by product.
