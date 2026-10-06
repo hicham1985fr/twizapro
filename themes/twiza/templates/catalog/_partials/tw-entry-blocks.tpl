@@ -14,7 +14,16 @@
  * comparant la catégorie courante à `PS_HOME_CATEGORY` ; le thème ne sait pas
  * que cette page porte le numéro 2, et n'a pas à le savoir.
  *}
-{if !empty($ts_families) || !empty($ts_universes)}
+{* ADR-333 phase 5 — with twizatags off, the row of families is the Super
+   Tags of a type placed « on the Marketplace » (twizasupertags): the CPS §5
+   Super Tags ARE the commercial families. Never both: twizatags wins if it is
+   ever switched back on, as for the bar under the header. *}
+{if !empty($ts_families)}
+  {assign var=twEnFamilyList value=$ts_families}
+{else}
+  {assign var=twEnFamilyList value=$st_marketplace|default:[]}
+{/if}
+{if !empty($twEnFamilyList) || !empty($ts_universes)}
   {* The two headings used to be {l s='Shop by family'} and {l s='Our universes'}
      in Shop.Theme.Catalog — strings the core catalogue has never held, so they
      printed in English on the French and the Arabic page alike. Written here in
@@ -30,14 +39,14 @@
   {/if}
   <div class="tw-entry">
 
-    {if !empty($ts_families)}
+    {if !empty($twEnFamilyList)}
       <section class="tw-entry__block" aria-labelledby="tw-entry-families">
         <h2 class="tw-entry__title" id="tw-entry-families">
           {$twEnFamilies}
         </h2>
 
         <ul class="tw-entry__grid">
-          {foreach from=$ts_families item=family}
+          {foreach from=$twEnFamilyList item=family}
             <li class="tw-entry__card">
               <a href="{$family.url|escape:'html':'UTF-8'}">
                 <span class="tw-entry__name">{$family.name|escape:'html':'UTF-8'}</span>

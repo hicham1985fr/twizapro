@@ -91,7 +91,7 @@
    variables are absent and the list renders, exactly as before. *}
 {block name='subcategory_list'}
     {assign var=twScByStrip value=(!empty($ts_shelf_strip))}
-    {assign var=twScByChips value=(!empty($ts_is_marketplace) && (!empty($ts_families) || !empty($ts_universes)))}
+    {assign var=twScByChips value=(!empty($ts_is_marketplace) && (!empty($ts_families) || !empty($st_marketplace) || !empty($ts_universes)))}
     {if !$twScByStrip && !$twScByChips}
         {$smarty.block.parent}
     {/if}
