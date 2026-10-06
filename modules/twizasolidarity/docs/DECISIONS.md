@@ -9019,3 +9019,11 @@ ingredient is not a type). Moving those three words to a name term
 (« safran ») is one edit on the keywords screen. And an old address
 `/ar/recherche?s=…` redirects to `/ar/بحث` without the query — no page links
 to it; the search form uses `/ar/بحث`.
+- **Saffron moved — 2026-10-06 (owner: « ok »).** `twizakeywords/bin/saffron-v1.php --apply`:
+  « safran / زعفران / saffron » taken off « Type · Épices » (stamped, kept) and
+  given to the name term « safran ». Only those three words were written:
+  34 products, +45 words, −261 links (the spices lost them, the 12 products
+  whose name says saffron — the saffron itself, soaps, creams, smen, khôl —
+  carry them). The engine's other pending words (4 206 / −621) untouched.
+  A saffron search, in Arabic and French, now lists those 12 alone. Ledger
+  `saffron-v1.applied.json`, `--rollback` puts sources and tags back.
