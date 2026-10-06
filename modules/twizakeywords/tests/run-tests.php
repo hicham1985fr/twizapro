@@ -11,7 +11,7 @@
  * SAFETY: no test opens a database connection, writes a file, or touches
  * store data. The bootstrap installs inert stand-ins for PrestaShop's API.
  *
- * Topics: 982, 1048, 1049, 1050, 1051, 1052, 1053
+ * Topics: 982, 1048, 1049, 1050, 1051, 1052, 1053, 1055
  *
  * @license Proprietary
  */
@@ -382,6 +382,37 @@ $r->test('1053. Every sentence on the screens speaks French and Arabic, and no A
         if (preg_match('~%(\d\$)?d\s+\p{Arabic}~u', (string) $u->target)) { $before[] = (string) $u->target; }
     }
     $r->assertSame([], $before, 'no Arabic number placed before the noun it counts');
+});
+
+$r->test('1055. Arabic search: a word with ع or ء is searched as the index holds it — the search page transliterated twice and lost them (1.1.0)', function (TestRunner $r) {
+    $file = twiza_keywords_dir() . '/override/classes/Search.php';
+    $r->assert(is_file($file), 'the module ships an override of Search');
+
+    /* A stand-in for PrestaShop's sanitize(): what the real one does to these
+       two marks — PREG_CLASS_SEARCH_EXCLUDE turns them into spaces — and
+       nothing else. The override must hand them back. */
+    if (!class_exists('SearchCore', false)) {
+        eval('class SearchCore { public static function sanitize($string, $id_lang, $indexation = false, $iso_code = false, $keepHyphens = false) {
+            return trim(preg_replace("~\s+~", " ", str_replace(["\u{02BF}", "\u{02BE}"], " ", mb_strtolower((string) $string))));
+        } }');
+    }
+    if (!class_exists('TwizaSearchUnderTest', false)) {
+        eval(str_replace(['<?php', 'class Search extends SearchCore'], ['', 'class TwizaSearchUnderTest extends SearchCore'], (string) file_get_contents($file)));
+    }
+
+    $r->assertSame('sl', SearchCore::sanitize("\u{02BF}sl", 3), 'what the search page did to « عسل » (ʿsl): « sl », too short, so nothing found');
+    $r->assertSame("\u{02BF}sl", TwizaSearchUnderTest::sanitize("\u{02BF}sl", 3), 'now ʿsl, as the index holds it');
+    $r->assertSame("z\u{02BF}fran", TwizaSearchUnderTest::sanitize("Z\u{02BF}fran", 3), 'zʿfran, not « z fran » — which found every word starting with fran');
+    $r->assertSame("azya\u{02BE}", TwizaSearchUnderTest::sanitize("azya\u{02BE}", 3), 'and the hamza: azyaʾ (أزياء)');
+    $r->assertSame('honey', TwizaSearchUnderTest::sanitize('Honey', 3), 'a query without either mark goes through untouched');
+    $r->assertSame('', TwizaSearchUnderTest::sanitize('', 3), 'and an empty one stays empty');
+
+    $code = strip_php_comments((string) file_get_contents($file));
+    $r->assert(strpos($code, 'return parent::sanitize($string, $id_lang, $indexation, $iso_code, $keepHyphens);') !== false,
+        'every other string is PrestaShop\'s own sanitize, untouched');
+    $up = (string) file_get_contents(twiza_keywords_dir() . '/upgrade/upgrade-1.1.0.php');
+    $r->assert(strpos($up, "\$module->addOverride('Search')") !== false && strpos($up, "strpos(\$installed, 'qxtwzaynxq') !== false") !== false,
+        'upgrade 1.1.0 installs it once — a fresh install gets it from Module::install()');
 });
 
 exit($r->summary());
