@@ -9027,3 +9027,11 @@ to it; the search form uses `/ar/بحث`.
   carry them). The engine's other pending words (4 206 / −621) untouched.
   A saffron search, in Arabic and French, now lists those 12 alone. Ledger
   `saffron-v1.applied.json`, `--rollback` puts sources and tags back.
+- **Applied and switched on — 2026-10-06 (owner: « طبّق الكلمات المنتظرة وشغّل التلقائية »).**
+  `ps_tag` / `ps_product_tag` / the registry saved first to
+  `../twiza-tools/backups/tags-before-keywords-apply-20261006-164515.json`
+  (48 372 links). Three batches of 60: +4 206 words, −621 links, 0 failures —
+  the plan announced, exactly. Plan now empty (17 298 in place, 51 957 links on
+  908 products, every active product indexed). `TS_KEYWORDS_AUTO = 1`: the
+  engine follows every product save and runs a batch of 60 every 5 minutes
+  while the back office is in use.
