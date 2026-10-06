@@ -837,6 +837,8 @@ $r->test('13. P1 contains no business behaviour', function (TestRunner $r) use (
             'hookActionQuickOrderBeforeValidateOrder',
             /* ADR-327: badges left for twizabadges; the provider answers for a partner. */
             'hookActionTwizaBadgesProviders',
+            /* 1.75.0: the two questions other modules ask this one. */
+            'hookActionTwizaPublicFigures', 'hookActionTwizaUniversePartners',
             'hookActionValidateOrder', 'hookDisplayAdminOrderMainBottom',
             'hookDisplayCooperativesHome', 'hookDisplayCustomerAccount',
             'hookDisplayHeader', 'hookDisplayProductAdditionalInfo'],
@@ -1813,6 +1815,8 @@ $r->test('36. No P6 entity, hook or front-office output has appeared', function 
             'hookActionQuickOrderBeforeValidateOrder',
             /* ADR-327: badges left for twizabadges; the provider answers for a partner. */
             'hookActionTwizaBadgesProviders',
+            /* 1.75.0: the two questions other modules ask this one. */
+            'hookActionTwizaPublicFigures', 'hookActionTwizaUniversePartners',
             'hookActionValidateOrder', 'hookDisplayAdminOrderMainBottom',
             'hookDisplayCooperativesHome', 'hookDisplayCustomerAccount',
             'hookDisplayHeader', 'hookDisplayProductAdditionalInfo'],
@@ -1970,6 +1974,12 @@ function p85_declared_hooks(): array
            partner holder (PartnerBadgeProvider). It returns an object and
            draws nothing. */
         'actionTwizaBadgesProviders',
+
+        /* 1.75.0. twizauniverse asks who owns the partners, twizacontent asks
+           for the public figures, instead of reading this module's tables and
+           files. Both answers are read-only and draw nothing. */
+        'actionTwizaUniversePartners',
+        'actionTwizaPublicFigures',
 
         /* ADR-323's two product-save hooks left with the main tags for
            twizatags (ADR-328). */
@@ -2340,6 +2350,9 @@ function accepted_module_hooks(): array
         'actionQuickOrderBeforeValidateOrder',
         /* ADR-327: badges left for twizabadges; the provider answers for a partner. */
         'actionTwizaBadgesProviders',
+        /* 1.75.0: twizacontent asks for the public figures, twizauniverse for the partners. */
+        'actionTwizaPublicFigures',
+        'actionTwizaUniversePartners',
         'actionValidateOrder',
 
         /* P17-B.1RU. The operator capture panel on the order page. A
@@ -3335,8 +3348,11 @@ $r->test('59. Geography cannot be deleted while a sales point references it', fu
         preg_match('/function ' . $method . '\(int \$[a-zA-Z]+\): array\s*\{(.*?)\n    \}/s', $geo, $m);
         $body = $m[1] ?? '';
         $r->assert($body !== '', $method . '() is present');
-        $r->assert(strpos($body, "'sales_points'") !== false, $method . '() counts sales points');
+        $r->assert(strpos($body, 'Partners::usage(') !== false, $method . '() asks what stands there (sales points, partners)');
     }
+
+    $prov = strip_php_comments((string) file_get_contents($moduleDir . '/src/Infrastructure/Universe/PartnerUniverseProvider.php'));
+    $r->assert(strpos($prov, "'sales_points' => 'ts_sales_point'") !== false, 'and this module answers with its sales points');
 
     /* The guard must run before the delete, and report rather than cascade. */
     $r->assert(strpos($geo, 'DeletionOutcome::blocked(') !== false, 'a referenced row is blocked, not deleted');
@@ -13953,6 +13969,8 @@ $r->test('361. P10 stays inside its boundaries', function (TestRunner $r) use ($
             'ActionQuickOrderBeforeValidateOrder',
             /* ADR-327: badges left for twizabadges; the provider answers for a partner. */
             'ActionTwizaBadgesProviders',
+            /* 1.75.0: the two questions other modules ask this one. */
+            'ActionTwizaPublicFigures', 'ActionTwizaUniversePartners',
             'ActionValidateOrder', 'DisplayAdminOrderMainBottom',
             'DisplayCooperativesHome', 'DisplayCustomerAccount',
             'DisplayHeader', 'DisplayProductAdditionalInfo'],
@@ -20641,6 +20659,8 @@ function (TestRunner $r) use ($moduleDir) {
             'ActionQuickOrderBeforeValidateOrder',
             /* ADR-327: badges left for twizabadges; the provider answers for a partner. */
             'ActionTwizaBadgesProviders',
+            /* 1.75.0: the two questions other modules ask this one. */
+            'ActionTwizaPublicFigures', 'ActionTwizaUniversePartners',
             'ActionValidateOrder', 'DisplayAdminOrderMainBottom',
             'DisplayCooperativesHome', 'DisplayCustomerAccount',
             'DisplayHeader', 'DisplayProductAdditionalInfo'],
@@ -48432,21 +48452,44 @@ $r->test('1040. The membership engine: what the rule adds and takes out, who ove
     $r->assertSame([5], $q->remove, 'and a « rule » row for an excluded product goes');
     $r->assert($M::of([7], [7 => 'rule'], [])->isEmpty(), 'nothing to do is nothing to write');
 
-    /* ── the rule's conditions ── */
-    $r->assertSame('', $Q::placeCondition([]), 'no scope, no partner');
-    $r->assertSame('', $Q::placeCondition([['level' => 'locality', 'id_place' => 3]]),
+    /* ── where a partner stands: asked, not read (twizauniverse 1.8.0) ── */
+    $P = \Twiza\Universe\Extension\Partners::class;
+    $at = ['id_region' => 3, 'id_province' => 98, 'id_city' => 1886];
+    $r->assert(!$P::standsIn($at, []), 'no scope, no partner');
+    $r->assert(!$P::standsIn($at, [['level' => 'locality', 'id_place' => 3]]),
         'partners have no locality: a scope of localities alone finds none');
-    $r->assertSame('(1)', $Q::placeCondition([['level' => 'country', 'id_place' => 0]]), 'the country holds every partner');
-    $r->assert(strpos($Q::placeCondition([['level' => 'province', 'id_place' => 98]]), 'COALESCE(gc.`id_ts_geo_province`, co.`id_ts_geo_province`) = 98') !== false,
+    $r->assert($P::standsIn($at, [['level' => 'country', 'id_place' => 0]]), 'the country holds every partner');
+    $r->assert($P::standsIn($at, [['level' => 'province', 'id_place' => 98]]) && !$P::standsIn($at, [['level' => 'province', 'id_place' => 97]]),
+        'a partner stands in its province');
+    $r->assert($P::standsIn($at, [['level' => 'city', 'id_place' => 5], ['level' => 'region', 'id_place' => 3]]), 'one place of the scope is enough');
+    $r->assert(!$P::standsIn(['id_region' => 0, 'id_province' => 0, 'id_city' => 0], [['level' => 'region', 'id_place' => 0]]),
+        'an unknown place (0) is in no place');
+
+    /* The partner's rules are its owner's, applied before it answers. */
+    $prov = strip_php_comments((string) file_get_contents($moduleDir . '/src/Infrastructure/Universe/PartnerUniverseProvider.php'));
+    $r->assertSame(['approved', 'draft'], \Twiza\Solidarity\Infrastructure\Universe\PartnerUniverseProvider::OFFER_STATES,
+        'approved and draft offers count; archived, suspended and under review do not');
+    $r->assert(substr_count($prov, "PublicVisibility::notDemoSql('co')") === 2
+        && substr_count($prov, "co.`active` = 1 AND co.`status` = \\'approved\\'") === 2,
+        'a partner counts when approved, active and not a demonstration partner — in the supply and in the count');
+    $r->assert(strpos($prov, 'COALESCE(gc.`id_ts_geo_province`, co.`id_ts_geo_province`, 0) AS id_province') !== false,
         'a partner stands in the province of its city first');
-    $r->assertSame(\Twiza\Solidarity\Domain\Cooperative\PublicVisibility::DEMO_MARKER, $Q::DEMO_MARKER,
-        'the rule knows the demonstration partners by the same marker as the storefront');
-    $r->assertSame(['approved', 'draft'], $Q::OFFER_STATES, 'approved and draft offers count; archived, suspended and under review do not');
     $rule = strip_php_comments((string) file_get_contents($u . '/src/Universe/Infrastructure/MembershipRuleQuery.php'));
-    $r->assert(strpos($rule, "IFNULL(co.`external_source`, \\'\\') <> \\''") !== false
-        && strpos($rule, "co.`active` = 1 AND co.`status` = \\'approved\\'") !== false,
-        'a partner counts when approved, active and not a demonstration partner');
-    $r->assert(strpos($rule, "if (\$where === '' || \$what === '')") !== false, 'no scope, or neither a category nor a type, no product (option 1: see 1041)');
+    $r->assert(strpos($rule, 'ts_cooperative') === false && strpos($rule, 'external_source') === false,
+        'twizauniverse no longer reads a partner table');
+    $r->assert(strpos($rule, "if (\$places === [] || \$what === '')") !== false, 'no scope, or neither a category nor a type, no product (option 1: see 1041)');
+
+    /* NO ANSWER IS NOT AN EMPTY ANSWER: the hourly run would empty every univers. */
+    $P::reset([], false);
+    $r->assertSame(null, $P::supply(), 'a registered partner module that does not answer: the supply is unknown');
+    $r->assertSame(null, (new \Twiza\Universe\Universe\Infrastructure\MembershipRuleQuery())->find([['level' => 'country', 'id_place' => 0]], [186]),
+        'and the rule finds NULL, not nothing');
+    $r->assertSame(1, $P::usage('region', 3)[$P::UNANSWERED] ?? 0, 'and a place cannot be deleted until it answers');
+    $P::reset([]);
+    $r->assertSame(null, $P::supply(), 'no provider at all is no answer either');
+    $P::reset();
+    $engine = strip_php_comments((string) file_get_contents($u . '/src/Universe/Application/MembershipEngine.php'));
+    $r->assert(strpos($engine, "if (\$found === null) {\n                return [];") !== false, 'the engine plans nothing on NULL, so it writes nothing');
 
     /* ── the ledger ── */
     $repo = strip_php_comments((string) file_get_contents($u . '/src/Universe/Infrastructure/MembershipRepository.php'));
@@ -48507,7 +48550,7 @@ $r->test('1041. A univers admits product types beside its categories: category O
     $r->assert(strpos($types, 'category_product') === false && strpos($types, 'IN (144)') !== false, 'types alone are enough');
     $r->assert(strpos($Q::productCondition([0, -3], [0]), 'IN') === false && $Q::productCondition([0], [0]) === '', 'empty ids are dropped');
     $rule = strip_php_comments((string) file_get_contents($u . '/src/Universe/Infrastructure/MembershipRuleQuery.php'));
-    $r->assert(strpos($rule, "if (\$where === '' || \$what === '')") !== false, 'the geographic condition still stands with it');
+    $r->assert(strpos($rule, "if (\$places === [] || \$what === '')") !== false, 'the geographic condition still stands with it');
 
     $engine = (string) file_get_contents($u . '/src/Universe/Application/MembershipEngine.php');
     $r->assert(strpos($engine, '$this->rule->find($places, $categories, $types)') !== false, 'the engine passes the types');
@@ -48605,8 +48648,8 @@ $r->test('1043. The pages of the regions and cities: one template, written in th
 
     /* ── the products of a place: the membership rule's terms ── */
     $q = strip_php_comments((string) file_get_contents($u . '/src/Universe/Infrastructure/PlaceProductsQuery.php'));
-    $r->assert(substr_count($q, 'MembershipRuleQuery::DEMO_MARKER') >= 2 && strpos($q, 'MembershipRuleQuery::OFFER_STATES') !== false,
-        'never a demonstration partner, the same offer states');
+    $r->assert(substr_count($q, 'Partners::supply()') === 1 && substr_count($q, 'Partners::partners()') === 1 && strpos($q, 'ts_cooperative') === false,
+        'never a demonstration partner, the same offer states: the same answer as the membership rule, no partner table read');
     $r->assert(strpos($q, "p.`active` = 1 AND p.`visibility` IN (\\'both\\', \\'catalog\\')") !== false, 'only products the shop shows');
 
     /* ── the page ── */
@@ -48833,6 +48876,81 @@ $r->test('1046. The business tree under « Art du Maroc »: a product placed by 
     $r->assert(is_array($ledger) && isset($ledger['defaults'], $ledger['links'], $ledger['created'], $ledger['positions'], $ledger['unplaced']),
         'the ledger of the 2026-10-06 run is kept, so it can be undone');
     $r->assert(strpos((string) file_get_contents($moduleDir . '/docs/DECISIONS.md'), 'business tree — 2026-10-06') !== false, 'DECISIONS.md records it');
+});
+
+$r->test('1047. The split modules stand alone: each table created by its owner, and the partners asked, never read (twizasolidarity 1.75.0, twizauniverse 1.8.0, twizacontent 1.5.0)', function (TestRunner $r) use ($moduleDir) {
+    $mods = dirname($moduleDir);
+    $creates = static function (string $module): array {
+        preg_match_all('~CREATE TABLE IF NOT EXISTS `PREFIX_([a-z_0-9]+)`~', (string) file_get_contents($module . '/sql/install.sql'), $m);
+
+        return $m[1];
+    };
+
+    /* ── one owner per table ── */
+    $owners = [];
+    foreach (['twizasolidarity', 'twizauniverse', 'twizabadges', 'twizatags'] as $module) {
+        foreach ($creates($mods . '/' . $module) as $table) {
+            $owners[$table][] = $module;
+        }
+    }
+    $twice = array_filter($owners, static function (array $o): bool { return count($o) > 1; });
+    $r->assertSame([], $twice, 'no table is created by two modules');
+    foreach (['ts_geo_region' => 'twizauniverse', 'ts_geo_alias' => 'twizauniverse', 'ts_geo_postcode' => 'twizauniverse',
+              'ts_badge' => 'twizabadges', 'ts_badge_attestation' => 'twizabadges',
+              'ts_tag_placement' => 'twizatags', 'ts_tag_rule' => 'twizatags', 'ts_tag_inherited' => 'twizatags',
+              'ts_cooperative' => 'twizasolidarity', 'ts_sales_point' => 'twizasolidarity'] as $table => $owner) {
+        $r->assertSame([$owner], $owners[$table] ?? [], $table . ' is created by ' . $owner . ' alone');
+    }
+    $r->assertSame(count(\Twiza\Solidarity\Infrastructure\Installation\SchemaInstaller::OWNED_TABLES), count($creates($moduleDir)),
+        'this module\'s install.sql creates exactly the tables it owns');
+
+    /* No ';' inside a comment: an installer that splits on ';' cut two statements in half (ts_pos_discount, ts_geo_alias). */
+    foreach (['twizasolidarity', 'twizauniverse', 'twizabadges', 'twizatags'] as $module) {
+        $sql = (string) file_get_contents($mods . '/' . $module . '/sql/install.sql');
+        $sql = (string) preg_replace('~/\*.*?\*/~s', '', $sql);
+        $r->assertSame(0, preg_match('~^\s*--[^\n]*;~m', $sql), $module . ': no ; in a -- comment');
+        $r->assertSame(preg_match_all('~^CREATE TABLE~m', $sql), substr_count($sql, ') ENGINE='), $module . ': every CREATE TABLE is closed');
+    }
+
+    /* ── the dependency is declared, the badges are asked ── */
+    $main = strip_php_comments((string) file_get_contents($moduleDir . '/twizasolidarity.php'));
+    $r->assert(strpos($main, "\$this->dependencies = ['twizauniverse'];") !== false, 'twizauniverse is a declared dependency (a partner stands on its geography)');
+
+    /* ── nobody reads this module's tables or files any more ── */
+    $readers = [];
+    foreach (['twizauniverse', 'twizabadges', 'twizatags', 'twizacontent'] as $module) {
+        $it = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($mods . '/' . $module, FilesystemIterator::SKIP_DOTS));
+        foreach ($it as $file) {
+            $path = $file->getPathname();
+            if ($file->getExtension() !== 'php' || strpos($path, '/bin/') !== false) {
+                continue;
+            }
+            $code = strip_php_comments((string) file_get_contents($path));
+            foreach (['ts_cooperative', 'ts_sales_point', 'ts_cooperative_product_offer', 'Twiza\\Solidarity', 'twizasolidarity/'] as $needle) {
+                if (strpos($code, $needle) !== false) {
+                    $readers[] = $module . '/' . substr($path, strlen($mods . '/' . $module) + 1) . ' ' . $needle;
+                }
+            }
+        }
+    }
+    $r->assertSame([], $readers, 'no other module reads a partner table or loads a file of this one (its bin/ scripts aside)');
+
+    /* ── the two questions, and their answers ── */
+    $content = strip_php_comments((string) file_get_contents($mods . '/twizacontent/twizacontent.php'));
+    $r->assert(strpos($content, "const FIGURES_HOOK = 'actionTwizaPublicFigures';") !== false
+        && strpos($content, 'Hook::exec(self::FIGURES_HOOK, [], null, true)') !== false, 'twizacontent asks for the public figures');
+    $r->assert(strpos($main, 'public function hookActionTwizaPublicFigures(') !== false
+        && strpos($main, 'public function hookActionTwizaUniversePartners(') !== false, 'and this module answers both');
+    $r->assert(in_array(\Twiza\Universe\Extension\PartnerProvider::class,
+        class_implements(\Twiza\Solidarity\Infrastructure\Universe\PartnerUniverseProvider::class), true), 'with a PartnerProvider');
+    foreach (['twizauniverse/upgrade/upgrade-1.8.0.php' => 'installPartnersHook', 'twizacontent/upgrade/upgrade-1.5.0.php' => 'installFiguresHook'] as $f => $fn) {
+        $r->assert(strpos((string) file_get_contents($mods . '/' . $f), $fn) !== false, $f . ' creates its hook');
+    }
+    $up = (string) file_get_contents($moduleDir . '/upgrade/upgrade-1.75.0.php');
+    $r->assert(strpos($up, "'actionTwizaUniversePartners' => ['twizauniverse', 'installPartnersHook']") !== false
+        && strpos($up, "'actionTwizaPublicFigures' => ['twizacontent', 'installFiguresHook']") !== false, 'upgrade 1.75.0 registers on both');
+    $r->assert(strpos((string) file_get_contents($moduleDir . '/docs/DECISIONS.md'), 'The split modules stand alone — 2026-10-06') !== false,
+        'DECISIONS.md records it');
 });
 
 exit($r->summary());
