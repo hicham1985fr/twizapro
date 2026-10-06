@@ -24120,28 +24120,6 @@ function (TestRunner $r) use ($moduleDir) {
            backtick never adjoins it and a symmetric needle matches nothing —
            which is how the first version of this check passed a mutation that
            repointed a query at the shop table. */
-        /* ── ONE SCRIPT MAY NAME THE SHOP TABLE TO WRITE ONE COLUMN ──
-           The business tree (bin/taxonomy/business-tree.php) moves a
-           product's default category, and PrestaShop keeps that in the shop
-           row too. The exemption is the body of ONE function,
-           setDefaultCategory(), and only if every write in it sets
-           id_category_default and nothing else. Outside that function the
-           file is scanned like any other, and price columns stay forbidden
-           everywhere in it. */
-        if (basename($path) === 'business-tree.php') {
-            if (preg_match('/function setDefaultCategory\([^)]*\)[^{]*\{(.*?)\n\}/s', $code, $fn) === 1) {
-                preg_match_all('/->update\(\$t, \[([^\]]*)\]/', $fn[1], $writes);
-                $columns = array_map('trim', $writes[1]);
-                $only = $columns !== [] && array_filter($columns, static function ($c) {
-                    return strpos($c, "'id_category_default' =>") !== 0 || strpos($c, ',') !== false;
-                }) === [];
-                if ($only) {
-                    $code = str_replace($fn[0], '', $code);
-                } else {
-                    $offenders[] = 'business-tree.php setDefaultCategory() writes more than id_category_default';
-                }
-            }
-        }
 
         foreach (['p.`price`', "product_shop", 'wholesale_price'] as $catalogue) {
             if (strpos($code, $catalogue) !== false) {
@@ -42422,7 +42400,7 @@ $r->test('968. T09 is refused in writing, and the refusal is wired to the code t
         'and not with a TRUNCATE from here');
 
     /* The taxonomy script must never re-attach what the migration removed. */
-    $facets = (string) file_get_contents($moduleDir . '/bin/taxonomy/facets-all.php');
+    $facets = (string) file_get_contents(twiza_tags_dir() . '/bin/taxonomy/facets-all.php');
 
     $r->assert(strpos($facets, "'availability'") === false
         && strpos($facets, '"availability"') === false,
@@ -42842,7 +42820,7 @@ $r->test('976. Search answers the question asked, and an ingredient is not a typ
        so they landed on all 56 oils: a coconut oil was findable as argan, and
        searching argan ranked apricot-kernel oil above the real thing. An
        ingredient is not a type. */
-    $vocab = (string) file_get_contents($moduleDir . '/bin/taxonomy/vocabulary.php');
+    $vocab = (string) file_get_contents(twiza_tags_dir() . '/bin/taxonomy/vocabulary.php');
 
     /* 1 · the false blanket tag is gone, and the reason is written where it was. */
     $r->assert(preg_match("~'Huile'\s*=> \['huile', 'زيت', 'oil'\],~u", $vocab) === 1,
@@ -42902,14 +42880,18 @@ $r->test('976. Search answers the question asked, and an ingredient is not a typ
 
     /* 5 · THE HOST LESSON, kept where it will be read: four process functions
            are disabled here, so a probe that shells out dies without a word.
-           No script in this module may depend on them. */
+           No script in any TWIZA module may depend on them — the catalogue
+           scripts left this module for twizatags on 2026-10-06, and the rule
+           went with them. */
     $files = [];
-    $iterator = new RecursiveIteratorIterator(
-        new RecursiveDirectoryIterator($moduleDir . '/bin', FilesystemIterator::SKIP_DOTS));
 
-    foreach ($iterator as $file) {
-        if ($file->isFile() && $file->getExtension() === 'php') {
-            $files[] = $file->getPathname();
+    foreach ((array) glob(dirname($moduleDir) . '/twiza*/bin', GLOB_ONLYDIR) as $bin) {
+        $iterator = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($bin, FilesystemIterator::SKIP_DOTS));
+
+        foreach ($iterator as $file) {
+            if ($file->isFile() && $file->getExtension() === 'php') {
+                $files[] = $file->getPathname();
+            }
         }
     }
 
@@ -42978,7 +42960,7 @@ $r->test('977. The entrance offers a way in, and the menu leads where it says', 
            the row left « Nos Univers » and « Familles » with no filter at all,
            and worse, the pruning step then removed what the adding step had
            just written, because the two measured differently. */
-    $facets = (string) file_get_contents($moduleDir . '/bin/taxonomy/facets-all.php');
+    $facets = (string) file_get_contents(twiza_tags_dir() . '/bin/taxonomy/facets-all.php');
 
     /* Les trois endroits qui suivent les enfants, comptés sur le motif tel
        qu'il est écrit — sans les accents graves que ma première version
@@ -43013,7 +42995,7 @@ $r->test('978. A translation reaches the catalogue only when a human approved it
        full, so any audit that counts rows reports « translated » — which is
        why measure-ar.php compares the two languages and looks for an actual
        Arabic character instead of counting. */
-    $measure = (string) file_get_contents($moduleDir . '/bin/i18n/measure-ar.php');
+    $measure = (string) file_get_contents(twiza_tags_dir() . '/bin/i18n/measure-ar.php');
     $code = strip_php_comments($measure);
 
     foreach (['->update(', '->insert(', '->delete(', 'UPDATE ', 'DELETE ', 'INSERT '] as $write) {
@@ -43032,13 +43014,13 @@ $r->test('978. A translation reaches the catalogue only when a human approved it
     /* PrestaShop turns display_errors off: a fatal leaves nothing on screen,
        and a probe that dies silently costs more than the defect it looks for. */
     foreach (['measure-ar.php', 'export-ar.php', 'import-ar.php'] as $script) {
-        $body = (string) file_get_contents($moduleDir . '/bin/i18n/' . $script);
+        $body = (string) file_get_contents(twiza_tags_dir() . '/bin/i18n/' . $script);
         $r->assert(strpos($body, 'register_shutdown_function') !== false,
             $script . ' prints a fatal instead of dying silently');
     }
 
     /* The export ranks by what customers actually open, and writes nothing. */
-    $export = strip_php_comments((string) file_get_contents($moduleDir . '/bin/i18n/export-ar.php'));
+    $export = strip_php_comments((string) file_get_contents(twiza_tags_dir() . '/bin/i18n/export-ar.php'));
 
     $r->assert(strpos($export, 'order_detail') !== false, 'the export ranks by real sales');
     $r->assert(strpos($export, 'ORDER BY ventes DESC') !== false, 'most ordered first');
@@ -43048,7 +43030,7 @@ $r->test('978. A translation reaches the catalogue only when a human approved it
     }
 
     /* THE IMPORT IS THE GATE. */
-    $import = (string) file_get_contents($moduleDir . '/bin/i18n/import-ar.php');
+    $import = (string) file_get_contents(twiza_tags_dir() . '/bin/i18n/import-ar.php');
     $importCode = strip_php_comments($import);
 
     $r->assert(strpos($importCode, "\$status !== 'approved'") !== false,
@@ -45189,7 +45171,7 @@ $r->test('1018. Inheritance from a rayon is retired — its links stayed, its ru
     }
 
     /* ── the freeze kept every link, and can be undone ── */
-    $freeze = (string) file_get_contents($moduleDir . '/bin/taxonomy/freeze-inheritance.php');
+    $freeze = (string) file_get_contents(twiza_tags_dir() . '/bin/taxonomy/freeze-inheritance.php');
     $r->assert(strpos($freeze, "'adr328_frozen'") !== false && strpos($freeze, '--rollback') !== false,
         'the freeze releases the ledger as adr328_frozen and rolls back');
     $r->assert(strpos($freeze, "if (!\$ok || \$after !== \$before) {") !== false && strpos($freeze, "ROLLBACK") !== false,
@@ -45616,113 +45598,6 @@ $r->test('1022. The owner\'s words of 2026-10-02: a rank, a rayon, the kiosk, th
     $r->assertSame('تعذّر الاتصال بالزبون', $ar['Client injoignable'] ?? null, 'the cancellation reasons say « الزبون »');
 });
 
-$r->test('1023. Three more families become shelves — by the Type a person entered, never by a name', function (TestRunner $r) use ($moduleDir) {
-    /* From the mockup `ex_twiza.jpeg`, approved by the owner on 2026-10-02 for
-       Mode & Accessoires (207), Beauté & Soin (214) and Produits du terroir
-       (215). The method is the one « Tapis & Textile » proved (topic 1020 and
-       bin/catalog/split-tapis-textile.php); this guards that it was copied
-       whole, not in part. */
-
-    $split = (string) file_get_contents($moduleDir . '/bin/catalog/split-family.php');
-    $facets = (string) file_get_contents($moduleDir . '/bin/catalog/facets-family.php');
-
-    $r->assert($split !== '' && $facets !== '', 'both scripts exist');
-
-    /* The map itself moved into Domain\Tag\ShelfMap (ADR-326, topic 1024):
-       the script reads it, and these assertions read it there. */
-    $SM = \Twiza\Tags\Domain\ShelfMap::class;
-    $familyShelves = [];
-
-    foreach ([207, 214, 215] as $idFamily) {
-        foreach ($SM::shelves($idFamily) as $slug => $shelf) {
-            $familyShelves[$slug . '@' . $idFamily] = $shelf + ['slug' => $slug];
-        }
-    }
-
-    /* ── THE DISTRIBUTION IS READ, NOT INVENTED ── */
-    $r->assert(strpos($split, 'const FEATURE_TYPE = \Twiza\Tags\Domain\ShelfMap::FEATURE_TYPE;') !== false
-        && $SM::FEATURE_TYPE === 7, 'it reads the Type feature, id 7');
-    $r->assert(strpos($split, 'product_lang') === false,
-        'and never a product NAME — the Type a person entered is the only thing that decides');
-    $r->assert(strpos($split, "ARRÊT : la somme ne retombe pas sur le nombre de produits.") !== false,
-        'placed + unplaced must equal the family, or it stops before writing');
-    $r->assert(strpos($split, 'range sur {$seen[$t]} et sur {$slug}') !== false,
-        'a Type that ranges onto two shelves stops it — the order of an array must not decide');
-
-    /* The approved list completes the Type; it never contradicts it. */
-    $r->assert(strpos($split, "--extra=") !== false, 'an approved list can be applied later with --extra');
-    $r->assert(strpos($split, 'la liste ne le contredit pas') !== false,
-        'and a row aimed at a product that carries a Type is ignored');
-
-    /* ── WHAT IS DELIBERATELY NOT PLACED ── */
-    $allTypes = array_merge(...array_values(array_map(static function (array $shelf) {
-        return $shelf['types'];
-    }, $familyShelves)));
-    $r->assert($allTypes !== [] && !in_array('Coffret', $allTypes, true),
-        'a coffret holds several shelves, so it is placed on none (it stays in Cadeaux & Coffrets)');
-
-    /* ── THE NESTED SET ── */
-    $r->assert(strpos($split, 'new Category()') !== false && preg_match('~INSERT\s+INTO\s+`?\{?\$?P?\}?category`~i', $split) === 0,
-        'categories are created through the Category object, never an INSERT');
-    $regen = strpos($split, 'Category::regenerateEntireNtree();');
-    $r->assert($regen !== false, 'the tree is regenerated');
-    $r->assert($regen !== false && strpos($split, 'ARBRE INCOHÉRENT', $regen) !== false,
-        'and ASSERTED afterwards: inverted nodes, duplicate nleft, a child outside its parent');
-
-    /* ── THE LEDGER COMES FIRST ── */
-    $ledgerAt = strpos($split, '$saveLedger();');
-    $createAt = strpos($split, '$category->add()');
-    $r->assert($ledgerAt !== false && $createAt !== false && $ledgerAt < $createAt,
-        'the rollback ledger is written before the first category is created');
-    $r->assert(strpos($split, "\$ledger['runs'] = (array) (\$previous['runs'] ?? []);") !== false,
-        'and it accumulates — the 203 ledger was once overwritten by its own second run');
-
-    /* 214 holds eight since « Maquillage » (owner, 2026-10-02). */
-    foreach ([207 => 7, 214 => 8, 215 => 7] as $family => $shelfCount) {
-        $ledger = json_decode((string) @file_get_contents($moduleDir . '/bin/catalog/rollback-family-' . $family . '.json'), true);
-        $r->assert(is_array($ledger) && (int) ($ledger['parent'] ?? 0) === $family
-            && count((array) ($ledger['categories'] ?? [])) === $shelfCount && count((array) ($ledger['links'] ?? [])) > 0,
-            'the ledger of ' . $family . ' records its ' . $shelfCount . ' shelves and their links');
-    }
-
-    /* ── EVERY SHELF IS NAMED IN ARABIC ── */
-    $r->assertSame(22, count($familyShelves), 'twenty-two shelves are declared');
-
-    foreach ($familyShelves as $shelf) {
-        $r->assert(preg_match('~\p{Arabic}~u', (string) ($shelf['name']['ar'] ?? '')) === 1,
-            '« ' . $shelf['name']['fr'] . ' » has an Arabic name');
-    }
-
-    /* ── THE FILTERS, AND THE COLUMN THAT MADE THEM INVISIBLE ── */
-    $r->assert(strpos($facets, "'controller' => 'category',") !== false,
-        "every layered_category row carries controller = 'category', or the front reads none of them");
-    $r->assert(strpos($facets, 'invalidateLayeredFilterBlockCache()') !== false
-        && stripos($facets, 'DELETE FROM') === false,
-        "the faceted search's cache is invalidated through its own API, never by a DELETE of ours");
-    $r->assert(strpos($facets, "'type' => 'category', 'id_value' => 0, 'position' => 0") !== false,
-        'the family gains « Catégories » at the top');
-
-    /* ── EVERY NEW SLUG HAS ITS ICON ── */
-    $tpl = (string) file_get_contents($moduleDir . '/../../themes/twiza/templates/catalog/_partials/tw-shelf-strip.tpl');
-    $slugs = array_column($familyShelves, 'slug');
-    $r->assertSame(22, count($slugs), 'twenty-two slugs');
-
-    foreach ($slugs as $slug) {
-        $r->assert(strpos($tpl, "\$shelf.slug == '" . $slug . "'") !== false,
-            'the strip draws an icon for « ' . $slug . ' » rather than the neutral one');
-    }
-
-    /* ── THE SHELVES ARE NOT TAGS ──
-       Tag inheritance (ADR-323) feeds the FAMILIES from the rayons. A shelf is
-       a grandchild of 202; were it a tag, a rule could be pointed at it and
-       the engine would start adding and taking back shelf links. */
-    $repo = (string) file_get_contents(twiza_tags_dir() . '/src/Infrastructure/TagRepository.php');
-    $at = strpos($repo, 'public function isTag(int $idCategory): bool');
-    $body = $at === false ? '' : substr($repo, $at, 500);
-    $r->assert(strpos($body, '`id_parent` = \' . $root') !== false && strpos($body, 'nleft') === false,
-        'isTag() is the DIRECT children of the tag root only — never its subtree');
-});
-
 $r->test('1024. A family\'s shelves follow its link and the product\'s Type — one map, one path, never a broken save', function (TestRunner $r) use ($moduleDir) {
     /* ADR-326, owner 2026-10-02: « ووافق على تنسيق الرفوف مع الوراثة ». The
        plan is pure: every case is arrays in, actions out. 214's real shelves
@@ -45838,7 +45713,7 @@ $r->test('1024. A family\'s shelves follow its link and the product\'s Type — 
     /* ── ONE SOURCE FOR THE MAP ── */
     $map = (string) file_get_contents(twiza_tags_dir() . '/src/Domain/ShelfMap.php');
     $r->assert(strpos($map, "'Djellaba'") !== false && strpos($map, "'Zerbia'") !== false, 'ShelfMap holds the Types');
-    $files = array_merge(glob($moduleDir . '/bin/catalog/*.php'), glob($moduleDir . '/cli/*.php'),
+    $files = array_merge(glob(twiza_tags_dir() . '/bin/catalog/*.php'), glob($moduleDir . '/cli/*.php'),
         glob($moduleDir . '/controllers/admin/*.php'), [$moduleDir . '/twizasolidarity.php']);
     $it = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($moduleDir . '/src', FilesystemIterator::SKIP_DOTS));
 
@@ -45863,7 +45738,7 @@ $r->test('1024. A family\'s shelves follow its link and the product\'s Type — 
     $r->assertSame([], $copies, 'no other file of the module carries a copy of the Type → shelf map');
 
     foreach (['split-family.php' => 'ShelfMap::shelves($idFamily)', 'split-tapis-textile.php' => 'ShelfMap::shelves(PARENT)'] as $script => $call) {
-        $code = (string) file_get_contents($moduleDir . '/bin/catalog/' . $script);
+        $code = (string) file_get_contents(twiza_tags_dir() . '/bin/catalog/' . $script);
         $r->assert(strpos($code, $call) !== false, $script . ' reads its shelves from ShelfMap');
         $r->assert(strpos($code, "require_once dirname(__DIR__, 2) . '/config/autoload.php';") !== false,
             $script . ' loads the module\'s classes to do so');
@@ -45933,142 +45808,6 @@ $r->test('1024. A family\'s shelves follow its link and the product\'s Type — 
     }
 
     $r->assert(strpos((string) file_get_contents($moduleDir . '/docs/DECISIONS.md'), '### ADR-326') !== false, 'DECISIONS.md records ADR-326');
-});
-
-$r->test('1025. The catalogue pages follow the mockup — a trail without the internal grouping, one row over the products, facets that fold', function (TestRunner $r) use ($moduleDir) {
-    /* Owner, 2026-10-02: « موافق، ابدأ بالأربعة » — the four changes drawn in
-       ex_twiza.jpeg. Three of them live in the theme, one variable in this
-       module; this topic guards the seams between the two, and the traps each
-       change walked past. */
-    $theme = $moduleDir . '/../../themes/twiza/templates';
-    $read = static function (string $path): string {
-        return is_file($path) ? (string) file_get_contents($path) : '';
-    };
-    $noComments = static function (string $tpl): string {
-        return (string) preg_replace('~\{\*.*?\*\}~su', '', $tpl);
-    };
-
-    /* ── 2 · THE BREADCRUMB ──
-       « Familles commerciales » (202) is a grouping, not a place. The module
-       names it as a URL; the theme drops whatever it is handed. */
-    /* ADR-328: twizatags hands them over, beside the families. */
-    $main = strip_php_comments((string) file_get_contents(twiza_tags_dir() . '/twizatags.php'));
-    $r->assert(strpos($main, "'ts_internal_crumbs'") !== false, 'the module hands over the crumbs to drop');
-    $r->assert(preg_match('~\'ts_internal_crumbs\',\s*\[\s*\$this->context->link->getCategoryLink\(self::FAMILIES_ROOT~', $main) === 1,
-        'as the link of FAMILIES_ROOT — the same constant the shelf strip reads, not a second copy of 202');
-
-    $crumbs = $read($theme . '/_partials/tw-crumbs.tpl');
-    $r->assert($crumbs !== '', 'the trail is decided in one partial');
-    $r->assert(strpos($crumbs, '$ts_internal_crumbs|default:[]') !== false, 'it reads the module\'s list, and survives the module\'s absence');
-    $r->assert(strpos($crumbs, '$twiza_map.marketplace|default:2') !== false, 'Marketplace is the map\'s category, as everywhere else in the theme');
-    $r->assert(strpos($crumbs, "'السوق'") !== false && strpos($crumbs, "'Marketplace'") !== false,
-        'the crumb reads « السوق » in Arabic — the main menu\'s word — and « Marketplace » in French');
-    $r->assert(preg_match('~\b(202|203|186|194)\b~', $noComments($crumbs)) !== 1, 'and the partial names no category id');
-
-    $visible = $read($theme . '/_partials/breadcrumb.tpl');
-    $jsonld = $read($theme . '/_partials/microdata/head-jsonld.tpl');
-    foreach (['breadcrumb.tpl' => $visible, 'head-jsonld.tpl' => $jsonld] as $what => $tpl) {
-        $r->assert(strpos($tpl, "{include file='_partials/tw-crumbs.tpl'}") !== false && strpos($tpl, '$twCrumbs') !== false,
-            $what . ' prints the shared trail, so the page and its structured data cannot disagree');
-        $r->assert(strpos($noComments($tpl), '$breadcrumb.links') === false, $what . ' no longer reads the raw trail');
-    }
-    $r->assert(strpos($jsonld, '|json_encode:256 nofilter') !== false, 'the JSON-LD names are JSON-encoded, not HTML-escaped into the JSON');
-
-    $listing = $read($theme . '/catalog/listing/category.tpl');
-    $r->assert(strpos($listing, "{include file='_partials/breadcrumb.tpl' twBcTop=true}") !== false,
-        'below the root the trail is printed above the hero');
-    $r->assert(strpos($noComments($listing), "{block name='breadcrumb'}") === false,
-        'and the block named « breadcrumb » is never overridden: the partial declares one of that name, and the override recursed until PHP segfaulted');
-
-    /* ── 1 · THE HERO ── no copy is written, the parent's picture is borrowed
-       only below the root's children, and the badges still come through the
-       one partial (topic 963 counts that surface). */
-    $header = $read($theme . '/catalog/_partials/category-header.tpl');
-    $r->assert(strpos($header, 'tw-cat-hero--card') !== false && strpos($header, '$category.is_root_category') !== false,
-        'the card is decided on the core\'s root flag, present on the ajax re-render where no module variable is');
-    $r->assert(strpos($header, '$category.level_depth > 2') !== false && strpos($header, '$category.id_parent') !== false,
-        'a category borrows its parent\'s image only when the parent is not the Marketplace root');
-    $r->assert(strpos($header, '{$category.description nofilter}') !== false && substr_count($noComments($header), 'tw-cat-hero__desc') === 1,
-        'the description is the category\'s own field and nothing else');
-
-    /* ── 3 · « SOUS-CATÉGORIES » ── dropped where the strip or the chips
-       already show the children, kept where it is the only door. */
-    $r->assert(preg_match('~\{block name=\'subcategory_list\'\}.*?ts_shelf_strip.*?ts_is_marketplace.*?\{\$smarty\.block\.parent\}~s', $listing) === 1,
-        'the list is skipped on families, shelves and the entrance — and rendered by the parent block everywhere else');
-
-    $entry = $read($theme . '/catalog/_partials/tw-entry-blocks.tpl');
-    $r->assert(strpos($noComments($entry), "Shop by family") === false && strpos($noComments($entry), "Our universes") === false,
-        'the entrance headings are no longer English source strings the core catalogue never held');
-    $r->assert(strpos($entry, 'تصفّح حسب المجال') !== false && strpos($entry, 'عوالمنا') !== false
-        && strpos($entry, 'Parcourir par famille') !== false && strpos($entry, 'Nos univers') !== false,
-        'they read in Arabic (« مجال », the owner\'s word for a family) and in French');
-
-    /* ── 4 · THE ROW, AND THE FACETS ── both are re-rendered by
-       ps_facetedsearch at every filter click, so anything bound to them is
-       bound by delegation. */
-    $top = $read($theme . '/catalog/_partials/products-top.tpl');
-    $r->assert(strpos($top, 'tw-ctrlbar__title') !== false && strpos($top, '$category.name') !== false,
-        'the row opens with the category\'s name, read from the controller\'s own variable');
-
-    $facets = $read($moduleDir . '/../../themes/twiza/modules/ps_facetedsearch/views/templates/front/catalog/facets.tpl');
-    $js = (string) file_get_contents($moduleDir . '/../../themes/twiza/assets/js/custom.4.js');
-    $r->assert(strpos($facets, '<button type="button" class="tw-facet__toggle"') !== false
-        && strpos($facets, 'aria-expanded="{if $twFacetOpen}true{else}false{/if}"') !== false
-        && strpos($facets, 'aria-controls="facet_{$_expand_id}"') !== false,
-        'each facet title is a button with aria-expanded and aria-controls');
-    $r->assert(strpos($noComments($facets), 'data-toggle="collapse"') === false, 'bootstrap\'s collapse no longer fights the theme for it');
-    $r->assert(strpos($facets, '(!$_collapse || ($smarty.foreach.twFacets.index + $twOpenOffset) < 3)') !== false,
-        'open at rest: the first three, and any facet holding an active value');
-
-    /* The owner, the same day: « لا أنسى أني أريد نفس الفلتر الذي جاء في الصورة ». */
-    $r->assert(strpos($facets, '{foreach from=[0,1,2,3,4,5,6,7,8,9] item=twRank}') !== false,
-        'the column is ordered as drawn: Catégorie, Univers, Type, Style, Matière, Couleur, Dimensions, the rest, Prix last');
-    /* « أضف خانتي اللون والمقاس للزرابي » — Couleur then Dimensions, right after Matière. */
-    $colourAt = strpos($facets, "['Couleur principale', 'اللون الرئيسي']");
-    $sizeAt = strpos($facets, "['Dimensions', 'المقاس']");
-    $r->assert($colourAt !== false && $sizeAt !== false && $colourAt < $sizeAt
-        && strpos($facets, '{assign var=twR value=5}', $colourAt) < $sizeAt,
-        'Couleur principale ranks 5 and Dimensions 6, in French and in Arabic');
-    $rug = (string) @file_get_contents($moduleDir . '/bin/catalog/rug-colour-size.php');
-    $r->assert(strpos($rug, 'Rien n\'est estimé d\'après une photo') !== false && strpos($rug, '--rollback') !== false,
-        'rug sizes are copied from the product sheet, never estimated, and the script can take back what it wrote');
-    foreach (['Catégorie', 'التصنيف', 'Univers', 'العوالم', 'Type de tapis', 'نوع الزربية', 'Style / Collection', 'النمط / المجموعة', 'Réinitialiser tout', 'إعادة تعيين الكل'] as $label) {
-        $r->assert(strpos($facets, $label) !== false, 'the column says « ' . $label . ' »');
-    }
-    $r->assert(strpos($noComments($facets), 'id_feature') === false,
-        'facets are recognised by type and name, never by a feature id');
-    $r->assert(strpos($facets, 'data-name="{$facet.label}"') !== false,
-        'only the visible title is renamed: data-name keeps the label the filter URLs are built from');
-    $r->assert(strpos($facets, '$ts_shelf_strip') !== false && strpos($facets, 'tw-facet--shelves') !== false,
-        'a shelf ticks itself among its siblings, from the strip\'s own list');
-    $r->assert(strpos($js, 'function keepShelves()') !== false,
-        'and the block is put back after a re-render, which has no module variable');
-    $r->assert(strpos($facets, '{if $displayedFacets|count || $activeFilters|count}') !== false,
-        'the panel and its reset stay while a filter is active, even with no facet left to offer');
-
-    $chips = $read($moduleDir . '/../../themes/twiza/modules/ps_facetedsearch/views/templates/front/catalog/active-filters.tpl');
-    $r->assert(strpos($chips, 'id="js-active-search-filters"') !== false && strpos($chips, 'class="js-search-link tw-chip"') !== false
-        && strpos($chips, 'js-search-filters-clear-all') !== false,
-        'the chips keep the id and the two hooks classic\'s script swaps and listens to');
-    $r->assert(strpos($chips, 'Tout effacer') !== false && strpos($chips, 'مسح الكل') !== false,
-        '« Tout effacer » / « مسح الكل »');
-
-    $r->assert(preg_match('~function facetAccordion\(\).*?document\.addEventListener\(\'click\'.*?prestashop\.on\(\'updateProductList\'~s', $js) === 1,
-        'the accordion clicks by delegation and restores the visitor\'s choices after each re-render');
-    $r->assert(preg_match('~function filterToggle\(\).*?document\.addEventListener\(\'click\'.*?prestashop\.on\(\'updateProductList\'~s', $js) === 1,
-        'the filter switch too — its button is replaced with #js-product-list-top at every click');
-    $r->assert(strpos($js, "btn.addEventListener('click'") === false, 'no listener is left on an element the faceted search replaces');
-
-    /* ── AND THE CHANGE REACHES THE VISITOR ── the CDN keeps one copy per
-       Accept-Encoding well past max-age, so the theme's own files carry
-       their mtime. */
-    foreach (['stylesheets.tpl', 'javascript.tpl'] as $partial) {
-        $r->assert(strpos($read($theme . '/_partials/' . $partial), "{include file='_partials/tw-asset-stamp.tpl'") !== false,
-            $partial . ' stamps the theme\'s own files');
-    }
-    $stamp = $read($theme . '/_partials/tw-asset-stamp.tpl');
-    $r->assert(strpos($stamp, "'/themes/twiza/'") !== false && strpos($stamp, 'filemtime(') !== false && strpos($stamp, '{strip}') !== false,
-        'only this theme\'s files, by their mtime, and without a stray space inside the URL');
 });
 
 
@@ -46731,49 +46470,6 @@ $r->test('1040. The membership engine: what the rule adds and takes out, who ove
 
     $r->assert(strpos((string) file_get_contents($moduleDir . '/docs/DECISIONS.md'), 'Step 3a done — 2026-10-05') !== false,
         'DECISIONS.md records step 3a');
-});
-
-$r->test('1046. The business tree under « Art du Maroc »: a product placed by what it IS, read from its Type, its trade, its matter — never guessed (owner, 2026-10-06)', function (TestRunner $r) use ($moduleDir) {
-    $f = $moduleDir . '/bin/taxonomy/business-tree.php';
-    $r->assert(is_file($f), 'the script is kept with the module');
-    $src = (string) file_get_contents($f);
-    $code = strip_php_comments($src);
-
-    $r->assert(strpos($code, 'const ROOT = 186;') !== false, 'the tree grows under « Art du Maroc » (186)');
-    $r->assert(strpos($code, "\$rename(ROOT, 'Art du Maroc', 'فن المغرب'") !== false, 'decision 4: its French name is the one its Arabic and its address already had');
-    $r->assert(strpos($code, 'const F_TYPE = 7;') !== false && strpos($code, 'const F_MATTER = 4;') !== false,
-        'it reads the Type (feature 7) and the matter (feature 4)');
-
-    /* the rules, in their order: a shared Type by the trade, a craft object by its Type, an object of no stated matter by its matter */
-    $r->assert(strpos($code, "'Huile' => 'huiles'") !== false && strpos($code, "'Huile' => 'huiles-vinaigres'") !== false,
-        'an oil goes by its trade: cosmetic oil to « Huiles », food oil to « Huiles & vinaigres »');
-    $r->assert(strpos($code, "'Plateau' => '?'") !== false, 'a tray is decided by its matter');
-    $r->assert(strpos($code, "array_intersect(\$matters, ['Cuivre', 'Laiton', 'Argent'])") !== false, 'copper, brass and silver are dinanderie');
-    $r->assert(strpos($code, "\$type === 'Boîte' ? 'decoration' : null") !== false, 'and what the matter does not decide is not placed');
-    $r->assert(strpos($code, "\$unplaced[\$type === '' ? '(no Type)' : \$type][]") !== false, 'what is not placed is listed, not guessed');
-
-    /* additive and undoable */
-    $r->assert(strpos(substr($code, (int) strpos($code, '$L = [\'applied_at\'')), "->delete('category_product'") === false,
-        'ADDITIVE: applying it never removes a product\'s link');
-    $r->assert(strpos($code, "\$L['positions'] = (array) \$db->executeS(") !== false, 'the positions are photographed before anything moves');
-    $r->assert(strpos($code, "foreach (\$L['positions'] ?? [] as \$p)") !== false, 'and the rollback puts them back');
-    $r->assert(substr_count($code, '$save();') >= 4, 'each change is written to the ledger before it is made');
-    $r->assert(strpos($code, 'new Category()') !== false && strpos($code, '$c->add()') !== false && strpos($code, '$c->update()') !== false,
-        'categories are created and moved through PrestaShop\'s own object, which keeps the nested tree');
-    $r->assert(strpos($code, 'WHERE nleft >= nright') !== false, 'and the tree is checked after');
-
-    /* the default category, in its two rows, through one function */
-    $r->assertSame(3, substr_count($code, 'setDefaultCategory('), 'the default category is written by one function, used twice (apply, rollback)');
-    $r->assertSame(1, substr_count($code, 'product_shop'), 'the shop table is named once, inside it (test 637 holds the column to id_category_default)');
-
-    /* the ledger is not public */
-    $ht = (string) file_get_contents(dirname($moduleDir, 2) . '/.htaccess');
-    $r->assert(strpos($ht, 'RewriteRule \.applied\.json - [F,L,NC]') !== false && strpos($ht, 'RewriteRule ^modules/[^/]+/(bin|cli|tests)/ - [F,L,NC]') !== false,
-        'the script and its ledger answer 403 on the web');
-    $ledger = json_decode((string) @file_get_contents(dirname($f) . '/business-tree.applied.json'), true);
-    $r->assert(is_array($ledger) && isset($ledger['defaults'], $ledger['links'], $ledger['created'], $ledger['positions'], $ledger['unplaced']),
-        'the ledger of the 2026-10-06 run is kept, so it can be undone');
-    $r->assert(strpos((string) file_get_contents($moduleDir . '/docs/DECISIONS.md'), 'business tree — 2026-10-06') !== false, 'DECISIONS.md records it');
 });
 
 $r->test('1047. The split modules stand alone: each table created by its owner, and the partners asked, never read (twizasolidarity 1.75.0, twizauniverse 1.8.0, twizacontent 1.5.0)', function (TestRunner $r) use ($moduleDir) {
