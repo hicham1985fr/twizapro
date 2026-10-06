@@ -9141,3 +9141,15 @@ the chips on a tag page. **Next phases:** (2) the field in the category form,
   2, 100–500 Dh 30, with the chip Maison & Décoration 26. Seen in Chromium,
   FR, AR and the phone drawer. Test 1060. Phase 5 (Marketplace placement)
   next.
+- **Phase 5 done — 2026-10-06 (owner: « نعم، ابدأ بالمرحلة الخامسة »), twizasupertags 1.4.0.**
+  The tags of a type placed « on the Marketplace » show on the shop's root
+  category (`PS_HOME_CATEGORY`, no id in the code) as its row of families —
+  « Parcourir par famille / تصفّح حسب المجال », the theme's own cards, name
+  and count, each opening the tag's page — because the CPS §5 Super Tags ARE
+  the commercial families, and that row stood empty since twizatags was
+  switched off. Never two rows: twizatags' `ts_families` wins if it is ever
+  switched back on. Type A (« النوع أ ») was given the Marketplace place on
+  the module's screen (a checkbox, reversible); its names were left as they
+  are — visitors never read a type's name. Live in FR, AR and at phone width:
+  Tapis & Textile 52, Maison & Décoration 47, above « Nos univers ». Test
+  1061. The five phases of the owner's plan are done.
