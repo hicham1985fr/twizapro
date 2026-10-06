@@ -82,6 +82,10 @@ class TabInstaller
        `TaxonomyWordPolicy::flags()`). */
     public const TAXONOMY_TAB_CLASS = 'AdminTsTaxonomy';
 
+    /* RETIRED (1.76.0). The screen moved to twizakeywords (AdminTwizaKeywords),
+       which inherits this one's access rights; upgrade 1.76.0 deletes this
+       tab. Kept as a name so the upgrade and the tests can say so. */
+
     /* The main tags (أوسمة, CPS §5 Super Tags): which exist, where each one is
        offered as a door, and which products carry it. In الإعداد beside the
        badges and the keywords — the three ways the catalogue is described. */
@@ -211,7 +215,6 @@ class TabInstaller
             /* ── الإعداد · set once, read rarely ── */
             ['class' => self::SALES_POINTS_TAB_CLASS, 'parent' => self::SETUP_GROUP_CLASS, 'icon' => 'store'],
             ['class' => self::RECEIVING_TAB_CLASS, 'parent' => self::SETUP_GROUP_CLASS, 'icon' => 'local_shipping'],
-            ['class' => self::TAXONOMY_TAB_CLASS, 'parent' => self::SETUP_GROUP_CLASS, 'icon' => 'label'],
         ];
     }
 
@@ -285,14 +288,6 @@ class TabInstaller
                 'fr' => 'Réceptions',
                 'ar' => 'الاستلامات',
                 'en' => 'Receiving',
-            ],
-            /* « Mots-clés » rather than « Tags »: the screen is about the
-               vocabulary the search inherits, and a « tag » in this shop is
-               invisible to customers — no template renders one. */
-            self::TAXONOMY_TAB_CLASS => [
-                'fr' => 'Mots-clés et héritage',
-                'ar' => 'الكلماتُ المفتاحيّة والتوارث',
-                'en' => 'Keywords and inheritance',
             ],
             self::PROFILES_TAB_CLASS => [
                 'fr' => 'Profils à vérifier',

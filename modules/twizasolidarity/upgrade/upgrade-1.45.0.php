@@ -45,7 +45,6 @@
 declare(strict_types=1);
 
 use Twiza\Solidarity\Infrastructure\Persistence\SchemaVersionRepository;
-use Twiza\Solidarity\Infrastructure\Persistence\TaxonomyWordRepository;
 use Twiza\Solidarity\Infrastructure\PrestaShop\Logger;
 
 if (!defined('_PS_VERSION_')) {
@@ -63,8 +62,11 @@ function upgrade_module_1_45_0($module): bool
     $db = Db::getInstance();
     $logger = new Logger();
 
-    $word = _DB_PREFIX_ . TaxonomyWordRepository::TABLE_WORD;
-    $exclusion = _DB_PREFIX_ . TaxonomyWordRepository::TABLE_EXCLUSION;
+    /* Literals since 1.76.0: the repository left with the keywords for
+       twizakeywords, and a past upgrade must not depend on a class that may
+       not exist any more. */
+    $word = _DB_PREFIX_ . 'ts_taxonomy_word';
+    $exclusion = _DB_PREFIX_ . 'ts_taxonomy_exclusion';
 
     $statements = [
         $word => 'CREATE TABLE IF NOT EXISTS `' . $word . '` (

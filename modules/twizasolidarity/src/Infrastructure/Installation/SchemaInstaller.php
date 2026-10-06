@@ -180,12 +180,7 @@ class SchemaInstaller
            what strength, from when. An uninstall must not erase the record
            that a refusal had a reason. */
         'ts_partner_kind_rule',
-        /* v42 — CPS §16-2 and R8. A record that somebody decided a word may
-           not be inherited, or that a product does not take it. An exclusion
-           changes what a customer can find, so the decision outlives an
-           uninstall. */
-        'ts_taxonomy_word',
-        'ts_taxonomy_exclusion',
+        /* v42 — ts_taxonomy_word, ts_taxonomy_exclusion: twizakeywords' */
         /* v43 — ts_tag_placement: twizatags' (ADR-328) */
         /* v45 — commission, recorded only (ADR-292). An agreement is what TWIZA
            signed; an accrual is what it owes under it. Both outlive an
@@ -385,12 +380,7 @@ class SchemaInstaller
            what strength, from when. An uninstall must not erase the record
            that a refusal had a reason. */
         'ts_partner_kind_rule',
-        /* v42 — CPS §16-2 and R8. A record that somebody decided a word may
-           not be inherited, or that a product does not take it. An exclusion
-           changes what a customer can find, so the decision outlives an
-           uninstall. */
-        'ts_taxonomy_word',
-        'ts_taxonomy_exclusion',
+        /* v42 — ts_taxonomy_word, ts_taxonomy_exclusion: twizakeywords' */
         /* v43 — ts_tag_placement: twizatags' (ADR-328) */
         /* v45 — commission, recorded only (ADR-292). An agreement is what TWIZA
            signed; an accrual is what it owes under it. Both outlive an
@@ -701,10 +691,7 @@ class SchemaInstaller
         '41' => [],
 
         /* CPS §16-2 and R8 — the one flag with teeth, and the exclusion. */
-        '42' => [
-            'ts_taxonomy_word',
-            'ts_taxonomy_exclusion',
-        ],
+        '42' => [/* twizakeywords' now: a rollback of 42 drops nothing here */],
 
         /* The main tags (أوسمة) — where each one is offered. */
         '43' => [/* twizatags' now: a rollback of 43 drops nothing here */],

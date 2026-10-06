@@ -3328,91 +3328,9 @@ CREATE TABLE IF NOT EXISTS `PREFIX_ts_partner_kind_rule` (
   KEY `idx_ts_partner_kind_rule_lookup` (`rule_code`, `active`)
 ) ENGINE=ENGINE_TYPE DEFAULT CHARSET=utf8mb4;
 
-/* ── CPS §16-2 — the one tag flag that has teeth ──
+/* ts_taxonomy_word — owned by twizakeywords (its sql/install.sql) since the module split. */
 
-   Four flags are asked for. Three are answered without a column:
-   `visible_front` is structurally moot (no template renders a product tag),
-   `searchable` is true by construction (the word is in the index or it is not),
-   and `language` is already `ps_tag.id_lang`. Only `inheritable` is a decision
-   somebody takes, so only `inheritable` is stored.
-
-   ABSENCE MEANS INHERITABLE. 487 words are managed; a row each would be 487
-   rows saying « nothing decided ». This table's size is the number of decisions
-   taken, which is also the answer to « what has anyone actually changed ».
-
-   The key is the word NORMALISED the way `inherit.php` normalises it —
-   `Tools::replaceAccentedChars(mb_strtolower(trim($w)))`. A decision keyed any
-   other way is a decision the engine never finds. */
-CREATE TABLE IF NOT EXISTS `PREFIX_ts_taxonomy_word` (
-  `id_ts_taxonomy_word` INT UNSIGNED NOT NULL AUTO_INCREMENT,
-
-  /* Normalised. The display form is whatever `ps_tag` holds. */
-  `word` VARCHAR(128) NOT NULL,
-
-  `inheritable` TINYINT(1) UNSIGNED NOT NULL DEFAULT 1,
-  `policy_version` VARCHAR(32) NOT NULL DEFAULT '',
-  `note_internal` VARCHAR(255) NOT NULL DEFAULT '',
-
-  `decided_by_employee` INT UNSIGNED NOT NULL,
-  `decided_at` DATETIME NOT NULL,
-  `created_at` DATETIME NOT NULL,
-  `updated_at` DATETIME NOT NULL,
-
-  PRIMARY KEY (`id_ts_taxonomy_word`),
-  UNIQUE KEY `uq_ts_taxonomy_word` (`word`),
-  KEY `idx_ts_taxonomy_word_inheritable` (`inheritable`)
-) ENGINE=ENGINE_TYPE DEFAULT CHARSET=utf8mb4;
-
-/* ── CPS R8 — « Possibilité d'exclure un tag hérité au niveau produit » ──
-
-   The mechanism has existed in `bin/taxonomy/inherit.php` since phase 6 and
-   read `$V['inherit_exclude']`, a hardcoded array that has always been empty.
-   So the rule was implemented and unusable: only somebody editing a PHP file
-   could exercise it, which is not « au niveau produit » by anybody's reading.
-
-   One row is one refusal: this product does not take this word, whatever its
-   category, its feature values or its name would otherwise give it. It records
-   who refused and when, because an exclusion changes what a customer can find
-   and « why is this not searchable » must have an answer. */
-CREATE TABLE IF NOT EXISTS `PREFIX_ts_taxonomy_exclusion` (
-  `id_ts_taxonomy_exclusion` INT UNSIGNED NOT NULL AUTO_INCREMENT,
-
-  `id_product` INT UNSIGNED NOT NULL,
-
-  /* Normalised, exactly as in `ts_taxonomy_word`. */
-  `word` VARCHAR(128) NOT NULL,
-
-  `reason` VARCHAR(255) NOT NULL DEFAULT '',
-  `policy_version` VARCHAR(32) NOT NULL DEFAULT '',
-
-  `excluded_by_employee` INT UNSIGNED NOT NULL,
-  `excluded_at` DATETIME NOT NULL,
-
-  /* ── Allowing the word again does not erase that it was refused ──
-
-     An exclusion changed what a customer could find, so « why was this not
-     searchable in March » must have an answer in April. Revocation makes the
-     exclusion stop applying while the record survives — the same shape
-     `ts_badge_attestation` uses for a withdrawn verification, and the reason
-     guard 9 forbids a DELETE here. */
-  `revoked_by_employee` INT UNSIGNED NULL DEFAULT NULL,
-  `revoked_at` DATETIME NULL DEFAULT NULL,
-  `revoke_reason` VARCHAR(255) NOT NULL DEFAULT '',
-
-  `created_at` DATETIME NOT NULL,
-
-  /* ONE LIVE EXCLUSION PER (PRODUCT, WORD), by ADR-211's generated-column
-     trick: MySQL has no partial unique index, so the column carries the
-     product id while the exclusion is live and NULL once it is revoked. Any
-     number of revoked ones then coexist, and a word refused, allowed and
-     refused again keeps all three records. */
-  `live_product_key` INT UNSIGNED
-      GENERATED ALWAYS AS (IF(`revoked_at` IS NULL, `id_product`, NULL)) STORED,
-
-  PRIMARY KEY (`id_ts_taxonomy_exclusion`),
-  UNIQUE KEY `uq_ts_taxonomy_exclusion` (`live_product_key`, `word`),
-  KEY `idx_ts_taxonomy_exclusion_word` (`word`)
-) ENGINE=ENGINE_TYPE DEFAULT CHARSET=utf8mb4;
+/* ts_taxonomy_exclusion — owned by twizakeywords (its sql/install.sql) since the module split. */
 
 /* ts_tag_placement — owned by twizatags (its sql/install.sql) since the module split. */
 
