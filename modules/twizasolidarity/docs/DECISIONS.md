@@ -8982,3 +8982,40 @@ apply.
 **Tests:** twizakeywords 982, 1048–1053 (its own suite); twizauniverse 1054;
 twizasolidarity 982 keeps the migration's history; mutation: dropping the
 « typed by a person » guard fails four assertions.
+
+## ADR-332 addendum — Arabic search: ʿayn and hamza (2026-10-06, owner: « عالج البحث بالعربية »)
+
+**What was believed:** Arabic search failed because PrestaShop transliterates
+Arabic (TAXONOMY_PHASE2's open question). **What was measured:** the
+transliteration is harmless — the index and a query agree — except for two
+letters. PrestaShop's search page (`SearchProductSearchProvider`) calls
+`replaceAccentedChars()` on the query BEFORE `Search::find()`, and
+`sanitize()` then strips the marks that transliteration produced for ع (ʿ,
+U+02BF) and ء (ʾ, U+02BE) as punctuation. The index transliterates once, after
+that stripping, so it keeps them. Every Arabic word with ع or ء therefore
+found nothing (« عسل » → `sl`, too short; « بجعد », « ماء », « العناية ») or
+the wrong thing (« زعفران » → `z fran`, matching any word beginning with
+« fran »). 19 of the 89 Arabic words in active product names and short
+descriptions; 84 of the 5 846 words in the Arabic index. Words without those
+letters (زربية, جلابة, أركان) always worked.
+
+**Decision:** twizakeywords 1.1.0 ships `override/classes/Search.php`:
+`sanitize()` carries ʿ and ʾ through as a letters-only token and puts them
+back. Nothing else changes — every other string goes to PrestaShop's own
+sanitize untouched; no reindex (the index already held the right form).
+After: 0 of the 89 words disagree with their index form; عسل → the honeys,
+بجعد → the Boujaad rug, ماء, العناية, صناعة found; Latin and French queries
+unchanged. Topic 1055 proves it by behaviour; removing the protection fails
+three assertions.
+
+**Also:** the « no results » page printed « Search » and « Or start from one
+of our families: » in English on BOTH languages — translated (FR + AR) in
+`qb0j_translation`, the table the back office's translation screen writes.
+
+**Seen, not changed (the owner's):** the source « Type · Épices » hands down
+« safran / زعفران / saffron » to all 36 spices, so a saffron search lists
+cumin and pepper after the saffron — the argan mistake of D4 again (an
+ingredient is not a type). Moving those three words to a name term
+(« safran ») is one edit on the keywords screen. And an old address
+`/ar/recherche?s=…` redirects to `/ar/بحث` without the query — no page links
+to it; the search form uses `/ar/بحث`.
