@@ -1,0 +1,486 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xliff xmlns="urn:oasis:names:tc:xliff:document:1.2" version="1.2">
+  <file source-language="en-US" target-language="fr-FR" datatype="plaintext" original="not.available">
+    <header>
+      <tool tool-id="twizakeywords" tool-name="TWIZA Keywords"/>
+    </header>
+    <body>
+      <trans-unit id="321f8b8d84190f797eedc4768e3ea3ae0dd738d4" resname="%1$d products written: %2$d words added, %3$d links taken out, each product reindexed.">
+        <source>%1$d products written: %2$d words added, %3$d links taken out, each product reindexed.</source>
+        <target>Produits écrits : %1$d — mots ajoutés : %2$d, liens retirés : %3$d, chaque produit réindexé.</target>
+      </trans-unit>
+      <trans-unit id="0dc065ebd2027e71edb680a1f3b0909bbb67a883" resname="%d products">
+        <source>%d products</source>
+        <target>produits : %d</target>
+      </trans-unit>
+      <trans-unit id="061933c83a9e703bf388f0517c844ea35a335a63" resname="%d products are left: apply again.">
+        <source>%d products are left: apply again.</source>
+        <target>Il en reste — produits : %d. Appliquez à nouveau.</target>
+      </trans-unit>
+      <trans-unit id="fd0ad2a01a8c07e659bf306730ad9168b99a2dce" resname="%d words recorded for this source.">
+        <source>%d words recorded for this source.</source>
+        <target>Mots enregistrés pour cette source : %d.</target>
+      </trans-unit>
+      <trans-unit id="c8283858bcc3b177526d6494d3473232c4198308" resname="(default)">
+        <source>(default)</source>
+        <target>(par défaut)</target>
+      </trans-unit>
+      <trans-unit id="1d54a4e8a8e6d75eb1b7a2e3d22ef49965093d08" resname="A category hands its words to every product under it, at any depth. A word is never taken out of a product unless the engine wrote it.">
+        <source>A category hands its words to every product under it, at any depth. A word is never taken out of a product unless the engine wrote it.</source>
+        <target>Une catégorie transmet ses mots à chaque produit placé sous elle, à toute profondeur. Un mot n&apos;est jamais retiré d&apos;un produit si ce n&apos;est pas le moteur qui l&apos;a écrit.</target>
+      </trans-unit>
+      <trans-unit id="893d25e2f55d703e6cbd85b74be2458e6442e42a" resname="A module that hands down words did not answer, so nothing was written. Nothing is taken out on a silence.">
+        <source>A module that hands down words did not answer, so nothing was written. Nothing is taken out on a silence.</source>
+        <target>Un module qui transmet des mots n&apos;a pas répondu : rien n&apos;a été écrit. Rien n&apos;est retiré sur un silence.</target>
+      </trans-unit>
+      <trans-unit id="1b230eb30c4226aca041ae9611e5943b9cda3baa" resname="A module that hands down words did not answer, so the engine cannot say what would change, and writes nothing. Nothing is taken out on a silence.">
+        <source>A module that hands down words did not answer, so the engine cannot say what would change, and writes nothing. Nothing is taken out on a silence.</source>
+        <target>Un module qui transmet des mots n&apos;a pas répondu : le moteur ne peut pas dire ce qui changerait, et n&apos;écrit rien. Rien n&apos;est retiré sur un silence.</target>
+      </trans-unit>
+      <trans-unit id="f8dbbdd7e00f033d73b45a2906e7b1163e84e36c" resname="A module that hands down words did not answer, so these words cannot be shown right now.">
+        <source>A module that hands down words did not answer, so these words cannot be shown right now.</source>
+        <target>Un module qui transmet des mots n&apos;a pas répondu : ces mots ne peuvent pas être affichés pour l&apos;instant.</target>
+      </trans-unit>
+      <trans-unit id="8a65eb47e494ea3ccc99e65a732a48f6bc2f0815" resname="A term looked for in product names, e.g. argan">
+        <source>A term looked for in product names, e.g. argan</source>
+        <target>Un terme cherché dans le nom des produits, ex. argan</target>
+      </trans-unit>
+      <trans-unit id="bff485890421a4fa29297ab8c7dc99e3063c202b" resname="A word cannot contain &lt; &gt; { } a comma or a backslash.">
+        <source>A word cannot contain &lt; &gt; { } a comma or a backslash.</source>
+        <target>Un mot ne peut contenir ni &lt; &gt; { }, ni virgule, ni barre oblique inverse.</target>
+      </trans-unit>
+      <trans-unit id="4622efb164e8b17b0d5873179858b4038f848dd0" resname="A word is added in every language it is written for, so one word on one product can be several links.">
+        <source>A word is added in every language it is written for, so one word on one product can be several links.</source>
+        <target>Un mot est ajouté dans chaque langue pour laquelle il est écrit : un mot sur un produit peut donc faire plusieurs liens.</target>
+      </trans-unit>
+      <trans-unit id="3c64f185e55b57813d29236b5b6ea99a0c269dc5" resname="Add the words">
+        <source>Add the words</source>
+        <target>Ajouter les mots</target>
+      </trans-unit>
+      <trans-unit id="a840706c6ccea532b0e0cfc035b38d2e9fcae9cd" resname="Allow again">
+        <source>Allow again</source>
+        <target>Autoriser à nouveau</target>
+      </trans-unit>
+      <trans-unit id="c518fc2eb35d9efd76042675003b418e0eb3a8df" resname="Answered by">
+        <source>Answered by</source>
+        <target>Qui en décide</target>
+      </trans-unit>
+      <trans-unit id="a356cc87fc7be312dfd9aa3d6c11bafcf25c1922" resname="Apply now">
+        <source>Apply now</source>
+        <target>Appliquer maintenant</target>
+      </trans-unit>
+      <trans-unit id="beac12b9bf18502bfdd06956222925c45bdd0ea2" resname="Automatic: off">
+        <source>Automatic: off</source>
+        <target>Automatique : non</target>
+      </trans-unit>
+      <trans-unit id="301ad37b4b4847728ba7a2f8795654cb79cdb013" resname="Automatic: on">
+        <source>Automatic: on</source>
+        <target>Automatique : oui</target>
+      </trans-unit>
+      <trans-unit id="7ce5c604c286735b50b10f49c87845241bac60a2" resname="Carried, but from no source:">
+        <source>Carried, but from no source:</source>
+        <target>Portés, mais d&apos;aucune source :</target>
+      </trans-unit>
+      <trans-unit id="a3c686e711e4720f99b4562bb3dbaae7ab658cf2" resname="Category">
+        <source>Category</source>
+        <target>Catégorie</target>
+      </trans-unit>
+      <trans-unit id="9e8a458ba6d462906d2bf0a8a973373ca6d3d5d2" resname="Choose where the word comes from.">
+        <source>Choose where the word comes from.</source>
+        <target>Choisissez d&apos;où vient le mot.</target>
+      </trans-unit>
+      <trans-unit id="afe023447bee4594f9fe164273c3b16c074c351a" resname="Chosen for each word of a source: one language, or all of them.">
+        <source>Chosen for each word of a source: one language, or all of them.</source>
+        <target>Choisie pour chaque mot d&apos;une source : une langue, ou toutes.</target>
+      </trans-unit>
+      <trans-unit id="471f458f19ab452d45e89e775359ecb03e817498" resname="Enter a word.">
+        <source>Enter a word.</source>
+        <target>Saisissez un mot.</target>
+      </trans-unit>
+      <trans-unit id="e07d7a4020e07c386ce48833a48b68f0d602c7d9" resname="Enter the term to look for in a product name.">
+        <source>Enter the term to look for in a product name.</source>
+        <target>Saisissez le terme à chercher dans le nom d&apos;un produit.</target>
+      </trans-unit>
+      <trans-unit id="eb0a4c78c873eae085d347ed59db4399d14ee8c8" resname="Every language">
+        <source>Every language</source>
+        <target>Toutes les langues</target>
+      </trans-unit>
+      <trans-unit id="11715c55e0f1939931cbd4c6d9f66889ff59e1da" resname="Every product already carries its words. Nothing to write.">
+        <source>Every product already carries its words. Nothing to write.</source>
+        <target>Chaque produit porte déjà ses mots. Rien à écrire.</target>
+      </trans-unit>
+      <trans-unit id="ef8c3be048c41bfc03688f0468ee421981a1a010" resname="Excluded on">
+        <source>Excluded on</source>
+        <target>Exclu sur</target>
+      </trans-unit>
+      <trans-unit id="e30d42f7d101b5c267bfcd5816fc0d7de0dec004" resname="Exclusion recorded.">
+        <source>Exclusion recorded.</source>
+        <target>Exclusion enregistrée.</target>
+      </trans-unit>
+      <trans-unit id="7440043f2f5cc750eb4710b344fcdeb919d3681a" resname="Exclusions lifted since, and kept as a record:">
+        <source>Exclusions lifted since, and kept as a record:</source>
+        <target>Exclusions levées depuis, gardées comme trace :</target>
+      </trans-unit>
+      <trans-unit id="55cbfd1b6c7ae12a7a9b15b0bf5b4e13192552b8" resname="Explain">
+        <source>Explain</source>
+        <target>Expliquer</target>
+      </trans-unit>
+      <trans-unit id="54b09513cdeeb08ca98415adc0190cd596a0ccbb" resname="Feature value">
+        <source>Feature value</source>
+        <target>Valeur de caractéristique</target>
+      </trans-unit>
+      <trans-unit id="fa522632e247fb42a57706ce1b8b72cf697f6907" resname="Find a word">
+        <source>Find a word</source>
+        <target>Chercher un mot</target>
+      </trans-unit>
+      <trans-unit id="a774409a00c21de377cf8ed5c6a56b8547973042" resname="Flag">
+        <source>Flag</source>
+        <target>Indicateur</target>
+      </trans-unit>
+      <trans-unit id="3f66052a107eaf9bae7cad0f61fb462f47ec2c47" resname="From">
+        <source>From</source>
+        <target>Source</target>
+      </trans-unit>
+      <trans-unit id="197e99305023cfbdabb5604c645e5d315b51a396" resname="In the search">
+        <source>In the search</source>
+        <target>Dans la recherche</target>
+      </trans-unit>
+      <trans-unit id="663409c2def7e18ac3e9cf2820f4029a8db33a7a" resname="Inheritable">
+        <source>Inheritable</source>
+        <target>Héritable</target>
+      </trans-unit>
+      <trans-unit id="c623fa6899e988744a1fce729ef7c5e31d8ad76c" resname="Inherited search words">
+        <source>Inherited search words</source>
+        <target>Mots de recherche hérités</target>
+      </trans-unit>
+      <trans-unit id="1bf4b1278d54f642d62bcb6b4d151fa538d2266f" resname="Inherited word">
+        <source>Inherited word</source>
+        <target>Mot hérité</target>
+      </trans-unit>
+      <trans-unit id="8a387d5d416c2a55c7d5adc116916957d885f375" resname="It reaches the products when you apply.">
+        <source>It reaches the products when you apply.</source>
+        <target>Il atteindra les produits quand vous appliquerez.</target>
+      </trans-unit>
+      <trans-unit id="89b86ab0e66f527166d98df92ddbcf5416ed58f6" resname="Language">
+        <source>Language</source>
+        <target>Langue</target>
+      </trans-unit>
+      <trans-unit id="db07be184479f34078cd4fc76d248dc0975720e9" resname="Languages">
+        <source>Languages</source>
+        <target>Langues</target>
+      </trans-unit>
+      <trans-unit id="af21dc5099d029f03950ae35014f182a369fa506" resname="No product refuses a word today.">
+        <source>No product refuses a word today.</source>
+        <target>Aucun produit ne refuse de mot aujourd&apos;hui.</target>
+      </trans-unit>
+      <trans-unit id="5c5677d58e4b768aa66fe25105626031f9f3ae73" resname="No source hands a word down to this product.">
+        <source>No source hands a word down to this product.</source>
+        <target>Aucune source ne transmet de mot à ce produit.</target>
+      </trans-unit>
+      <trans-unit id="ea2b4919fc4f0ae5cc7d168d000c0ac81bf37706" resname="No source of this kind hands down a word yet.">
+        <source>No source of this kind hands down a word yet.</source>
+        <target>Aucune source de ce type ne transmet encore de mot.</target>
+      </trans-unit>
+      <trans-unit id="f7b0b3b596f68a44fc20545af8ae5e7b8d770d8c" resname="No template renders a product tag: 35 were read and none does. Hiding is structural here, so a flag would be wired to nothing.">
+        <source>No template renders a product tag: 35 were read and none does. Hiding is structural here, so a flag would be wired to nothing.</source>
+        <target>Aucun gabarit n&apos;affiche le tag d&apos;un produit : 35 ont été lus et aucun ne le fait. Le masquage est ici structurel, un indicateur ne serait relié à rien.</target>
+      </trans-unit>
+      <trans-unit id="8706f608796659e43747c593286d8801411309ec" resname="No word matches.">
+        <source>No word matches.</source>
+        <target>Aucun mot ne correspond.</target>
+      </trans-unit>
+      <trans-unit id="21d7a0186e56327085db66b3918aa4acb0cc0b7d" resname="Nothing is written until somebody applies. A word added to a source waits here, counted above.">
+        <source>Nothing is written until somebody applies. A word added to a source waits here, counted above.</source>
+        <target>Rien n&apos;est écrit tant que personne n&apos;applique. Un mot ajouté à une source attend ici, compté plus haut.</target>
+      </trans-unit>
+      <trans-unit id="ffaf3b45dad1b0e8df808c00a69051534c57916b" resname="One per line, or separated by ;">
+        <source>One per line, or separated by ;</source>
+        <target>Un par ligne, ou séparés par ;</target>
+      </trans-unit>
+      <trans-unit id="0b09c1e538f95ccb6867ec324e925c2ea7181bdf" resname="One product, explained">
+        <source>One product, explained</source>
+        <target>Un produit, expliqué</target>
+      </trans-unit>
+      <trans-unit id="9950d5a301eb8cd0e4ccdcb2ad08cb74d8bd41dc" resname="Open the keywords screen for this product">
+        <source>Open the keywords screen for this product</source>
+        <target>Ouvrir l&apos;écran des mots-clés pour ce produit</target>
+      </trans-unit>
+      <trans-unit id="dd3b86d1ef21b9fb2e1edc30f524e7afb491b1ad" resname="Product">
+        <source>Product</source>
+        <target>Produit</target>
+      </trans-unit>
+      <trans-unit id="7db8145885ade94b728688f7d7e2b18134a7cb2c" resname="Product id">
+        <source>Product id</source>
+        <target>Identifiant du produit</target>
+      </trans-unit>
+      <trans-unit id="fe0a091fdbfb3e9c31b7a1bd7975974938e702fa" resname="Products">
+        <source>Products</source>
+        <target>Produits</target>
+      </trans-unit>
+      <trans-unit id="596835d448742f2487f29ca0e5c17b0211d740cf" resname="Read-only. These words are found by the search and shown nowhere. Do not type them again on this product: change them on their source.">
+        <source>Read-only. These words are found by the search and shown nowhere. Do not type them again on this product: change them on their source.</source>
+        <target>Lecture seule. Ces mots sont trouvés par la recherche et affichés nulle part. Ne les ressaisissez pas sur ce produit : modifiez-les sur leur source.</target>
+      </trans-unit>
+      <trans-unit id="d5383ea7af4c07b2179943841725c113f9a3b33d" resname="Recorded">
+        <source>Recorded</source>
+        <target>Enregistré</target>
+      </trans-unit>
+      <trans-unit id="57b15732b0bca62d9d36e8c294baf841cc7e1065" resname="Recorded: this word may be inherited again.">
+        <source>Recorded: this word may be inherited again.</source>
+        <target>Enregistré : ce mot peut de nouveau être hérité.</target>
+      </trans-unit>
+      <trans-unit id="84258f28820a951fba3dc582cc27e78a59a606e6" resname="Recorded: this word will not be inherited.">
+        <source>Recorded: this word will not be inherited.</source>
+        <target>Enregistré : ce mot ne sera plus hérité.</target>
+      </trans-unit>
+      <trans-unit id="b85dd9aa909da750dfe218eba50605cf70c06c2d" resname="Refuse this word here">
+        <source>Refuse this word here</source>
+        <target>Refuser ce mot ici</target>
+      </trans-unit>
+      <trans-unit id="bce06414177f72ab70e6387b6af9f8ceef0d6049" resname="Search">
+        <source>Search</source>
+        <target>Chercher</target>
+      </trans-unit>
+      <trans-unit id="6da13addb000b67d42a6d66391713819e634149f" resname="Source">
+        <source>Source</source>
+        <target>Source</target>
+      </trans-unit>
+      <trans-unit id="50da56b16227770c33797da6cad44eb698b8f158" resname="Stop inheriting">
+        <source>Stop inheriting</source>
+        <target>Ne plus hériter</target>
+      </trans-unit>
+      <trans-unit id="d61b7f2364ca1a8f5d26413c9e6be87808adf244" resname="Switch off">
+        <source>Switch off</source>
+        <target>Désactiver</target>
+      </trans-unit>
+      <trans-unit id="bcdb919b512be22272f481fa467f5202992e87c4" resname="Switch on">
+        <source>Switch on</source>
+        <target>Activer</target>
+      </trans-unit>
+      <trans-unit id="e43752abfe493ea6556cacdcec4c2785cc18b607" resname="TWIZA Keywords">
+        <source>TWIZA Keywords</source>
+        <target>TWIZA Mots-clés</target>
+      </trans-unit>
+      <trans-unit id="0ef9ccc0237690babc1c396eb8772c0fafc228aa" resname="Take this word out of the source">
+        <source>Take this word out of the source</source>
+        <target>Retirer ce mot de la source</target>
+      </trans-unit>
+      <trans-unit id="621c4f6194eb79f02b7c668071ddf7e12a2cde03" resname="Term in the name">
+        <source>Term in the name</source>
+        <target>Terme dans le nom</target>
+      </trans-unit>
+      <trans-unit id="782430a7aa721971ecd9c15ab0a90b194aec0ab5" resname="That action is not available.">
+        <source>That action is not available.</source>
+        <target>Cette action n&apos;est pas disponible.</target>
+      </trans-unit>
+      <trans-unit id="3891b38e0022b4ee1cbc7ed8eb222b6fcd1a985f" resname="That decision could not be recorded.">
+        <source>That decision could not be recorded.</source>
+        <target>Cette décision n&apos;a pas pu être enregistrée.</target>
+      </trans-unit>
+      <trans-unit id="3498d31192aa03ec78dd04dbaa9d2a86b23a184f" resname="That exclusion could not be lifted.">
+        <source>That exclusion could not be lifted.</source>
+        <target>Cette exclusion n&apos;a pas pu être levée.</target>
+      </trans-unit>
+      <trans-unit id="cd9202ee19083d8b23cb54d441e4b6dbad3f8001" resname="That exclusion could not be recorded.">
+        <source>That exclusion could not be recorded.</source>
+        <target>Cette exclusion n&apos;a pas pu être enregistrée.</target>
+      </trans-unit>
+      <trans-unit id="515b91a48a66ed1a9584cfd34e5bfa0e212bee21" resname="That is longer than a tag can be (128 characters).">
+        <source>That is longer than a tag can be (128 characters).</source>
+        <target>C&apos;est plus long qu&apos;un tag ne peut l&apos;être (128 caractères).</target>
+      </trans-unit>
+      <trans-unit id="253a167fcfdab709808a7a0b4b178f05cd2052dc" resname="That word could not be taken out.">
+        <source>That word could not be taken out.</source>
+        <target>Ce mot n&apos;a pas pu être retiré.</target>
+      </trans-unit>
+      <trans-unit id="8fbb9a28bc2d178b2052abbf95c261da540d7f90" resname="The engine no longer writes by itself. Nothing changes until you apply.">
+        <source>The engine no longer writes by itself. Nothing changes until you apply.</source>
+        <target>Le moteur n&apos;écrit plus de lui-même. Rien ne change tant que vous n&apos;appliquez pas.</target>
+      </trans-unit>
+      <trans-unit id="9ef3ef7de6bdd6ee67ef991617f903729471bdc4" resname="The engine now writes by itself: when a product is saved, and every few minutes while the back office is in use.">
+        <source>The engine now writes by itself: when a product is saved, and every few minutes while the back office is in use.</source>
+        <target>Le moteur écrit désormais de lui-même : quand un produit est enregistré, et toutes les quelques minutes tant que le back-office est utilisé.</target>
+      </trans-unit>
+      <trans-unit id="4c2696546e822a614c4537c8556e1e99da60c39d" resname="The engine will carry it to the products within a few minutes.">
+        <source>The engine will carry it to the products within a few minutes.</source>
+        <target>Le moteur le portera aux produits d&apos;ici quelques minutes.</target>
+      </trans-unit>
+      <trans-unit id="bcdcd07f781522d7a7524c9da5757583a9c72e7f" resname="The engine writes when a product is saved, and every few minutes while the back office is in use.">
+        <source>The engine writes when a product is saved, and every few minutes while the back office is in use.</source>
+        <target>Le moteur écrit quand un produit est enregistré, et toutes les quelques minutes tant que le back-office est utilisé.</target>
+      </trans-unit>
+      <trans-unit id="13717214fceffb72c5bb9e7f43d37500afa298df" resname="The first products only — click a name to see every word of that product and where it comes from.">
+        <source>The first products only — click a name to see every word of that product and where it comes from.</source>
+        <target>Les premiers produits seulement — cliquez sur un nom pour voir chaque mot de ce produit et d&apos;où il vient.</target>
+      </trans-unit>
+      <trans-unit id="568f48dfee0f1327487d6a12867c9c4071469e04" resname="The inheritance engine">
+        <source>The inheritance engine</source>
+        <target>Le moteur d&apos;héritage</target>
+      </trans-unit>
+      <trans-unit id="367c70275b6c0acbf4812cf79bdaef23e4396146" resname="The invisible search words a product inherits from its categories, its features, its name and its univers, written once per source.">
+        <source>The invisible search words a product inherits from its categories, its features, its name and its univers, written once per source.</source>
+        <target>Les mots de recherche invisibles qu&apos;un produit hérite de ses catégories, de ses caractéristiques, de son nom et de son univers, écrits une fois par source.</target>
+      </trans-unit>
+      <trans-unit id="b7b7f3e994944f033f1deefc71b98033a12154bf" resname="The word could not be recorded.">
+        <source>The word could not be recorded.</source>
+        <target>Le mot n&apos;a pas pu être enregistré.</target>
+      </trans-unit>
+      <trans-unit id="1e83f7a0c2141083deebf3416b4f7c3497b03854" resname="The word is allowed here again, and the record that it was refused is kept.">
+        <source>The word is allowed here again, and the record that it was refused is kept.</source>
+        <target>Le mot est de nouveau autorisé ici, et la trace de son refus est conservée.</target>
+      </trans-unit>
+      <trans-unit id="d189d7408ca1a4c2cb9f61c9d76bb417fb8e6786" resname="The word is taken out of this source. The record is kept.">
+        <source>The word is taken out of this source. The record is kept.</source>
+        <target>Le mot est retiré de cette source. La trace est conservée.</target>
+      </trans-unit>
+      <trans-unit id="eb325f0d19d82e3ce95ca897ea5e0311db9a83db" resname="There is no product with that identifier.">
+        <source>There is no product with that identifier.</source>
+        <target>Aucun produit ne porte cet identifiant.</target>
+      </trans-unit>
+      <trans-unit id="7d72b99ab78773882a7e828db0e6205dbfbf50e8" resname="These words are what the search reads. A customer never sees one: no template on this shop renders a product tag, so a word here changes what can be FOUND and nothing about what is shown.">
+        <source>These words are what the search reads. A customer never sees one: no template on this shop renders a product tag, so a word here changes what can be FOUND and nothing about what is shown.</source>
+        <target>Ces mots sont ce que lit la recherche. Un client n&apos;en voit jamais aucun : aucun gabarit de cette boutique n&apos;affiche le tag d&apos;un produit, donc un mot ici change ce qui peut être TROUVÉ et rien de ce qui est affiché.</target>
+      </trans-unit>
+      <trans-unit id="aa4a80006e6fb1a0d7ebec1fc7840a1060a1d7d8" resname="This source already hands down that word.">
+        <source>This source already hands down that word.</source>
+        <target>Cette source transmet déjà ce mot.</target>
+      </trans-unit>
+      <trans-unit id="5ad11567d92a960ca7116884b58d9ad58e900743" resname="True by construction: the word is in the search index or it is not. Read from the index, so it cannot disagree with it.">
+        <source>True by construction: the word is in the search index or it is not. Read from the index, so it cannot disagree with it.</source>
+        <target>Vrai par construction : le mot est dans l&apos;index de recherche ou il n&apos;y est pas. Lu depuis l&apos;index, il ne peut pas le contredire.</target>
+      </trans-unit>
+      <trans-unit id="8b888e96ec16d4de5526407d2a859014cbe490cd" resname="Uninstalling removes the screen and the hooks only. Every source, word, decision and tag is kept. Continue?">
+        <source>Uninstalling removes the screen and the hooks only. Every source, word, decision and tag is kept. Continue?</source>
+        <target>La désinstallation retire seulement l&apos;écran et les hooks. Chaque source, mot, décision et tag est conservé. Continuer ?</target>
+      </trans-unit>
+      <trans-unit id="e150f49bfd13c7576bea0487694f9956f4472c4d" resname="Use this when a word is right for a source and wrong for one product of it. Stopping the word everywhere would cost every other product that needs it.">
+        <source>Use this when a word is right for a source and wrong for one product of it. Stopping the word everywhere would cost every other product that needs it.</source>
+        <target>Utilisez ceci quand un mot convient à une source et pas à l&apos;un de ses produits. Arrêter le mot partout coûterait à tous les autres produits qui en ont besoin.</target>
+      </trans-unit>
+      <trans-unit id="74bdf8767e5c193318fb97a27eeadbcf93832c24" resname="Where the words come from">
+        <source>Where the words come from</source>
+        <target>D&apos;où viennent les mots</target>
+      </trans-unit>
+      <trans-unit id="72b2b61964d4f0b570ba61bf5bd12b444fab3b68" resname="Whether the inheritance engine may add this word to a product from its category, its feature values or its name.">
+        <source>Whether the inheritance engine may add this word to a product from its category, its feature values or its name.</source>
+        <target>Si le moteur d&apos;héritage peut ajouter ce mot à un produit depuis sa catégorie, ses valeurs de caractéristiques ou son nom.</target>
+      </trans-unit>
+      <trans-unit id="21e2caea4476d26af34541ca7c909c7ff2fa4a7f" resname="Why">
+        <source>Why</source>
+        <target>Pourquoi</target>
+      </trans-unit>
+      <trans-unit id="cab02bdcf35c8e95214aee2a5df42344659cab28" resname="Why (recorded)">
+        <source>Why (recorded)</source>
+        <target>Pourquoi (enregistré)</target>
+      </trans-unit>
+      <trans-unit id="44363ccb8230b892c5ab09c35a02a4ea41ff9976" resname="Word">
+        <source>Word</source>
+        <target>Mot</target>
+      </trans-unit>
+      <trans-unit id="d26d55c7f815c82cf430c3915b3bb833d3f02e5e" resname="Words">
+        <source>Words</source>
+        <target>Mots</target>
+      </trans-unit>
+      <trans-unit id="d46983dffa05718e35393ec392da74409b2d56cc" resname="Words it hands down">
+        <source>Words it hands down</source>
+        <target>Mots qu&apos;elle transmet</target>
+      </trans-unit>
+      <trans-unit id="80d470adb6f90b0ca729a366479a2afbff7904cc" resname="Words refused on one product">
+        <source>Words refused on one product</source>
+        <target>Mots refusés sur un produit</target>
+      </trans-unit>
+      <trans-unit id="a519bdd647b483ac19c330227c50c45876e50dc7" resname="Words refused right now:">
+        <source>Words refused right now:</source>
+        <target>Mots refusés en ce moment :</target>
+      </trans-unit>
+      <trans-unit id="03d5c92ba62f8589091f31e4f7b7f71e11d3542e" resname="Words the catalogue carries">
+        <source>Words the catalogue carries</source>
+        <target>Mots que porte le catalogue</target>
+      </trans-unit>
+      <trans-unit id="d1f8e2fca4d0cc1953e47151ff1f94ebc5be92bb" resname="Words to add">
+        <source>Words to add</source>
+        <target>Mots à ajouter</target>
+      </trans-unit>
+      <trans-unit id="ee1d816faa3323c28458c9852e9814ef7aa5f28f" resname="Words to take out">
+        <source>Words to take out</source>
+        <target>Mots à retirer</target>
+      </trans-unit>
+      <trans-unit id="9418f1bd7dc473a5fd62e223d4abcddb1c736faf" resname="Write a word once, on the source it belongs to: every product of that source carries it. Do not type on a product a word its category, its Type or its univers already hands down.">
+        <source>Write a word once, on the source it belongs to: every product of that source carries it. Do not type on a product a word its category, its Type or its univers already hands down.</source>
+        <target>Écrivez un mot une seule fois, sur la source à laquelle il appartient : chaque produit de cette source le porte. Ne saisissez pas sur un produit un mot que sa catégorie, son Type ou son univers transmet déjà.</target>
+      </trans-unit>
+      <trans-unit id="22f7f062a19a5b61deb1101cdcbd2574dd93a528" resname="You do not have permission to do that here.">
+        <source>You do not have permission to do that here.</source>
+        <target>Vous n&apos;avez pas le droit de faire cela ici.</target>
+      </trans-unit>
+      <trans-unit id="791e0f6a6eadc5897a66a18a6a0dee9c5380a8c2" resname="a word with no decision is inheritable. A decision is never deleted, so a word allowed again keeps its record and is not counted here.">
+        <source>a word with no decision is inheritable. A decision is never deleted, so a word allowed again keeps its record and is not counted here.</source>
+        <target>un mot sans décision est héritable. Une décision n&apos;est jamais supprimée : un mot de nouveau autorisé garde sa trace et n&apos;est pas compté ici.</target>
+      </trans-unit>
+      <trans-unit id="4767b14a82229a4cfa7dc550171f3cc3763ecc76" resname="already in place">
+        <source>already in place</source>
+        <target>déjà en place</target>
+      </trans-unit>
+      <trans-unit id="252a32f2ff3a84b3e68ab97f93b418502a273444" resname="deleted product">
+        <source>deleted product</source>
+        <target>produit supprimé</target>
+      </trans-unit>
+      <trans-unit id="7e89f0c4db18aeba2aa6ecffa972828d86e06ba6" resname="links to take out">
+        <source>links to take out</source>
+        <target>liens à retirer</target>
+      </trans-unit>
+      <trans-unit id="619b14bfec23e3c9f16a31e422edfae26ac3cd46" resname="measured from the catalogue">
+        <source>measured from the catalogue</source>
+        <target>mesuré dans le catalogue</target>
+      </trans-unit>
+      <trans-unit id="fd1286353570c5703799ba76999323b7c7447b06" resname="no">
+        <source>no</source>
+        <target>non</target>
+      </trans-unit>
+      <trans-unit id="63e691ddec99784d79759010e7c72cfad619206d" resname="products to update">
+        <source>products to update</source>
+        <target>produits à mettre à jour</target>
+      </trans-unit>
+      <trans-unit id="0f3e374f2451282d7b3c5ac474952efc03186072" resname="structural — nothing to control">
+        <source>structural — nothing to control</source>
+        <target>structurel — rien à régler</target>
+      </trans-unit>
+      <trans-unit id="5d35fa6e1c6cb8ae65abb16464168ac914a7f0be" resname="the engine is not automatic: a word waiting is written when somebody applies.">
+        <source>the engine is not automatic: a word waiting is written when somebody applies.</source>
+        <target>le moteur n&apos;est pas automatique : un mot en attente est écrit quand quelqu&apos;un applique.</target>
+      </trans-unit>
+      <trans-unit id="0c099153822ae25d7e2eb80ad49a1c54a457a56f" resname="to be taken out">
+        <source>to be taken out</source>
+        <target>à retirer</target>
+      </trans-unit>
+      <trans-unit id="4686b108afb619224568ac2d3fa08324f00cea48" resname="typed by a person">
+        <source>typed by a person</source>
+        <target>saisi à la main</target>
+      </trans-unit>
+      <trans-unit id="0eb143b013a04dc756ff697043212c83ebaf4178" resname="typed by a person, never touched">
+        <source>typed by a person, never touched</source>
+        <target>saisis à la main, jamais touchés</target>
+      </trans-unit>
+      <trans-unit id="2e109a71f4d0dea0ae1038a6acd7f6ae9eb9de4d" resname="up to %d products per click">
+        <source>up to %d products per click</source>
+        <target>produits par clic, au plus : %d</target>
+      </trans-unit>
+      <trans-unit id="12625ba3c14eddfc43fddb76cbc069528cec8b7f" resname="waiting">
+        <source>waiting</source>
+        <target>en attente</target>
+      </trans-unit>
+      <trans-unit id="b0e6d329f71e4c6958ffd8131b0a38bad8701ebd" resname="words to add">
+        <source>words to add</source>
+        <target>mots à ajouter</target>
+      </trans-unit>
+      <trans-unit id="fb360f9c09ac8c5edb2f18be5de4e80ea4c430d0" resname="yes">
+        <source>yes</source>
+        <target>oui</target>
+      </trans-unit>
+      <trans-unit id="dc87f35f71156dd4ecabeb334ecec80a1a86deb3" resname="you, on this screen">
+        <source>you, on this screen</source>
+        <target>vous, sur cet écran</target>
+      </trans-unit>
+    </body>
+  </file>
+</xliff>
