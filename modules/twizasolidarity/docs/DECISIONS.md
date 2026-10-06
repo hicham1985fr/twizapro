@@ -9070,3 +9070,16 @@ of the rule fails three assertions.
 **Waiting on the owner:** the real types and where each shows; one example of
 the chips on a tag page. **Next phases:** (2) the field in the category form,
 (3) the tag page and its chips, (4) the filter, (5) the places.
+- **Phase 2 done — 2026-10-06 (owner: « نعم، ابدأ بالمرحلة الثانية »), twizasupertags 1.1.0.**
+  PrestaShop's own category form (create and edit) has a « Super Tags » field
+  (`actionCategoryFormBuilderModifier`, shown by the template's `form_rest`):
+  every tag as a checkbox, grouped by type, the category's own checked. A
+  script (`displayBackOfficeCategory`) shows only what the chosen parent
+  carries — all of them under the home — follows the parent as it changes in
+  the tree, and unchecks what it hides (tried in Chromium: four parents, four
+  right answers). The save (`actionAfter{Create,Update}CategoryFormHandler`)
+  checks the rule again: unchecked tags leave with their cascade, the subtree
+  is pruned in case the parent changed, the checked ones are given only when
+  allowed (a refused one is logged). A deleted category's assignments go
+  (`actionCategoryDelete`, children included). Tried on the real form service
+  with test rows, then deleted. Test 1058.
