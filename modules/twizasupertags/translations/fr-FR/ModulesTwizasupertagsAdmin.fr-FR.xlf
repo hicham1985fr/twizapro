@@ -245,6 +245,18 @@
         <source>the chips of a tag page</source>
         <target>les pastilles d’une page de tag</target>
       </trans-unit>
+      <trans-unit id="bb62bff7203b12faf46b6c9d7352779df925666b" resname="Super Tags">
+        <source>Super Tags</source>
+        <target>Super Tags</target>
+      </trans-unit>
+      <trans-unit id="34e4367f543b849c131565a02a71aa593d6c22d9" resname="Only the tags of the parent category can be chosen; a category directly under the home, among all. Its products carry them through their default category.">
+        <source>Only the tags of the parent category can be chosen; a category directly under the home, among all. Its products carry them through their default category.</source>
+        <target>Seuls les tags de la catégorie parente peuvent être choisis ; une catégorie placée directement sous l’accueil, parmi tous. Ses produits les portent par leur catégorie par défaut.</target>
+      </trans-unit>
+      <trans-unit id="8739cbeae2bc27bed23a94d7ba34fe0031d5acb4" resname="The parent category carries no tag: there is nothing to choose here. Give tags to the parent first.">
+        <source>The parent category carries no tag: there is nothing to choose here. Give tags to the parent first.</source>
+        <target>La catégorie parente ne porte aucun tag : il n’y a rien à choisir ici. Donnez d’abord des tags au parent.</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>
