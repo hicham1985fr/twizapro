@@ -26,86 +26,17 @@ CREATE TABLE IF NOT EXISTS `PREFIX_ts_schema_version` (
   KEY `idx_schema_version` (`schema_version`)
 ) ENGINE=ENGINE_TYPE DEFAULT CHARSET=utf8mb4;
 
-/* ── v2 — geography: region ──────────────────────────────────────────────── */
+/* ts_geo_region — owned by twizauniverse (its sql/install.sql) since the module split. */
 
-CREATE TABLE IF NOT EXISTS `PREFIX_ts_geo_region` (
-  `id_ts_geo_region` INT UNSIGNED NOT NULL AUTO_INCREMENT,
-  `code` VARCHAR(32) NOT NULL,
-  `active` TINYINT(1) UNSIGNED NOT NULL DEFAULT 1,
-  `position` INT UNSIGNED NOT NULL DEFAULT 0,
-  `created_at` DATETIME NOT NULL,
-  `updated_at` DATETIME NOT NULL,
-  PRIMARY KEY (`id_ts_geo_region`),
-  UNIQUE KEY `uq_ts_geo_region_code` (`code`),
-  KEY `idx_ts_geo_region_active` (`active`),
-  KEY `idx_ts_geo_region_position` (`position`)
-) ENGINE=ENGINE_TYPE DEFAULT CHARSET=utf8mb4;
+/* ts_geo_region_lang — owned by twizauniverse (its sql/install.sql) since the module split. */
 
-CREATE TABLE IF NOT EXISTS `PREFIX_ts_geo_region_lang` (
-  `id_ts_geo_region` INT UNSIGNED NOT NULL,
-  `id_lang` INT UNSIGNED NOT NULL,
-  `name` VARCHAR(128) NOT NULL,
-  PRIMARY KEY (`id_ts_geo_region`, `id_lang`),
-  KEY `idx_ts_geo_region_lang_name` (`id_lang`, `name`)
-) ENGINE=ENGINE_TYPE DEFAULT CHARSET=utf8mb4;
+/* ts_geo_province — owned by twizauniverse (its sql/install.sql) since the module split. */
 
-/* ── v2 — geography: province / prefecture ───────────────────────────────── */
+/* ts_geo_province_lang — owned by twizauniverse (its sql/install.sql) since the module split. */
 
-CREATE TABLE IF NOT EXISTS `PREFIX_ts_geo_province` (
-  `id_ts_geo_province` INT UNSIGNED NOT NULL AUTO_INCREMENT,
-  `id_ts_geo_region` INT UNSIGNED NOT NULL,
-  `code` VARCHAR(32) NOT NULL,
-  `area_type` VARCHAR(16) NOT NULL DEFAULT 'province',
-  `active` TINYINT(1) UNSIGNED NOT NULL DEFAULT 1,
-  `position` INT UNSIGNED NOT NULL DEFAULT 0,
-  `created_at` DATETIME NOT NULL,
-  `updated_at` DATETIME NOT NULL,
-  PRIMARY KEY (`id_ts_geo_province`),
-  UNIQUE KEY `uq_ts_geo_province_code` (`code`),
-  KEY `idx_ts_geo_province_region` (`id_ts_geo_region`),
-  KEY `idx_ts_geo_province_active` (`active`),
-  KEY `idx_ts_geo_province_type` (`area_type`),
-  KEY `idx_ts_geo_province_position` (`position`)
-) ENGINE=ENGINE_TYPE DEFAULT CHARSET=utf8mb4;
+/* ts_geo_city — owned by twizauniverse (its sql/install.sql) since the module split. */
 
-CREATE TABLE IF NOT EXISTS `PREFIX_ts_geo_province_lang` (
-  `id_ts_geo_province` INT UNSIGNED NOT NULL,
-  `id_lang` INT UNSIGNED NOT NULL,
-  `name` VARCHAR(128) NOT NULL,
-  PRIMARY KEY (`id_ts_geo_province`, `id_lang`),
-  KEY `idx_ts_geo_province_lang_name` (`id_lang`, `name`)
-) ENGINE=ENGINE_TYPE DEFAULT CHARSET=utf8mb4;
-
-/* ── v2 — geography: city ────────────────────────────────────────────────── */
-
-CREATE TABLE IF NOT EXISTS `PREFIX_ts_geo_city` (
-  `id_ts_geo_city` INT UNSIGNED NOT NULL AUTO_INCREMENT,
-  `id_ts_geo_region` INT UNSIGNED NOT NULL,
-  `id_ts_geo_province` INT UNSIGNED NULL DEFAULT NULL,
-  `code` VARCHAR(32) NULL DEFAULT NULL,
-  `postal_code` VARCHAR(16) NULL DEFAULT NULL,
-  `latitude` DECIMAL(10,7) NULL DEFAULT NULL,
-  `longitude` DECIMAL(10,7) NULL DEFAULT NULL,
-  `active` TINYINT(1) UNSIGNED NOT NULL DEFAULT 1,
-  `position` INT UNSIGNED NOT NULL DEFAULT 0,
-  `created_at` DATETIME NOT NULL,
-  `updated_at` DATETIME NOT NULL,
-  PRIMARY KEY (`id_ts_geo_city`),
-  UNIQUE KEY `uq_ts_geo_city_code` (`code`),
-  KEY `idx_ts_geo_city_region` (`id_ts_geo_region`),
-  KEY `idx_ts_geo_city_province` (`id_ts_geo_province`),
-  KEY `idx_ts_geo_city_active` (`active`),
-  KEY `idx_ts_geo_city_postal` (`postal_code`),
-  KEY `idx_ts_geo_city_position` (`position`)
-) ENGINE=ENGINE_TYPE DEFAULT CHARSET=utf8mb4;
-
-CREATE TABLE IF NOT EXISTS `PREFIX_ts_geo_city_lang` (
-  `id_ts_geo_city` INT UNSIGNED NOT NULL,
-  `id_lang` INT UNSIGNED NOT NULL,
-  `name` VARCHAR(128) NOT NULL,
-  PRIMARY KEY (`id_ts_geo_city`, `id_lang`),
-  KEY `idx_ts_geo_city_lang_name` (`id_lang`, `name`)
-) ENGINE=ENGINE_TYPE DEFAULT CHARSET=utf8mb4;
+/* ts_geo_city_lang — owned by twizauniverse (its sql/install.sql) since the module split. */
 
 /* ── v2 — cooperative ────────────────────────────────────────────────────── */
 
@@ -2834,69 +2765,9 @@ CREATE TABLE IF NOT EXISTS `PREFIX_ts_cooperative_profile_change` (
   KEY `idx_ts_profile_change_status` (`status`)
 ) ENGINE=ENGINE_TYPE DEFAULT CHARSET=utf8mb4;
 
-/* ── v24 — geography reference: alias and postcode (P17-B.2) ──────────────
-   Two tables, and neither replaces the region/province/city model that has
-   existed since schema 2. That model is adequate (§3); what was missing was
-   any way to get from what a customer TYPED to an entry inside it.
+/* ts_geo_alias — owned by twizauniverse (its sql/install.sql) since the module split. */
 
-   Both are EMPTY on install, and stay empty until an owner-accepted dataset
-   is imported. An empty reference means the resolver answers `unresolved`,
-   which is the truth about this installation rather than a fault (ADR-238). */
-
-CREATE TABLE IF NOT EXISTS `PREFIX_ts_geo_alias` (
-  `id_ts_geo_alias` INT UNSIGNED NOT NULL AUTO_INCREMENT,
-
-  /* WHAT THIS ALIAS IS AN ALIAS FOR. `Rabat` is legitimately both a city and
-     a prefecture, so a scope-less alias table would report a real duplicate
-     as a collision and refuse a correct import. */
-  `scope` VARCHAR(16) NOT NULL,
-  `id_target` INT UNSIGNED NOT NULL,
-
-  /* THE MATCHING KEY, stored already normalised so the resolver never
-     normalises the reference at read time — 12 regions is cheap, several
-     thousand localities on a checkout path is not (§22). */
-  `alias_normalised` VARCHAR(128) NOT NULL,
-  `alias_raw` VARCHAR(128) NOT NULL,
-
-  /* Which script the alias is written in, so a test can prove that every
-     cross-script match went through a row somebody accepted (§7). */
-  `script` VARCHAR(8) NOT NULL DEFAULT 'latin',
-  `source` VARCHAR(32) NOT NULL,
-  `created_at` DATETIME NOT NULL,
-
-  PRIMARY KEY (`id_ts_geo_alias`),
-  /* §8 — "aliases must map to exactly one canonical geography target". The
-     application checks it so the reason is readable; the index makes it true
-     even when somebody bypasses the application. */
-  UNIQUE KEY `uq_ts_geo_alias_key` (`scope`, `alias_normalised`),
-  KEY `idx_ts_geo_alias_target` (`scope`, `id_target`)
-) ENGINE=ENGINE_TYPE DEFAULT CHARSET=utf8mb4;
-
-CREATE TABLE IF NOT EXISTS `PREFIX_ts_geo_postcode` (
-  `id_ts_geo_postcode` INT UNSIGNED NOT NULL AUTO_INCREMENT,
-  `postcode` VARCHAR(8) NOT NULL,
-
-  /* THE CHAIN, DENORMALISED ON PURPOSE. A postcode resolution is one array
-     lookup and must not become a three-table join per address. The importer
-     verifies the chain before it is written, so the copy cannot drift into a
-     contradiction the way a cached join would. */
-  `id_ts_geo_region` INT UNSIGNED NOT NULL,
-  `id_ts_geo_province` INT UNSIGNED NULL DEFAULT NULL,
-  `id_ts_geo_city` INT UNSIGNED NULL DEFAULT NULL,
-
-  /* §9 — a postcode covering several localities keeps its region and gives up
-     its city. `is_ambiguous = 1` with a non-NULL city is refused at write
-     time, because that combination claims a precision the data does not have. */
-  `is_ambiguous` TINYINT(1) UNSIGNED NOT NULL DEFAULT 0,
-
-  `source` VARCHAR(32) NOT NULL,
-  `created_at` DATETIME NOT NULL,
-
-  PRIMARY KEY (`id_ts_geo_postcode`),
-  UNIQUE KEY `uq_ts_geo_postcode` (`postcode`),
-  KEY `idx_ts_geo_postcode_region` (`id_ts_geo_region`),
-  KEY `idx_ts_geo_postcode_city` (`id_ts_geo_city`)
-) ENGINE=ENGINE_TYPE DEFAULT CHARSET=utf8mb4;
+/* ts_geo_postcode — owned by twizauniverse (its sql/install.sql) since the module split. */
 
 /* ─────────────────────────────────────────────────────────────────────────
    P17-B.1 — the order outcome log.
@@ -3410,165 +3281,13 @@ CREATE TABLE IF NOT EXISTS `PREFIX_ts_pos_discount` (
   KEY `idx_ts_pos_discount_authorizer` (`authorized_by_employee`)
 ) ENGINE=ENGINE_TYPE DEFAULT CHARSET=utf8mb4;
 
-/* ── v39 — badges ─────────────────────────────────────────────────────────
+/* ts_badge — owned by twizabadges (its sql/install.sql) since the module split. */
 
-   A BADGE IS A SENTENCE TWIZA PRINTS ABOUT SOMETHING IT SELLS, AND THAT IS
-   WHY IT NEEDS ITS OWN TABLES.
+/* ts_badge_lang — owned by twizabadges (its sql/install.sql) since the module split. */
 
-   PrestaShop already has two mechanisms that look like this and neither can
-   carry it. `ps_tag` holds 0 rows and attaches only to products. `ps_feature`
-   holds 3 definitions used on 0 products and also attaches only to products —
-   no cooperative, no category, and nothing anywhere that distinguishes « this
-   is handmade », which is a description, from « this is certified organic »,
-   which is a claim somebody must stand behind.
+/* ts_badge_assignment — owned by twizabadges (its sql/install.sql) since the module split. */
 
-   THE DISTINCTION IS THE WHOLE POINT. A descriptive badge is published the
-   moment it is assigned. A CLAIM is invisible to every customer-facing path
-   until an employee has recorded what they saw and approved it, and it
-   disappears again the moment that approval is withdrawn. The catalogue
-   decides which kind a badge is; its NAME never does.
-*/
-
-CREATE TABLE IF NOT EXISTS `PREFIX_ts_badge` (
-  `id_ts_badge` INT UNSIGNED NOT NULL AUTO_INCREMENT,
-
-  /* The stable technical identity. Referenced by code in fixtures, in tests
-     and in any later filter, so it is unique and it never changes — the
-     display name is what changes. */
-  `code` VARCHAR(48) NOT NULL,
-
-  /* ── What it may be put on ──
-     A bit set rather than a row per type: a badge that is valid for a product
-     AND a category is ONE badge, and two rows would be two badges that drift.
-     Read through BadgeScope, which owns the bits. */
-  `entity_scope` INT UNSIGNED NOT NULL DEFAULT 0,
-
-  /* ── What kind of sentence it is ──
-     `descriptive` publishes on assignment. `claim` does not publish at all
-     until an attestation approves it. There is no third kind, and adding one
-     is a decision rather than a value. */
-  `semantics` VARCHAR(16) NOT NULL DEFAULT 'descriptive',
-
-  /* ── Does this badge say WHO MADE the object? ──
-
-     `semantics` already says whether a badge is a description or a claim.
-     This says something narrower and independent: that the assertion is about
-     AUTHORSHIP. « Fait main » is one; « Certifié BIO » is a claim too, and is
-     not — a certificate says how something was produced, not by whom.
-
-     It is a column rather than a list of codes in PHP because the meaning of
-     a badge lives in this catalogue, beside its tone and its icon, and a rule
-     keyed on a hardcoded code would silently miss the second handmade badge
-     somebody creates. */
-  `asserts_maker` TINYINT(1) UNSIGNED NOT NULL DEFAULT 0,
-
-  /* ── How it looks ──
-     A palette KEY, not a colour: a hex in the database is a hex nobody can
-     re-theme, and a contrast nobody can audit. The theme maps the key. */
-  `display_tone` VARCHAR(24) NOT NULL DEFAULT 'neutral',
-  /* An icon NAME from the theme's own set, or empty. Never a path, never
-     markup — a badge must never be able to inject either. */
-  `display_icon` VARCHAR(32) NOT NULL DEFAULT '',
-
-  `position` INT UNSIGNED NOT NULL DEFAULT 0,
-  `active` TINYINT(1) UNSIGNED NOT NULL DEFAULT 1,
-
-  `created_by_employee` INT UNSIGNED NULL DEFAULT NULL,
-  `updated_by_employee` INT UNSIGNED NULL DEFAULT NULL,
-  `created_at` DATETIME NOT NULL,
-  `updated_at` DATETIME NOT NULL,
-
-  PRIMARY KEY (`id_ts_badge`),
-  UNIQUE KEY `uq_ts_badge_code` (`code`),
-  KEY `idx_ts_badge_active` (`active`, `position`),
-  KEY `idx_ts_badge_semantics` (`semantics`)
-) ENGINE=ENGINE_TYPE DEFAULT CHARSET=utf8mb4;
-
-/* The words a customer reads. Arabic and French, and a missing translation is
-   an ABSENT ROW rather than an empty string — so the read path can fall back
-   deliberately instead of printing nothing and calling it a name. */
-CREATE TABLE IF NOT EXISTS `PREFIX_ts_badge_lang` (
-  `id_ts_badge` INT UNSIGNED NOT NULL,
-  `id_lang` INT UNSIGNED NOT NULL,
-  `name` VARCHAR(64) NOT NULL,
-  `short_description` VARCHAR(255) NOT NULL DEFAULT '',
-  PRIMARY KEY (`id_ts_badge`, `id_lang`),
-  KEY `idx_ts_badge_lang_name` (`id_lang`, `name`)
-) ENGINE=ENGINE_TYPE DEFAULT CHARSET=utf8mb4;
-
-/* ── One badge on one thing ──
-
-   `entity_type` is a word from BadgeEntityType and `entity_id` is an id in
-   PrestaShop's table for products and categories, or in `ts_cooperative` for
-   cooperatives. NOT a foreign key, deliberately: this module declares none
-   anywhere (topic 19), and an assignment must survive a product being
-   archived so the history of what was claimed remains readable.
-
-   The unique key is the rule « no duplicates » made impossible rather than
-   checked. Whether the TYPE is allowed at all is `entity_scope`'s job, and
-   the service asks before it writes — an index cannot read a bit set. */
-CREATE TABLE IF NOT EXISTS `PREFIX_ts_badge_assignment` (
-  `id_ts_badge_assignment` INT UNSIGNED NOT NULL AUTO_INCREMENT,
-  `id_ts_badge` INT UNSIGNED NOT NULL,
-  `entity_type` VARCHAR(16) NOT NULL,
-  `entity_id` INT UNSIGNED NOT NULL,
-
-  /* Why this thing carries this badge. Read by an employee reviewing the
-     assignment, never by a customer. */
-  `note_internal` VARCHAR(255) NOT NULL DEFAULT '',
-
-  `assigned_by_employee` INT UNSIGNED NOT NULL,
-  `created_at` DATETIME NOT NULL,
-  `updated_at` DATETIME NOT NULL,
-
-  PRIMARY KEY (`id_ts_badge_assignment`),
-  UNIQUE KEY `uq_ts_badge_assignment` (`id_ts_badge`, `entity_type`, `entity_id`),
-  KEY `idx_ts_badge_assignment_entity` (`entity_type`, `entity_id`),
-  KEY `idx_ts_badge_assignment_badge` (`id_ts_badge`)
-) ENGINE=ENGINE_TYPE DEFAULT CHARSET=utf8mb4;
-
-/* ── What somebody actually saw ──
-
-   An attestation is the reason a CLAIM may be shown. It names the employee
-   who approved it, when, and what they looked at — and `evidence_reference`
-   is a POINTER (a file reference, a certificate number, a register entry),
-   never a document and never anything a customer-facing path reads. SSP-2's
-   rule holds: the trail is auditable without the evidence being publishable.
-
-   Withdrawal does not delete it. `withdrawn_at` makes the claim stop being
-   published while the record of it having once been approved survives, which
-   is the only version of this that can be audited afterwards.
-
-   ONE LIVE ATTESTATION PER ASSIGNMENT, by the same generated-column trick
-   ADR-211 proved for membership: the column carries the assignment id while
-   the attestation is live and NULL once it is withdrawn, so any number of
-   withdrawn ones coexist under a unique index. */
-CREATE TABLE IF NOT EXISTS `PREFIX_ts_badge_attestation` (
-  `id_ts_badge_attestation` INT UNSIGNED NOT NULL AUTO_INCREMENT,
-  `id_ts_badge_assignment` INT UNSIGNED NOT NULL,
-
-  `basis` VARCHAR(255) NOT NULL,
-  `evidence_reference` VARCHAR(128) NOT NULL DEFAULT '',
-
-  `approved_by_employee` INT UNSIGNED NOT NULL,
-  `approved_at` DATETIME NOT NULL,
-  `expires_at` DATETIME NULL DEFAULT NULL,
-
-  `withdrawn_by_employee` INT UNSIGNED NULL DEFAULT NULL,
-  `withdrawn_at` DATETIME NULL DEFAULT NULL,
-  `withdrawn_reason` VARCHAR(255) NOT NULL DEFAULT '',
-
-  `created_at` DATETIME NOT NULL,
-  `updated_at` DATETIME NOT NULL,
-
-  `live_assignment_key` INT UNSIGNED
-      GENERATED ALWAYS AS (IF(`withdrawn_at` IS NULL, `id_ts_badge_assignment`, NULL)) STORED,
-
-  PRIMARY KEY (`id_ts_badge_attestation`),
-  UNIQUE KEY `uq_ts_badge_attestation_live` (`live_assignment_key`),
-  KEY `idx_ts_badge_attestation_assignment` (`id_ts_badge_assignment`),
-  KEY `idx_ts_badge_attestation_expiry` (`expires_at`)
-) ENGINE=ENGINE_TYPE DEFAULT CHARSET=utf8mb4;
+/* ts_badge_attestation — owned by twizabadges (its sql/install.sql) since the module split. */
 
 /* ── The truth rules, and how hard each one bites ──
 
@@ -3695,32 +3414,7 @@ CREATE TABLE IF NOT EXISTS `PREFIX_ts_taxonomy_exclusion` (
   KEY `idx_ts_taxonomy_exclusion_word` (`word`)
 ) ENGINE=ENGINE_TYPE DEFAULT CHARSET=utf8mb4;
 
-/* ── Schema 43 — WHERE a main tag (وسم) is offered as a door ──
-
-   A main tag is a PrestaShop category under « Familles commerciales » (CPS §5
-   Super Tags): membership is `category_product`, and a category already gives
-   it a URL, SEO and filters. What a category cannot say is WHERE the tag is
-   shown as a door — the home page (id_context 0), a rayon, a commercial family
-   or a univers — and in what order. The KIND of place is not stored: it is
-   read from the context category's parent (TagContext::kindOf), so it cannot
-   disagree with the tree.
-
-   One row per (tag, place). A door is switched off (`active` = 0), never
-   deleted: which door stood where is merchandising history. */
-CREATE TABLE IF NOT EXISTS `PREFIX_ts_tag_placement` (
-  `id_ts_tag_placement` INT UNSIGNED NOT NULL AUTO_INCREMENT,
-  `id_category_tag` INT UNSIGNED NOT NULL,
-  `id_context` INT UNSIGNED NOT NULL DEFAULT 0,
-  `position` INT UNSIGNED NOT NULL DEFAULT 0,
-  `active` TINYINT(1) UNSIGNED NOT NULL DEFAULT 1,
-  `created_by_employee` INT UNSIGNED NOT NULL,
-  `updated_by_employee` INT UNSIGNED NOT NULL,
-  `created_at` DATETIME NOT NULL,
-  `updated_at` DATETIME NOT NULL,
-  PRIMARY KEY (`id_ts_tag_placement`),
-  UNIQUE KEY `uq_ts_tag_placement` (`id_category_tag`, `id_context`),
-  KEY `idx_ts_tag_placement_context` (`id_context`, `active`, `position`)
-) ENGINE=ENGINE_TYPE DEFAULT CHARSET=utf8mb4;
+/* ts_tag_placement — owned by twizatags (its sql/install.sql) since the module split. */
 
 /* ── Schema 45 — COMMISSION, RECORDED AND NEVER PAID BY CODE (ADR-292) ──
 
@@ -4410,73 +4104,8 @@ CREATE TABLE IF NOT EXISTS `PREFIX_ts_point_hours_request` (
   KEY `idx_ts_point_hours_partner` (`id_ts_cooperative`, `status`)
 ) ENGINE=ENGINE_TYPE DEFAULT CHARSET=utf8mb4;
 
-/*
- * v62 — a main tag inherited from a rayon, with manual exceptions (ADR-323).
- *
- * The owner, 2026-10-01: « موافق، ابدأ ببناء الوراثة مع الاستثناءات اليدوية ».
- * Three tables, none ever deleted from: a rule or an exception is withdrawn
- * (who, when), and the ledger lets a link go by switching its row off.
- *
- *   ts_tag_rule              a tag inherits from a category and its whole
- *                            subtree (nleft/nright), so a sub-rayon added
- *                            later is covered. One row per (tag, source):
- *                            switching a rule back on reuses it.
- *   ts_tag_product_override  a person's exception for one (product, tag):
- *                            `include` — it carries the tag whatever its
- *                            rayon; `exclude` — never, even inherited, and
- *                            a written reason is required. One live row per
- *                            pair, by the database.
- *   ts_tag_inherited         the engine's ledger: the (product, tag) links
- *                            that exist BECAUSE of a rule — written by it, or
- *                            found already there and adopted. The engine
- *                            removes only these, which is what makes it safe
- *                            next to the ~980 links families-v2 wrote.
- */
-CREATE TABLE IF NOT EXISTS `PREFIX_ts_tag_rule` (
-  `id_ts_tag_rule` INT UNSIGNED NOT NULL AUTO_INCREMENT,
-  `id_category_tag` INT UNSIGNED NOT NULL,
-  `id_category_source` INT UNSIGNED NOT NULL,
-  `active` TINYINT(1) UNSIGNED NOT NULL DEFAULT 1,
-  `created_by_employee` INT UNSIGNED NOT NULL,
-  `created_at` DATETIME NOT NULL,
-  `withdrawn_by_employee` INT UNSIGNED NULL DEFAULT NULL,
-  `withdrawn_at` DATETIME NULL DEFAULT NULL,
-  `reactivated_by_employee` INT UNSIGNED NULL DEFAULT NULL,
-  `reactivated_at` DATETIME NULL DEFAULT NULL,
-  PRIMARY KEY (`id_ts_tag_rule`),
-  UNIQUE KEY `uq_ts_tag_rule` (`id_category_tag`, `id_category_source`),
-  KEY `idx_ts_tag_rule_active` (`active`, `id_category_tag`)
-) ENGINE=ENGINE_TYPE DEFAULT CHARSET=utf8mb4;
+/* ts_tag_rule — owned by twizatags (its sql/install.sql) since the module split. */
 
-CREATE TABLE IF NOT EXISTS `PREFIX_ts_tag_product_override` (
-  `id_ts_tag_product_override` INT UNSIGNED NOT NULL AUTO_INCREMENT,
-  `id_product` INT UNSIGNED NOT NULL,
-  `id_category_tag` INT UNSIGNED NOT NULL,
-  `mode` VARCHAR(8) NOT NULL,
-  `reason` VARCHAR(255) NULL DEFAULT NULL,
-  `active` TINYINT(1) UNSIGNED NOT NULL DEFAULT 1,
-  `created_by_employee` INT UNSIGNED NOT NULL,
-  `created_at` DATETIME NOT NULL,
-  `withdrawn_by_employee` INT UNSIGNED NULL DEFAULT NULL,
-  `withdrawn_at` DATETIME NULL DEFAULT NULL,
-  `live_key` VARCHAR(24) GENERATED ALWAYS AS (IF(`active` = 1, CONCAT(`id_product`, ':', `id_category_tag`), NULL)) STORED,
-  PRIMARY KEY (`id_ts_tag_product_override`),
-  UNIQUE KEY `uq_ts_tag_override_live` (`live_key`),
-  KEY `idx_ts_tag_override_tag` (`id_category_tag`, `active`),
-  KEY `idx_ts_tag_override_product` (`id_product`, `active`)
-) ENGINE=ENGINE_TYPE DEFAULT CHARSET=utf8mb4;
+/* ts_tag_product_override — owned by twizatags (its sql/install.sql) since the module split. */
 
-CREATE TABLE IF NOT EXISTS `PREFIX_ts_tag_inherited` (
-  `id_ts_tag_inherited` INT UNSIGNED NOT NULL AUTO_INCREMENT,
-  `id_product` INT UNSIGNED NOT NULL,
-  `id_category_tag` INT UNSIGNED NOT NULL,
-  `id_category_source` INT UNSIGNED NOT NULL,
-  `origin` VARCHAR(8) NOT NULL,
-  `active` TINYINT(1) UNSIGNED NOT NULL DEFAULT 1,
-  `held_at` DATETIME NOT NULL,
-  `released_at` DATETIME NULL DEFAULT NULL,
-  `release_reason` VARCHAR(16) NULL DEFAULT NULL,
-  PRIMARY KEY (`id_ts_tag_inherited`),
-  UNIQUE KEY `uq_ts_tag_inherited` (`id_product`, `id_category_tag`),
-  KEY `idx_ts_tag_inherited_tag` (`id_category_tag`, `active`)
-) ENGINE=ENGINE_TYPE DEFAULT CHARSET=utf8mb4;
+/* ts_tag_inherited — owned by twizatags (its sql/install.sql) since the module split. */

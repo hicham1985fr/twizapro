@@ -84,6 +84,11 @@ class TwizaSolidarity extends Module
         $this->author = 'TWIZA';
         $this->need_instance = 0;
         $this->bootstrap = true;
+        /* A partner stands in a region, a province and a city, and those
+           tables are twizauniverse's (ADR-331): it is installed first, and
+           this module no longer creates them. The badges are not a
+           dependency — BadgesModule asks whether they are there. */
+        $this->dependencies = ['twizauniverse'];
 
         parent::__construct();
 

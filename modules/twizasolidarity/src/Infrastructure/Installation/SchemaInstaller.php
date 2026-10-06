@@ -30,18 +30,20 @@ class SchemaInstaller
     /**
      * Every table this module owns, WITHOUT prefix.
      *
+     * NOT HERE, ON PURPOSE: the eight ts_geo_* tables (twizauniverse, ADR-331),
+     * the four ts_badge* (twizabadges, ADR-327) and the four ts_tag_* (twizatags,
+     * ADR-328). This module created them, and they kept their names and data
+     * when they moved; each is now created by its own module's install.sql,
+     * and listing it here would let this installer's rollback drop another
+     * module's table. The geography is read here every day, so twizauniverse
+     * is a declared dependency; the badges are asked for through BadgesModule.
+     *
      * @var string[]
      */
     public const OWNED_TABLES = [
         /* schema 1 — technical */
         SchemaVersionRepository::TABLE,
-        /* schema 2 — geography and cooperatives */
-        'ts_geo_region',
-        'ts_geo_region_lang',
-        'ts_geo_province',
-        'ts_geo_province_lang',
-        'ts_geo_city',
-        'ts_geo_city_lang',
+        /* schema 2 — cooperatives (the geography beside them is twizauniverse's) */
         'ts_cooperative',
         'ts_cooperative_lang',
         /* schema 3 — sales points and storage locations */
@@ -144,9 +146,7 @@ class SchemaInstaller
         'ts_cooperative_capability',
         'ts_cooperative_category',
         'ts_cooperative_profile_change',
-        /* schema 24 — the geography resolver's reference */
-        'ts_geo_alias',
-        'ts_geo_postcode',
+        /* schema 24 — ts_geo_alias, ts_geo_postcode: twizauniverse's */
         /* schema 25 — the append-only order outcome log */
         'ts_order_outcome',
         /* schema 26 — structured cancellation decisions */
@@ -174,14 +174,7 @@ class SchemaInstaller
         'ts_till_tender',
         'ts_pos_discount',
 
-        /* v39 — badges. Business data: an assignment records that TWIZA
-           said something about a product, and an attestation records who
-           stood behind a claim and when it was withdrawn. Dropping either
-           would erase the answer to « who said this was certified ». */
-        'ts_badge',
-        'ts_badge_lang',
-        'ts_badge_assignment',
-        'ts_badge_attestation',
+        /* v39 — the four ts_badge* tables: twizabadges' (ADR-327) */
         /* v40 — the truth rules: TWIZA decided that a partner declaring it
            does not make what it supplies must name who does. Which rule, at
            what strength, from when. An uninstall must not erase the record
@@ -193,10 +186,7 @@ class SchemaInstaller
            uninstall. */
         'ts_taxonomy_word',
         'ts_taxonomy_exclusion',
-        /* v43 — where each main tag (وسم) stands as a door. A merchandising
-           decision somebody took; switched off, never deleted, and kept
-           across an uninstall like the badges it sits beside. */
-        'ts_tag_placement',
+        /* v43 — ts_tag_placement: twizatags' (ADR-328) */
         /* v45 — commission, recorded only (ADR-292). An agreement is what TWIZA
            signed; an accrual is what it owes under it. Both outlive an
            uninstall: « why was this partner paid that » must keep an answer. */
@@ -252,10 +242,7 @@ class SchemaInstaller
         'ts_speciality_declaration',
         /* v61 — a point's weekly hours, proposed then applied (ADR-322). */
         'ts_point_hours_request',
-        /* v62 — a main tag inherited from a rayon, with exceptions (ADR-323). */
-        'ts_tag_rule',
-        'ts_tag_product_override',
-        'ts_tag_inherited',
+        /* v62 — the retired tag inheritance (ADR-323): twizatags' (ADR-328) */
     ];
 
     /**
@@ -268,12 +255,6 @@ class SchemaInstaller
      */
     public const BUSINESS_TABLES = [
         'ts_sales_point_user',
-        'ts_geo_region',
-        'ts_geo_region_lang',
-        'ts_geo_province',
-        'ts_geo_province_lang',
-        'ts_geo_city',
-        'ts_geo_city_lang',
         'ts_cooperative',
         'ts_cooperative_lang',
         'ts_sales_point',
@@ -373,12 +354,7 @@ class SchemaInstaller
         'ts_cooperative_capability',
         'ts_cooperative_category',
         'ts_cooperative_profile_change',
-        /* schema 24 — reference geography an owner supplied and TWIZA
-           accepted. It is not derived from anything and cannot be
-           regenerated, so an uninstall that dropped it would throw away
-           work somebody did rather than a cache (P17-B.2). */
-        'ts_geo_alias',
-        'ts_geo_postcode',
+        /* schema 24 — ts_geo_alias, ts_geo_postcode: twizauniverse's */
         /* schema 25 — how this store's orders were read, and under which
            mapping version. Append-only evidence that cannot be recomputed:
            re-deriving it later would produce today's reading of history,
@@ -403,14 +379,7 @@ class SchemaInstaller
         'ts_till_tender',
         'ts_pos_discount',
 
-        /* v39 — badges. Business data: an assignment records that TWIZA
-           said something about a product, and an attestation records who
-           stood behind a claim and when it was withdrawn. Dropping either
-           would erase the answer to « who said this was certified ». */
-        'ts_badge',
-        'ts_badge_lang',
-        'ts_badge_assignment',
-        'ts_badge_attestation',
+        /* v39 — the four ts_badge* tables: twizabadges' (ADR-327) */
         /* v40 — the truth rules: TWIZA decided that a partner declaring it
            does not make what it supplies must name who does. Which rule, at
            what strength, from when. An uninstall must not erase the record
@@ -422,10 +391,7 @@ class SchemaInstaller
            uninstall. */
         'ts_taxonomy_word',
         'ts_taxonomy_exclusion',
-        /* v43 — where each main tag (وسم) stands as a door. A merchandising
-           decision somebody took; switched off, never deleted, and kept
-           across an uninstall like the badges it sits beside. */
-        'ts_tag_placement',
+        /* v43 — ts_tag_placement: twizatags' (ADR-328) */
         /* v45 — commission, recorded only (ADR-292). An agreement is what TWIZA
            signed; an accrual is what it owes under it. Both outlive an
            uninstall: « why was this partner paid that » must keep an answer. */
@@ -481,10 +447,7 @@ class SchemaInstaller
         'ts_speciality_declaration',
         /* v61 — a point's weekly hours, proposed then applied (ADR-322). */
         'ts_point_hours_request',
-        /* v62 — a main tag inherited from a rayon, with exceptions (ADR-323). */
-        'ts_tag_rule',
-        'ts_tag_product_override',
-        'ts_tag_inherited',
+        /* v62 — the retired tag inheritance (ADR-323): twizatags' (ADR-328) */
     ];
 
     /**
@@ -496,12 +459,6 @@ class SchemaInstaller
     public const TABLES_BY_SCHEMA_VERSION = [
         '1' => [SchemaVersionRepository::TABLE],
         '2' => [
-            'ts_geo_region',
-            'ts_geo_region_lang',
-            'ts_geo_province',
-            'ts_geo_province_lang',
-            'ts_geo_city',
-            'ts_geo_city_lang',
             'ts_cooperative',
             'ts_cooperative_lang',
         ],
@@ -631,10 +588,7 @@ class SchemaInstaller
            Two tables, both EMPTY until an owner-accepted dataset is imported.
            They do not replace the schema-2 region/province/city model; they
            are the missing bridge from a typed address into it. */
-        '24' => [
-            'ts_geo_alias',
-            'ts_geo_postcode',
-        ],
+        '24' => [/* twizauniverse's now: a rollback of 24 drops nothing here */],
         /* Schema 25 — the order outcome log (P17-B.1, ADR-242…244). ONE
            table, append-only, and empty on arrival: eight of this store's
            31 order states still await an owner decision, so nothing is
@@ -732,12 +686,7 @@ class SchemaInstaller
         ],
         /* Badges. A catalogue, its words, what carries what, and the
            attestation a claim needs before a customer sees it. */
-        '39' => [
-            'ts_badge',
-            'ts_badge_lang',
-            'ts_badge_assignment',
-            'ts_badge_attestation',
-        ],
+        '39' => [/* twizabadges' now: a rollback of 39 drops nothing here */],
 
         /* The two truth rules and the dial that says how hard each bites. */
         '40' => [
@@ -758,9 +707,7 @@ class SchemaInstaller
         ],
 
         /* The main tags (أوسمة) — where each one is offered. */
-        '43' => [
-            'ts_tag_placement',
-        ],
+        '43' => [/* twizatags' now: a rollback of 43 drops nothing here */],
 
         /* Schema 44 — no table: two columns that make the three partner roles
            of Profils Twiza.xlsx which supply nothing readable — who referred a
@@ -863,11 +810,7 @@ class SchemaInstaller
         ],
 
         /* A main tag inherited from a rayon, with manual exceptions (ADR-323). */
-        '62' => [
-            'ts_tag_rule',
-            'ts_tag_product_override',
-            'ts_tag_inherited',
-        ],
+        '62' => [/* twizatags' now: a rollback of 62 drops nothing here */],
     ];
 
     /** @var \Db */

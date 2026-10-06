@@ -1181,11 +1181,14 @@ $r->test('22. The 0.3.0 migration is additive and idempotent', function (TestRun
        string lookup still resolves, for the same normalisation reason. */
     assert_schema_map_stops_at_declared($r, 'the 0.3.0 migration');
     $r->assertSame(
-        8,
+        2,
         count(SchemaInstaller::TABLES_BY_SCHEMA_VERSION['2']),
         'a string lookup of schema version 2 still resolves'
     );
-    $r->assertSame(8, count(SchemaInstaller::TABLES_BY_SCHEMA_VERSION['2']), 'schema 2 introduces 8 tables');
+    /* Schema 2 created eight tables; the six of the geography are twizauniverse's
+       since the module split, and this registry lists only what this module owns. */
+    $r->assertSame(['ts_cooperative', 'ts_cooperative_lang'], SchemaInstaller::TABLES_BY_SCHEMA_VERSION['2'],
+        'schema 2 introduces the cooperatives here, the geography beside them having moved');
 });
 
 /* ── 23. Diagnostics remain read-only ─────────────────────────────────── */
@@ -4331,7 +4334,7 @@ $r->test('86. Schema 1 remains technical only — no business entity', function 
 $r->test('87. Schema 2 contains no sales point — those arrive only at schema 3', function (TestRunner $r) {
     $schemaTwo = SchemaInstaller::TABLES_BY_SCHEMA_VERSION['2'];
 
-    $r->assertSame(8, count($schemaTwo), 'schema 2 introduces exactly 8 tables');
+    $r->assertSame(2, count($schemaTwo), 'schema 2 introduces exactly 2 tables here (its six geography tables are twizauniverse\'s)');
 
     foreach (['ts_sales_point', 'ts_sales_point_lang', 'ts_sales_point_hours',
               'ts_storage_location', 'ts_storage_location_lang'] as $p3Table) {
@@ -4345,9 +4348,12 @@ $r->test('87. Schema 2 contains no sales point — those arrive only at schema 3
         );
     }
 
-    /* Geography and cooperatives stayed where they were. */
-    foreach (['ts_geo_region', 'ts_geo_province', 'ts_geo_city', 'ts_cooperative'] as $p2Table) {
-        $r->assert(in_array($p2Table, $schemaTwo, true), $p2Table . ' is still in schema 2');
+    /* The cooperatives stayed where they were; the geography moved to its own module. */
+    $r->assert(in_array('ts_cooperative', $schemaTwo, true), 'ts_cooperative is still in schema 2');
+    $universeSql = (string) file_get_contents(twiza_universe_dir() . '/sql/install.sql');
+    foreach (['ts_geo_region', 'ts_geo_province', 'ts_geo_city'] as $p2Table) {
+        $r->assert(!in_array($p2Table, $schemaTwo, true) && strpos($universeSql, 'PREFIX_' . $p2Table . '` (') !== false,
+            $p2Table . ' is created by twizauniverse, not here');
     }
 
     /* The three slices do not overlap: every table belongs to exactly one. */
@@ -42416,8 +42422,12 @@ function (TestRunner $r) use ($moduleDir) {
     $r->assertSame('tw-badge--neutral', $tone::cssModifier('whatever-this-is'),
         'and an unknown tone falls back rather than emitting itself into markup');
 
-    /* ── 6. THE SCHEMA SAYS ALL OF IT ─────────────────────────────────*/
-    $sql = strip_sql_comments((string) file_get_contents($moduleDir . '/sql/install.sql'));
+    /* ── 6. THE SCHEMA SAYS ALL OF IT ─────────────────────────────────
+       In twizabadges' install.sql since the module split (ADR-327): the
+       badge tables are not created here any more. */
+    $sql = strip_sql_comments((string) file_get_contents(twiza_badges_dir() . '/sql/install.sql'));
+    $r->assert(strpos((string) file_get_contents($moduleDir . '/sql/install.sql'), 'PREFIX_ts_badge') === false,
+        'and this module\'s install.sql no longer creates them');
 
     foreach (['ts_badge', 'ts_badge_lang', 'ts_badge_assignment', 'ts_badge_attestation'] as $table) {
         $r->assert(strpos($sql, 'PREFIX_' . $table . '`') !== false,
@@ -46293,12 +46303,14 @@ $r->test('1018. Inheritance from a rayon is retired — its links stayed, its ru
     }
 
     /* ── the tables stay, as history ── */
-    $r->assertSame(['ts_tag_rule', 'ts_tag_product_override', 'ts_tag_inherited'],
-        \Twiza\Solidarity\Infrastructure\Installation\SchemaInstaller::TABLES_BY_SCHEMA_VERSION['62'] ?? [], 'schema 62 still owns the three tables');
-    $sql = (string) file_get_contents($moduleDir . '/sql/install.sql');
+    $r->assertSame([],
+        \Twiza\Solidarity\Infrastructure\Installation\SchemaInstaller::TABLES_BY_SCHEMA_VERSION['62'] ?? null, 'schema 62 owns none of them here any more');
+    $sql = (string) file_get_contents($tags . '/sql/install.sql');
     $r->assert(strpos($sql, 'UNIQUE KEY `uq_ts_tag_rule` (`id_category_tag`, `id_category_source`)') !== false
         && strpos($sql, 'UNIQUE KEY `uq_ts_tag_inherited` (`id_product`, `id_category_tag`)') !== false,
-        'and install.sql still creates them');
+        'twizatags\' install.sql creates them, the module that reads their history');
+    $r->assert(strpos((string) file_get_contents($moduleDir . '/sql/install.sql'), 'PREFIX_ts_tag_') === false,
+        'and this module\'s no longer does');
 
     /* ── the history is read, never written ── */
     $history = strip_php_comments((string) file_get_contents($tags . '/src/Infrastructure/RuleHistoryRepository.php'));
