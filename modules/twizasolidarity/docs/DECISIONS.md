@@ -9212,3 +9212,14 @@ What followed, by the owner's choice when asked:
   by position now, and choose among all tags as before.
 - Not changed: twizatags' offline scripts (`bin/taxonomy/*`) still name 186
   as the business tree's root; twizatags is off.
+- **The business-tree script follows — 2026-10-06 (owner: « عدّل سكربت الشجرة المهنية ليعتبر التصنيف الرئيسي جذراً »).**
+  `twizatags/bin/taxonomy/business-tree.php` takes `PS_HOME_CATEGORY` as its
+  root instead of 186, and never renames it (it is the Marketplace; the
+  first run's renaming of 186 stays in its ledger). Moving a category, on
+  apply and on rollback, now hands `Category::update()` the groups it has —
+  an empty `groupBox` would have reset its access to the three default
+  groups. Dry run on the flattened tree: 783 placed, 123 not, the category
+  table unchanged. Its `--rollback` undoes its own ledger only, not this
+  ADR — the header says where the state before ADR-334 is kept. The older
+  one-off scripts beside it (split186, pass2, trades, survey, facets-all,
+  export-ar) still name 186: they describe what was done, and are not rerun.
