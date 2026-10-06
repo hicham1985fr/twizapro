@@ -3205,28 +3205,39 @@ class Twizacontent extends Module
         ];
     }
 
-    /** Active direct children of the marketplace root that own ≥1 active product. */
+    /**
+     * ONE row: the marketplace root itself, holding ≥1 active product in its
+     * tree (owner, 2026-10-06). It used to be the root's direct children — one
+     * child, « Art du Maroc », until the trades under it were made top
+     * categories and it was switched off; that would have turned « Sélection
+     * TWIZA » and « Acheter par univers » into twelve rows. The owner chose one
+     * row that opens the Marketplace, with the Marketplace's best sellers.
+     */
     private function universCategories($idLang)
     {
         $idShop = (int) $this->context->shop->id;
         $sql = 'SELECT c.id_category, cl.name, cl.link_rewrite, cl.description,
                     (SELECT COUNT(DISTINCT cp2.id_product)
                      FROM ' . _DB_PREFIX_ . 'category_product cp2
+                     INNER JOIN ' . _DB_PREFIX_ . 'category c2
+                        ON c2.id_category = cp2.id_category AND c2.active = 1
+                       AND c2.nleft >= c.nleft AND c2.nright <= c.nright
                      INNER JOIN ' . _DB_PREFIX_ . 'product_shop ps2
-                        ON ps2.id_product = cp2.id_product AND ps2.id_shop = ' . $idShop . ' AND ps2.active = 1
-                     WHERE cp2.id_category = c.id_category) AS nb_products
+                        ON ps2.id_product = cp2.id_product AND ps2.id_shop = ' . $idShop . ' AND ps2.active = 1) AS nb_products
                 FROM ' . _DB_PREFIX_ . 'category c
                 INNER JOIN ' . _DB_PREFIX_ . 'category_lang cl
                     ON cl.id_category = c.id_category AND cl.id_lang = ' . (int) $idLang . ' AND cl.id_shop = ' . $idShop . '
                 INNER JOIN ' . _DB_PREFIX_ . 'category_shop cs
                     ON cs.id_category = c.id_category AND cs.id_shop = ' . $idShop . '
-                WHERE c.id_parent = ' . (int) $this->mapId('marketplace') . '
+                WHERE c.id_category = ' . (int) $this->mapId('marketplace') . '
                     AND c.active = 1
                     AND EXISTS (
                         SELECT 1 FROM ' . _DB_PREFIX_ . 'category_product cp
+                        INNER JOIN ' . _DB_PREFIX_ . 'category c3
+                            ON c3.id_category = cp.id_category AND c3.active = 1
+                           AND c3.nleft >= c.nleft AND c3.nright <= c.nright
                         INNER JOIN ' . _DB_PREFIX_ . 'product p ON p.id_product = cp.id_product AND p.active = 1
                         INNER JOIN ' . _DB_PREFIX_ . 'product_shop ps ON ps.id_product = p.id_product AND ps.id_shop = ' . $idShop . ' AND ps.active = 1
-                        WHERE cp.id_category = c.id_category
                     )
                 ORDER BY cs.position ASC, c.id_category ASC';
         $rows = Db::getInstance()->executeS($sql);
@@ -3411,17 +3422,30 @@ class Twizacontent extends Module
         return $out;
     }
 
-    /** Top best-seller products in a category (fallback: newest). */
+    /**
+     * Top best-seller products in a category AND the active categories under
+     * it (fallback: newest) — the Marketplace's own products are spread over
+     * its tree, only a handful sit on it directly.
+     */
     private function universBestSellers($idCategory, $idLang)
     {
         $idShop = (int) $this->context->shop->id;
+        $root = Db::getInstance()->getRow('SELECT nleft, nright FROM ' . _DB_PREFIX_ . 'category WHERE id_category = ' . (int) $idCategory);
+        if (!$root) {
+            return [];
+        }
         $sql = 'SELECT p.id_product, pl.name, pl.link_rewrite, p.id_manufacturer
-                FROM ' . _DB_PREFIX_ . 'category_product cp
-                INNER JOIN ' . _DB_PREFIX_ . 'product p ON p.id_product = cp.id_product AND p.active = 1
+                FROM ' . _DB_PREFIX_ . 'product p
+                INNER JOIN (SELECT DISTINCT cp.id_product
+                            FROM ' . _DB_PREFIX_ . 'category_product cp
+                            INNER JOIN ' . _DB_PREFIX_ . 'category c
+                                ON c.id_category = cp.id_category AND c.active = 1
+                               AND c.nleft >= ' . (int) $root['nleft'] . ' AND c.nright <= ' . (int) $root['nright'] . ') tree
+                    ON tree.id_product = p.id_product
                 INNER JOIN ' . _DB_PREFIX_ . 'product_shop ps ON ps.id_product = p.id_product AND ps.id_shop = ' . $idShop . ' AND ps.active = 1
                 INNER JOIN ' . _DB_PREFIX_ . 'product_lang pl ON pl.id_product = p.id_product AND pl.id_lang = ' . (int) $idLang . ' AND pl.id_shop = ' . $idShop . '
                 LEFT JOIN ' . _DB_PREFIX_ . 'product_sale sale ON sale.id_product = p.id_product
-                WHERE cp.id_category = ' . (int) $idCategory . '
+                WHERE p.active = 1
                 ORDER BY COALESCE(sale.sale_nbr, 0) DESC, p.date_add DESC
                 LIMIT ' . (int) self::UNIVERS_SEL_LIMIT;
         $rows = Db::getInstance()->executeS($sql);
