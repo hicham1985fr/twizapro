@@ -9167,3 +9167,15 @@ the chips on a tag page. **Next phases:** (2) the field in the category form,
   other packs and coffrets are spread over Miel, Cheveux, Savons, Huiles,
   Bijoux and Couscous — tagging those would call 56 honeys gifts. Left to
   the owner: a category for each, or a placement by product.
+- **« Catégorie » in the tag filter — 2026-10-06 (owner: « نعم، أضف عامل التصنيف »).**
+  First in the panel, as on a category page (FR Catégorie, AR التصنيف): the
+  default categories of the page's products — the module's one rule of
+  membership — each counted with the other filters applied
+  (`?categorie=134,279`). Live: Tapis & Textile ▸ Tapis 24, + Laine 6
+  (SQL alike); Art de la table ▸ Dinanderie 10. Test 1062. Found on the way:
+  a renamed tag's 301 dropped the address's parameters, so a filtered link
+  landed on the bare page — it now carries chip, filters, sort and page.
+  Noted, not touched: between 20:02 and 20:03 employee 1 gave Art de la
+  table to Art du Textile and Tissus, took Tapis & Textile off Linge de
+  maison, and renamed tag 1 « tag Tapis & Textile » in French (its address
+  became /fr/tag/1-tag-tapis-textile; the old one 301s).
