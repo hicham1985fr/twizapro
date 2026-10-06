@@ -9035,3 +9035,38 @@ to it; the search form uses `/ar/بحث`.
   908 products, every active product indexed). `TS_KEYWORDS_AUTO = 1`: the
   engine follows every product save and runs a batch of 60 every 5 minutes
   while the back office is in use.
+
+### ADR-333 — Super Tags: a tag is an index over the categories, chosen among the parent's (twizasupertags)
+
+**Context — 2026-10-06.** The owner switched TWIZA Tags principaux (twizatags,
+ADR-328) off — « لم أقتنع تماما بالفكرة » — and kept it aside, data intact.
+With it stopped: the collection bar under the header, the shelf sync, the 301s
+of merged categories, the collection-narrowed search. The collection
+categories (203–210) still answer as ordinary categories with their filter.
+
+**Decision (owner's design, three answers given 2026-10-06).**
+1. A **tag** has a name per language and belongs to one **type**; the type
+   says where its tags are shown (the Marketplace, the bar under the header,
+   the chips of a tag page — switches, filled by the owner).
+2. A tag is given to **categories**, never to a product. **A product carries
+   the tags of its DEFAULT category** (owner) — not of every category it is
+   linked to, because the business tree links each product to its parents too.
+3. A category chooses **among its parent's tags**; a top category (directly
+   under the shop's home) among all. Taking a tag off a parent takes it off
+   every category under it (the screen says how many first); a category moved
+   under a parent that lacks one of its tags loses it (« prune », offered on
+   the screen when the tree no longer agrees). Every assignment and removal
+   is logged with its reason.
+4. The tag page's filter is **built by this module** (owner), not borrowed
+   from ps_facetedsearch, which only serves category pages.
+5. Module name **twizasupertags** (owner).
+
+**Phase 1 done:** tables, rule, screen (« Super Tags » in Setup), FR + AR;
+installed with `bin/console`, tables empty. Tried end to end on the live tree
+with test rows (186 → 188 → 134: a refusal, the warned counts, the cascade
+logged), then the rows deleted. Tests 1056–1057 (its own suite); a mutation
+of the rule fails three assertions.
+
+**Waiting on the owner:** the real types and where each shows; one example of
+the chips on a tag page. **Next phases:** (2) the field in the category form,
+(3) the tag page and its chips, (4) the filter, (5) the places.
