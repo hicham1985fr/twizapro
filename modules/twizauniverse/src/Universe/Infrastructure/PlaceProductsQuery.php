@@ -4,11 +4,12 @@
  *
  * ┌────────────────────────────────────────────────────────────────────────┐
  * │  « Products of the place » are those offered by a partner standing in │
- * │  it, on the SAME terms as the membership rule (MembershipRuleQuery):   │
- * │  an approved, active partner that is not a demonstration partner, an  │
- * │  approved or draft offer — and here, a product the shop shows (active,│
+ * │  it, from the SAME answer as the membership rule (Partners::supply(): │
+ * │  which partner is public and which offer counts are the partner       │
+ * │  module's rules) — and here, a product the shop shows (active,        │
  * │  visible in the catalogue). No category condition: a place shows all  │
- * │  it makes.                                                             │
+ * │  it makes. No full answer from the partners: an empty place, never a  │
+ * │  broken page.                                                          │
  * │                                                                        │
  * │  The partner stays internal: the page counts partners, never names    │
  * │  one, and no product is labelled with its maker.                      │
@@ -22,6 +23,7 @@ declare(strict_types=1);
 namespace Twiza\Universe\Universe\Infrastructure;
 
 use Db;
+use Twiza\Universe\Extension\Partners;
 use Twiza\Universe\Universe\Domain\Scope;
 
 if (!defined('_PS_VERSION_')) {
@@ -38,43 +40,55 @@ final class PlaceProductsQuery
         $this->db = $db ?: Db::getInstance();
     }
 
-    /** FROM … WHERE for the partners standing in a place (aliases co, gc). */
-    private function partnersIn(string $level, int $id): string
+    /** A place's scope, as the membership rule reads one. The country is not a place page. */
+    private static function scope(string $level, int $id): array
     {
-        $where = MembershipRuleQuery::placeCondition([['level' => $level, 'id_place' => $id]]);
-
-        if ($where === '' || $level === Scope::COUNTRY) {
-            $where = '0';
-        }
-
-        return ' FROM `' . _DB_PREFIX_ . 'ts_cooperative` co
-              LEFT JOIN `' . _DB_PREFIX_ . 'ts_geo_city` gc ON gc.`id_ts_geo_city` = co.`id_ts_geo_city`
-             WHERE co.`active` = 1 AND co.`status` = \'approved\'
-               AND IFNULL(co.`external_source`, \'\') <> \'' . pSQL(MembershipRuleQuery::DEMO_MARKER) . '\'
-               AND ' . $where;
+        return $level === Scope::COUNTRY ? [] : [['level' => $level, 'id_place' => $id]];
     }
 
-    private function productsIn(string $level, int $id): string
+    /**
+     * The products offered from this place, before the shop's own conditions:
+     * id_product => [id_city of each partner that offers it].
+     *
+     * @return array<int, int[]>
+     */
+    private function offered(string $level, int $id): array
     {
-        $states = implode(', ', array_map(static function (string $s): string {
-            return '\'' . pSQL($s) . '\'';
-        }, MembershipRuleQuery::OFFER_STATES));
+        $scope = self::scope($level, $id);
+        $out = [];
 
-        return ' FROM `' . _DB_PREFIX_ . 'product` p
-             WHERE p.`active` = 1 AND p.`visibility` IN (\'both\', \'catalog\')
-               AND EXISTS (SELECT 1 FROM `' . _DB_PREFIX_ . 'ts_cooperative_product_offer` o
-                            WHERE o.`id_product` = p.`id_product` AND o.`status` IN (' . $states . ')
-                              AND o.`id_ts_cooperative` IN (SELECT co.`id_ts_cooperative`' . $this->partnersIn($level, $id) . '))';
+        foreach ($scope === [] ? [] : (Partners::supply() ?? []) as $r) {
+            if (Partners::standsIn($r, $scope)) {
+                $out[$r['id_product']][] = $r['id_city'];
+            }
+        }
+
+        return $out;
+    }
+
+    /** WHERE for the products the shop shows, among these. */
+    private static function shown(array $ids): string
+    {
+        return $ids === [] ? '0' : 'p.`active` = 1 AND p.`visibility` IN (\'both\', \'catalog\')
+               AND p.`id_product` IN (' . implode(', ', array_map('intval', $ids)) . ')';
     }
 
     public function count(string $level, int $id): int
     {
-        return (int) $this->db->getValue('SELECT COUNT(*)' . $this->productsIn($level, $id));
+        return (int) $this->db->getValue('SELECT COUNT(*) FROM `' . _DB_PREFIX_ . 'product` p
+             WHERE ' . self::shown(array_keys($this->offered($level, $id))));
     }
 
     public function partners(string $level, int $id): int
     {
-        return (int) $this->db->getValue('SELECT COUNT(*)' . $this->partnersIn($level, $id));
+        $scope = self::scope($level, $id);
+        $n = 0;
+
+        foreach ($scope === [] ? [] : (Partners::partners() ?? []) as $r) {
+            $n += Partners::standsIn($r, $scope) ? 1 : 0;
+        }
+
+        return $n;
     }
 
     /** @return int[] one page of the listing */
@@ -84,10 +98,10 @@ final class PlaceProductsQuery
         $way = strtoupper($orderWay) === 'ASC' ? 'ASC' : 'DESC';
 
         $rows = $this->db->executeS('SELECT p.`id_product`
-              FROM (SELECT p.`id_product`' . $this->productsIn($level, $id) . ') ids
-              JOIN `' . _DB_PREFIX_ . 'product` p ON p.`id_product` = ids.`id_product`
+              FROM `' . _DB_PREFIX_ . 'product` p
               LEFT JOIN `' . _DB_PREFIX_ . 'product_lang` pl ON pl.`id_product` = p.`id_product` AND pl.`id_lang` = ' . $idLang . '
                    AND pl.`id_shop` = ' . (int) \Context::getContext()->shop->id . '
+             WHERE ' . self::shown(array_keys($this->offered($level, $id))) . '
              ORDER BY ' . $order . ' ' . $way . ', p.`id_product` DESC
              LIMIT ' . max(0, $offset) . ', ' . max(1, $limit));
 
@@ -102,29 +116,24 @@ final class PlaceProductsQuery
      */
     public function citiesWithProducts(string $level, int $id, int $limit): array
     {
-        $states = implode(', ', array_map(static function (string $s): string {
-            return '\'' . pSQL($s) . '\'';
-        }, MembershipRuleQuery::OFFER_STATES));
+        $offered = $this->offered($level, $id);
+        $rows = $this->db->executeS('SELECT p.`id_product` FROM `' . _DB_PREFIX_ . 'product` p
+             WHERE ' . self::shown(array_keys($offered)));
 
-        $rows = $this->db->executeS('SELECT co.`id_ts_geo_city` AS city, COUNT(DISTINCT p.`id_product`) AS n
-              FROM `' . _DB_PREFIX_ . 'ts_cooperative` co
-              LEFT JOIN `' . _DB_PREFIX_ . 'ts_geo_city` gc ON gc.`id_ts_geo_city` = co.`id_ts_geo_city`
-              JOIN `' . _DB_PREFIX_ . 'ts_cooperative_product_offer` o ON o.`id_ts_cooperative` = co.`id_ts_cooperative` AND o.`status` IN (' . $states . ')
-              JOIN `' . _DB_PREFIX_ . 'product` p ON p.`id_product` = o.`id_product` AND p.`active` = 1 AND p.`visibility` IN (\'both\', \'catalog\')
-             WHERE co.`active` = 1 AND co.`status` = \'approved\'
-               AND IFNULL(co.`external_source`, \'\') <> \'' . pSQL(MembershipRuleQuery::DEMO_MARKER) . '\'
-               AND co.`id_ts_geo_city` > 0
-               AND ' . (MembershipRuleQuery::placeCondition([['level' => $level, 'id_place' => $id]]) ?: '0') . '
-             GROUP BY co.`id_ts_geo_city`
-             ORDER BY n DESC, co.`id_ts_geo_city`
-             LIMIT ' . (int) $limit);
-
-        $out = [];
+        $byCity = [];
 
         foreach (is_array($rows) ? $rows : [] as $r) {
-            $out[(int) $r['city']] = (int) $r['n'];
+            foreach (array_unique($offered[(int) $r['id_product']]) as $city) {
+                if ($city > 0) {
+                    $byCity[$city] = ($byCity[$city] ?? 0) + 1;
+                }
+            }
         }
 
-        return $out;
+        uksort($byCity, static function (int $a, int $b) use ($byCity): int {
+            return [$byCity[$b], $a] <=> [$byCity[$a], $b];
+        });
+
+        return array_slice($byCity, 0, max(0, $limit), true);
     }
 }

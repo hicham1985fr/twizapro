@@ -64,7 +64,9 @@ final class MembershipEngine
     }
 
     /**
-     * What the rule would do — every univers but the root, or one.
+     * What the rule would do — every univers but the root, or one. NOTHING
+     * when the partners could not be asked in full (Partners::ready()): a
+     * plan built on silence would take every product out.
      *
      * @return array<int, array{plan: MembershipPlan, evidence: array<int, array<int, string>>, places: int, categories: int, types: int}>
      */
@@ -83,6 +85,10 @@ final class MembershipEngine
             $categories = $this->universes->categories($id);
             $types = $this->universes->features($id);
             $found = $this->rule->find($places, $categories, $types);
+
+            if ($found === null) {
+                return [];
+            }
 
             $out[$id] = [
                 'plan' => MembershipPlan::of(array_keys($found), $this->members->current($id), $this->members->excludedIds($id)),
