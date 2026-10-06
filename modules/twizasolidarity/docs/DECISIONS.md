@@ -9179,3 +9179,36 @@ the chips on a tag page. **Next phases:** (2) the field in the category form,
   table to Art du Textile and Tissus, took Tapis & Textile off Linge de
   maison, and renamed tag 1 « tag Tapis & Textile » in French (its address
   became /fr/tag/1-tag-tapis-textile; the old one 301s).
+
+### ADR-334 — « Art du Maroc » flattened: its twelve trades are top categories, 186 is off
+
+**Status:** done, 2026-10-06 (owner: « قم بجعل جميع التصنيفات الفرعية في التصنيف Art du Maroc تصنيفات عليا و قم بتعطيل التصنيف Art du Maroc »).
+
+The twelve children of 186 — Art de la Terre, Art du Textile, Vannerie,
+Cuir, Bijoux, Terroir, Décoration & objets, Beauté & Soin, Habillement
+traditionnel, Artisanat & Objets, Art du Métal, Art du Bois — now sit under
+the home category (`PS_HOME_CATEGORY`), in their old order, each keeping its
+access groups (`Category::update()` resets them to the defaults unless it is
+handed `groupBox`; it was). 186 is inactive, not deleted: its page 404s, its
+122 default products — each also in another active category — still open,
+and their address (`product/art-du-maroc/…`) is unchanged. Every other
+product address lost `art-du-maroc/` and the old one 301s
+(PS_CANONICAL_REDIRECT=2). The Marketplace keeps its 906 creations; its
+« Catégorie » facet lists the twelve. Backup of parents, positions, 186's
+state, the Super Tags containers and sample addresses:
+`twiza-tools/backups/art-du-maroc-flatten-2026-10-06.json`.
+
+What followed, by the owner's choice when asked:
+- **Home page and Univers page — one row** (« صف واحد يقود إلى السوق »):
+  « Sélection TWIZA », « Acheter par univers » and the Univers page's cards
+  read the marketplace root ITSELF, best sellers from its whole tree —
+  reading its children would have drawn twelve rows. twizacontent.
+- **« Les créations TWIZA » (CMS 16) — left as it is** (« تركها الآن »): its
+  chips are the children of `creations_cat` (still 186) and it links to 186,
+  so it has no chips and a link to a 404 until the owner decides.
+- The « filières » figure counts the active top categories holding products
+  (12, as before) instead of 186's children. twizasolidarity.
+- Super Tags: `TS_STAG_CONTAINERS` emptied — the twelve are top categories
+  by position now, and choose among all tags as before.
+- Not changed: twizatags' offline scripts (`bin/taxonomy/*`) still name 186
+  as the business tree's root; twizatags is off.
