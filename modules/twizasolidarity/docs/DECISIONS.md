@@ -9229,3 +9229,7 @@ What followed, by the owner's choice when asked:
   product came from one category and the one-value rule hid « Catégorie ».
   That rule now spares « Catégorie » alone: it also tells where the page's
   products come from. Univers, Type, Matière keep it. ADR-333.
+- **Tapis & Textile back on Linge de maison — 2026-10-06 23:05 (owner: « أعد الوسم Tapis & Textile إلى Linge de maison »).**
+  Undoes the back-office removal of 20:03 (log row 15). Tapis & Textile
+  holds 52 again; under the chip Maison & Décoration, 47 — Tapis 24, Linge
+  de maison 23 — and « Catégorie » shows both.
