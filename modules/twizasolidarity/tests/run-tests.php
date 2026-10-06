@@ -24137,6 +24137,29 @@ function (TestRunner $r) use ($moduleDir) {
            backtick never adjoins it and a symmetric needle matches nothing —
            which is how the first version of this check passed a mutation that
            repointed a query at the shop table. */
+        /* ── ONE SCRIPT MAY NAME THE SHOP TABLE TO WRITE ONE COLUMN ──
+           The business tree (bin/taxonomy/business-tree.php) moves a
+           product's default category, and PrestaShop keeps that in the shop
+           row too. The exemption is the body of ONE function,
+           setDefaultCategory(), and only if every write in it sets
+           id_category_default and nothing else. Outside that function the
+           file is scanned like any other, and price columns stay forbidden
+           everywhere in it. */
+        if (basename($path) === 'business-tree.php') {
+            if (preg_match('/function setDefaultCategory\([^)]*\)[^{]*\{(.*?)\n\}/s', $code, $fn) === 1) {
+                preg_match_all('/->update\(\$t, \[([^\]]*)\]/', $fn[1], $writes);
+                $columns = array_map('trim', $writes[1]);
+                $only = $columns !== [] && array_filter($columns, static function ($c) {
+                    return strpos($c, "'id_category_default' =>") !== 0 || strpos($c, ',') !== false;
+                }) === [];
+                if ($only) {
+                    $code = str_replace($fn[0], '', $code);
+                } else {
+                    $offenders[] = 'business-tree.php setDefaultCategory() writes more than id_category_default';
+                }
+            }
+        }
+
         foreach (['p.`price`', "product_shop", 'wholesale_price'] as $catalogue) {
             if (strpos($code, $catalogue) !== false) {
                 $offenders[] = basename($path) . ' reads ' . $catalogue;
@@ -48755,6 +48778,49 @@ $r->test('1045. The map on /univers: the owner\'s kit read by its slugs, the dra
     }
     $r->assertSame([], $missing, 'the section and the credit speak French and Arabic');
     $r->assert(strpos((string) file_get_contents($moduleDir . '/docs/DECISIONS.md'), 'Step 5 done — 2026-10-05') !== false, 'DECISIONS.md records step 5');
+});
+
+$r->test('1046. The business tree under « Art du Maroc »: a product placed by what it IS, read from its Type, its trade, its matter — never guessed (owner, 2026-10-06)', function (TestRunner $r) use ($moduleDir) {
+    $f = $moduleDir . '/bin/taxonomy/business-tree.php';
+    $r->assert(is_file($f), 'the script is kept with the module');
+    $src = (string) file_get_contents($f);
+    $code = strip_php_comments($src);
+
+    $r->assert(strpos($code, 'const ROOT = 186;') !== false, 'the tree grows under « Art du Maroc » (186)');
+    $r->assert(strpos($code, "\$rename(ROOT, 'Art du Maroc', 'فن المغرب'") !== false, 'decision 4: its French name is the one its Arabic and its address already had');
+    $r->assert(strpos($code, 'const F_TYPE = 7;') !== false && strpos($code, 'const F_MATTER = 4;') !== false,
+        'it reads the Type (feature 7) and the matter (feature 4)');
+
+    /* the rules, in their order: a shared Type by the trade, a craft object by its Type, an object of no stated matter by its matter */
+    $r->assert(strpos($code, "'Huile' => 'huiles'") !== false && strpos($code, "'Huile' => 'huiles-vinaigres'") !== false,
+        'an oil goes by its trade: cosmetic oil to « Huiles », food oil to « Huiles & vinaigres »');
+    $r->assert(strpos($code, "'Plateau' => '?'") !== false, 'a tray is decided by its matter');
+    $r->assert(strpos($code, "array_intersect(\$matters, ['Cuivre', 'Laiton', 'Argent'])") !== false, 'copper, brass and silver are dinanderie');
+    $r->assert(strpos($code, "\$type === 'Boîte' ? 'decoration' : null") !== false, 'and what the matter does not decide is not placed');
+    $r->assert(strpos($code, "\$unplaced[\$type === '' ? '(no Type)' : \$type][]") !== false, 'what is not placed is listed, not guessed');
+
+    /* additive and undoable */
+    $r->assert(strpos(substr($code, (int) strpos($code, '$L = [\'applied_at\'')), "->delete('category_product'") === false,
+        'ADDITIVE: applying it never removes a product\'s link');
+    $r->assert(strpos($code, "\$L['positions'] = (array) \$db->executeS(") !== false, 'the positions are photographed before anything moves');
+    $r->assert(strpos($code, "foreach (\$L['positions'] ?? [] as \$p)") !== false, 'and the rollback puts them back');
+    $r->assert(substr_count($code, '$save();') >= 4, 'each change is written to the ledger before it is made');
+    $r->assert(strpos($code, 'new Category()') !== false && strpos($code, '$c->add()') !== false && strpos($code, '$c->update()') !== false,
+        'categories are created and moved through PrestaShop\'s own object, which keeps the nested tree');
+    $r->assert(strpos($code, 'WHERE nleft >= nright') !== false, 'and the tree is checked after');
+
+    /* the default category, in its two rows, through one function */
+    $r->assertSame(3, substr_count($code, 'setDefaultCategory('), 'the default category is written by one function, used twice (apply, rollback)');
+    $r->assertSame(1, substr_count($code, 'product_shop'), 'the shop table is named once, inside it (test 637 holds the column to id_category_default)');
+
+    /* the ledger is not public */
+    $ht = (string) file_get_contents(dirname($moduleDir, 2) . '/.htaccess');
+    $r->assert(strpos($ht, 'RewriteRule \.applied\.json - [F,L,NC]') !== false && strpos($ht, 'RewriteRule ^modules/[^/]+/(bin|cli|tests)/ - [F,L,NC]') !== false,
+        'the script and its ledger answer 403 on the web');
+    $ledger = json_decode((string) @file_get_contents(dirname($f) . '/business-tree.applied.json'), true);
+    $r->assert(is_array($ledger) && isset($ledger['defaults'], $ledger['links'], $ledger['created'], $ledger['positions'], $ledger['unplaced']),
+        'the ledger of the 2026-10-06 run is kept, so it can be undone');
+    $r->assert(strpos((string) file_get_contents($moduleDir . '/docs/DECISIONS.md'), 'business tree — 2026-10-06') !== false, 'DECISIONS.md records it');
 });
 
 exit($r->summary());
