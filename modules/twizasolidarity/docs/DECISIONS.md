@@ -9246,3 +9246,22 @@ What followed, by the owner's choice when asked:
   885 of its 897 products have « Univers du Maroc » as default category, so a
   tag on any other category holds nothing until its catalogue is placed.
   Not committed in twiza.ma's own repository.
+- **The module carries its own styles — 2026-10-07 (owner: « اجعل الموديل يحمل تنسيقه بنفسه على twiza.ma »), twizasupertags 1.5.0.**
+  `ThemeSupport::aware()` asks one thing: does the theme's header.tpl draw
+  the module's bar? twiza.pro's does, and its theme also styles the bar, the
+  chips and the filter, toggles the facets and draws the Marketplace row —
+  there the module adds nothing (checked: no extra file, one bar, one row).
+  twiza.ma's copy of the theme does none of it; there the module brings its
+  own: `views/css/standalone.N.css` (the theme's rules COPIED from
+  twiza.4.css, line numbers noted, plus one rule of its own for the bar's
+  place), `views/js/standalone.N.js` (the facets' toggle, and the bar put
+  right under whatever header is fixed at the top — twiza.ma's product page
+  has its own 56px one, the others 76px), the bar on `displayWrapperTop` and
+  the Marketplace row « Parcourir par famille / تصفّح حسب المجال » on
+  `displayContentWrapperTop`. A change to a copied rule is made in the theme
+  AND in the module, and the file's number bumped. Verified on twiza.ma
+  without writing to its database: the module's markup from twiza.pro
+  injected into live twiza.ma pages in Chromium — category, home, product,
+  phone, FR and AR — bar flush under the header (76→128, product 56→108),
+  the category band under the bar, the toggle closing and opening a facet.
+  twiza.ma has no tag yet, so nothing shows there until one is made.
