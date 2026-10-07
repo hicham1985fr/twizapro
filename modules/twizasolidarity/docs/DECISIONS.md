@@ -9265,3 +9265,13 @@ What followed, by the owner's choice when asked:
   phone, FR and AR — bar flush under the header (76→128, product 56→108),
   the category band under the bar, the toggle closing and opening a facet.
   twiza.ma has no tag yet, so nothing shows there until one is made.
+- **twiza.ma: Type A and the five tags — 2026-10-07 (owner: « نعم، أنشئ النوع والوسوم الخمسة على twiza.ma »).**
+  Through its screen: `type_1` « Type A / النوع أ », placed on the
+  Marketplace, under the header and as chips; Tapis & Textile (the CPS's
+  name — twiza.pro's French one is still « tag Tapis & Textile », from the
+  owner's back-office trial), Maison & Décoration, Art de la table,
+  Luminaires, Cadeaux & Coffrets, with twiza.pro's Arabic names. No category
+  carries them: on twiza.ma that is the owner's call. Its default language
+  is Arabic (twiza.pro's French), so the switched-off English takes the
+  Arabic names — as designed. Tag pages answer 200 « no creation yet »;
+  the bar and the Marketplace row stay empty until a tag holds a product.
