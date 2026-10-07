@@ -11,7 +11,7 @@
  * SAFETY: no test opens a database connection, writes a file, or touches
  * store data. The bootstrap installs inert stand-ins for PrestaShop's API.
  *
- * Topics: 1056, 1057, 1058, 1059, 1060, 1061, 1062
+ * Topics: 1056, 1057, 1058, 1059, 1060, 1061, 1062, 1063
  *
  * @license Proprietary
  */
@@ -23,6 +23,7 @@ require_once dirname(__DIR__) . '/twizasupertags.php';
 
 use Twiza\SuperTags\Domain\TagRules;
 use Twiza\SuperTags\Domain\TagFilters;
+use Twiza\SuperTags\Infrastructure\ThemeSupport;
 
 function twiza_supertags_dir(): string
 {
@@ -420,6 +421,45 @@ $r->test('1062. The « Catégorie » facet first on a tag\'s page, and a renamed
     foreach (['fr-FR' => 'Catégorie', 'ar-SA' => 'التصنيف'] as $loc => $word) {
         $xlf = (string) file_get_contents($dir . '/translations/' . $loc . '/ModulesTwizasupertagsShop.' . $loc . '.xlf');
         $r->assert(strpos($xlf, 'id="' . sha1('Category') . '"') !== false && strpos($xlf, '<target>' . $word . '</target>') !== false, $loc . ': ' . $word);
+    }
+});
+
+$r->test('1063. On a theme that does not draw them, the module brings its own styles, toggle, bar and Marketplace row — never both (owner: « اجعل الموديل يحمل تنسيقه بنفسه على twiza.ma », 2026-10-07)', function (TestRunner $r) {
+    $r->assert(ThemeSupport::declares("{include file='module:twizasupertags/views/templates/hook/header_bar.tpl' bar=\$x}"), 'a header that draws the bar is a theme that knows the module');
+    $r->assert(!ThemeSupport::declares('<header class="tw-header">{widget name=\'ps_mainmenu\'}</header>'), 'one that does not, does not');
+    $r->assert(!ThemeSupport::aware(''), 'no theme directory, no claim');
+
+    $dir = twiza_supertags_dir();
+    $main = strip_php_comments((string) file_get_contents($dir . '/twizasupertags.php'));
+    foreach (['displayWrapperTop', 'displayContentWrapperTop'] as $hook) {
+        $r->assert(strpos($main, "'" . $hook . "',") !== false, $hook . ' is registered');
+    }
+    $r->assert(substr_count($main, 'if (ThemeSupport::aware() || empty(') === 2, 'the bar and the row are drawn only where the theme does not draw them');
+    $r->assert(strpos($main, "if (!ThemeSupport::aware() && isset(\$this->context->controller)) {") !== false
+        && preg_match("~views/css/standalone\\.\\d+\\.css'~", $main) === 1 && preg_match("~views/js/standalone\\.\\d+\\.js'~", $main) === 1,
+        'the copied styles and the toggle load only on such a theme, under numbered names (the CDN ignores mtime)');
+
+    $css = '';
+    foreach (glob($dir . '/views/css/standalone.*.css') as $f) { $css = (string) file_get_contents($f); }
+    $r->assert(substr_count($css, '{') === substr_count($css, '}'), 'the stylesheet is balanced');
+    foreach (['.tw-catbar__link', '.tw-tag.is-current', '.tw-facet__toggle', '.tw-facet__nav', '#main .tw-chip', '.tw-entry__card a'] as $sel) {
+        $r->assert(strpos($css, $sel) !== false, 'it styles ' . $sel);
+    }
+    $r->assert(strpos($css, 'COPIED, NOT WRITTEN') !== false, 'and says whose rules they are');
+
+    $js = '';
+    foreach (glob($dir . '/views/js/standalone.*.js') as $f) { $js = (string) file_get_contents($f); }
+    $r->assert(strpos($js, "closest('#search_filters .tw-facet__toggle')") !== false && strpos($js, "setAttribute('hidden', '')") !== false, 'the toggle opens and closes a facet');
+    $r->assert(strpos($js, "if (pos === 'fixed' || pos === 'sticky') return el;") !== false && strpos($js, 'if (Math.abs(delta) <= 1) return;') !== false,
+        'the bar is put right under whatever header is fixed at the top (twiza.ma\'s product page has its own, 56px)');
+    $r->assert(strpos($css, '#wrapper > .tw-catbar:first-child{ margin:-1.563rem 0 1.563rem; }') !== false,
+        'and without JavaScript the usual pages are right: the bar climbs into #wrapper\'s padding, the category band lands under it');
+
+    $row = (string) file_get_contents($dir . '/views/templates/hook/marketplace_row.tpl');
+    $r->assert(strpos($row, 'class="tw-entry__card"') !== false && substr_count($row, '{if') === substr_count($row, '{/if}'), 'the row is the theme\'s markup, balanced');
+    foreach (['fr-FR' => 'Parcourir par famille', 'ar-SA' => 'تصفّح حسب المجال'] as $loc => $w) {
+        $x = (string) file_get_contents($dir . '/translations/' . $loc . '/ModulesTwizasupertagsShop.' . $loc . '.xlf');
+        $r->assert(strpos($x, 'id="' . sha1('Browse by family') . '"') !== false && strpos($x, '<target>' . $w . '</target>') !== false, $loc . ': ' . $w);
     }
 });
 exit($r->summary());
