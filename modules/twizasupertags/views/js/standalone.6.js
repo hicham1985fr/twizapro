@@ -41,14 +41,31 @@
     return null;
   }
 
+  var watched = null;
+
   function placeBar() {
     var bar = document.querySelector('#wrapper > .tw-catbar');
     if (!bar) return;
+    /* classic draws the « notifications » block before displayWrapperTop, and
+       the theme puts a category's photo band in that block: the bar would come
+       AFTER the band. It goes first, so it sits under the header and the
+       band under it */
+    var wrapper = bar.parentElement;
+    if (wrapper.firstElementChild !== bar) wrapper.insertBefore(bar, wrapper.firstElementChild);
     bar.style.marginTop = '';
     bar.style.marginBottom = '';
     var head = fixedTop();
     if (!head || head === bar || bar.contains(head)) return;
-    var want = head.getBoundingClientRect().bottom;
+    /* a header drawn by its own script (twiza.ma's product page) can still be
+       growing when this runs: place the bar again whenever its height changes */
+    if (window.ResizeObserver && watched !== head) {
+      watched = head;
+      new ResizeObserver(placeBar).observe(head);
+    }
+    /* its place in the layout, not on screen: twiza.ma's product-page header
+       (landingpagecod) slides in with a transform, and a measure taken during
+       the slide put the bar under a header that was not there yet */
+    var want = head.offsetTop + head.offsetHeight;
     var top = bar.getBoundingClientRect().top + window.scrollY;
     var delta = Math.round(want - top);
     if (Math.abs(delta) <= 1) return;   /* the header's own 1px border: nothing to move */

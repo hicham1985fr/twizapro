@@ -221,9 +221,9 @@ class TwizaSuperTags extends Module
         try {
             if (!ThemeSupport::aware() && isset($this->context->controller)) {
                 $this->context->controller->registerStylesheet('twizasupertags-standalone',
-                    'modules/' . $this->name . '/views/css/standalone.3.css', ['media' => 'all', 'priority' => 210]);
+                    'modules/' . $this->name . '/views/css/standalone.4.css', ['media' => 'all', 'priority' => 210]);
                 $this->context->controller->registerJavascript('twizasupertags-standalone',
-                    'modules/' . $this->name . '/views/js/standalone.3.js', ['position' => 'bottom', 'priority' => 210]);
+                    'modules/' . $this->name . '/views/js/standalone.6.js', ['position' => 'bottom', 'priority' => 210]);
             }
         } catch (\Throwable $e) {
             /* silence: styles are not worth a page */

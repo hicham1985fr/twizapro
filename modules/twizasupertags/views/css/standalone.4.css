@@ -274,7 +274,7 @@
 #header .tw-catbar__link.is-current, #header .tw-catbar__link.is-current:hover{ color:#fff; }
 
 /* ── the module's own: the bar's place (not a copy) ──
-   Here the bar is the first thing in #wrapper, under the fixed header, not a
+   Here the bar opens #wrapper (after an empty #notifications), under the fixed header, not a
    row inside it. Classic gives #wrapper a 1.563rem top padding, and the
    theme's category band climbs into it (.tw-cat-hero{ margin-top:-1.563rem })
    to butt up under the header — over the bar, by 25px. So the bar climbs
@@ -283,6 +283,6 @@
    band keeps its usual 25px. Where the theme sets the padding to zero (the
    home page, CMS 14), the bar neither climbs nor leaves room: what follows
    starts right under it. */
-#wrapper > .tw-catbar:first-child{ margin:-1.563rem 0 1.563rem; }
-body#index #wrapper > .tw-catbar:first-child,
-body.cms-id-14 #wrapper > .tw-catbar:first-child{ margin:0; }
+#wrapper > .tw-catbar{ margin:-1.563rem 0 1.563rem; }
+body#index #wrapper > .tw-catbar,
+body.cms-id-14 #wrapper > .tw-catbar{ margin:0; }
