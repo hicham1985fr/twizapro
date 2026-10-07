@@ -452,7 +452,11 @@ $r->test('1063. On a theme that does not draw them, the module brings its own st
     $r->assert(strpos($js, "closest('#search_filters .tw-facet__toggle')") !== false && strpos($js, "setAttribute('hidden', '')") !== false, 'the toggle opens and closes a facet');
     $r->assert(strpos($js, "if (pos === 'fixed' || pos === 'sticky') return el;") !== false && strpos($js, 'if (Math.abs(delta) <= 1) return;') !== false,
         'the bar is put right under whatever header is fixed at the top (twiza.ma\'s product page has its own, 56px)');
-    $r->assert(strpos($css, '#wrapper > .tw-catbar:first-child{ margin:-1.563rem 0 1.563rem; }') !== false,
+    $r->assert(strpos($js, 'wrapper.insertBefore(bar, wrapper.firstElementChild)') !== false,
+        'the bar goes first in #wrapper: classic draws the notifications block, where the category band lives, before displayWrapperTop');
+    $r->assert(strpos($js, 'var want = head.offsetTop + head.offsetHeight;') !== false && strpos($js, 'new ResizeObserver(placeBar).observe(head)') !== false,
+        'the header is measured in the layout, not on screen (twiza.ma\'s product-page header slides in), and again when it resizes');
+    $r->assert(strpos($css, '#wrapper > .tw-catbar{ margin:-1.563rem 0 1.563rem; }') !== false,
         'and without JavaScript the usual pages are right: the bar climbs into #wrapper\'s padding, the category band lands under it');
 
     $row = (string) file_get_contents($dir . '/views/templates/hook/marketplace_row.tpl');
