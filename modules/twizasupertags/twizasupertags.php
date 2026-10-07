@@ -37,7 +37,7 @@ use Twiza\SuperTags\Infrastructure\ThemeSupport;
 
 class TwizaSuperTags extends Module
 {
-    public const MODULE_VERSION = '1.4.0';
+    public const MODULE_VERSION = '1.5.0';
 
     public const TAB_CLASS = 'AdminTwizaSuperTags';
 
