@@ -1,0 +1,288 @@
+/**
+ * TWIZA Super Tags — its own styles, for a theme that does not carry them
+ * (ThemeSupport::aware() false: twiza.ma's copy of the theme, 2026-10-07).
+ *
+ * COPIED, NOT WRITTEN: every rule below but the last block is twiza.pro's theme's own
+ * (themes/twiza/assets/css/twiza.4.css, line numbers at each block), so the
+ * bar, the chips, the filter panel and the Marketplace row look on twiza.ma
+ * as they do on twiza.pro. Never loaded where the theme draws the bar — the
+ * theme's own copy rules there. A change to one of these rules is made in
+ * the theme AND here, and the number in this file's name is bumped (the CDN
+ * keeps a static file a week, per encoding, whatever its mtime).
+ *
+ * The bar is drawn here at the top of the page (displayWrapperTop), not
+ * inside the fixed header as on twiza.pro: --tw-catbar-h is only its height.
+ */
+
+/* ── twiza.4.css 4242–4275 ── */
+/* ---- pt.2 · filter panel: compact, one head, always-placed Réinitialiser ---- */
+#left-column #search_filters.tw-facets{ padding:clamp(14px,1.5vw,18px); }
+.tw-facets__head{ display:flex; align-items:center; justify-content:space-between; gap:10px;
+  margin:0 0 .35rem; padding:0 0 .7rem; border-bottom:1px solid var(--line); }
+#left-column .tw-facets .tw-facets__title{ display:inline-flex; align-items:center; gap:8px;
+  font-family:var(--font-body); font-size:13px; font-weight:700; letter-spacing:.08em;
+  text-transform:uppercase; color:var(--ink); }
+.tw-facets__ico{ width:16px; height:16px; flex:none; color:var(--muted); }
+.tw-facets .clear-all-wrapper{ margin:0; padding:0; }
+#left-column .tw-facets .tw-facets__reset{ background:none; border:0; padding:0; box-shadow:none;
+  font-family:var(--font-body); font-size:13px; font-weight:600; line-height:1;
+  color:var(--accent-deep); text-transform:none; letter-spacing:0; cursor:pointer; }
+#left-column .tw-facets .tw-facets__reset:hover{ color:var(--accent); text-decoration:underline; }
+#left-column .tw-facets .tw-facets__reset--off{ color:var(--line); cursor:default; pointer-events:none; }
+#left-column .tw-facets .tw-facets__reset i{ display:none; }
+
+.tw-facets .tw-facet{ margin:0; padding:.85rem 0 0; border:0; }
+.tw-facets .tw-facet + .tw-facet{ border-top:1px solid var(--line-2); }
+#left-column .tw-facets .tw-facet__title{ display:flex; align-items:center; justify-content:space-between;
+  margin:0 0 .4rem; padding:0; cursor:default; }
+#left-column .tw-facets .tw-facet__title .facet-title{ margin:0; font-family:var(--font-body);
+  font-size:13.5px; font-weight:700; color:var(--ink); text-transform:none; letter-spacing:0; }
+#left-column .tw-facets .tw-facet__list{ margin:0; padding:0; list-style:none; }
+#left-column .tw-facets .tw-facet__list > li{ margin:0; padding:0; }
+#left-column .tw-facets .facet-label{ display:flex; align-items:center; gap:8px; margin:0; padding:3px 0; }
+#left-column .tw-facets .facet-label a{ font-size:13.5px; line-height:1.45; color:var(--muted); }
+#left-column .tw-facets .facet-label a:hover,
+#left-column .tw-facets .facet-label.active a{ color:var(--accent-deep); }
+#left-column .tw-facets .magnitude{ color:var(--line); font-size:12.5px; }
+/* the collapse toggler is a mobile affordance only — desktop keeps facets open */
+@media (min-width:992px){
+  #left-column .tw-facets .tw-facet__list.collapse{ display:block; height:auto; visibility:visible; }
+  #left-column .tw-facets .navbar-toggler{ display:none; }
+}
+
+/* ── twiza.4.css 5308–5329 ── */
+.tw-tags{ margin:18px 0 6px; display:flex; flex-wrap:wrap; align-items:center; gap:8px 12px; }
+.tw-tags__heading{ font-size:13px; font-weight:600; color:var(--muted); }
+.tw-tags__list{ list-style:none; margin:0; padding:0; display:flex; flex-wrap:wrap; gap:8px; }
+.tw-tag{
+  display:inline-flex; align-items:center; gap:8px;
+  padding-block:7px; padding-inline:14px;
+  border:1px solid var(--line); border-radius:999px;
+  background:#fff; color:var(--ink);
+  font-size:14px; line-height:1.3; text-decoration:none;
+  transition:border-color .15s, background-color .15s, color .15s;
+}
+.tw-tag:hover, .tw-tag:focus-visible{ border-color:var(--orange-soft); background:var(--orange-tint); color:var(--orange-deep); text-decoration:none; }
+.tw-tag:focus-visible{ outline:2px solid var(--orange-deep); outline-offset:2px; }
+.tw-tag.is-current{ border-color:var(--orange-deep); background:var(--orange-deep); color:#fff; }
+.tw-tag__count{ font-size:12px; color:var(--muted); font-variant-numeric:tabular-nums; }
+.tw-tag.is-current .tw-tag__count{ color:rgba(255,255,255,.85); }
+
+/* The intersection page: title, where it is, and the way back to each half. */
+.tw-tag-head{ margin:8px 0 18px; }
+.tw-tag-head__title{ margin:0 0 6px; }
+.tw-tag-head__place{ margin:0; color:var(--muted); font-size:14px; }
+.tw-tag-head__place a{ color:var(--orange-deep); }
+
+/* ── twiza.4.css 5505–5574 ── */
+.tw-entry {
+  margin-block: 1.5rem 2.25rem;
+}
+
+.tw-entry__block + .tw-entry__block {
+  margin-block-start: 1.75rem;
+}
+
+.tw-entry__title {
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: #232323;
+  margin-block-end: .85rem;
+  padding-inline-start: .15rem;
+}
+
+.tw-entry__grid {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));
+  gap: .7rem;
+}
+
+.tw-entry__card a {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .5rem;
+  min-height: 56px;            /* confortable au doigt, lisible à l'œil */
+  padding: .7rem .95rem;
+  border: 1px solid #e6ded2;
+  border-radius: 12px;
+  background: #fff;
+  color: #232323;
+  text-decoration: none;
+  transition: border-color .15s ease, box-shadow .15s ease;
+}
+
+.tw-entry__card a:hover,
+.tw-entry__card a:focus-visible {
+  border-color: #e67e22;
+  box-shadow: 0 2px 10px rgba(230, 126, 34, .12);
+}
+
+.tw-entry__name {
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.tw-entry__count {
+  flex: 0 0 auto;
+  font-size: .8rem;
+  color: #8a8279;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Les univers portent la teinte chaude de la marque : ce sont des lieux,
+   pas des rayons. */
+.tw-entry__block--universes .tw-entry__card a {
+  background: #fdf7ef;
+  border-color: #efe0cc;
+}
+
+@media (max-width: 575px) {
+  .tw-entry__grid {
+    grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr));
+  }
+}
+
+/* ── twiza.4.css 5758–5794 ── */
+#search_filters .tw-facet__list[hidden]{ display:none !important; }
+#left-column .tw-facets .tw-facet__title{ margin:0; padding:0; font-size:inherit; cursor:auto; }
+.tw-facet__toggle{ display:flex; align-items:center; justify-content:space-between; gap:10px;
+  width:100%; margin:0; padding:.15rem 0 .55rem; background:none; border:0; border-radius:6px;
+  color:var(--ink); text-align:start; cursor:pointer; font:inherit; }
+.tw-facet__toggle .facet-title{ margin:0; font-family:var(--font-body); font-size:13.5px;
+  font-weight:700; color:var(--ink); text-transform:none; letter-spacing:0; }
+.tw-facet__chev{ width:18px; height:18px; flex:none; color:var(--muted);
+  transition:transform .25s var(--ease); }
+.tw-facet.is-open .tw-facet__chev{ transform:rotate(180deg); }
+.tw-facet__toggle:hover .tw-facet__chev,
+.tw-facet__toggle:hover .facet-title{ color:var(--accent-deep); }
+.tw-facet__toggle:focus-visible{ outline:2px solid var(--accent); outline-offset:2px; }
+.tw-facets .tw-facet{ padding:.7rem 0 .25rem; }
+.tw-facets .tw-facet.is-open{ padding-bottom:.6rem; }
+
+/* ---- 4 · the filter column, as the mockup draws it (owner, 2026-10-02:
+   « نفس الفلتر الذي جاء في الصورة ») ----
+   Order, names and the shelf's « Catégorie » block are decided in facets.tpl;
+   here: the reset link reads as a link, the shelf block looks like the native
+   checkbox facets it sits among, and the price slider gets the mockup's orange
+   track and round handles. */
+/* each half stays on one line; when the column is too narrow for both, the
+   reset drops under the title instead of running out of the card */
+#left-column .tw-facets .tw-facets__head{ flex-wrap:wrap; row-gap:6px; }
+#left-column .tw-facets .tw-facets__title,
+#left-column .tw-facets .tw-facets__reset{ white-space:nowrap; }
+#left-column .tw-facets .tw-facets__reset{ font-size:12.5px; text-decoration:underline; text-underline-offset:3px; }
+#left-column .tw-facets .tw-facets__reset--off{ text-decoration:none; }
+
+/* the shelf siblings: links dressed as checkbox rows, the current one ticked */
+#left-column .tw-facets .tw-facet__nav{ display:flex; align-items:center; gap:8px; padding:3px 0;
+  color:var(--muted); font-size:13.5px; line-height:1.45; text-decoration:none; }
+#left-column .tw-facets .tw-facet__nav:hover,
+#left-column .tw-facets .tw-facet__nav.active{ color:var(--accent-deep); }
+#left-column .tw-facets .tw-facet__nav .custom-checkbox{ pointer-events:none; }
+#left-column .tw-facets .tw-facet__nav .magnitude{ margin-inline-start:2px; }
+
+/* ── twiza.4.css 5808–5822 ── */
+.tw-chips-wrap{ margin:0 0 1.1rem; }
+#js-active-search-filters.tw-chips{ display:flex; align-items:center; gap:10px 16px; flex-wrap:wrap;
+  margin:0; padding:0; background:none; border:0; }
+#js-active-search-filters.hide{ display:none; }
+.tw-chips__list{ display:flex; flex-wrap:wrap; gap:8px; margin:0; padding:0; list-style:none; flex:1 1 auto; min-width:0; }
+.active_filters .tw-chips__item.filter-block{ margin:0; padding:0; background:none; border-radius:0; box-shadow:none; }
+#main .tw-chip{ display:inline-flex; align-items:center; gap:8px; padding:7px 12px 7px 14px;
+  background:var(--cream); border:1px solid var(--line); border-radius:100px;
+  color:var(--ink); font-size:13.5px; line-height:1.2; text-decoration:none;
+  transition:border-color .2s var(--ease), background .2s var(--ease); }
+#main .tw-chip:hover,#main .tw-chip:focus{ border-color:var(--accent); background:var(--orange-tint); color:var(--ink); }
+.tw-chip__x{ width:13px; height:13px; flex:none; color:var(--ink); }
+#main .tw-chips__clear{ margin-inline-start:auto; padding:0; background:none; border:0; cursor:pointer;
+  color:var(--accent-deep); font-size:14px; font-weight:600; text-decoration:underline; text-underline-offset:3px; }
+#main .tw-chips__clear:hover{ color:var(--accent); }
+
+/* ── twiza.4.css 5965–5998 ── */
+.tw-catbar{ height:var(--tw-catbar-h); border-top:1px solid var(--line); }
+.tw-catbar__list{
+  list-style:none; margin:0 auto; padding:0 var(--gutter); height:100%;
+  width:100%; display:flex; align-items:stretch; justify-content:flex-start;
+  gap:clamp(12px,1.5vw,28px); overflow-x:auto; scrollbar-width:none; white-space:nowrap;
+}
+.tw-catbar__list::-webkit-scrollbar{ display:none; }
+.tw-catbar__list > li{ display:flex; flex:0 0 auto; }
+/* Centred while the names fit, scrolled from the first one when they do not:
+   justify-content:center on an overflowing row would cut its START off where
+   no scroll can reach it. Auto margins centre and give way. */
+.tw-catbar__list > li:first-child{ margin-inline-start:auto; }
+.tw-catbar__list > li:last-child{ margin-inline-end:auto; }
+.tw-catbar__link{
+  display:flex; align-items:center; font-size:14px; font-weight:500; color:var(--ink);
+  text-decoration:none; border-bottom:2px solid transparent; padding-block-start:2px;
+  transition:color .15s, border-color .15s;
+}
+.tw-catbar__link:hover, .tw-catbar__link:focus-visible{ color:var(--orange-deep); text-decoration:none; border-bottom-color:var(--orange-soft); }
+.tw-catbar__link.is-current{ color:var(--orange-deep); border-bottom-color:var(--orange-deep); font-weight:600; }
+.tw-catbar__link:focus-visible{ outline:2px solid var(--orange-deep); outline-offset:-2px; }
+/* Laptop widths: the French names are the longest; trim the side margins and
+   half a point so eleven collections fit without a scroll. */
+@media (max-width:1599px){
+  .tw-catbar__list{ padding-inline:24px; }
+  .tw-catbar__link{ font-size:13.5px; }
+}
+@media (max-width:1080px){
+  :root{ --tw-catbar-h:40px; }
+  .tw-catbar__list{ justify-content:flex-start; gap:20px; padding-inline:16px; }
+  .tw-catbar__link{ font-size:13px; }
+  /* The burger drawer opens from the main bar and covers the collection bar. */
+  .tw-header .tw-nav{ z-index:2; }
+}
+
+/* ── twiza.4.css 6155–6187 ── */
+/* ADR-330 addendum (owner, 2026-10-06) — the collection bar as cards: the same
+   pill as the tags on a tag page (.tw-tag), on a light cream band, so it reads
+   apart from PrestaShop's main menu above it. It still scrolls sideways when
+   the names do not fit, from the first one. */
+:root{ --tw-catbar-h:52px; }
+.tw-catbar{ background:var(--cream); border-top:1px solid var(--line); border-bottom:1px solid var(--line); }
+.tw-catbar__list{ align-items:center; gap:8px; scroll-padding-inline:16px; }
+.tw-catbar__link{
+  align-self:center; display:inline-flex; align-items:center;
+  padding:6px 14px; border:1px solid var(--line); border-radius:999px;
+  background:#fff; color:var(--ink); font-size:13.5px; font-weight:500; line-height:1.3;
+  transition:border-color .15s, background-color .15s, color .15s;
+}
+.tw-catbar__link:hover, .tw-catbar__link:focus-visible{ border-color:var(--orange-soft); background:var(--orange-tint);
+  color:var(--orange-deep); text-decoration:none; }
+.tw-catbar__link:focus-visible{ outline:2px solid var(--orange-deep); outline-offset:2px; }
+.tw-catbar__link.is-current, .tw-catbar__link.is-current:hover{ border-color:var(--orange-deep); background:var(--orange-deep);
+  color:#fff; font-weight:600; }
+@media (max-width:1599px){
+  .tw-catbar__list{ gap:6px; }
+  .tw-catbar__link{ padding:5px 12px; font-size:13px; }
+}
+@media (max-width:1080px){
+  :root{ --tw-catbar-h:48px; }
+  .tw-catbar__list{ gap:6px; }
+  .tw-catbar__link{ padding:5px 11px; font-size:12.5px; }
+}
+/* Classic's « #header a { color:#232323 } » carries an id and outranks every
+   class above: the pill's colours are said again at #header's weight, or the
+   current one reads dark on orange. */
+#header .tw-catbar__link{ color:var(--ink); }
+#header .tw-catbar__link:hover, #header .tw-catbar__link:focus-visible{ color:var(--orange-deep); }
+#header .tw-catbar__link.is-current, #header .tw-catbar__link.is-current:hover{ color:#fff; }
+
+/* ── the module's own: the bar's place (not a copy) ──
+   Here the bar is the first thing in #wrapper, under the fixed header, not a
+   row inside it. Classic gives #wrapper a 1.563rem top padding, and the
+   theme's category band climbs into it (.tw-cat-hero{ margin-top:-1.563rem })
+   to butt up under the header — over the bar, by 25px. So the bar climbs
+   into that padding itself and leaves the same 1.563rem under it: the band
+   climbs into that instead and lands exactly under the bar; a page with no
+   band keeps its usual 25px. Where the theme sets the padding to zero (the
+   home page, CMS 14), the bar neither climbs nor leaves room: what follows
+   starts right under it. */
+#wrapper > .tw-catbar:first-child{ margin:-1.563rem 0 1.563rem; }
+body#index #wrapper > .tw-catbar:first-child,
+body.cms-id-14 #wrapper > .tw-catbar:first-child{ margin:0; }

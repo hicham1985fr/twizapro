@@ -85,6 +85,10 @@
         <source>Category</source>
         <target>Catégorie</target>
       </trans-unit>
+      <trans-unit id="0b68343378a5dbb3923f73bd47dff4e2145d58d7" resname="Browse by family">
+        <source>Browse by family</source>
+        <target>Parcourir par famille</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

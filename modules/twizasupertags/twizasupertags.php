@@ -33,6 +33,7 @@ require_once __DIR__ . '/config/autoload.php';
 
 use Twiza\SuperTags\Application\CategoryFormExtension;
 use Twiza\SuperTags\Application\TagPages;
+use Twiza\SuperTags\Infrastructure\ThemeSupport;
 
 class TwizaSuperTags extends Module
 {
@@ -54,6 +55,9 @@ class TwizaSuperTags extends Module
         /* phase 3 — a tag's page and the bar under the header */
         'moduleRoutes',
         'displayHeader',
+        /* 1.5.0 — on a theme that does not draw them: the bar and the Marketplace row */
+        'displayWrapperTop',
+        'displayContentWrapperTop',
     ];
 
     public function __construct()
@@ -210,6 +214,63 @@ class TwizaSuperTags extends Module
             } catch (\Throwable $e) {
                 $this->context->smarty->assign('st_marketplace', []);
             }
+        }
+
+        /* 1.5.0 — a theme that does not draw the bar has none of the module's
+           styles either: the module brings its own copy, and the facets' toggle */
+        try {
+            if (!ThemeSupport::aware() && isset($this->context->controller)) {
+                $this->context->controller->registerStylesheet('twizasupertags-standalone',
+                    'modules/' . $this->name . '/views/css/standalone.3.css', ['media' => 'all', 'priority' => 210]);
+                $this->context->controller->registerJavascript('twizasupertags-standalone',
+                    'modules/' . $this->name . '/views/js/standalone.3.js', ['position' => 'bottom', 'priority' => 210]);
+            }
+        } catch (\Throwable $e) {
+            /* silence: styles are not worth a page */
+        }
+    }
+
+    /**
+     * 1.5.0 — the bar under the header, on a theme that does not draw it: at
+     * the top of the page, PrestaShop's own slot. Where the theme draws it
+     * (twiza.pro's header.tpl) this returns nothing — never two bars.
+     */
+    public function hookDisplayWrapperTop()
+    {
+        try {
+            $bar = $this->context->smarty->getTemplateVars('st_header_bar');
+
+            if (ThemeSupport::aware() || empty($bar)) {
+                return '';
+            }
+
+            $this->context->smarty->assign('bar', $bar);
+
+            return $this->display(__FILE__, 'views/templates/hook/header_bar.tpl');
+        } catch (\Throwable $e) {
+            return '';
+        }
+    }
+
+    /**
+     * 1.5.0 — the Marketplace's row of tags, on a theme that does not draw
+     * it, at the top of the page's column. Only on the shop's root
+     * category, where displayHeader set the list.
+     */
+    public function hookDisplayContentWrapperTop()
+    {
+        try {
+            $tags = $this->context->smarty->getTemplateVars('st_marketplace');
+
+            if (ThemeSupport::aware() || empty($tags)) {
+                return '';
+            }
+
+            $this->context->smarty->assign('tags', $tags);
+
+            return $this->display(__FILE__, 'views/templates/hook/marketplace_row.tpl');
+        } catch (\Throwable $e) {
+            return '';
         }
     }
     /* ═══════════════════════════ phase 2: the category form ═══════════════════════════ */
