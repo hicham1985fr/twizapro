@@ -9275,3 +9275,19 @@ What followed, by the owner's choice when asked:
   is Arabic (twiza.pro's French), so the switched-off English takes the
   Arabic names — as designed. Tag pages answer 200 « no creation yet »;
   the bar and the Marketplace row stay empty until a tag holds a product.
+- **twiza.ma: the five tags given to « Univers du Maroc » — 2026-10-07 (owner, when asked how to place them, chose « إسنادها إلى Univers du Maroc »).**
+  Asked first because twiza.ma holds no data that tells its products apart:
+  885 of 897 sit in « Univers du Maroc » alone, its trade categories hold
+  none, and one product has a characteristic. (895 of them are twiza.pro's
+  products, same id and name — carrying twiza.pro's placement over was
+  offered, and not chosen.) So each tag holds the same 885 creations, its
+  page has « Catégorie » and « Prix », its chips the four others at 885.
+  Seeing it live showed what the injection could not, fixed in the module
+  (standalone.4.css, standalone.6.js): classic draws the notifications
+  block — where the theme puts a category's photo band — BEFORE
+  displayWrapperTop, so the bar came after the band (the script now moves it
+  first); an empty #notifications precedes it (the CSS rule no longer says
+  :first-child); landingpagecod's product-page header slides in with a
+  transform (the header is measured in the layout, and again on resize).
+  Measured twice on eight live pages, FR, AR and phone: the bar 76→128
+  (product 56→108), the band or the content right under it.
