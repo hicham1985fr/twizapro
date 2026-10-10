@@ -13,7 +13,7 @@
  * SAFETY: no test opens a database connection, writes a file, or touches
  * store data. The bootstrap installs inert stand-ins for PrestaShop's API.
  *
- * Topics: 27, 656, 657, 660, 661, 663, 848, 849, 850, 851, 1038, 1039, 1041, 1042, 1043, 1044, 1045, 1054
+ * Topics: 27, 656, 657, 660, 661, 663, 848, 849, 850, 851, 1038, 1039, 1041, 1042, 1043, 1044, 1045, 1054, 1064
  *
  * @license Proprietary
  */
@@ -1863,4 +1863,63 @@ $r->test('1054. The univers hand search words down: twizakeywords asks, this mod
     $up = (string) file_get_contents($dir . '/upgrade/upgrade-1.9.0.php');
     $r->assert(strpos($up, "\$module->registerHook('actionTwizaKeywordSources')") !== false, 'upgrade 1.9.0 registers the answer');
 });
+$r->test('1064. A univers says where it stands, and what it needs next — on the list and on its screen (owner, 2026-10-09: « تحسن احترافي »)', function (TestRunner $r) {
+    $H = \Twiza\Universe\Universe\Domain\UniverseHealth::class;
+    $ok = ['root' => false, 'active' => true, 'places' => 1, 'categories' => 0, 'types' => 1, 'partners' => 4,
+        'found' => 2, 'members' => 2, 'on_sale' => 2, 'add' => 0, 'remove' => 0];
+    $state = static function (array $diff) use ($H, $ok): string { return $H::of($diff + $ok)['state']; };
+    $r->assertSame('ready', $state([]), 'a univers with a scope, a type, partners and products on sale is online');
+    $r->assertSame('marketplace', $state(['root' => true, 'places' => 0, 'types' => 0]), '« Maroc » is the Marketplace, whatever its facts');
+    $r->assertSame('off', $state(['active' => false]), 'switched off says so first');
+    $r->assertSame('no_scope', $state(['places' => 0]), 'no place: the scope is what it needs');
+    $r->assertSame('nothing_admitted', $state(['types' => 0, 'categories' => 0]), 'nothing admitted: a category or a type');
+    $r->assertSame('partners_unknown', $state(['partners' => null, 'found' => null]), 'a silent partner module is unknown, never « nobody »');
+    $r->assertSame('no_partner', $state(['partners' => 0, 'found' => 0, 'members' => 0, 'on_sale' => 0]), 'no partner in the scope (Cuivre de Fès, 2026-10-09)');
+    $r->assertSame('no_offer', $state(['found' => 0, 'members' => 0, 'on_sale' => 0]), 'partners there, but none offers what it admits');
+    $r->assertSame('pending', $state(['add' => 1]), 'the rule has changes waiting');
+    $r->assertSame('hidden', $state(['on_sale' => 0]), 'members, none on sale: hidden');
+    $r->assertSame('ready', $state(['partners' => 0, 'found' => 0]), 'products put in by hand keep it online without a partner');
+    $r->assertSame('scope', $H::of(['places' => 0] + $ok)['fix'], 'each verdict points at the section that fixes it');
+    $r->assertSame(['page' => true, 'scope' => true, 'admitted' => true, 'partners' => false, 'products' => false],
+        $H::steps(['partners' => 0, 'on_sale' => 0] + $ok), 'the five steps, done or not');
+    foreach ($H::STATES as $s => [$tone, $fix]) {
+        $r->assert(in_array($tone, ['ok', 'info', 'warning', 'muted'], true) && in_array($fix, ['', 'page', 'scope', 'admitted', 'rule', 'products'], true), $s . ': a known tone and section');
+    }
+
+    $dir = twiza_universe_dir();
+    $tpl = (string) file_get_contents($dir . '/views/templates/admin/universe.tpl');
+    $partial = (string) file_get_contents($dir . '/views/templates/admin/_health.tpl');
+    foreach (array_keys($H::STATES) as $s) {
+        $r->assert($s === 'ready' || strpos($partial, "\$h.state == '" . $s . "'") !== false, 'the partial words « ' . $s . ' »');
+    }
+    foreach (['page', 'scope', 'admitted', 'rule', 'products'] as $section) {
+        $r->assert(strpos($tpl, 'id="ts-uv-' . $section . '"') !== false, 'the section « ' . $section . ' » can be reached');
+    }
+    $r->assert(strpos($tpl, 'step 3') === false, 'no help speaks of « step 3 » any more: the rule runs');
+    $r->assert(substr_count($tpl, '{if') === substr_count($tpl, '{/if}') && substr_count($partial, '{if') === substr_count($partial, '{/if}'), 'the templates are balanced');
+    foreach (['— Choose a category —', '— Choose a product type —', '— Choose a province —'] as $ph) {
+        $r->assert(strpos($tpl, $ph) !== false, 'a picker starts empty: ' . $ph);
+    }
+
+    $c = strip_php_comments((string) file_get_contents($dir . '/controllers/admin/AdminTwizaUniverseController.php'));
+    $r->assert(strpos($c, 'in_array($idCategory, $this->wholeCatalogue(), true)') !== false
+        && strpos($c, "Configuration::get('PS_HOME_CATEGORY')") !== false, 'no univers but « Maroc » admits the whole catalogue');
+    $r->assert(strpos($c, '$inScope += Partners::standsIn($p, $places) ? 1 : 0;') !== false, 'the partners in its scope, by the partner module\'s own test');
+
+    $js = (string) file_get_contents($dir . '/views/js/admin-universe.js');
+    $r->assert(strpos($js, "form.addEventListener('invalid'") !== false && strpos($js, 'tabs.hidden = false;') !== false,
+        'languages as tabs, only with JavaScript, and a refused field opens its tab');
+    $r->assert(strpos($js, 'if (!typed) { code.value = slug(source.value); }') !== false, 'a new univers\' code follows its name until typed');
+
+    $missing = [];
+    preg_match_all("~\{l s='((?:[^'\\\\]|\\\\.)*)' d='Modules.Twizauniverse.Admin'~", $tpl . $partial, $m);
+    foreach (['fr-FR', 'ar-SA'] as $loc) {
+        $xlf = (string) file_get_contents($dir . '/translations/' . $loc . '/ModulesTwizauniverseAdmin.' . $loc . '.xlf');
+        foreach (array_unique($m[1]) as $s) {
+            if (strpos($xlf, 'id="' . sha1(stripslashes($s)) . '"') === false) { $missing[] = $loc . ': ' . $s; }
+        }
+    }
+    $r->assertSame([], $missing, 'the univers screen speaks French and Arabic, every word of it');
+});
+
 exit($r->summary());
