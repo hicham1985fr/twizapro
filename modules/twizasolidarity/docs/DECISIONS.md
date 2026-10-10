@@ -9314,3 +9314,16 @@ What followed, by the owner's choice when asked:
   catalogue); the help no longer speaks of « step 3 », and the rule's text
   names types. 34 strings FR+AR. Test 1064. Geography and place pages are
   untouched in this pass.
+- **ADR-331 addendum — the geography screen — 2026-10-10 (owner: « نعم، ابدأ بشاشة الجغرافيا »).**
+  Measured before: 6 867px, four tables, the provinces' filter in their own
+  section, the cities' search in theirs, the localities pointing at « the
+  filter above » that did not exist, four forms always open, hundreds of
+  red « Delete » buttons, « Not used » in green — and « Edit » reloaded the
+  page at its top while the form sat ~6 000px below. Now: one bar on top —
+  the four sections with their counts, and ONE GET filter (region; its
+  provinces only, narrowed as the region changes; a city name) for the
+  provinces, the cities and the localities; each form folded behind its
+  button, open when it edits a record or its save was refused; « Edit »
+  keeps the filters and lands on its form, with « Cancel »; « Delete » a
+  quiet link, its confirmation kept; « Not used » neutral. Filtered on
+  Azilal the screen is 3 622px. Test 1065.
