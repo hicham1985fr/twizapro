@@ -13,7 +13,7 @@
  * SAFETY: no test opens a database connection, writes a file, or touches
  * store data. The bootstrap installs inert stand-ins for PrestaShop's API.
  *
- * Topics: 27, 656, 657, 660, 661, 663, 848, 849, 850, 851, 1038, 1039, 1041, 1042, 1043, 1044, 1045, 1054, 1064
+ * Topics: 27, 656, 657, 660, 661, 663, 848, 849, 850, 851, 1038, 1039, 1041, 1042, 1043, 1044, 1045, 1054, 1064, 1065
  *
  * @license Proprietary
  */
@@ -1920,6 +1920,46 @@ $r->test('1064. A univers says where it stands, and what it needs next — on th
         }
     }
     $r->assertSame([], $missing, 'the univers screen speaks French and Arabic, every word of it');
+});
+
+$r->test('1065. The geography screen: one bar of sections and one filter on top, forms folded until they edit, « Edit » lands on its form (owner, 2026-10-10: « ابدأ بشاشة الجغرافيا »)', function (TestRunner $r) {
+    $dir = twiza_universe_dir();
+    $tpl = (string) file_get_contents($dir . '/views/templates/admin/geography.tpl');
+    $c = strip_php_comments((string) file_get_contents($dir . '/controllers/admin/AdminTwizaGeographyController.php'));
+    $js = (string) file_get_contents($dir . '/views/js/admin-geography.js');
+
+    foreach (['regions', 'provinces', 'cities', 'localities'] as $section) {
+        $r->assert(strpos($tpl, 'id="ts-geo-' . $section . '"') !== false && strpos($tpl, 'href="#ts-geo-' . $section . '"') !== false,
+            'the bar leads to « ' . $section . ' »');
+    }
+    $r->assert(substr_count($tpl, 'name="filter_region"') === 1 && substr_count($tpl, 'name="filter_province"') === 1 && substr_count($tpl, 'name="filter_city"') === 1,
+        'ONE filter for the whole screen: the provinces\' own and the cities\' own are gone');
+    $r->assert(strpos($tpl, '<input type="hidden" name="controller" value="AdminTwizaGeography" />') !== false,
+        'the GET filter carries its controller and token as fields (a GET form drops its action\'s query)');
+    $r->assert(strpos($c, "'ts_all_provinces' => \$this->repository->listProvinces(\$idLang),") !== false, 'every province in the filter, whatever the region');
+
+    foreach (['region', 'province', 'city', 'locality'] as $k) {
+        $r->assert(strpos($tpl, 'id="ts-geo-' . $k . '-form"{if $ts_open.' . $k . '} open{/if}') !== false, 'the ' . $k . ' form folds, and opens to edit or after a refused save');
+        $r->assert(strpos($tpl, '&amp;edit_' . $k . '=') !== false && strpos($tpl, '#ts-geo-' . $k . '-form"') !== false, '« Edit » a ' . $k . ' lands on its form, the filters kept');
+    }
+    $r->assert(substr_count($tpl, '<details') === substr_count($tpl, '</details>') && substr_count($tpl, '<form') === substr_count($tpl, '</form>')
+        && substr_count($tpl, '{if') === substr_count($tpl, '{/if}'), 'the template is balanced');
+    $r->assert(strpos($tpl, 'btn-danger') === false && substr_count($tpl, 'ts-geo-delete') === 4, '« Delete » is a quiet link on all four tables');
+    $r->assert(strpos($tpl, "ts-badge ts-ok\">{l s='Not used'") === false, '« Not used » is neutral, not « good »');
+    $r->assert(substr_count($tpl, "onsubmit=\"return confirm(") === 4, 'and every deletion is still confirmed');
+    $r->assert(strpos($c, "\$this->addJS(\$this->module->assetUri('views/js/admin-geography.js'));") !== false, 'the screen loads its script');
+    $r->assert(strpos($js, "o.getAttribute('data-region') === r") !== false && strpos($js, "province.value = '0'") !== false,
+        'a region leaves only its provinces, and lets go of another region\'s');
+
+    $missing = [];
+    preg_match_all("~\{l s='((?:[^'\\\\]|\\\\.)*)' d='Modules.Twizauniverse.Admin'~", $tpl, $m);
+    foreach (['fr-FR', 'ar-SA'] as $loc) {
+        $xlf = (string) file_get_contents($dir . '/translations/' . $loc . '/ModulesTwizauniverseAdmin.' . $loc . '.xlf');
+        foreach (array_unique($m[1]) as $s) {
+            if (strpos($xlf, 'id="' . sha1(stripslashes($s)) . '"') === false) { $missing[] = $loc . ': ' . $s; }
+        }
+    }
+    $r->assertSame([], $missing, 'the geography screen speaks French and Arabic, every word of it');
 });
 
 exit($r->summary());
