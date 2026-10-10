@@ -128,6 +128,41 @@ final class StoryHtml
         }
     }
 
+    /**
+     * The story as the form shows it back (2026-10-10, « تحسن احترافي »): the
+     * help under the box says « paragraphs separated by a blank line », and the
+     * box showed `<p>…</p>`. A story made only of paragraphs (and line breaks)
+     * comes back as that plain text — clean() turns it into the same
+     * paragraphs on saving. Anything richer (bold, a link, a list) stays HTML,
+     * so nothing is lost; so does a text whose own words hold a « < ».
+     */
+    public static function editable(string $html): string
+    {
+        $html = trim(str_replace("\r\n", "\n", $html));
+
+        if ($html === '' || preg_match('~<(?!/?p>|br\s*/?>)~i', $html) === 1
+            || preg_match('~^(?:\s*<p>(?:(?!</?p>).)*</p>)+\s*$~is', $html) !== 1) {
+            return $html;
+        }
+
+        preg_match_all('~<p>(.*?)</p>~is', $html, $m);
+        $paragraphs = [];
+
+        foreach ($m[1] as $p) {
+            $text = trim(html_entity_decode(preg_replace('~\s*<br\s*/?>\s*~i', "\n", $p), ENT_QUOTES | ENT_HTML5, 'UTF-8'));
+
+            if (strpos($text, '<') !== false) {
+                return $html;
+            }
+
+            if ($text !== '') {
+                $paragraphs[] = $text;
+            }
+        }
+
+        return implode("\n\n", $paragraphs);
+    }
+
     public static function isSafeHref(string $href): bool
     {
         return preg_match('~^(https?://[^\s<>"]+|mailto:[^\s<>"]+|/(?!/)[^\s<>"]*)$~i', $href) === 1;
