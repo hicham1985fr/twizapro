@@ -27,11 +27,13 @@
  * @license Proprietary
  */
 
+use Twiza\Universe\Extension\Partners;
 use Twiza\Universe\Infrastructure\FormLanguages;
 use Twiza\Universe\Universe\Application\MembershipEngine;
 use Twiza\Universe\Universe\Application\UniverseDirectory;
 use Twiza\Universe\Universe\Domain\Scope;
 use Twiza\Universe\Universe\Domain\StoryHtml;
+use Twiza\Universe\Universe\Domain\UniverseHealth;
 use Twiza\Universe\Universe\Domain\UniverseRules;
 use Twiza\Universe\Universe\Infrastructure\HeroImageStore;
 use Twiza\Universe\Universe\Infrastructure\LineageRepository;
@@ -456,6 +458,16 @@ class AdminTwizaUniverseController extends ModuleAdminController
                 return;
             }
 
+            /* the shop's root and home hold the whole catalogue: a univers that
+               admitted them would take every product its partners offer */
+            $universe = $this->repository->get($id, (int) $this->context->language->id);
+
+            if ($universe !== null && (int) $universe['is_root'] !== 1 && in_array($idCategory, $this->wholeCatalogue(), true)) {
+                $this->errors[] = $this->module->t('This category holds the whole catalogue: a univers admits a craft, not everything.');
+
+                return;
+            }
+
             $current[] = $idCategory;
         } else {
             $current = array_values(array_diff($current, [$idCategory]));
@@ -681,23 +693,29 @@ class AdminTwizaUniverseController extends ModuleAdminController
             return $this->renderEdit($id, $idLang, $directory);
         }
 
+        $plans = (new MembershipEngine($this->repository))->plan();
+        $partners = Partners::partners();
+        $pending = [];
+
+        foreach ($plans as $uid => $p) {
+            $pending[$uid] = ['add' => count($p['plan']->add), 'remove' => count($p['plan']->remove)];
+        }
+
         $rows = [];
 
         foreach ($this->repository->all($idLang) as $row) {
             $uid = (int) $row['id_ts_universe'];
+            $health = $this->health($row, $uid, $plans[$uid] ?? null, $partners,
+                count($this->repository->products($uid)), (int) $row['products']);
             $rows[] = $row + [
                 'scope_text' => implode(', ', $this->scopeLabels($uid, $idLang)),
-                'categories_count' => count($this->repository->categories($uid)),
-                'members_count' => count($this->repository->products($uid)),
+                'categories_count' => $health['facts']['categories'],
+                'types_count' => $health['facts']['types'],
+                'members_count' => $health['facts']['members'],
+                'health' => $health,
                 'edit_url' => $this->url(['id_ts_universe' => $uid]),
                 'public_url' => $directory->link($uid, (string) $row['link_rewrite'], (int) $row['is_root'] === 1, $idLang),
             ];
-        }
-
-        $pending = [];
-
-        foreach ((new MembershipEngine($this->repository))->plan() as $uid => $p) {
-            $pending[$uid] = ['add' => count($p['plan']->add), 'remove' => count($p['plan']->remove)];
         }
 
         $members = new MembershipRepository();
@@ -773,10 +791,15 @@ class AdminTwizaUniverseController extends ModuleAdminController
             'ts_provinces' => $this->places->provinces($idLang),
             'ts_categories' => $categories,
             'ts_category_tree' => $tree,
+            'ts_whole_catalogue' => $this->wholeCatalogue(),
             'ts_members' => $members,
             'ts_types' => $this->typeChips($id, $idLang),
             'ts_type_options' => $this->repository->featureValues($idLang),
             'ts_rule' => $id > 0 && (int) $universe['is_root'] !== 1 ? $this->rulePreview($id, $idLang) : null,
+            'ts_health' => $universe !== null
+                ? $this->health($universe, $id, (new MembershipEngine($this->repository))->plan($id)[$id] ?? null, Partners::partners(),
+                    count($members), count(array_filter($members, static function (array $m): bool { return (int) $m['active'] === 1; })))
+                : null,
             'ts_exclusions' => $id > 0 ? (new MembershipRepository())->exclusions($id, $idLang) : [],
             'ts_hero_url' => $hero !== '' && $card !== null ? $card['image'] : '',
             'ts_public_url' => $universe !== null
@@ -826,6 +849,51 @@ class AdminTwizaUniverseController extends ModuleAdminController
      *
      * @return array<string, mixed>
      */
+    /** @return int[] the categories that hold the whole catalogue: the shop's root and its home */
+    private function wholeCatalogue(): array
+    {
+        return array_values(array_unique(array_filter([(int) Configuration::get('PS_ROOT_CATEGORY'), (int) Configuration::get('PS_HOME_CATEGORY')])));
+    }
+
+    /**
+     * Where a univers stands (UniverseHealth): its facts, gathered here.
+     *
+     * @param array<string, mixed>                
+     * @param array<string, mixed>|null           $plan     the rule's plan for it; null when the partners did not answer
+     * @param array<int, array<string, int>>|null $partners every partner and where it stands; null = no full answer
+     *
+     * @return array{facts: array<string, mixed>, state: string, tone: string, fix: string, steps: array<string, bool>}
+     */
+    private function health(array $row, int $id, ?array $plan, ?array $partners, int $members, int $onSale): array
+    {
+        $places = $this->repository->places($id);
+        $inScope = null;
+
+        if ($partners !== null) {
+            $inScope = 0;
+
+            foreach ($partners as $p) {
+                $inScope += Partners::standsIn($p, $places) ? 1 : 0;
+            }
+        }
+
+        $facts = [
+            'root' => (int) $row['is_root'] === 1,
+            'active' => (int) $row['active'] === 1,
+            'places' => count($places),
+            'categories' => count($this->repository->categories($id)),
+            'types' => count($this->repository->features($id)),
+            'partners' => $inScope,
+            'found' => $plan !== null ? count($plan['evidence']) : ($partners === null ? null : 0),
+            'members' => $members,
+            'on_sale' => $onSale,
+            'add' => $plan !== null ? count($plan['plan']->add) : 0,
+            'remove' => $plan !== null ? count($plan['plan']->remove) : 0,
+        ];
+
+        return ['facts' => $facts] + UniverseHealth::of($facts) + ['steps' => UniverseHealth::steps($facts)];
+    }
+
     private function rulePreview(int $id, int $idLang): array
     {
         $plan = (new MembershipEngine($this->repository))->plan($id)[$id] ?? null;

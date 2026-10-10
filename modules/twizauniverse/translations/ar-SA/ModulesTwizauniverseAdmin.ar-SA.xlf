@@ -1225,6 +1225,142 @@
         <source>partners_unanswered</source>
         <target>وحدة الشركاء، وهي لا تجيب — أعد تفعيلها للتحقق</target>
       </trans-unit>
+      <trans-unit id="a72502067518684f9deeec70cf119fd26326cd33" resname="State">
+        <source>State</source>
+        <target>الحالة</target>
+      </trans-unit>
+      <trans-unit id="e4f66cb8bcccfad968470c17ac2285bff61c0464" resname="Admits">
+        <source>Admits</source>
+        <target>ما يقبله</target>
+      </trans-unit>
+      <trans-unit id="17fea13253b3329daa55022e0952923c7adc3ce7" resname="Categories: %n%">
+        <source>Categories: %n%</source>
+        <target>الفئات: %n%</target>
+      </trans-unit>
+      <trans-unit id="29ffadb9ef4a45272660319236143c01c171e431" resname="Types: %n%">
+        <source>Types: %n%</source>
+        <target>الأنواع: %n%</target>
+      </trans-unit>
+      <trans-unit id="664b2884fc7dac300220ba4c53a22fdc753c945a" resname="On sale / in the univers">
+        <source>On sale / in the univers</source>
+        <target>المعروض للبيع / الموجود في العالم</target>
+      </trans-unit>
+      <trans-unit id="872f5727beefc31e42817e23bef5fefa2d5962a8" resname="Marketplace: the whole catalogue">
+        <source>Marketplace: the whole catalogue</source>
+        <target>السوق: الكتالوج كله</target>
+      </trans-unit>
+      <trans-unit id="2558874834cf242060c74c0de6f961396d999dce" resname="No scope: add a place">
+        <source>No scope: add a place</source>
+        <target>بلا نطاق: أضف مكاناً</target>
+      </trans-unit>
+      <trans-unit id="44508c595f1493b5d56efe483aa30e038590ccaf" resname="Admits nothing: add a category or a product type">
+        <source>Admits nothing: add a category or a product type</source>
+        <target>لا يقبل شيئاً: أضف فئة أو نوع منتج</target>
+      </trans-unit>
+      <trans-unit id="f9e1cabe5b22301cd419d865171fec0598f53927" resname="Partners unknown: the partner module did not answer">
+        <source>Partners unknown: the partner module did not answer</source>
+        <target>الشركاء غير معروفين: لم يُجب موديل الشركاء</target>
+      </trans-unit>
+      <trans-unit id="497fc6184a8aff4a9a937f572206081794843c28" resname="No partner stands inside its scope">
+        <source>No partner stands inside its scope</source>
+        <target>لا شريك داخل نطاقه</target>
+      </trans-unit>
+      <trans-unit id="32bf2577921df9c52f3dfe13a85938de90d8bd8c" resname="Its partners offer nothing it admits">
+        <source>Its partners offer nothing it admits</source>
+        <target>شركاؤه لا يعرضون شيئاً مما يقبله</target>
+      </trans-unit>
+      <trans-unit id="e88a0a261c20b85be720c365f98eac0f9ea2a38a" resname="The rule has changes waiting">
+        <source>The rule has changes waiting</source>
+        <target>للقاعدة تغييرات في الانتظار</target>
+      </trans-unit>
+      <trans-unit id="c3e839df608469149df1ef34a1c9bb26b62b5452" resname="Online">
+        <source>Online</source>
+        <target>معروض في المتجر</target>
+      </trans-unit>
+      <trans-unit id="99a423164819c464ad91761b94c3e9df171d91a1" resname="Fix">
+        <source>Fix</source>
+        <target>أصلِح</target>
+      </trans-unit>
+      <trans-unit id="e6d867a21d900cdef564aac9f980bb8b7356d4ff" resname="Go to the step">
+        <source>Go to the step</source>
+        <target>انتقل إلى الخطوة</target>
+      </trans-unit>
+      <trans-unit id="2e8c1f0389518372c2c90b5dcf1cdb1cb13ab51e" resname="Its page">
+        <source>Its page</source>
+        <target>صفحته</target>
+      </trans-unit>
+      <trans-unit id="715d0bed83d6b4298849a12fc8fb3da24c6f9ff4" resname="Its scope">
+        <source>Its scope</source>
+        <target>نطاقه</target>
+      </trans-unit>
+      <trans-unit id="b408bf72942823e798fbd3bcd6f2f7a0956a444f" resname="Places: %n%">
+        <source>Places: %n%</source>
+        <target>الأماكن: %n%</target>
+      </trans-unit>
+      <trans-unit id="a40b426bab413398bf3fe5d352b20b62f34faa1e" resname="What it admits">
+        <source>What it admits</source>
+        <target>ما يقبله</target>
+      </trans-unit>
+      <trans-unit id="071d3fd872a6d2fc2fb6a84b6a9f41a1a3316a34" resname="Partners in its scope">
+        <source>Partners in its scope</source>
+        <target>الشركاء في نطاقه</target>
+      </trans-unit>
+      <trans-unit id="bc7819b34ff87570745fbe461e36a16f80e562ce" resname="Unknown">
+        <source>Unknown</source>
+        <target>غير معروف</target>
+      </trans-unit>
+      <trans-unit id="6ad83be4d90b03fd599233a0310402adb4ee8aef" resname="Partners: %n%">
+        <source>Partners: %n%</source>
+        <target>الشركاء: %n%</target>
+      </trans-unit>
+      <trans-unit id="09244dfbac96ed4fcccbdf691dad540fe65e088c" resname="Products on sale">
+        <source>Products on sale</source>
+        <target>المنتجات المعروضة للبيع</target>
+      </trans-unit>
+      <trans-unit id="375ad5455f4e413c62a9c2c48c6a45c03e82bdf8" resname="On sale: %n%">
+        <source>On sale: %n%</source>
+        <target>المعروض للبيع: %n%</target>
+      </trans-unit>
+      <trans-unit id="a48577bf81904f7f35c2935f5d0baf90ef171f17" resname="The places the univers covers, at any level: a region, provinces, a city, a douar. A product belongs to it when a partner standing inside one of them offers it, and the product is admitted, by its category or its type.">
+        <source>The places the univers covers, at any level: a region, provinces, a city, a douar. A product belongs to it when a partner standing inside one of them offers it, and the product is admitted, by its category or its type.</source>
+        <target>الأماكن التي يغطيها العالم، بأي مستوى: جهة، أو أقاليم، أو مدينة، أو دوار. يدخل المنتج العالم حين يعرضه شريك يقع في أحدها، ويكون المنتج مقبولاً بفئته أو بنوعه.</target>
+      </trans-unit>
+      <trans-unit id="b7d2254444433e335c0dbebe0e6cc0d253fc616f" resname="Each admits its subcategories too. The rule takes products from these categories, and of the product types below.">
+        <source>Each admits its subcategories too. The rule takes products from these categories, and of the product types below.</source>
+        <target>كل فئة تقبل فروعها معها. تأخذ القاعدة المنتجات من هذه الفئات، ومن أنواع المنتجات أدناه.</target>
+      </trans-unit>
+      <trans-unit id="a39075e7e008676599eab3f4ddc5b48cbc91835d" resname="— Choose a province —">
+        <source>— Choose a province —</source>
+        <target>— اختر إقليماً —</target>
+      </trans-unit>
+      <trans-unit id="a42e4d50b4c1801a947955e917343561df397db8" resname="— Choose a region —">
+        <source>— Choose a region —</source>
+        <target>— اختر جهة —</target>
+      </trans-unit>
+      <trans-unit id="f04260a20c464ba348bcf82fa34cebc70ab89153" resname="— Choose a category —">
+        <source>— Choose a category —</source>
+        <target>— اختر فئة —</target>
+      </trans-unit>
+      <trans-unit id="9ce30e3cc1f5019b5d778ee70b921b6927ed1571" resname="— Choose a product type —">
+        <source>— Choose a product type —</source>
+        <target>— اختر نوع منتج —</target>
+      </trans-unit>
+      <trans-unit id="694f9dc73ded6221be8f93025a39f0d1c3419fa9" resname="This category holds the whole catalogue: a univers admits a craft, not everything.">
+        <source>This category holds the whole catalogue: a univers admits a craft, not everything.</source>
+        <target>هذه الفئة تضم الكتالوج كله: العالم يقبل حرفة، لا كل شيء.</target>
+      </trans-unit>
+      <trans-unit id="59b693e32eacd95cae1ebe06df12f06caeb7a974" resname="Lower-case letters, digits and dashes, e.g. cuivre-de-fes. Filled in from the name as you type it; fixed once created.">
+        <source>Lower-case letters, digits and dashes, e.g. cuivre-de-fes. Filled in from the name as you type it; fixed once created.</source>
+        <target>حروف لاتينية صغيرة وأرقام وشرطات، مثل cuivre-de-fes. يُملأ من الاسم أثناء الكتابة، ولا يتغيّر بعد الإنشاء.</target>
+      </trans-unit>
+      <trans-unit id="8b8fa07c7b5aed72198fe2ea52eb88b9cd55256d" resname="No name in this language yet">
+        <source>No name in this language yet</source>
+        <target>لا اسم بهذه اللغة بعد</target>
+      </trans-unit>
+      <trans-unit id="d5c84f2004e5f62bd5669b8180e31ed9c05c01a0" resname="A product joins a univers when an approved, active partner located inside its scope offers it (approved or draft offer) and the product is admitted, by one of its categories or one of its product types. Demonstration partners never count. Products put in by hand stay; excluded products never join.">
+        <source>A product joins a univers when an approved, active partner located inside its scope offers it (approved or draft offer) and the product is admitted, by one of its categories or one of its product types. Demonstration partners never count. Products put in by hand stay; excluded products never join.</source>
+        <target>يدخل المنتج العالمَ حين يعرضه شريك معتمد ومفعّل يقع داخل نطاقه (عرض معتمد أو مسودة)، ويكون المنتج مقبولاً بإحدى فئاته أو بأحد أنواع منتجاته. شركاء العرض التجريبي لا يُحسبون أبداً. المنتجات المضافة يدوياً تبقى، والمنتجات المستثناة لا تدخل أبداً.</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

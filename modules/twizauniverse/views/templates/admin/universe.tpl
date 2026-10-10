@@ -17,9 +17,10 @@
         <thead>
           <tr>
             <th>{l s='Name' d='Modules.Twizauniverse.Admin'}</th>
+            <th>{l s='State' d='Modules.Twizauniverse.Admin'}</th>
             <th>{l s='Scope' d='Modules.Twizauniverse.Admin'}</th>
-            <th class="text-center">{l s='Categories' d='Modules.Twizauniverse.Admin'}</th>
-            <th class="text-center">{l s='Products' d='Modules.Twizauniverse.Admin'}</th>
+            <th>{l s='Admits' d='Modules.Twizauniverse.Admin'}</th>
+            <th class="text-center" title="{l s='On sale / in the univers' d='Modules.Twizauniverse.Admin'}">{l s='Products' d='Modules.Twizauniverse.Admin'}</th>
             <th class="text-center">{l s='Position' d='Modules.Twizauniverse.Admin'}</th>
             <th class="text-center">{l s='Active' d='Modules.Twizauniverse.Admin'}</th>
             <th></th>
@@ -33,15 +34,21 @@
               {if $u.is_root}<span class="ts-badge ts-info">{l s='Marketplace' d='Modules.Twizauniverse.Admin'}</span>{/if}
               <br><code class="ts-muted">{$u.code|escape:'html':'UTF-8'}</code>
             </td>
+            <td>{include file=$smarty.const._PS_MODULE_DIR_|cat:'twizauniverse/views/templates/admin/_health.tpl' h=$u.health fix_url=$u.edit_url}</td>
             <td>
               {if $u.is_root}{l s='All of Morocco' d='Modules.Twizauniverse.Admin'}
               {elseif $u.scope_text}{$u.scope_text|escape:'html':'UTF-8'}
               {else}<span class="ts-badge ts-warning">{l s='No scope yet' d='Modules.Twizauniverse.Admin'}</span>{/if}
             </td>
-            <td class="text-center">{$u.categories_count|intval}</td>
+            <td class="ts-uv-admits">
+              {if $u.is_root}<span class="ts-muted">—</span>
+              {else}
+                <span{if !$u.categories_count} class="ts-muted"{/if}>{l s='Categories: %n%' d='Modules.Twizauniverse.Admin' sprintf=['%n%' => $u.categories_count|intval]}</span><br>
+                <span{if !$u.types_count} class="ts-muted"{/if}>{l s='Types: %n%' d='Modules.Twizauniverse.Admin' sprintf=['%n%' => $u.types_count|intval]}</span>
+              {/if}
+            </td>
             <td class="text-center">
-              {$u.members_count|intval}
-              {if !$u.is_root && $u.products < 1}<br><span class="ts-badge ts-warning">{l s='Hidden: no product on sale' d='Modules.Twizauniverse.Admin'}</span>{/if}
+              <strong>{$u.products|intval}</strong>{if $u.members_count != $u.products} <span class="ts-muted">/ {$u.members_count|intval}</span>{/if}
               {if isset($ts_pending[$u.id_ts_universe]) && ($ts_pending[$u.id_ts_universe].add || $ts_pending[$u.id_ts_universe].remove)}
                 <br><span class="ts-badge ts-info" title="{l s='What the rule would change' d='Modules.Twizauniverse.Admin'}">{l s='Rule' d='Modules.Twizauniverse.Admin'}: +{$ts_pending[$u.id_ts_universe].add|intval} −{$ts_pending[$u.id_ts_universe].remove|intval}</span>
               {/if}
@@ -71,7 +78,7 @@
 
   <div class="panel">
     <div class="panel-heading"><i class="icon-cogs"></i> {l s='Membership rule' d='Modules.Twizauniverse.Admin'}</div>
-    <p class="ts-intro">{l s='A product joins a univers when an approved, active partner located inside its scope offers it (approved or draft offer) and the product is in one of its admitted categories. Demonstration partners never count. Products put in by hand stay; excluded products never join.' d='Modules.Twizauniverse.Admin'}</p>
+    <p class="ts-intro">{l s='A product joins a univers when an approved, active partner located inside its scope offers it (approved or draft offer) and the product is admitted, by one of its categories or one of its product types. Demonstration partners never count. Products put in by hand stay; excluded products never join.' d='Modules.Twizauniverse.Admin'}</p>
     <form method="post" action="{$ts_form_action|escape:'html':'UTF-8'}" class="ts-inline-form">
       <strong>{l s='Automatic runs' d='Modules.Twizauniverse.Admin'}:</strong>
       {if $ts_auto}<span class="ts-badge ts-ok">{l s='On' d='Modules.Twizauniverse.Admin'}</span>{else}<span class="ts-badge ts-warning">{l s='Off' d='Modules.Twizauniverse.Admin'}</span>{/if}
@@ -119,8 +126,39 @@
     {if $ts_universe && $ts_universe.active}&nbsp;·&nbsp;<a href="{$ts_public_url|escape:'html':'UTF-8'}" target="_blank" rel="noopener"><i class="icon-external-link"></i> {l s='View on the shop' d='Modules.Twizauniverse.Admin'}</a>{/if}
   </p>
 
+  {* ───────────── where it stands, and the steps that build it ───────────── *}
+  {if $ts_health}
+    {assign var=tsHf value=$ts_health.facts}
+    <div class="panel ts-uv-status ts-uv-status--{$ts_health.tone|escape:'html':'UTF-8'}">
+      <div class="ts-uv-status__head">
+        <strong class="ts-uv-status__title">{l s='State' d='Modules.Twizauniverse.Admin'}</strong>
+        {include file=$smarty.const._PS_MODULE_DIR_|cat:'twizauniverse/views/templates/admin/_health.tpl' h=$ts_health fix_url=''}
+        {if $ts_health.fix}<a class="btn btn-default btn-sm ts-uv-status__go" href="#ts-uv-{$ts_health.fix|escape:'html':'UTF-8'}">{l s='Go to the step' d='Modules.Twizauniverse.Admin'} <i class="icon-angle-down"></i></a>{/if}
+      </div>
+      {if !$ts_is_root}
+        <ol class="ts-uv-steps">
+          <li class="ts-uv-step is-done"><a href="#ts-uv-page"><span class="ts-uv-step__mark" aria-hidden="true"></span>
+            <span class="ts-uv-step__name">{l s='Its page' d='Modules.Twizauniverse.Admin'}</span>
+            <span class="ts-uv-step__fact">{if $ts_universe.active}{l s='Active' d='Modules.Twizauniverse.Admin'}{else}{l s='Switched off' d='Modules.Twizauniverse.Admin'}{/if}</span></a></li>
+          <li class="ts-uv-step{if $ts_health.steps.scope} is-done{/if}"><a href="#ts-uv-scope"><span class="ts-uv-step__mark" aria-hidden="true"></span>
+            <span class="ts-uv-step__name">{l s='Its scope' d='Modules.Twizauniverse.Admin'}</span>
+            <span class="ts-uv-step__fact">{l s='Places: %n%' d='Modules.Twizauniverse.Admin' sprintf=['%n%' => $tsHf.places]}</span></a></li>
+          <li class="ts-uv-step{if $ts_health.steps.admitted} is-done{/if}"><a href="#ts-uv-admitted"><span class="ts-uv-step__mark" aria-hidden="true"></span>
+            <span class="ts-uv-step__name">{l s='What it admits' d='Modules.Twizauniverse.Admin'}</span>
+            <span class="ts-uv-step__fact">{l s='Categories: %n%' d='Modules.Twizauniverse.Admin' sprintf=['%n%' => $tsHf.categories]} · {l s='Types: %n%' d='Modules.Twizauniverse.Admin' sprintf=['%n%' => $tsHf.types]}</span></a></li>
+          <li class="ts-uv-step{if $ts_health.steps.partners} is-done{/if}"><a href="#ts-uv-rule"><span class="ts-uv-step__mark" aria-hidden="true"></span>
+            <span class="ts-uv-step__name">{l s='Partners in its scope' d='Modules.Twizauniverse.Admin'}</span>
+            <span class="ts-uv-step__fact">{if $tsHf.partners === null}{l s='Unknown' d='Modules.Twizauniverse.Admin'}{else}{l s='Partners: %n%' d='Modules.Twizauniverse.Admin' sprintf=['%n%' => $tsHf.partners]}{/if}</span></a></li>
+          <li class="ts-uv-step{if $ts_health.steps.products} is-done{/if}"><a href="#ts-uv-products"><span class="ts-uv-step__mark" aria-hidden="true"></span>
+            <span class="ts-uv-step__name">{l s='Products on sale' d='Modules.Twizauniverse.Admin'}</span>
+            <span class="ts-uv-step__fact">{l s='On sale: %n%' d='Modules.Twizauniverse.Admin' sprintf=['%n%' => $tsHf.on_sale]}{if $tsHf.members != $tsHf.on_sale} <span class="ts-muted">/ {$tsHf.members|intval}</span>{/if}</span></a></li>
+        </ol>
+      {/if}
+    </div>
+  {/if}
+
   {* ─────────────────────────── the page ─────────────────────────── *}
-  <form method="post" action="{$ts_form_action|escape:'html':'UTF-8'}{if $tsId}&amp;id_ts_universe={$tsId}{else}&amp;add=1{/if}" enctype="multipart/form-data" class="panel ts-form">
+  <form id="ts-uv-page" method="post" action="{$ts_form_action|escape:'html':'UTF-8'}{if $tsId}&amp;id_ts_universe={$tsId}{else}&amp;add=1{/if}" enctype="multipart/form-data" class="panel ts-form">
     <div class="panel-heading"><i class="icon-file-text"></i>
       {if $ts_universe}{$ts_universe.name|escape:'html':'UTF-8'}{else}{l s='Add a univers' d='Modules.Twizauniverse.Admin'}{/if}
       {if $ts_is_root}<span class="ts-badge ts-info">{l s='Marketplace' d='Modules.Twizauniverse.Admin'}</span>{/if}
@@ -134,8 +172,8 @@
           <p class="form-control-static"><code>{$ts_universe.code|escape:'html':'UTF-8'}</code></p>
           <p class="help-block">{l s='Fixed once created: the scripts and their ledgers know the univers by it.' d='Modules.Twizauniverse.Admin'}</p>
         {else}
-          <input type="text" class="form-control" name="code" required maxlength="48" pattern="[a-z0-9]+(-[a-z0-9]+)*" value="{$ts_posted_code|escape:'html':'UTF-8'}">
-          <p class="help-block">{l s='Lower-case letters, digits and dashes, e.g. cuivre-de-fes.' d='Modules.Twizauniverse.Admin'}</p>
+          <input type="text" class="form-control" name="code" required maxlength="48" pattern="[a-z0-9]+(-[a-z0-9]+)*" value="{$ts_posted_code|escape:'html':'UTF-8'}" data-ts-code>
+          <p class="help-block">{l s='Lower-case letters, digits and dashes, e.g. cuivre-de-fes. Filled in from the name as you type it; fixed once created.' d='Modules.Twizauniverse.Admin'}</p>
         {/if}
       </div>
       {if $ts_universe}
@@ -158,15 +196,24 @@
       </div>
     </div>
 
+    {* one language at a time: the tabs appear with JavaScript; without it every language shows, as before *}
+    <ul class="nav nav-tabs ts-uv-langtabs" data-ts-langtabs hidden role="tablist">
+      {foreach from=$ts_languages item=lang}
+        {assign var=tsL value=$lang.id_lang|intval}
+        <li role="presentation"><a href="#ts-uv-lang-{$tsL}" role="tab" data-ts-langtab="{$tsL}"
+          class="{if !$ts_fields[$tsL].name}is-empty{/if}">{$lang.name|escape:'html':'UTF-8'}{if $lang.is_default} <sup class="ts-required">*</sup>{/if}
+          <span class="ts-uv-langtabs__dot" title="{l s='No name in this language yet' d='Modules.Twizauniverse.Admin'}"></span></a></li>
+      {/foreach}
+    </ul>
     {foreach from=$ts_languages item=lang}
       {assign var=tsL value=$lang.id_lang|intval}
       {assign var=tsF value=$ts_fields[$tsL]}
-      <fieldset class="ts-uv-lang" {if $lang.iso_code == 'ar'}dir="rtl"{/if}>
+      <fieldset class="ts-uv-lang" id="ts-uv-lang-{$tsL}" data-ts-langpane="{$tsL}"{if $lang.is_default} data-ts-default{/if} {if $lang.iso_code == 'ar'}dir="rtl"{/if}>
         <legend>{$lang.name|escape:'html':'UTF-8'}</legend>
         <div class="row">
           <div class="col-lg-5">
             <label>{l s='Name' d='Modules.Twizauniverse.Admin'}{if $lang.is_default} <sup class="ts-required">*</sup>{/if}</label>
-            <input type="text" class="form-control" name="name_{$tsL}" maxlength="128" {if $lang.is_default}required{/if} value="{if isset($tsF.name)}{$tsF.name|escape:'html':'UTF-8'}{/if}">
+            <input type="text" class="form-control" name="name_{$tsL}" maxlength="128" {if $lang.is_default}required data-ts-code-source{/if} value="{if isset($tsF.name)}{$tsF.name|escape:'html':'UTF-8'}{/if}">
           </div>
           <div class="col-lg-4">
             <label>{l s='Address' d='Modules.Twizauniverse.Admin'}</label>
@@ -215,9 +262,9 @@
   {if $ts_universe}
 
   {* ─────────────────────────── the scope ─────────────────────────── *}
-  <div class="panel">
+  <div class="panel" id="ts-uv-scope">
     <div class="panel-heading"><i class="icon-map-marker"></i> {l s='Scope' d='Modules.Twizauniverse.Admin'} <span class="badge">{$ts_scope|@count}</span></div>
-    <p class="ts-intro">{l s='The places the univers covers, at any level: a region, provinces, a city, a douar. A product belongs to it when its partner stands inside one of them and its category is admitted (from step 3; for now products are put in by hand).' d='Modules.Twizauniverse.Admin'}</p>
+    <p class="ts-intro">{l s='The places the univers covers, at any level: a region, provinces, a city, a douar. A product belongs to it when a partner standing inside one of them offers it, and the product is admitted, by its category or its type.' d='Modules.Twizauniverse.Admin'}</p>
 
     {if $ts_scope}
       <ul class="ts-uv-chips">
@@ -255,9 +302,11 @@
           <div class="col-lg-6">
             <label>{l s='Place' d='Modules.Twizauniverse.Admin'}</label>
             <select class="form-control" name="place_id_region" data-ts-for="region" hidden>
+              <option value="">{l s='— Choose a region —' d='Modules.Twizauniverse.Admin'}</option>
               {foreach from=$ts_regions item=r}<option value="{$r.id|intval}">{$r.name|escape:'html':'UTF-8'}</option>{/foreach}
             </select>
             <select class="form-control" name="place_id_province" data-ts-for="province">
+              <option value="">{l s='— Choose a province —' d='Modules.Twizauniverse.Admin'}</option>
               {foreach from=$ts_provinces item=r}<option value="{$r.id|intval}">{$r.name|escape:'html':'UTF-8'} — {$r.region|escape:'html':'UTF-8'}</option>{/foreach}
             </select>
             <div data-ts-for="city" hidden>
@@ -277,9 +326,9 @@
   </div>
 
   {* ─────────────────────────── the categories ─────────────────────────── *}
-  <div class="panel">
+  <div class="panel" id="ts-uv-admitted">
     <div class="panel-heading"><i class="icon-folder-open"></i> {l s='Admitted categories' d='Modules.Twizauniverse.Admin'} <span class="badge">{$ts_categories|@count}</span></div>
-    <p class="ts-intro">{l s='Each admits its subcategories too. The rule of step 3 will only take products from these.' d='Modules.Twizauniverse.Admin'}</p>
+    <p class="ts-intro">{l s='Each admits its subcategories too. The rule takes products from these categories, and of the product types below.' d='Modules.Twizauniverse.Admin'}</p>
     {if $ts_categories}
       <ul class="ts-uv-chips">
         {foreach from=$ts_categories item=c}
@@ -301,8 +350,10 @@
         <input type="hidden" name="id_ts_universe" value="{$tsId}">
         <div class="row">
           <div class="col-lg-8">
-            <select class="form-control" name="id_category">
+            <select class="form-control" name="id_category" required>
+              <option value="">{l s='— Choose a category —' d='Modules.Twizauniverse.Admin'}</option>
               {foreach from=$ts_category_tree item=c}
+                {if !$ts_is_root && in_array($c.id_category, $ts_whole_catalogue)}{continue}{/if}
                 <option value="{$c.id_category|intval}">{$c.indent|escape:'html':'UTF-8'}{$c.name|escape:'html':'UTF-8'}{if !$c.active} ✕{/if}</option>
               {/foreach}
             </select>
@@ -317,7 +368,7 @@
 
   {* ─────────────────────────── the product types ─────────────────────────── *}
   {if !$ts_is_root}
-  <div class="panel">
+  <div class="panel" id="ts-uv-types">
     <div class="panel-heading"><i class="icon-tag"></i> {l s='Admitted product types' d='Modules.Twizauniverse.Admin'} <span class="badge">{$ts_types|@count}</span></div>
     <p class="ts-intro">{l s='Beside its categories, a univers may admit products by what they are: a « Type » (Zerbia, Hanbel) or a « Matière » (Cuivre). A product joins when it is in an admitted category OR of an admitted type. For « Tapis d’Azilal », the type Zerbia alone keeps a boucherouite out.' d='Modules.Twizauniverse.Admin'}</p>
     {if $ts_types}
@@ -341,7 +392,8 @@
         <input type="hidden" name="id_ts_universe" value="{$tsId}">
         <div class="row">
           <div class="col-lg-8">
-            <select class="form-control" name="id_feature_value">
+            <select class="form-control" name="id_feature_value" required>
+              <option value="">{l s='— Choose a product type —' d='Modules.Twizauniverse.Admin'}</option>
               {assign var=tsGroup value=''}
               {foreach from=$ts_type_options item=o}
                 {if $o.feature != $tsGroup}{if $tsGroup != ''}</optgroup>{/if}<optgroup label="{$o.feature|escape:'html':'UTF-8'}">{assign var=tsGroup value=$o.feature}{/if}
@@ -361,7 +413,7 @@
 
   {* ─────────────────────────── the rule ─────────────────────────── *}
   {if $ts_rule}
-    <div class="panel">
+    <div class="panel" id="ts-uv-rule">
       <div class="panel-heading"><i class="icon-cogs"></i> {l s='Membership rule' d='Modules.Twizauniverse.Admin'}</div>
       {if !$ts_rule.ready}
         <p><span class="ts-badge ts-warning">{l s='The rule needs a scope, and at least one category or product type.' d='Modules.Twizauniverse.Admin'}</span></p>
@@ -391,7 +443,7 @@
   {/if}
 
   {* ─────────────────────────── the products ─────────────────────────── *}
-  <div class="panel">
+  <div class="panel" id="ts-uv-products">
     <div class="panel-heading"><i class="icon-tags"></i> {l s='Products' d='Modules.Twizauniverse.Admin'} <span class="badge">{$ts_members|@count}</span></div>
     {if $ts_is_root}
       <p class="ts-intro">{l s='« Maroc » is the Marketplace and shows the whole catalogue: it needs no product put in by hand.' d='Modules.Twizauniverse.Admin'}</p>

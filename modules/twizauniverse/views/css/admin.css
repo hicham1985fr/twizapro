@@ -861,3 +861,53 @@
 .ts-uv .ts-uv-map-preview { max-width: 420px; margin: 10px 0; }
 .ts-uv .ts-uv-map-preview svg { width: 100%; height: auto; }
 .ts-uv .ts-uv-map-preview [data-region] { fill: #cfe3ef; stroke: #fff; }
+
+/* ── 2026-10-09 · where a univers stands (UniverseHealth) ───────────────────
+   The list says, per univers, the first thing in the way and links to the
+   step that fixes it; its screen opens on the same verdict and the five
+   steps that build a univers. Logical properties: Arabic mirrors by itself. */
+.ts-uv .ts-uv-health { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+.ts-uv .ts-uv-health .ts-badge { white-space: normal; }
+.ts-uv .ts-uv-badge--off { opacity: .75; }
+.ts-uv .ts-uv-health__fix { font-size: 12px; font-weight: 600; white-space: nowrap; }
+.ts-uv .ts-uv-admits { font-size: 12px; line-height: 1.7; white-space: nowrap; }
+
+.ts-uv .ts-uv-status { padding: 14px 18px; border-inline-start: 4px solid #c3d3dc; }
+.ts-uv .ts-uv-status--ok { border-inline-start-color: #3fae5f; }
+.ts-uv .ts-uv-status--warning { border-inline-start-color: #e8a33a; }
+.ts-uv .ts-uv-status--info { border-inline-start-color: #5b8fa8; }
+.ts-uv .ts-uv-status__head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.ts-uv .ts-uv-status__title { font-size: 14px; color: #363a41; }
+.ts-uv .ts-uv-status__go { margin-inline-start: auto; }
+
+.ts-uv .ts-uv-steps { list-style: none; margin: 14px 0 0; padding: 0; display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 8px; counter-reset: tsuvstep; }
+.ts-uv .ts-uv-step a { display: grid; grid-template-columns: 26px 1fr; grid-template-rows: auto auto; column-gap: 8px;
+  padding: 9px 12px; border: 1px solid #e5e5e5; border-radius: 6px; background: #fff; color: #363a41; text-decoration: none;
+  transition: border-color .15s, background-color .15s; }
+.ts-uv .ts-uv-step a:hover, .ts-uv .ts-uv-step a:focus-visible { border-color: #8fb8cc; background: #f7fbfd; }
+.ts-uv .ts-uv-step__mark { grid-row: 1 / 3; align-self: center; width: 24px; height: 24px; border-radius: 50%;
+  border: 2px solid #c9d3d8; color: #8a9aa2; font-size: 12px; font-weight: 700; display: flex; align-items: center; justify-content: center; }
+.ts-uv .ts-uv-step__mark::before { counter-increment: tsuvstep; content: counter(tsuvstep); }
+.ts-uv .ts-uv-step.is-done .ts-uv-step__mark { border-color: #3fae5f; background: #3fae5f; color: #fff; }
+.ts-uv .ts-uv-step.is-done .ts-uv-step__mark::before { content: ''; width: 6px; height: 11px; margin-top: -3px;
+  border: solid #fff; border-width: 0 2px 2px 0; transform: rotate(45deg); }
+.ts-uv .ts-uv-step:not(.is-done) a { border-color: #f0cf95; background: #fffaf1; }
+.ts-uv .ts-uv-step__name { font-weight: 600; font-size: 13px; }
+.ts-uv .ts-uv-step__fact { font-size: 12px; color: #6c868e; }
+
+/* the page's languages as tabs (admin-universe.js); hidden without JavaScript */
+.ts-uv .ts-uv-langtabs { margin: 6px 0 0; border-bottom-color: #e5e5e5; }
+.ts-uv .ts-uv-langtabs > li > a { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; }
+.ts-uv .ts-uv-langtabs__dot { display: none; width: 7px; height: 7px; border-radius: 50%; background: #e8a33a; }
+.ts-uv .ts-uv-langtabs > li > a.is-empty .ts-uv-langtabs__dot { display: inline-block; }
+.ts-uv .ts-uv-langtabs + .ts-uv-lang, .ts-uv .ts-uv-langtabs ~ .ts-uv-lang[data-ts-langpane] { border-start-start-radius: 0; border-start-end-radius: 0; border-top: 0; }
+
+/* the section a « Fix » link lands on is not hidden under the fixed toolbar */
+.ts-uv [id^="ts-uv-"] { scroll-margin-top: 120px; }
+
+/* tabbed: the tab names the language, the box need not say it again */
+.ts-uv .ts-uv-tabbed .ts-uv-lang[data-ts-langpane] > legend { display: none; }
+.ts-uv .ts-uv-tabbed .ts-uv-lang[data-ts-langpane] { padding-top: 12px; }
+/* the list's two buttons stay side by side next to the new « State » column */
+.ts-uv .ts-row-actions { white-space: nowrap; }
