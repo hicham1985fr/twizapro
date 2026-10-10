@@ -1361,6 +1361,38 @@
         <source>A product joins a univers when an approved, active partner located inside its scope offers it (approved or draft offer) and the product is admitted, by one of its categories or one of its product types. Demonstration partners never count. Products put in by hand stay; excluded products never join.</source>
         <target>Un produit entre dans un univers quand un partenaire approuvé et actif, situé dans son périmètre, le propose (offre approuvée ou en brouillon) et que le produit est admis, par l’une de ses catégories ou l’un de ses types de produits. Les partenaires de démonstration ne comptent jamais. Les produits ajoutés à la main restent ; les produits exclus n’entrent jamais.</target>
       </trans-unit>
+      <trans-unit id="7ff5a6dafd806f6d95302657c480d07703b64604" resname="Sections">
+        <source>Sections</source>
+        <target>Sections</target>
+      </trans-unit>
+      <trans-unit id="da679e54932fa7b5b4305faf073b2214926c53de" resname="Localities">
+        <source>Localities</source>
+        <target>Localités</target>
+      </trans-unit>
+      <trans-unit id="db88d6a61f73c46591d189cfa73f66e616a33cf5" resname="All provinces">
+        <source>All provinces</source>
+        <target>Toutes les provinces</target>
+      </trans-unit>
+      <trans-unit id="d7decf1aa22b02ae8abf9a96849ee423eee838e4" resname="Filter">
+        <source>Filter</source>
+        <target>Filtrer</target>
+      </trans-unit>
+      <trans-unit id="77dfd2135f4db726c47299bb55be26f7f4525a46" resname="Cancel">
+        <source>Cancel</source>
+        <target>Annuler</target>
+      </trans-unit>
+      <trans-unit id="7f9a5f6e4247903d050bae2d01ca5e3ddc899c16" resname="The filter narrows the provinces, the cities and the localities below; a province lists its localities and lets you add one.">
+        <source>The filter narrows the provinces, the cities and the localities below; a province lists its localities and lets you add one.</source>
+        <target>Le filtre restreint les provinces, les villes et les localités ci-dessous ; une province affiche ses localités et permet d’en ajouter une.</target>
+      </trans-unit>
+      <trans-unit id="c1c499c5ba601c142028fa2812db6399e49e5629" resname="Choose a province in the filter at the top: its cities and communes will be offered here.">
+        <source>Choose a province in the filter at the top: its cities and communes will be offered here.</source>
+        <target>Choisissez une province dans le filtre en haut : ses villes et communes seront proposées ici.</target>
+      </trans-unit>
+      <trans-unit id="6abe42561b4561bb5f2466733b32d8f8aafcf37a" resname="A locality is the place a craft comes from when a city or a commune is too wide: a douar, a village, a ksar, a quarter. It belongs to a city or commune; choose its province in the filter at the top to list the localities there and to add one.">
+        <source>A locality is the place a craft comes from when a city or a commune is too wide: a douar, a village, a ksar, a quarter. It belongs to a city or commune; choose its province in the filter at the top to list the localities there and to add one.</source>
+        <target>Une localité est le lieu d’où vient un savoir-faire quand une ville ou une commune est trop large : un douar, un village, un ksar, un quartier. Elle appartient à une ville ou une commune ; choisissez sa province dans le filtre en haut pour lister ses localités et en ajouter une.</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

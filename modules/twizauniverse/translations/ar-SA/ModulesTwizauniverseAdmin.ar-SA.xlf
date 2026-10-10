@@ -1361,6 +1361,38 @@
         <source>A product joins a univers when an approved, active partner located inside its scope offers it (approved or draft offer) and the product is admitted, by one of its categories or one of its product types. Demonstration partners never count. Products put in by hand stay; excluded products never join.</source>
         <target>يدخل المنتج العالمَ حين يعرضه شريك معتمد ومفعّل يقع داخل نطاقه (عرض معتمد أو مسودة)، ويكون المنتج مقبولاً بإحدى فئاته أو بأحد أنواع منتجاته. شركاء العرض التجريبي لا يُحسبون أبداً. المنتجات المضافة يدوياً تبقى، والمنتجات المستثناة لا تدخل أبداً.</target>
       </trans-unit>
+      <trans-unit id="7ff5a6dafd806f6d95302657c480d07703b64604" resname="Sections">
+        <source>Sections</source>
+        <target>الأقسام</target>
+      </trans-unit>
+      <trans-unit id="da679e54932fa7b5b4305faf073b2214926c53de" resname="Localities">
+        <source>Localities</source>
+        <target>المواضع</target>
+      </trans-unit>
+      <trans-unit id="db88d6a61f73c46591d189cfa73f66e616a33cf5" resname="All provinces">
+        <source>All provinces</source>
+        <target>كل الأقاليم</target>
+      </trans-unit>
+      <trans-unit id="d7decf1aa22b02ae8abf9a96849ee423eee838e4" resname="Filter">
+        <source>Filter</source>
+        <target>تصفية</target>
+      </trans-unit>
+      <trans-unit id="77dfd2135f4db726c47299bb55be26f7f4525a46" resname="Cancel">
+        <source>Cancel</source>
+        <target>إلغاء</target>
+      </trans-unit>
+      <trans-unit id="7f9a5f6e4247903d050bae2d01ca5e3ddc899c16" resname="The filter narrows the provinces, the cities and the localities below; a province lists its localities and lets you add one.">
+        <source>The filter narrows the provinces, the cities and the localities below; a province lists its localities and lets you add one.</source>
+        <target>تضيّق التصفية الأقاليم والمدن والمواقع أدناه، واختيار إقليم يعرض مواضعه ويتيح إضافة موضع إليه.</target>
+      </trans-unit>
+      <trans-unit id="c1c499c5ba601c142028fa2812db6399e49e5629" resname="Choose a province in the filter at the top: its cities and communes will be offered here.">
+        <source>Choose a province in the filter at the top: its cities and communes will be offered here.</source>
+        <target>اختر إقليماً في التصفية أعلى الصفحة، فتُعرض هنا مدنه وجماعاته.</target>
+      </trans-unit>
+      <trans-unit id="6abe42561b4561bb5f2466733b32d8f8aafcf37a" resname="A locality is the place a craft comes from when a city or a commune is too wide: a douar, a village, a ksar, a quarter. It belongs to a city or commune; choose its province in the filter at the top to list the localities there and to add one.">
+        <source>A locality is the place a craft comes from when a city or a commune is too wide: a douar, a village, a ksar, a quarter. It belongs to a city or commune; choose its province in the filter at the top to list the localities there and to add one.</source>
+        <target>الموضع هو المكان الذي تأتي منه الحرفة حين تكون المدينة أو الجماعة أوسع من اللازم: دوار، أو قرية، أو قصر، أو حيّ. وهو تابع لمدينة أو جماعة؛ اختر إقليمه في التصفية أعلى الصفحة لعرض مواضعه وإضافة موضع.</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

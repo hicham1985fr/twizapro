@@ -7,15 +7,59 @@
 
 <div class="ts-admin ts-geo">
 
-  <div class="panel">
+  {* 2026-10-10 (« تحسن احترافي »): the screen ran to seven thousand pixels —
+     four tables, each with its own filter or none, each with an open form.
+     One bar now: the sections and their counts, and ONE filter that narrows
+     the provinces, the cities and the localities together. *}
+  <div class="panel ts-geo-bar" id="ts-geo-bar">
     <div class="panel-heading"><i class="icon-globe"></i> {l s='Geography' d='Modules.Twizauniverse.Admin'}</div>
     <p class="ts-intro">
       {l s='Regions are seeded with the 12 Moroccan regions and cannot be deleted. Provinces, prefectures and cities are added here as you need them: a record that is still referenced can only be disabled, while one nothing points at can be permanently deleted.' d='Modules.Twizauniverse.Admin'}
     </p>
+    <nav class="ts-geo-nav" aria-label="{l s='Sections' d='Modules.Twizauniverse.Admin'}">
+      <a href="#ts-geo-regions"><i class="icon-map-marker"></i> {l s='Regions' d='Modules.Twizauniverse.Admin'} <span class="badge">{$ts_regions|@count}</span></a>
+      <a href="#ts-geo-provinces"><i class="icon-sitemap"></i> {l s='Provinces and prefectures' d='Modules.Twizauniverse.Admin'} <span class="badge">{$ts_provinces|@count}</span></a>
+      <a href="#ts-geo-cities"><i class="icon-building"></i> {l s='Cities' d='Modules.Twizauniverse.Admin'} <span class="badge">{$ts_city_total|intval}</span></a>
+      <a href="#ts-geo-localities"><i class="icon-map-pin"></i> {l s='Localities' d='Modules.Twizauniverse.Admin'} <span class="badge">{$ts_localities|@count}</span></a>
+    </nav>
+    {* A GET form REPLACES the query string of its action: controller and token travel as fields. *}
+    <form method="get" action="{$ts_form_action|escape:'html':'UTF-8'}" class="ts-geo-filter" data-ts-geo-filter>
+      <input type="hidden" name="controller" value="AdminTwizaGeography" />
+      <input type="hidden" name="token" value="{$ts_token|escape:'html':'UTF-8'}" />
+      <div class="ts-geo-filter__fields">
+        <label class="ts-geo-filter__field">
+          <span>{l s='Region' d='Modules.Twizauniverse.Admin'}</span>
+          <select name="filter_region" class="form-control" data-ts-geo-region>
+            <option value="0">{l s='All regions' d='Modules.Twizauniverse.Admin'}</option>
+            {foreach from=$ts_regions item=r}
+              <option value="{$r.id_ts_geo_region|intval}"{if $ts_filter_region == $r.id_ts_geo_region} selected="selected"{/if}>{$r.name|escape:'html':'UTF-8'}</option>
+            {/foreach}
+          </select>
+        </label>
+        <label class="ts-geo-filter__field">
+          <span>{l s='Province' d='Modules.Twizauniverse.Admin'}</span>
+          <select name="filter_province" class="form-control" data-ts-geo-province>
+            <option value="0">{l s='All provinces' d='Modules.Twizauniverse.Admin'}</option>
+            {foreach from=$ts_all_provinces item=p}
+              <option value="{$p.id_ts_geo_province|intval}" data-region="{$p.id_ts_geo_region|intval}"{if $ts_filter_province == $p.id_ts_geo_province} selected="selected"{/if}>{$p.name|escape:'html':'UTF-8'}</option>
+            {/foreach}
+          </select>
+        </label>
+        <label class="ts-geo-filter__field ts-geo-filter__field--wide">
+          <span>{l s='City' d='Modules.Twizauniverse.Admin'}</span>
+          <input type="search" class="form-control" name="filter_city" placeholder="{l s='City name' d='Modules.Twizauniverse.Admin'}" value="{$ts_city_search|escape:'html':'UTF-8'}" />
+        </label>
+        <div class="ts-geo-filter__actions">
+          <button type="submit" class="btn btn-primary"><i class="icon-search"></i> {l s='Filter' d='Modules.Twizauniverse.Admin'}</button>
+          {if $ts_filter_qs}<a class="btn btn-default" href="{$ts_form_action|escape:'html':'UTF-8'}">{l s='Clear' d='Modules.Twizauniverse.Admin'}</a>{/if}
+        </div>
+      </div>
+      <p class="help-block">{l s='The filter narrows the provinces, the cities and the localities below; a province lists its localities and lets you add one.' d='Modules.Twizauniverse.Admin'}</p>
+    </form>
   </div>
 
   {* ─────────────────────────── Regions ─────────────────────────── *}
-  <div class="panel">
+  <div class="panel" id="ts-geo-regions">
     <div class="panel-heading"><i class="icon-map-marker"></i> {l s='Regions' d='Modules.Twizauniverse.Admin'} <span class="badge">{$ts_regions|@count}</span></div>
 
     <div class="table-responsive">
@@ -47,7 +91,7 @@
                   {$r.usage.cities|intval} {l s='cities' d='Modules.Twizauniverse.Admin'}
                 </span>
               {else}
-                <span class="ts-badge ts-ok">{l s='Not used' d='Modules.Twizauniverse.Admin'}</span>
+                <span class="ts-badge ts-neutral">{l s='Not used' d='Modules.Twizauniverse.Admin'}</span>
               {/if}
             </td>
             <td>
@@ -58,7 +102,7 @@
               {/if}
             </td>
             <td class="text-right">
-              <a class="btn btn-default btn-xs" href="{$ts_form_action|escape:'html':'UTF-8'}&edit_region={$r.id_ts_geo_region|intval}">
+              <a class="btn btn-default btn-xs" href="{$ts_form_action|escape:'html':'UTF-8'}{if $ts_filter_qs}&amp;{$ts_filter_qs|escape:'html':'UTF-8'}{/if}&amp;edit_region={$r.id_ts_geo_region|intval}#ts-geo-region-form" title="{l s='Edit' d='Modules.Twizauniverse.Admin'}">
                 <i class="icon-pencil"></i> {l s='Edit' d='Modules.Twizauniverse.Admin'}
               </a>
               {if $ts_can_edit}
@@ -77,7 +121,7 @@
                   <input type="hidden" name="kind" value="region" />
                   <input type="hidden" name="id" value="{$r.id_ts_geo_region|intval}" />
                   <input type="hidden" name="confirm_delete" value="1" />
-                  <button type="submit" name="submitTsDelete" class="btn btn-danger btn-xs">
+                  <button type="submit" name="submitTsDelete" class="btn btn-link btn-xs ts-geo-delete">
                     <i class="icon-trash"></i> {l s='Delete' d='Modules.Twizauniverse.Admin'}
                   </button>
                 </form>
@@ -92,6 +136,8 @@
     </div>
 
     {if $ts_can_edit}
+      <details class="ts-geo-add" id="ts-geo-region-form"{if $ts_open.region} open{/if}>
+        <summary class="btn btn-default">{if $ts_edit_region}<i class="icon-pencil"></i> {l s='Edit region' d='Modules.Twizauniverse.Admin'}{else}<i class="icon-plus"></i> {l s='Add a region' d='Modules.Twizauniverse.Admin'}{/if}</summary>
       <form method="post" action="{$ts_form_action|escape:'html':'UTF-8'}" class="ts-form">
         <h4>{if $ts_edit_region}{l s='Edit region' d='Modules.Twizauniverse.Admin'}{else}{l s='Add a region' d='Modules.Twizauniverse.Admin'}{/if}</h4>
         <input type="hidden" name="id_ts_geo_region" value="{if $ts_edit_region}{$ts_edit_region.id_ts_geo_region|intval}{else}0{/if}" />
@@ -130,29 +176,16 @@
         <button type="submit" name="submitTsRegion" class="btn btn-primary">
           <i class="icon-save"></i> {l s='Save region' d='Modules.Twizauniverse.Admin'}
         </button>
+        {if $ts_edit_region}<a class="btn btn-link" href="{$ts_form_action|escape:'html':'UTF-8'}{if $ts_filter_qs}&amp;{$ts_filter_qs|escape:'html':'UTF-8'}{/if}#ts-geo-regions">{l s='Cancel' d='Modules.Twizauniverse.Admin'}</a>{/if}
       </form>
+      </details>
     {/if}
   </div>
 
   {* ─────────────────────── Provinces / Prefectures ─────────────────────── *}
-  <div class="panel">
+  <div class="panel" id="ts-geo-provinces">
     <div class="panel-heading"><i class="icon-sitemap"></i> {l s='Provinces and prefectures' d='Modules.Twizauniverse.Admin'} <span class="badge">{$ts_provinces|@count}</span></div>
 
-    {* A GET form REPLACES the query string of its action, so the controller
-       and token carried by $ts_form_action vanished on submit and choosing
-       a region landed the operator on the dashboard. They travel as fields
-       now, which is how the offers screen has always done it. *}
-    <form method="get" action="{$ts_form_action|escape:'html':'UTF-8'}" class="ts-filter-form">
-      <input type="hidden" name="controller" value="AdminTwizaGeography" />
-      <input type="hidden" name="token" value="{$ts_token|escape:'html':'UTF-8'}" />
-      <label>{l s='Filter by region' d='Modules.Twizauniverse.Admin'}</label>
-      <select name="filter_region" class="form-control ts-inline-select" onchange="this.form.submit();">
-        <option value="0">{l s='All regions' d='Modules.Twizauniverse.Admin'}</option>
-        {foreach from=$ts_regions item=r}
-          <option value="{$r.id_ts_geo_region|intval}"{if $ts_filter_region == $r.id_ts_geo_region} selected="selected"{/if}>{$r.name|escape:'html':'UTF-8'}</option>
-        {/foreach}
-      </select>
-    </form>
 
     <div class="table-responsive">
       <table class="table ts-table">
@@ -178,12 +211,12 @@
               {if $p.is_used}
                 <span class="ts-badge ts-info">{$p.usage.cooperatives|intval} {l s='coop.' d='Modules.Twizauniverse.Admin'} · {$p.usage.cities|intval} {l s='cities' d='Modules.Twizauniverse.Admin'}</span>
               {else}
-                <span class="ts-badge ts-ok">{l s='Not used' d='Modules.Twizauniverse.Admin'}</span>
+                <span class="ts-badge ts-neutral">{l s='Not used' d='Modules.Twizauniverse.Admin'}</span>
               {/if}
             </td>
             <td>{if $p.active}<span class="ts-badge ts-ok">{l s='Yes' d='Modules.Twizauniverse.Admin'}</span>{else}<span class="ts-badge ts-warning">{l s='No' d='Modules.Twizauniverse.Admin'}</span>{/if}</td>
             <td class="text-right">
-              <a class="btn btn-default btn-xs" href="{$ts_form_action|escape:'html':'UTF-8'}&edit_province={$p.id_ts_geo_province|intval}"><i class="icon-pencil"></i></a>
+              <a class="btn btn-default btn-xs" href="{$ts_form_action|escape:'html':'UTF-8'}{if $ts_filter_qs}&amp;{$ts_filter_qs|escape:'html':'UTF-8'}{/if}&amp;edit_province={$p.id_ts_geo_province|intval}#ts-geo-province-form" title="{l s='Edit' d='Modules.Twizauniverse.Admin'}"><i class="icon-pencil"></i></a>
               {if $ts_can_edit}
                 <form method="post" action="{$ts_form_action|escape:'html':'UTF-8'}" class="ts-inline-form">
                   <input type="hidden" name="kind" value="province" />
@@ -199,7 +232,7 @@
                     <input type="hidden" name="kind" value="province" />
                     <input type="hidden" name="id" value="{$p.id_ts_geo_province|intval}" />
                     <input type="hidden" name="confirm_delete" value="1" />
-                    <button type="submit" name="submitTsDelete" class="btn btn-danger btn-xs">
+                    <button type="submit" name="submitTsDelete" class="btn btn-link btn-xs ts-geo-delete">
                       <i class="icon-trash"></i> {l s='Delete' d='Modules.Twizauniverse.Admin'}
                     </button>
                   </form>
@@ -215,6 +248,8 @@
     </div>
 
     {if $ts_can_edit}
+      <details class="ts-geo-add" id="ts-geo-province-form"{if $ts_open.province} open{/if}>
+        <summary class="btn btn-default">{if $ts_edit_province}<i class="icon-pencil"></i> {l s='Edit province or prefecture' d='Modules.Twizauniverse.Admin'}{else}<i class="icon-plus"></i> {l s='Add a province or prefecture' d='Modules.Twizauniverse.Admin'}{/if}</summary>
       <form method="post" action="{$ts_form_action|escape:'html':'UTF-8'}" class="ts-form">
         <h4>{if $ts_edit_province}{l s='Edit province or prefecture' d='Modules.Twizauniverse.Admin'}{else}{l s='Add a province or prefecture' d='Modules.Twizauniverse.Admin'}{/if}</h4>
         <input type="hidden" name="id_ts_geo_province" value="{if $ts_edit_province}{$ts_edit_province.id_ts_geo_province|intval}{else}0{/if}" />
@@ -261,37 +296,16 @@
           {/foreach}
         </div>
         <button type="submit" name="submitTsProvince" class="btn btn-primary"><i class="icon-save"></i> {l s='Save province' d='Modules.Twizauniverse.Admin'}</button>
+        {if $ts_edit_province}<a class="btn btn-link" href="{$ts_form_action|escape:'html':'UTF-8'}{if $ts_filter_qs}&amp;{$ts_filter_qs|escape:'html':'UTF-8'}{/if}#ts-geo-provinces">{l s='Cancel' d='Modules.Twizauniverse.Admin'}</a>{/if}
       </form>
+      </details>
     {/if}
   </div>
 
   {* ─────────────────────────── Cities ─────────────────────────── *}
-  <div class="panel">
+  <div class="panel" id="ts-geo-cities">
     <div class="panel-heading"><i class="icon-building"></i> {l s='Cities' d='Modules.Twizauniverse.Admin'} <span class="badge">{$ts_city_total|intval}</span></div>
 
-    {* Eighteen hundred cities used to arrive in one table. Nothing here
-       narrowed them and nothing stopped them, so finding one meant
-       scrolling sixty thousand pixels. *}
-    <form method="get" action="{$ts_form_action|escape:'html':'UTF-8'}" class="ts-filters">
-      <input type="hidden" name="controller" value="AdminTwizaGeography" />
-      <input type="hidden" name="token" value="{$ts_token|escape:'html':'UTF-8'}" />
-      <input type="hidden" name="filter_region" value="{$ts_filter_region|intval}" />
-      <input type="hidden" name="filter_province" value="{$ts_filter_province|intval}" />
-
-      <input type="text" class="form-control" name="filter_city"
-             placeholder="{l s='City name' d='Modules.Twizauniverse.Admin'}"
-             value="{$ts_city_search|escape:'html':'UTF-8'}" />
-
-      <button type="submit" class="btn btn-default">
-        <i class="icon-search"></i> {l s='Search' d='Modules.Twizauniverse.Admin'}
-      </button>
-
-      {if $ts_city_search}
-        <a class="btn btn-default" href="{$ts_form_action|escape:'html':'UTF-8'}">
-          {l s='Clear' d='Modules.Twizauniverse.Admin'}
-        </a>
-      {/if}
-    </form>
 
     <div class="table-responsive">
       <table class="table ts-table">
@@ -317,12 +331,12 @@
               {if $c.is_used}
                 <span class="ts-badge ts-info">{$c.usage.cooperatives|intval} {l s='coop.' d='Modules.Twizauniverse.Admin'}</span>
               {else}
-                <span class="ts-badge ts-ok">{l s='Not used' d='Modules.Twizauniverse.Admin'}</span>
+                <span class="ts-badge ts-neutral">{l s='Not used' d='Modules.Twizauniverse.Admin'}</span>
               {/if}
             </td>
             <td>{if $c.active}<span class="ts-badge ts-ok">{l s='Yes' d='Modules.Twizauniverse.Admin'}</span>{else}<span class="ts-badge ts-warning">{l s='No' d='Modules.Twizauniverse.Admin'}</span>{/if}</td>
             <td class="text-right">
-              <a class="btn btn-default btn-xs" href="{$ts_form_action|escape:'html':'UTF-8'}&edit_city={$c.id_ts_geo_city|intval}"><i class="icon-pencil"></i></a>
+              <a class="btn btn-default btn-xs" href="{$ts_form_action|escape:'html':'UTF-8'}{if $ts_filter_qs}&amp;{$ts_filter_qs|escape:'html':'UTF-8'}{/if}&amp;edit_city={$c.id_ts_geo_city|intval}#ts-geo-city-form" title="{l s='Edit' d='Modules.Twizauniverse.Admin'}"><i class="icon-pencil"></i></a>
               {if $ts_can_edit}
                 <form method="post" action="{$ts_form_action|escape:'html':'UTF-8'}" class="ts-inline-form">
                   <input type="hidden" name="kind" value="city" />
@@ -338,7 +352,7 @@
                     <input type="hidden" name="kind" value="city" />
                     <input type="hidden" name="id" value="{$c.id_ts_geo_city|intval}" />
                     <input type="hidden" name="confirm_delete" value="1" />
-                    <button type="submit" name="submitTsDelete" class="btn btn-danger btn-xs">
+                    <button type="submit" name="submitTsDelete" class="btn btn-link btn-xs ts-geo-delete">
                       <i class="icon-trash"></i> {l s='Delete' d='Modules.Twizauniverse.Admin'}
                     </button>
                   </form>
@@ -388,6 +402,8 @@
     </div>
 
     {if $ts_can_edit}
+      <details class="ts-geo-add" id="ts-geo-city-form"{if $ts_open.city} open{/if}>
+        <summary class="btn btn-default">{if $ts_edit_city}<i class="icon-pencil"></i> {l s='Edit city' d='Modules.Twizauniverse.Admin'}{else}<i class="icon-plus"></i> {l s='Add a city' d='Modules.Twizauniverse.Admin'}{/if}</summary>
       <form method="post" action="{$ts_form_action|escape:'html':'UTF-8'}" class="ts-form">
         <h4>{if $ts_edit_city}{l s='Edit city' d='Modules.Twizauniverse.Admin'}{else}{l s='Add a city' d='Modules.Twizauniverse.Admin'}{/if}</h4>
         <input type="hidden" name="id_ts_geo_city" value="{if $ts_edit_city}{$ts_edit_city.id_ts_geo_city|intval}{else}0{/if}" />
@@ -453,15 +469,17 @@
           {/foreach}
         </div>
         <button type="submit" name="submitTsCity" class="btn btn-primary"><i class="icon-save"></i> {l s='Save city' d='Modules.Twizauniverse.Admin'}</button>
+        {if $ts_edit_city}<a class="btn btn-link" href="{$ts_form_action|escape:'html':'UTF-8'}{if $ts_filter_qs}&amp;{$ts_filter_qs|escape:'html':'UTF-8'}{/if}#ts-geo-cities">{l s='Cancel' d='Modules.Twizauniverse.Admin'}</a>{/if}
       </form>
+      </details>
     {/if}
   </div>
 
 
   {* ── ADR-331 — the finest level: douars, villages, ksour, quarters ── *}
-  <div class="panel ts-geo-localities">
+  <div class="panel ts-geo-localities" id="ts-geo-localities">
     <div class="panel-heading"><i class="icon-map-pin"></i> {l s='Localities (douars, villages, ksour)' d='Modules.Twizauniverse.Admin'} <span class="badge">{$ts_locality_total|intval}</span></div>
-    <p class="help-block">{l s='A locality is the place a craft comes from when a city or a commune is too wide: a douar, a village, a ksar, a quarter. It belongs to a city or commune; choose its province in the filter above to list the localities there and to add one.' d='Modules.Twizauniverse.Admin'}</p>
+    <p class="help-block">{l s='A locality is the place a craft comes from when a city or a commune is too wide: a douar, a village, a ksar, a quarter. It belongs to a city or commune; choose its province in the filter at the top to list the localities there and to add one.' d='Modules.Twizauniverse.Admin'}</p>
 
     {if $ts_localities}
       <table class="table">
@@ -486,7 +504,7 @@
               <td>{if $lo.latitude !== null && $lo.latitude !== ''}<small>{$lo.latitude|escape:'html':'UTF-8'}, {$lo.longitude|escape:'html':'UTF-8'}</small>{else}<small class="text-muted">—</small>{/if}</td>
               <td>{if $lo.active}<span class="ts-badge ts-ok">{l s='Yes' d='Modules.Twizauniverse.Admin'}</span>{else}<span class="ts-badge ts-warning">{l s='No' d='Modules.Twizauniverse.Admin'}</span>{/if}</td>
               <td class="text-right">
-                <a class="btn btn-default btn-xs" href="{$ts_form_action|escape:'html':'UTF-8'}&edit_locality={$lo.id_ts_geo_locality|intval}#ts-locality-form"><i class="icon-pencil"></i></a>
+                <a class="btn btn-default btn-xs" href="{$ts_form_action|escape:'html':'UTF-8'}{if $ts_filter_qs}&amp;{$ts_filter_qs|escape:'html':'UTF-8'}{/if}&amp;edit_locality={$lo.id_ts_geo_locality|intval}#ts-geo-locality-form" title="{l s='Edit' d='Modules.Twizauniverse.Admin'}"><i class="icon-pencil"></i></a>
                 {if $ts_can_edit}
                   <form method="post" action="{$ts_form_action|escape:'html':'UTF-8'}" class="ts-inline-form">
                     <input type="hidden" name="kind" value="locality" />
@@ -502,7 +520,7 @@
                       <input type="hidden" name="kind" value="locality" />
                       <input type="hidden" name="id" value="{$lo.id_ts_geo_locality|intval}" />
                       <input type="hidden" name="confirm_delete" value="1" />
-                      <button type="submit" name="submitTsDelete" class="btn btn-danger btn-xs"><i class="icon-trash"></i> {l s='Delete' d='Modules.Twizauniverse.Admin'}</button>
+                      <button type="submit" name="submitTsDelete" class="btn btn-link btn-xs ts-geo-delete"><i class="icon-trash"></i> {l s='Delete' d='Modules.Twizauniverse.Admin'}</button>
                     </form>
                   {/if}
                 {/if}
@@ -516,6 +534,8 @@
     {/if}
 
     {if $ts_can_edit}
+      <details class="ts-geo-add" id="ts-geo-locality-form"{if $ts_open.locality} open{/if}>
+        <summary class="btn btn-default">{if $ts_edit_locality}<i class="icon-pencil"></i> {l s='Edit locality' d='Modules.Twizauniverse.Admin'}{else}<i class="icon-plus"></i> {l s='Add a locality' d='Modules.Twizauniverse.Admin'}{/if}</summary>
       <form method="post" action="{$ts_form_action|escape:'html':'UTF-8'}" class="ts-form" id="ts-locality-form">
         <h4>{if $ts_edit_locality}{l s='Edit locality' d='Modules.Twizauniverse.Admin'}{else}{l s='Add a locality' d='Modules.Twizauniverse.Admin'}{/if}</h4>
         <input type="hidden" name="id_ts_geo_locality" value="{if $ts_edit_locality}{$ts_edit_locality.id_ts_geo_locality|intval}{else}0{/if}" />
@@ -567,10 +587,12 @@
             {/foreach}
           </div>
           <button type="submit" name="submitTsLocality" class="btn btn-primary"><i class="icon-save"></i> {l s='Save locality' d='Modules.Twizauniverse.Admin'}</button>
+          {if $ts_edit_locality}<a class="btn btn-link" href="{$ts_form_action|escape:'html':'UTF-8'}{if $ts_filter_qs}&amp;{$ts_filter_qs|escape:'html':'UTF-8'}{/if}#ts-geo-localities">{l s='Cancel' d='Modules.Twizauniverse.Admin'}</a>{/if}
         {else}
-          <p class="text-muted">{l s='Choose a province in the filter above: its cities and communes will be offered here.' d='Modules.Twizauniverse.Admin'}</p>
+          <p class="text-muted">{l s='Choose a province in the filter at the top: its cities and communes will be offered here.' d='Modules.Twizauniverse.Admin'}</p>
         {/if}
       </form>
+      </details>
     {/if}
   </div>
 

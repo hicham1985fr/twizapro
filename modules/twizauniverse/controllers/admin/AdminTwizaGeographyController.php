@@ -683,6 +683,22 @@ class AdminTwizaGeographyController extends ModuleAdminController
             'ts_area_types' => $areaTypes,
             'ts_filter_region' => $filterRegion,
             'ts_filter_province' => $filterProvince,
+            /* 2026-10-10 (« تحسن احترافي »): one filter for the whole screen —
+               every province in it, whatever the region chosen, so changing the
+               region in the bar narrows the provinces without a reload */
+            'ts_all_provinces' => $this->repository->listProvinces($idLang),
+            'ts_filter_qs' => http_build_query(array_filter([
+                'filter_region' => $filterRegion ?: null,
+                'filter_province' => $filterProvince ?: null,
+                'filter_city' => $citySearch !== '' ? $citySearch : null,
+            ])),
+            /* a form opens by itself when it edits a record, or when its save was refused */
+            'ts_open' => [
+                'region' => $editRegion !== null || (Tools::isSubmit('submitTsRegion') && $this->errors !== []),
+                'province' => $editProvince !== null || (Tools::isSubmit('submitTsProvince') && $this->errors !== []),
+                'city' => $editCity !== null || (Tools::isSubmit('submitTsCity') && $this->errors !== []),
+                'locality' => $editLocality !== null || (Tools::isSubmit('submitTsLocality') && $this->errors !== []),
+            ],
             'ts_edit_region' => $editRegion,
             'ts_edit_province' => $editProvince,
             'ts_edit_city' => $editCity,
@@ -726,5 +742,6 @@ class AdminTwizaGeographyController extends ModuleAdminController
     {
         parent::setMedia($isNewTheme);
         $this->addCSS($this->module->assetUri('views/css/admin.css'));
+        $this->addJS($this->module->assetUri('views/js/admin-geography.js'));
     }
 }
