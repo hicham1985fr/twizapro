@@ -9327,3 +9327,18 @@ What followed, by the owner's choice when asked:
   keeps the filters and lands on its form, with « Cancel »; « Delete » a
   quiet link, its confirmation kept; « Not used » neutral. Filtered on
   Azilal the screen is 3 622px. Test 1065.
+- **ADR-331 addendum — the place pages' screen — 2026-10-10 (owner: « نعم، ابدأ بشاشة صفحات الأماكن »).**
+  The story box showed `<p>…</p>` under a help saying « paragraphs separated
+  by a blank line »: `StoryHtml::editable()` gives a story of plain
+  paragraphs back as that text, and `clean()` saves it to the same story —
+  checked on all 207 stored texts (place stories, univers stories, cards),
+  all plain, all identical after the round trip; bold, links or lists stay
+  HTML. Used on the place screen (story, cards) and the univers screen
+  (story). The page's languages as tabs (the dot watches the line); each
+  craft card folded to one line — position, picture, title, « Hidden » —
+  until opened; « Add a card » folded, open when there is none; a card's
+  « Delete » now asks first (it deleted at once); each language box carries
+  its own direction, so French no longer runs right to left on the Arabic
+  screen (both screens). Béni Mellal-Khénifra's page: 3 111px → 1 948px
+  with a card open. Test 1066. With this, the three screens of
+  twizauniverse have had their pass.
