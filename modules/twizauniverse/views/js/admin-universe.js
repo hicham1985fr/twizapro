@@ -50,7 +50,8 @@
         if (pane && pane.hidden) { show(pane.getAttribute('data-ts-langpane')); }
       }, true);
       panes.forEach(function (p) {
-        var name = p.querySelector('input[name^="name_"]');
+        /* the field whose emptiness the dot shows: the name, or what a page marks */
+        var name = p.querySelector('[data-ts-lang-watch]') || p.querySelector('input[name^="name_"]');
         var tab = tabs.querySelector('[data-ts-langtab="' + p.getAttribute('data-ts-langpane') + '"]');
         if (name && tab) {
           name.addEventListener('input', function () { tab.classList.toggle('is-empty', name.value.trim() === ''); });

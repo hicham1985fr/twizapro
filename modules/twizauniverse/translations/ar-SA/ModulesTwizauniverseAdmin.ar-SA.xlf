@@ -1393,6 +1393,18 @@
         <source>A locality is the place a craft comes from when a city or a commune is too wide: a douar, a village, a ksar, a quarter. It belongs to a city or commune; choose its province in the filter at the top to list the localities there and to add one.</source>
         <target>الموضع هو المكان الذي تأتي منه الحرفة حين تكون المدينة أو الجماعة أوسع من اللازم: دوار، أو قرية، أو قصر، أو حيّ. وهو تابع لمدينة أو جماعة؛ اختر إقليمه في التصفية أعلى الصفحة لعرض مواضعه وإضافة موضع.</target>
       </trans-unit>
+      <trans-unit id="c5029e2e6852348f6724639e15c2c1642266c9d4" resname="Nothing written in this language yet">
+        <source>Nothing written in this language yet</source>
+        <target>لم يُكتب شيء بهذه اللغة بعد</target>
+      </trans-unit>
+      <trans-unit id="d4c2792a72452846f75dc4893e851977cb133db3" resname="Hidden">
+        <source>Hidden</source>
+        <target>مخفية</target>
+      </trans-unit>
+      <trans-unit id="f725de8280303ce336d4e5ab5eb37a409d4958ab" resname="Delete this card? Its words and its picture go with it.">
+        <source>Delete this card? Its words and its picture go with it.</source>
+        <target>حذف هذه البطاقة؟ ستُحذف معها نصوصها وصورتها.</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

@@ -751,6 +751,11 @@ class AdminTwizaUniverseController extends ModuleAdminController
 
         foreach (FormLanguages::activeIds() as $idL) {
             $fields[$idL] = ($fields[$idL] ?? []) + ['name' => '', 'link_rewrite' => '', 'tagline' => '', 'story' => '', 'meta_title' => '', 'meta_description' => ''];
+
+            /* the story as the employee wrote it: paragraphs, not <p> tags (StoryHtml::editable) */
+            if (!$posted) {
+                $fields[$idL]['story'] = StoryHtml::editable((string) $fields[$idL]['story']);
+            }
         }
 
         $categoryNames = [];

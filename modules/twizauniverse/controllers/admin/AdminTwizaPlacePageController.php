@@ -523,6 +523,11 @@ class AdminTwizaPlacePageController extends ModuleAdminController
             foreach (['tagline', 'story', 'meta_title', 'meta_description'] as $field) {
                 $fields[$idL][$field] = $posted ? (string) Tools::getValue($field . '_' . $idL, '') : (string) ($fields[$idL][$field] ?? '');
             }
+
+            /* the story as the employee wrote it: paragraphs, not <p> tags (StoryHtml::editable) */
+            if (!$posted) {
+                $fields[$idL]['story'] = StoryHtml::editable($fields[$idL]['story']);
+            }
         }
 
         $cards = [];
@@ -532,7 +537,7 @@ class AdminTwizaPlacePageController extends ModuleAdminController
             $words = [];
 
             foreach (FormLanguages::activeIds() as $idL) {
-                $words[$idL] = ['title' => (string) ($tr[$idL]['title'] ?? ''), 'text' => (string) ($tr[$idL]['text'] ?? '')];
+                $words[$idL] = ['title' => (string) ($tr[$idL]['title'] ?? ''), 'text' => StoryHtml::editable((string) ($tr[$idL]['text'] ?? ''))];
             }
 
             $cards[] = $c + ['words' => $words, 'image_url' => HeroImageStore::path((string) $c['image']) !== ''

@@ -208,7 +208,7 @@
     {foreach from=$ts_languages item=lang}
       {assign var=tsL value=$lang.id_lang|intval}
       {assign var=tsF value=$ts_fields[$tsL]}
-      <fieldset class="ts-uv-lang" id="ts-uv-lang-{$tsL}" data-ts-langpane="{$tsL}"{if $lang.is_default} data-ts-default{/if} {if $lang.iso_code == 'ar'}dir="rtl"{/if}>
+      <fieldset class="ts-uv-lang" id="ts-uv-lang-{$tsL}" data-ts-langpane="{$tsL}"{if $lang.is_default} data-ts-default{/if} dir="{if $lang.iso_code == 'ar'}rtl{else}ltr{/if}">
         <legend>{$lang.name|escape:'html':'UTF-8'}</legend>
         <div class="row">
           <div class="col-lg-5">
