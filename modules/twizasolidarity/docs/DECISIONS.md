@@ -9291,3 +9291,26 @@ What followed, by the owner's choice when asked:
   transform (the header is measured in the layout, and again on resize).
   Measured twice on eight live pages, FR, AR and phone: the bar 76→128
   (product 56→108), the band or the content right under it.
+
+- **ADR-331 addendum — the univers screen, made professional — 2026-10-10 (owner: « قم بتحسين الأدمن في تجربة المستخدم في موديل twiza univers حصرا، تحسن احترافي »).**
+  Seen first in a CLI render of its five screens (FR, AR): a univers could
+  be empty for five reasons and the screen showed none of them.
+  `UniverseHealth` (pure) names the first thing in the way, in the order a
+  univers is built — off, no scope, nothing admitted, partners unknown (a
+  silent partner module is never « nobody »), no partner in its scope, no
+  admitted offer, rule changes waiting, nothing on sale — and the section
+  that fixes it. The list gains a « State » column with « Fix », and
+  « Admits » counts types too (« Tapis d'Azilal » read « 0 categories »
+  while admitting Zerbia). Each univers opens on a status bar and its five
+  steps (its page, its scope, what it admits, partners in its scope —
+  counted by the partner module's own `Partners::standsIn` — products on
+  sale), each linking to its section. It found a real case at once: « Cuivre
+  de Fès », scope the city of Fès, has no partner standing there. Also: the
+  page's languages as tabs (JavaScript only; a refused field opens its tab;
+  a dot on a tab with no name yet); a new univers' code follows its French
+  name until typed (« Tapis d'Azilal » → tapis-d-azilal, the existing
+  codes); the category, type, region and province pickers start empty; no
+  univers but « Maroc » may admit the root or home category (the whole
+  catalogue); the help no longer speaks of « step 3 », and the rule's text
+  names types. 34 strings FR+AR. Test 1064. Geography and place pages are
+  untouched in this pass.
