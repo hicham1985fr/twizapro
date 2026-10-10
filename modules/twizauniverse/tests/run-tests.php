@@ -13,7 +13,7 @@
  * SAFETY: no test opens a database connection, writes a file, or touches
  * store data. The bootstrap installs inert stand-ins for PrestaShop's API.
  *
- * Topics: 27, 656, 657, 660, 661, 663, 848, 849, 850, 851, 1038, 1039, 1041, 1042, 1043, 1044, 1045, 1054, 1064, 1065
+ * Topics: 27, 656, 657, 660, 661, 663, 848, 849, 850, 851, 1038, 1039, 1041, 1042, 1043, 1044, 1045, 1054, 1064, 1065, 1066
  *
  * @license Proprietary
  */
@@ -1960,6 +1960,50 @@ $r->test('1065. The geography screen: one bar of sections and one filter on top,
         }
     }
     $r->assertSame([], $missing, 'the geography screen speaks French and Arabic, every word of it');
+});
+
+$r->test('1066. The place pages\' screen: the story shown as written, the languages as tabs, each card one line until opened, a card\'s deletion confirmed (owner, 2026-10-10: « ابدأ بشاشة صفحات الأماكن »)', function (TestRunner $r) {
+    $H = \Twiza\Universe\Universe\Domain\StoryHtml::class;
+    $story = "<p>Un.</p>\n<p>Deux &amp; trois d’Aïn.</p>";
+    $r->assertSame("Un.\n\nDeux & trois d’Aïn.", $H::editable($story), 'paragraphs come back as the text the help asks for: a blank line between them');
+    $r->assertSame($H::clean($story), $H::clean($H::editable($story)), 'and saving that text gives the same story again');
+    foreach (['<p>A <strong>gras</strong></p>', '<p>2 &lt; 3</p>', '<ul><li>x</li></ul>', '<p>voir <a href="/x">ici</a></p>'] as $rich) {
+        $r->assertSame($rich, $H::editable($rich), 'richer HTML stays HTML, nothing lost: ' . $rich);
+    }
+    $r->assertSame('', $H::editable(''), 'an empty story stays empty');
+
+    $dir = twiza_universe_dir();
+    $pc = strip_php_comments((string) file_get_contents($dir . '/controllers/admin/AdminTwizaPlacePageController.php'));
+    $uc = strip_php_comments((string) file_get_contents($dir . '/controllers/admin/AdminTwizaUniverseController.php'));
+    $r->assert(strpos($pc, "\$fields[\$idL]['story'] = StoryHtml::editable(\$fields[\$idL]['story']);") !== false
+        && strpos($pc, "StoryHtml::editable((string) (\$tr[\$idL]['text'] ?? ''))") !== false, 'the place\'s story and its cards\' texts are shown as written');
+    $r->assert(strpos($uc, "\$fields[\$idL]['story'] = StoryHtml::editable((string) \$fields[\$idL]['story']);") !== false, 'and so is a univers\' story');
+    $r->assert(substr_count($pc, 'if (!$posted) {') >= 1 && substr_count($uc, 'if (!$posted) {') >= 1, 'a refused save shows back what was typed, untouched');
+
+    $tpl = (string) file_get_contents($dir . '/views/templates/admin/place.tpl');
+    $r->assert(strpos($tpl, 'data-ts-langtabs hidden') !== false && strpos($tpl, 'data-ts-lang-watch') !== false, 'the page\'s languages as tabs, the dot watching its line');
+    $r->assert(strpos($tpl, '<details class="ts-uv-card" id="ts-pl-card-') !== false && strpos($tpl, '<details class="ts-uv-card-add"{if !$ts_cards} open{/if}>') !== false,
+        'each card folds to a line; « Add a card » folds too, open when there is none');
+    $r->assert(strpos($tpl, "name=\"submitTsPlaceCardDelete\"") !== false && strpos($tpl, "onclick=\"return confirm('{l s='Delete this card?") !== false, 'deleting a card asks first');
+    foreach (['place.tpl', 'universe.tpl'] as $t) {
+        $x = (string) file_get_contents($dir . '/views/templates/admin/' . $t);
+        $r->assert(strpos($x, "{if \$lang.iso_code == 'ar'}dir=\"rtl\"{/if}") === false && strpos($x, "dir=\"{if \$lang.iso_code == 'ar'}rtl{else}ltr{/if}\"") !== false,
+            $t . ': each language box carries its own direction (French no longer runs right to left on the Arabic screen)');
+    }
+    $r->assert(substr_count($tpl, '<details') === substr_count($tpl, '</details>') && substr_count($tpl, '<form') === substr_count($tpl, '</form>')
+        && substr_count($tpl, '{if') === substr_count($tpl, '{/if}'), 'the template is balanced');
+    $js = (string) file_get_contents($dir . '/views/js/admin-universe.js');
+    $r->assert(strpos($js, "p.querySelector('[data-ts-lang-watch]') || p.querySelector('input[name^=\"name_\"]')") !== false, 'the tabs work on a page with no name field');
+
+    $missing = [];
+    preg_match_all("~\{l s='((?:[^'\\\\]|\\\\.)*)' d='Modules.Twizauniverse.Admin'~", $tpl, $m);
+    foreach (['fr-FR', 'ar-SA'] as $loc) {
+        $xlf = (string) file_get_contents($dir . '/translations/' . $loc . '/ModulesTwizauniverseAdmin.' . $loc . '.xlf');
+        foreach (array_unique($m[1]) as $s) {
+            if (strpos($xlf, 'id="' . sha1(stripslashes($s)) . '"') === false) { $missing[] = $loc . ': ' . $s; }
+        }
+    }
+    $r->assertSame([], $missing, 'the place pages\' screen speaks French and Arabic, every word of it');
 });
 
 exit($r->summary());
