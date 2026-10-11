@@ -45844,8 +45844,11 @@ $r->test('1027. Every claim expires, and the end is seen coming — on the scree
         && preg_match('~name="ts_expires_at" required="required"~', $tpl) === 1,
         'and the verification form asks for both, as the service does');
 
-    $space = (string) file_get_contents($moduleDir . '/views/templates/front/space/overview.tpl');
-    $r->assert(strpos($space, '$tsb.expires_on') !== false && strpos($space, '$tsb.needs_renewal') !== false,
+    /* 2026-10-11 — the date and its sentence live in « Your badges »; the
+       overview flags a badge to renew beside its chip. */
+    $space = (string) file_get_contents($moduleDir . '/views/templates/front/space/badges.tpl');
+    $r->assert(strpos($space, '$tsb.expires_on') !== false && strpos($space, '$tsb.needs_renewal') !== false
+        && strpos((string) file_get_contents($moduleDir . '/views/templates/front/space/overview.tpl'), '{if $tsb.needs_renewal}') !== false,
         'the partner sees its certificate\'s end in its space');
     $r->assert(strpos((string) file_get_contents($moduleDir . '/views/css/ssp.css'), '.ts-space__badgeexpiry') !== false,
         'and the line has a rule');
@@ -46420,6 +46423,31 @@ $r->test('1069. The partner space\'s shell: navigation grouped by task, one menu
         }
     }
     $r->assertSame([], $missing, 'the shell speaks French and Arabic');
+});
+
+$r->test('1070. The overview is a dashboard: what waits on you first, figures that lead somewhere, news beside what waits on TWIZA, shortcuts (owner, 2026-10-11: « ابدأ بالنظرة العامة »)', function (TestRunner $r) use ($moduleDir) {
+    $tpl = (string) file_get_contents($moduleDir . '/views/templates/front/space/overview.tpl');
+    $todo = strpos($tpl, 'class="ts-dash__todo');
+    $kpis = strpos($tpl, 'class="ts-dash__kpis"');
+    $grid = strpos($tpl, 'class="ts-dash__grid"');
+    $cuts = strpos($tpl, 'class="ts-dash__shortcuts"');
+    $r->assert($todo !== false && $kpis !== false && $grid !== false && $cuts !== false && $todo < $kpis && $kpis < $grid && $grid < $cuts,
+        'in the order a partner acts: what waits on you, the figures, the news, the shortcuts');
+    $r->assert(strpos($tpl, "{l s='You are up to date'") !== false, 'nothing waiting reads as « up to date », not as an empty box');
+    $r->assert(substr_count($tpl, 'class="ts-dash__kpi"') === 4 && substr_count($tpl, '$tsU.') >= 4, 'each figure is a link to the section that holds it');
+    $r->assert(strpos($tpl, "{l s='Accepting or declining a request yourself") === false, 'no line announces what cannot be done');
+    $r->assert(strpos($tpl, '{ts_') === false && preg_match('/\{(?:\$ts_view\.[a-z_.]+)\s*\|\s*(?!escape|intval|default)/', $tpl) !== 1, 'every printed value is escaped or an integer');
+    $c = strip_php_comments((string) file_get_contents($moduleDir . '/controllers/front/cooperativespace.php'));
+    $r->assert(strpos($c, "'ts_section_urls' => array_column(\$navLinks, 'url', 'key'),") !== false, 'a link exists only for a section this partner sees');
+    $missing = [];
+    preg_match_all("~\{l s='((?:[^'\\\\]|\\\\.)*)' d='Modules.Twizasolidarity.Shop'~", $tpl, $m);
+    foreach (['fr-FR', 'ar-SA'] as $loc) {
+        $xlf = (string) file_get_contents($moduleDir . '/translations/' . $loc . '/ModulesTwizasolidarityShop.' . $loc . '.xlf');
+        foreach (array_unique($m[1]) as $s) {
+            if (strpos($xlf, 'id="' . sha1(stripslashes($s)) . '"') === false) { $missing[] = $loc . ': ' . $s; }
+        }
+    }
+    $r->assertSame([], $missing, 'the overview speaks French and Arabic, every word of it');
 });
 
 exit($r->summary());
