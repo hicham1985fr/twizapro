@@ -41,6 +41,10 @@ CREATE TABLE IF NOT EXISTS `PREFIX_ts_badge` (
   -- products under `preference_category` (0 = every product).
   `allocation_preference` TINYINT(1) UNSIGNED NOT NULL DEFAULT 0,
   `preference_category` INT UNSIGNED NOT NULL DEFAULT 0,
+  -- 2026-10-11 — a partner may ASK for it from its space, filling the
+  -- request form below. Off by default: nothing is requestable until an
+  -- employee says so, badge by badge.
+  `requestable` TINYINT(1) UNSIGNED NOT NULL DEFAULT 0,
 
   /* ── How it looks ──
      A palette KEY, not a colour: a hex in the database is a hex nobody can
@@ -120,3 +124,81 @@ CREATE TABLE IF NOT EXISTS `PREFIX_ts_badge_attestation` (
   KEY `idx_ts_badge_attestation_expiry` (`expires_at`)
 ) ENGINE=ENGINE_TYPE DEFAULT CHARSET=utf8mb4;
 
+
+-- ── 2026-10-11 — a partner asks for a badge (owner: « يختار اسم الشارة من
+-- لائحة شارات محددة … كل شارة لها خانات يجب ملؤها »). ──────────────────
+
+-- The boxes the administration defines for one badge's request form.
+CREATE TABLE IF NOT EXISTS `PREFIX_ts_badge_field` (
+  `id_ts_badge_field` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `id_ts_badge` INT UNSIGNED NOT NULL,
+  /* BadgeFieldType: text, date, number, choice, file. */
+  `field_type` VARCHAR(16) NOT NULL,
+  `required` TINYINT(1) UNSIGNED NOT NULL DEFAULT 0,
+  `position` INT UNSIGNED NOT NULL DEFAULT 0,
+  /* A field that has answers is switched off rather than deleted: the
+     answers a partner sent stay readable with their question. */
+  `active` TINYINT(1) UNSIGNED NOT NULL DEFAULT 1,
+  `created_at` DATETIME NOT NULL,
+  `updated_at` DATETIME NOT NULL,
+  PRIMARY KEY (`id_ts_badge_field`),
+  KEY `idx_ts_badge_field_badge` (`id_ts_badge`, `active`, `position`)
+) ENGINE=ENGINE_TYPE DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS `PREFIX_ts_badge_field_lang` (
+  `id_ts_badge_field` INT UNSIGNED NOT NULL,
+  `id_lang` INT UNSIGNED NOT NULL,
+  `label` VARCHAR(128) NOT NULL DEFAULT '',
+  `help` VARCHAR(255) NOT NULL DEFAULT '',
+  /* A list's options, one per line, in the SAME ORDER in every language:
+     a partner's answer is the option's number. */
+  `choices` TEXT NULL,
+  PRIMARY KEY (`id_ts_badge_field`, `id_lang`)
+) ENGINE=ENGINE_TYPE DEFAULT CHARSET=utf8mb4;
+
+-- One request: who asks for which badge, the four boxes every request
+-- carries, and what TWIZA decided.
+CREATE TABLE IF NOT EXISTS `PREFIX_ts_badge_request` (
+  `id_ts_badge_request` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `id_ts_badge` INT UNSIGNED NOT NULL,
+  /* The holder, as a provider names it (a partner: `cooperative`). */
+  `entity_type` VARCHAR(16) NOT NULL,
+  `entity_id` INT UNSIGNED NOT NULL,
+  /* BadgeRequestStatus: pending, approved, refused, withdrawn. */
+  `status` VARCHAR(16) NOT NULL DEFAULT 'pending',
+  `evidence_reference` VARCHAR(128) NOT NULL DEFAULT '',
+  `issuer` VARCHAR(128) NOT NULL DEFAULT '',
+  `expires_on` DATE NULL DEFAULT NULL,
+  `holder_note` TEXT NULL,
+  /* The customer account that sent it, from the session — never the form. */
+  `submitted_by_customer` INT UNSIGNED NOT NULL DEFAULT 0,
+  `decided_by_employee` INT UNSIGNED NULL DEFAULT NULL,
+  `decided_at` DATETIME NULL DEFAULT NULL,
+  /* Read by the partner: why it was refused, or a word with the grant. */
+  `decision_note` VARCHAR(255) NOT NULL DEFAULT '',
+  `id_ts_badge_assignment` INT UNSIGNED NULL DEFAULT NULL,
+  `id_ts_badge_attestation` INT UNSIGNED NULL DEFAULT NULL,
+  `created_at` DATETIME NOT NULL,
+  `updated_at` DATETIME NOT NULL,
+  /* ONE waiting request per badge and holder, held by the database itself. */
+  `pending_key` VARCHAR(64)
+      GENERATED ALWAYS AS (IF(`status` = 'pending', CONCAT(`id_ts_badge`, ':', `entity_type`, ':', `entity_id`), NULL)) STORED,
+  PRIMARY KEY (`id_ts_badge_request`),
+  UNIQUE KEY `uq_ts_badge_request_pending` (`pending_key`),
+  KEY `idx_ts_badge_request_holder` (`entity_type`, `entity_id`),
+  KEY `idx_ts_badge_request_status` (`status`, `created_at`)
+) ENGINE=ENGINE_TYPE DEFAULT CHARSET=utf8mb4;
+
+-- What the partner answered in the badge's own boxes.
+CREATE TABLE IF NOT EXISTS `PREFIX_ts_badge_request_value` (
+  `id_ts_badge_request` INT UNSIGNED NOT NULL,
+  `id_ts_badge_field` INT UNSIGNED NOT NULL,
+  `value` VARCHAR(255) NOT NULL DEFAULT '',
+  /* A file: kept under var/ (denied to the web) under a random name. */
+  `file_stored_name` VARCHAR(80) NOT NULL DEFAULT '',
+  `file_original_name` VARCHAR(160) NOT NULL DEFAULT '',
+  `file_mime_type` VARCHAR(100) NOT NULL DEFAULT '',
+  `file_size_bytes` INT UNSIGNED NOT NULL DEFAULT 0,
+  `file_sha256` CHAR(64) NOT NULL DEFAULT '',
+  PRIMARY KEY (`id_ts_badge_request`, `id_ts_badge_field`)
+) ENGINE=ENGINE_TYPE DEFAULT CHARSET=utf8mb4;

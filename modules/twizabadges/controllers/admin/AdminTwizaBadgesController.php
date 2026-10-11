@@ -448,6 +448,8 @@ class AdminTwizaBadgesController extends ModuleAdminController
             /* ADR-327 §4 — tips the allocation, within a near-tie band. */
             'allocation_preference' => (bool) Tools::getValue('ts_allocation_preference'),
             'preference_category' => (int) Tools::getValue('ts_preference_category'),
+            /* 2026-10-11 — a partner may ask for it from its space. */
+            'requestable' => (bool) Tools::getValue('ts_requestable'),
             'translations' => $translations,
         ];
 

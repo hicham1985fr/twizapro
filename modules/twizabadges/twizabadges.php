@@ -34,7 +34,7 @@ use Twiza\Badges\Extension\Providers;
 
 class TwizaBadges extends Module
 {
-    public const MODULE_VERSION = '1.3.0';
+    public const MODULE_VERSION = '1.4.0';
 
     /** The back-office screen. */
     public const TAB_CLASS = 'AdminTwizaBadges';
@@ -46,7 +46,8 @@ class TwizaBadges extends Module
     public const PARENT_TABS = ['AdminTsParentSetup', 'AdminCatalog'];
 
     /** The tables. Their names are kept from twizasolidarity: the data did not move (ADR-327). */
-    public const TABLES = ['ts_badge', 'ts_badge_lang', 'ts_badge_assignment', 'ts_badge_attestation'];
+    public const TABLES = ['ts_badge', 'ts_badge_lang', 'ts_badge_assignment', 'ts_badge_attestation',
+        'ts_badge_field', 'ts_badge_field_lang', 'ts_badge_request', 'ts_badge_request_value'];
 
     public const HOOKS = [
         'actionPresentProduct',

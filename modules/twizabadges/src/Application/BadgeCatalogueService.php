@@ -110,6 +110,13 @@ final class BadgeCatalogueService
             return 'A badge that tips the allocation must be one a partner can carry.';
         }
 
+        /* 2026-10-11 — a partner asks for a badge it would CARRY: one no
+           partner can carry is one nobody can ask for. */
+        if (!empty($input['requestable'])
+            && !BadgeScope::admits((int) ($input['entity_scope'] ?? 0), BadgeEntityType::COOPERATIVE)) {
+            return 'A badge a partner may ask for must be one a partner can carry.';
+        }
+
         if ((int) ($input['preference_category'] ?? 0) > 0
             && !\Validate::isLoadedObject(new \Category((int) $input['preference_category']))) {
             return 'That category does not exist.';
@@ -217,6 +224,8 @@ final class BadgeCatalogueService
             'gates_suppliers' => !empty($input['gates_suppliers']),
             'allocation_preference' => !empty($input['allocation_preference']),
             'preference_category' => (int) ($input['preference_category'] ?? 0),
+            /* 2026-10-11 — a partner may ask for it from its space. */
+            'requestable' => !empty($input['requestable']),
         ], $employee);
 
         if ($id < 1) {
@@ -259,6 +268,8 @@ final class BadgeCatalogueService
             'gates_suppliers' => !empty($input['gates_suppliers']),
             'allocation_preference' => !empty($input['allocation_preference']),
             'preference_category' => (int) ($input['preference_category'] ?? 0),
+            /* 2026-10-11 — a partner may ask for it from its space. */
+            'requestable' => !empty($input['requestable']),
         ], $employee);
 
         /* Anything read before this write is now a lie. */

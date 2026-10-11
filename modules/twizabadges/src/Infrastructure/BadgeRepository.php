@@ -146,6 +146,7 @@ final class BadgeRepository
             'gates_suppliers' => !empty($fields['gates_suppliers']) ? 1 : 0,
             'allocation_preference' => !empty($fields['allocation_preference']) ? 1 : 0,
             'preference_category' => max(0, (int) ($fields['preference_category'] ?? 0)),
+            'requestable' => !empty($fields['requestable']) ? 1 : 0,
             'created_by_employee' => $employee > 0 ? $employee : null,
             'updated_by_employee' => $employee > 0 ? $employee : null,
             'created_at' => $now,
@@ -194,6 +195,10 @@ final class BadgeRepository
 
         if (array_key_exists('preference_category', $fields)) {
             $values['preference_category'] = max(0, (int) $fields['preference_category']);
+        }
+
+        if (array_key_exists('requestable', $fields)) {
+            $values['requestable'] = !empty($fields['requestable']) ? 1 : 0;
         }
 
         return (bool) $this->db->update(self::TABLE, $values, '`id_ts_badge` = ' . $id);
