@@ -8267,6 +8267,13 @@ leaving them external, which P17-E4 already flagged as a durability risk.
   · Trial data left on twiza.pro: « Partenaire vérifié » (DEMO-COOP-VERIFIED)
     requestable with four example boxes; BRQ-1 granted (demo partner 1492),
     BRQ-2 withdrawn and BRQ-3 waiting (demo partner 1495). Tests 1067, 1068.
+  · 2026-10-11 (owner: « فعّل الطلب على شارة CERT-ONSSA بخاناتها الحقيقية »):
+    CERT-ONSSA is requestable. Its boxes, all required: the kind of act
+    (agrément sanitaire / autorisation sanitaire, the two the badge's own
+    description names), the establishment's name as on the act, the activity
+    and products covered, the date issued, a copy of the act. The common boxes
+    carry its number and end date. Still assigned to nothing; still gates
+    nothing (gates_suppliers off).
 
 ### ADR-328 — A main tag is a collection: products are put in it directly, never inherited; it moves to twizatags
 
