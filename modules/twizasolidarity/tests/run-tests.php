@@ -46366,4 +46366,60 @@ $r->test('1068. « Your badges »: a partner asks TWIZA for a badge from its own
     $r->assertSame([], $missing, 'the section speaks French and Arabic, every word of it');
 });
 
+$r->test('1069. The partner space\'s shell: navigation grouped by task, one menu on a phone, every text colour at WCAG AA, one focus ring, a skip link (owner, 2026-10-11: « أعد تطوير واجهة مساحة الشركاء بطريقة احترافية ومعايير معترف بها »)', function (TestRunner $r) use ($moduleDir) {
+    $S = 'Twiza\Solidarity\Domain\Space\SpaceSection';
+    $ungrouped = [];
+    foreach ($S::routable() as $key) {
+        if (!isset($S::GROUPS[$S::groupFor($key)])) { $ungrouped[] = $key; }
+    }
+    $r->assertSame([], $ungrouped, 'every routable section falls in a named group');
+    $r->assertSame(['home', 'supply', 'sell', 'money', 'talk', 'account'], array_keys($S::GROUPS), 'six groups, in the order a partner works');
+    $r->assertSame('home', $S::groupFor('overview'), 'the overview is home');
+    $r->assertSame('account', $S::groupFor('badges'), 'and the badges are the account\'s');
+
+    /* WCAG 2.2 AA, 1.4.3: text at 4.5:1. Read off the stylesheet's tokens. */
+    $css = (string) file_get_contents($moduleDir . '/views/css/ssp.css');
+    $token = static function (string $name) use ($css): string {
+        return preg_match('/--ts-' . preg_quote($name, '/') . ':\s*(#[0-9a-fA-F]{6});/', $css, $m) === 1 ? $m[1] : '#ffffff';
+    };
+    $lum = static function (string $hex): float {
+        $c = array_map(static function (string $x): float {
+            $v = hexdec($x) / 255;
+            return $v <= 0.03928 ? $v / 12.92 : (($v + 0.055) / 1.055) ** 2.4;
+        }, str_split(ltrim($hex, '#'), 2));
+        return 0.2126 * $c[0] + 0.7152 * $c[1] + 0.0722 * $c[2];
+    };
+    $ratio = static function (string $a, string $b) use ($lum): float {
+        $x = $lum($a); $y = $lum($b);
+        return (max($x, $y) + 0.05) / (min($x, $y) + 0.05);
+    };
+    foreach (['ink', 'muted', 'accent-deep', 'no'] as $text) {
+        foreach (['surface' => '#ffffff', 'cream' => $token('cream'), 'tint' => $token('tint')] as $bgName => $bg) {
+            $r->assert($ratio($token($text), $bg) >= 4.5, '--ts-' . $text . ' on ' . $bgName . ' reads at ' . round($ratio($token($text), $bg), 2) . ':1 (4.5 needed)');
+        }
+    }
+    $r->assert($ratio('#ffffff', $token('accent-deep')) >= 4.5, 'white on the ocre button and the active count reads at 4.5:1 or more');
+    $r->assert($ratio($token('ok'), $token('ok-soft')) >= 4.5, 'the green state on its pale green reads at 4.5:1 or more');
+    $r->assert(strpos($css, ':is(a, button, input, select, textarea, summary):focus-visible') !== false && strpos($css, 'outline: 3px solid var(--ts-focus);') !== false,
+        'one visible focus ring on every control (2.4.7)');
+    $r->assert(preg_match('/\.ts-space__button:hover\s*\{[^}]*background:\s*var\(--ts-accent\)/', $css) !== 1, 'a hovered button no longer turns white text on the light ocre (2.41:1)');
+
+    $tpl = (string) file_get_contents($moduleDir . '/views/templates/front/cooperativespace.tpl');
+    $r->assert(strpos($tpl, '<a class="ts-skip" href="#ts-space-main">') !== false && strpos($tpl, 'id="ts-space-main"') !== false, 'a link skips to the section (2.4.1)');
+    $r->assert(strpos($tpl, '<nav class="ts-space__side"') !== false && strpos($tpl, '<details class="ts-space__menu">') !== false,
+        'a side navigation on a wide screen, one « Menu » on a narrow one — no JavaScript');
+    $r->assert(strpos($tpl, '{foreach from=$ts_nav_groups item=group}') !== false && strpos($tpl, 'aria-current="page"') !== false, 'the links are grouped, and the current one says so');
+    $c = strip_php_comments((string) file_get_contents($moduleDir . '/controllers/front/cooperativespace.php'));
+    $r->assert(strpos($c, "'ts_nav_groups' => \$this->navGroups(\$navLinks),") !== false, 'the controller hands the groups over, in words');
+
+    $missing = [];
+    foreach (['fr-FR', 'ar-SA'] as $loc) {
+        $xlf = (string) file_get_contents($moduleDir . '/translations/' . $loc . '/ModulesTwizasolidarityShop.' . $loc . '.xlf');
+        foreach (array_merge(array_values($S::GROUPS), ['Skip to the section', 'Menu', 'Your standing with TWIZA']) as $s) {
+            if (strpos($xlf, 'id="' . sha1($s) . '"') === false) { $missing[] = $loc . ': ' . $s; }
+        }
+    }
+    $r->assertSame([], $missing, 'the shell speaks French and Arabic');
+});
+
 exit($r->summary());
