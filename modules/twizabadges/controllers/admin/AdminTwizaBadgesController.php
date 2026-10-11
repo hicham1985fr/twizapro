@@ -38,8 +38,13 @@ use Twiza\Badges\Application\BadgeAssignmentService;
 use Twiza\Badges\Application\BadgeAttestationService;
 use Twiza\Badges\Application\BadgeCatalogueService;
 use Twiza\Badges\Application\BadgeDisplayService;
+use Twiza\Badges\Application\BadgeFieldService;
+use Twiza\Badges\Application\BadgeRequestService;
 use Twiza\Badges\Domain\BadgeEntityType;
 use Twiza\Badges\Domain\BadgeExpiry;
+use Twiza\Badges\Domain\BadgeFieldType;
+use Twiza\Badges\Domain\BadgeRequestStatus;
+use Twiza\Badges\Extension\Providers;
 use Twiza\Badges\Domain\BadgeIcon;
 use Twiza\Badges\Domain\BadgePublication;
 use Twiza\Badges\Domain\BadgeScope;
@@ -69,6 +74,12 @@ class AdminTwizaBadgesController extends ModuleAdminController
     /** @var BadgeDisplayService */
     private $displayService;
 
+    /** @var BadgeRequestService */
+    private $requestService;
+
+    /** @var BadgeFieldService */
+    private $fieldService;
+
     public function __construct()
     {
         $this->bootstrap = true;
@@ -85,10 +96,18 @@ class AdminTwizaBadgesController extends ModuleAdminController
         $this->assignments = new BadgeAssignmentService();
         $this->attestations = new BadgeAttestationService();
         $this->displayService = new BadgeDisplayService();
+        $this->requestService = new BadgeRequestService();
+        $this->fieldService = new BadgeFieldService();
     }
 
     public function initContent()
     {
+        /* A file a partner sent with its request: a GET, because it reads
+           and changes nothing; the screen's own permission to look. */
+        if ((int) Tools::getValue('ts_request_file') > 0) {
+            $this->sendRequestFile((int) Tools::getValue('ts_request_file'), (int) Tools::getValue('ts_field'));
+        }
+
         $this->handleActions();
 
         $idLang = (int) $this->context->language->id;
@@ -148,6 +167,12 @@ class AdminTwizaBadgesController extends ModuleAdminController
             'ts_icons' => $this->translated(BadgeIcon::labels()),
             'ts_statuses' => $this->translated(BadgePublication::labels()),
             'ts_edit' => $this->editedBadge(),
+            /* 2026-10-11 — what partners asked for, and each badge's request form. */
+            'ts_requests' => $this->requestRows($idLang, [BadgeRequestStatus::PENDING], 100),
+            'ts_requests_decided' => $this->requestRows($idLang, [BadgeRequestStatus::APPROVED, BadgeRequestStatus::REFUSED, BadgeRequestStatus::WITHDRAWN], 30),
+            'ts_request_states' => $this->translated(BadgeRequestStatus::labels()),
+            'ts_field_types' => $this->translated(BadgeFieldType::labels()),
+            'ts_boxes' => (int) Tools::getValue('ts_edit_badge') > 0 ? $this->fieldService->boxesOf((int) Tools::getValue('ts_edit_badge'), $idLang) : [],
             /* Three separate answers, because they authorise three different
                acts and the template must not collapse them into one. */
             'ts_can_assign' => $this->access('add'),
@@ -314,6 +339,12 @@ class AdminTwizaBadgesController extends ModuleAdminController
             'withdraw' => 'edit',
             'delete_badge' => 'delete',
             'unassign' => 'delete',
+            /* 2026-10-11 — the request form is part of the catalogue; granting
+               a request is verifying it. */
+            'save_field' => 'add',
+            'remove_field' => 'delete',
+            'approve_request' => 'edit',
+            'refuse_request' => 'edit',
         ];
 
         if (!isset($needs[$action])) {
@@ -358,6 +389,23 @@ class AdminTwizaBadgesController extends ModuleAdminController
 
             case 'unassign':
                 $result = $this->assignments->remove($id);
+                break;
+
+            case 'save_field':
+                $result = $this->saveField($id);
+                break;
+
+            case 'remove_field':
+                $result = $this->fieldService->remove($id);
+                break;
+
+            case 'approve_request':
+                $result = $this->requestService->approve($id, $employee,
+                    (string) Tools::getValue('ts_evidence'), (string) Tools::getValue('ts_expires_on'), (string) Tools::getValue('ts_note'));
+                break;
+
+            case 'refuse_request':
+                $result = $this->requestService->refuse($id, $employee, (string) Tools::getValue('ts_reason'));
                 break;
 
             case 'renew':
@@ -456,6 +504,87 @@ class AdminTwizaBadgesController extends ModuleAdminController
         return $id > 0
             ? $this->catalogue->update($id, $input, $employee)
             : $this->catalogue->create($input, $employee);
+    }
+
+    /**
+     * One box of a badge's request form, from its form.
+     *
+     * @return array<string, mixed>
+     */
+    private function saveField(int $idField): array
+    {
+        $translations = [];
+
+        foreach (FormLanguages::activeIds() as $idLang) {
+            $translations[$idLang] = [
+                'label' => (string) Tools::getValue('ts_field_label_' . $idLang, ''),
+                'help' => (string) Tools::getValue('ts_field_help_' . $idLang, ''),
+                'choices' => (string) Tools::getValue('ts_field_choices_' . $idLang, ''),
+            ];
+        }
+
+        return $this->fieldService->save($idField, (int) Tools::getValue('ts_edit_badge'), [
+            'field_type' => (string) Tools::getValue('ts_field_type'),
+            'required' => (bool) Tools::getValue('ts_field_required'),
+            'position' => (int) Tools::getValue('ts_field_position'),
+        ], $translations);
+    }
+
+    /**
+     * Partners' requests, each with who asked CALLED BY ITS NAME.
+     *
+     * @param string[] $statuses
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    private function requestRows(int $idLang, array $statuses, int $limit): array
+    {
+        $rows = $this->requestService->list($idLang, '', 0, $statuses, $limit);
+        $byType = [];
+
+        foreach ($rows as $row) {
+            $byType[(string) $row['entity_type']][] = (int) $row['entity_id'];
+        }
+
+        $labels = [];
+
+        foreach ($byType as $type => $ids) {
+            $labels[$type] = Providers::labels((string) $type, $ids, $idLang);
+        }
+
+        foreach ($rows as &$row) {
+            $row['holder_label'] = $labels[(string) $row['entity_type']][(int) $row['entity_id']]
+                ?? $this->module->t('This no longer exists');
+        }
+        unset($row);
+
+        return $rows;
+    }
+
+    /** Streams a file a partner sent, as an attachment, or answers 404. */
+    private function sendRequestFile(int $idRequest, int $idField): void
+    {
+        $file = $this->requestService->file($idRequest, $idField);
+
+        if (!$file['ok']) {
+            header('HTTP/1.1 404 Not Found');
+            exit;
+        }
+
+        while (ob_get_level() > 0) {
+            ob_end_clean();
+        }
+
+        $name = str_replace(['"', "\r", "\n"], '', $file['name']);
+        header('Content-Type: ' . $file['mime']);
+        header('Content-Length: ' . (string) filesize($file['path']));
+        /* Always an attachment: a file a partner sent must never render in
+           the back office's origin. */
+        header('Content-Disposition: attachment; filename="' . $name . '"; filename*=UTF-8\'\'' . rawurlencode($name));
+        header('X-Content-Type-Options: nosniff');
+        header('Cache-Control: private, no-store');
+        readfile($file['path']);
+        exit;
     }
 
     /** @return array<string, string> */

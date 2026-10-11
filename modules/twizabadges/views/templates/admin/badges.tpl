@@ -33,6 +33,87 @@
     {/if}
   </div>
 
+  {* ─────────────── 2026-10-11 · what partners asked for ─────────────── *}
+  <div class="panel ts-requests" id="ts-badge-requests">
+    <div class="panel-heading">
+      <i class="icon-inbox"></i> {l s='Requests from partners' d='Modules.Twizabadges.Admin'}
+      <span class="badge">{$ts_requests|@count|intval}</span>
+    </div>
+    {if $ts_requests}
+      <p class="ts-note">{l s='A partner asked for these badges from its space. Granting puts the badge on the partner; for a claim it also records the verification with the reference and end date below, which you may correct after reading the certificate.' d='Modules.Twizabadges.Admin'}</p>
+      {foreach from=$ts_requests item=r}
+        <div class="ts-request">
+          <div class="ts-request__head">
+            <strong>{$r.badge_name|escape:'html':'UTF-8'}</strong> <code>{$r.code|escape:'html':'UTF-8'}</code>
+            <span class="ts-muted">·</span> {$r.holder_label|escape:'html':'UTF-8'} <code>#{$r.entity_id|intval}</code>
+            <span class="ts-muted">· {l s='Sent on' d='Modules.Twizabadges.Admin'} <bdi>{$r.created_at|escape:'html':'UTF-8'}</bdi> · <bdi>BRQ-{$r.id_ts_badge_request|intval}</bdi></span>
+          </div>
+          <dl class="ts-request__answers">
+            <dt>{l s='Certificate number or reference' d='Modules.Twizabadges.Admin'}</dt><dd><bdi>{$r.evidence_reference|default:'—'|escape:'html':'UTF-8'}</bdi></dd>
+            <dt>{l s='Issued by' d='Modules.Twizabadges.Admin'}</dt><dd><span dir="auto">{$r.issuer|default:'—'|escape:'html':'UTF-8'}</span></dd>
+            <dt>{l s='Ends on' d='Modules.Twizabadges.Admin'}</dt><dd><bdi>{$r.expires_on|default:'—'|escape:'html':'UTF-8'}</bdi></dd>
+            {foreach from=$r.answers item=ans}
+              <dt dir="auto">{$ans.label|escape:'html':'UTF-8'}</dt>
+              <dd>
+                {if $ans.is_file}
+                  <a href="{$ts_form_action|escape:'html':'UTF-8'}&amp;ts_request_file={$r.id_ts_badge_request|intval}&amp;ts_field={$ans.id_field|intval}"><i class="icon-download"></i> <bdi>{$ans.text|escape:'html':'UTF-8'}</bdi></a>
+                {else}<span dir="auto">{$ans.text|escape:'html':'UTF-8'}</span>{/if}
+              </dd>
+            {/foreach}
+            {if $r.holder_note}<dt>{l s='Note from the partner' d='Modules.Twizabadges.Admin'}</dt><dd><span dir="auto">{$r.holder_note|escape:'html':'UTF-8'|nl2br nofilter}</span></dd>{/if}
+          </dl>
+          {if $ts_can_verify}
+            <div class="ts-request__decide">
+              <form method="post" action="{$ts_form_action|escape:'html':'UTF-8'}" class="ts-request__grant">
+                <input type="hidden" name="ts_action" value="approve_request" />
+                <input type="hidden" name="ts_id" value="{$r.id_ts_badge_request|intval}" />
+                {if $r.needs_certificate}
+                  <input type="text" class="form-control input-sm" name="ts_evidence" dir="ltr" required="required" maxlength="128"
+                         value="{$r.evidence_reference|escape:'html':'UTF-8'}" title="{l s='Certificate number or reference' d='Modules.Twizabadges.Admin'}" />
+                  <input type="date" class="form-control input-sm" name="ts_expires_on" required="required" min="{$ts_today|escape:'html':'UTF-8'}"
+                         value="{$r.expires_on|escape:'html':'UTF-8'}" title="{l s='The date the certificate expires' d='Modules.Twizabadges.Admin'}" />
+                {/if}
+                <input type="text" class="form-control input-sm" name="ts_note" maxlength="255"
+                       placeholder="{l s='A word for the partner (optional)' d='Modules.Twizabadges.Admin'}" />
+                <button type="submit" name="submitTsBadgeAction" value="1" class="btn btn-primary btn-sm"><i class="icon-check"></i> {l s='Grant' d='Modules.Twizabadges.Admin'}</button>
+              </form>
+              <form method="post" action="{$ts_form_action|escape:'html':'UTF-8'}" class="ts-request__refuse">
+                <input type="hidden" name="ts_action" value="refuse_request" />
+                <input type="hidden" name="ts_id" value="{$r.id_ts_badge_request|intval}" />
+                <input type="text" class="form-control input-sm" name="ts_reason" required="required" maxlength="255"
+                       placeholder="{l s='Why is it refused? The partner reads this.' d='Modules.Twizabadges.Admin'}" />
+                <button type="submit" name="submitTsBadgeAction" value="1" class="btn btn-default btn-sm"><i class="icon-remove"></i> {l s='Refuse' d='Modules.Twizabadges.Admin'}</button>
+              </form>
+            </div>
+          {else}
+            <p class="ts-muted">{l s='Deciding a request needs the verification permission.' d='Modules.Twizabadges.Admin'}</p>
+          {/if}
+        </div>
+      {/foreach}
+    {else}
+      <p class="ts-muted">{l s='No request is waiting.' d='Modules.Twizabadges.Admin'}</p>
+    {/if}
+    {if $ts_requests_decided}
+      <details class="ts-requests__decided">
+        <summary>{l s='Recently decided' d='Modules.Twizabadges.Admin'} ({$ts_requests_decided|@count|intval})</summary>
+        <table class="table ts-table">
+          <tbody>
+          {foreach from=$ts_requests_decided item=r}
+            <tr>
+              <td><bdi>BRQ-{$r.id_ts_badge_request|intval}</bdi></td>
+              <td>{$r.badge_name|escape:'html':'UTF-8'}</td>
+              <td>{$r.holder_label|escape:'html':'UTF-8'}</td>
+              <td>{$ts_request_states[$r.status]|escape:'html':'UTF-8'}</td>
+              <td dir="auto">{$r.decision_note|escape:'html':'UTF-8'}</td>
+              <td class="ts-muted"><bdi>{$r.updated_at|escape:'html':'UTF-8'}</bdi></td>
+            </tr>
+          {/foreach}
+          </tbody>
+        </table>
+      </details>
+    {/if}
+  </div>
+
   {* ─────────────── The catalogue ─────────────── *}
   <div class="panel">
     <div class="panel-heading">
@@ -71,7 +152,7 @@
           <td>
             {foreach from=$b.scope_types item=t name=st}{$ts_entity_type_labels[$t]|escape:'html':'UTF-8'}{if !$smarty.foreach.st.last} · {/if}{/foreach}
           </td>
-          <td>{$ts_semantics[$b.semantics]|escape:'html':'UTF-8'}{if $b.gates_suppliers}<div class="ts-note-warn">{l s='Holders only supply it' d='Modules.Twizabadges.Admin'}</div>{/if}{if $b.allocation_preference}<div class="ts-muted">{l s='Preferred when nearly level' d='Modules.Twizabadges.Admin'}</div>{/if}</td>
+          <td>{$ts_semantics[$b.semantics]|escape:'html':'UTF-8'}{if $b.gates_suppliers}<div class="ts-note-warn">{l s='Holders only supply it' d='Modules.Twizabadges.Admin'}</div>{/if}{if $b.allocation_preference}<div class="ts-muted">{l s='Preferred when nearly level' d='Modules.Twizabadges.Admin'}</div>{/if}{if $b.requestable}<div class="ts-muted"><i class="icon-inbox"></i> {l s='Partners may ask for it' d='Modules.Twizabadges.Admin'}</div>{/if}</td>
           <td>
             <span class="tw-badge {$b.tone_class|escape:'html':'UTF-8'}">
               {if $b.icon_class}<span class="tw-badge__icon {$b.icon_class|escape:'html':'UTF-8'}" aria-hidden="true"></span>{/if}
@@ -226,6 +307,14 @@
               {l s='Shown wherever it is assigned' d='Modules.Twizabadges.Admin'}
             </label>
           </div>
+          {* 2026-10-11 — a partner may ask for it from its space. *}
+          <div class="checkbox">
+            <label>
+              <input type="checkbox" name="ts_requestable" value="1"
+                {if $ts_edit && $ts_edit.requestable}checked="checked"{/if} />
+              {l s='Partners may ask for it from their space' d='Modules.Twizabadges.Admin'}
+            </label>
+          </div>
           {* ADR-327 §4 — the gate. *}
           <div class="checkbox">
             <label>
@@ -262,6 +351,45 @@
         {/if}
       </div>
     </form>
+  </div>
+  {/if}
+
+  {* ─────────────── 2026-10-11 · the request form of the badge being edited ─────────────── *}
+  {if $ts_can_assign && $ts_edit}
+  <div class="panel ts-boxes" id="ts-badge-boxes">
+    <div class="panel-heading">
+      <i class="icon-list-alt"></i> {l s='What a partner fills in to ask for this badge' d='Modules.Twizabadges.Admin'}
+      <span class="badge">{$ts_boxes|@count|intval}</span>
+    </div>
+    {if !$ts_edit.requestable}
+      <p class="ts-note-warn">{l s='Partners cannot ask for this badge yet: tick « Partners may ask for it from their space » above and save.' d='Modules.Twizabadges.Admin'}</p>
+    {/if}
+    <p class="ts-note">{l s='Every request already carries four boxes: the certificate number or reference, who issued it, the date it ends, and a note. For a claim, the reference and the end date are required. Add below the boxes that only this badge needs.' d='Modules.Twizabadges.Admin'}</p>
+
+    {foreach from=$ts_boxes item=box}
+      <details class="ts-box">
+        <summary>
+          <span class="ts-box__pos">{$box.position|intval}</span>
+          <span dir="auto">{$box.label|default:'—'|escape:'html':'UTF-8'}</span>
+          <span class="ts-muted">· {$ts_field_types[$box.field_type]|escape:'html':'UTF-8'}</span>
+          {if $box.required}<span class="ts-muted">· {l s='Required' d='Modules.Twizabadges.Admin'}</span>{/if}
+        </summary>
+        {include file="{$smarty.current_dir}/_box_form.tpl" ts_box=$box}
+        {if $ts_can_remove}
+          <form method="post" action="{$ts_form_action|escape:'html':'UTF-8'}&amp;ts_edit_badge={$ts_edit.id_ts_badge|intval}#ts-badge-boxes" class="ts-inline-form"
+                onsubmit="return confirm('{l s='Remove this box from the form? Answers already sent are kept.' d='Modules.Twizabadges.Admin' js=1}');">
+            <input type="hidden" name="ts_action" value="remove_field" />
+            <input type="hidden" name="ts_id" value="{$box.id_ts_badge_field|intval}" />
+            <button type="submit" name="submitTsBadgeAction" value="1" class="btn btn-link btn-sm"><i class="icon-trash"></i> {l s='Remove this box' d='Modules.Twizabadges.Admin'}</button>
+          </form>
+        {/if}
+      </details>
+    {/foreach}
+
+    <details class="ts-box ts-box--new"{if !$ts_boxes} open{/if}>
+      <summary class="btn btn-default"><i class="icon-plus"></i> {l s='Add a box' d='Modules.Twizabadges.Admin'}</summary>
+      {include file="{$smarty.current_dir}/_box_form.tpl" ts_box=null}
+    </details>
   </div>
   {/if}
 

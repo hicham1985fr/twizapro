@@ -291,7 +291,7 @@ final class BadgeRequestService
 
         if ($assignment === null) {
             $made = $this->assignments->assign((int) $badge['id_ts_badge'], $type, $holder,
-                'Partner request #' . $idRequest, $employee);
+                'BRQ-' . $idRequest, $employee);
 
             if (empty($made['ok'])) {
                 return ['ok' => false, 'message' => (string) $made['message']];
@@ -308,8 +308,8 @@ final class BadgeRequestService
         if (BadgeSemantics::requiresAttestation((string) $badge['semantics'])) {
             $reference = trim($reference) !== '' ? trim($reference) : (string) $request['evidence_reference'];
             $expiresOn = trim($expiresOn) !== '' ? trim($expiresOn) : (string) ($request['expires_on'] ?? '');
-            $basis = 'Partner request #' . $idRequest
-                . ((string) $request['issuer'] !== '' ? ' — ' . (string) $request['issuer'] : '');
+            $basis = 'BRQ-' . $idRequest
+                . ((string) $request['issuer'] !== '' ? ' · ' . (string) $request['issuer'] : '');
             $until = $expiresOn === '' ? null : $expiresOn . ' 23:59:59';
 
             $verified = $this->attestations->live($idAssignment) !== null

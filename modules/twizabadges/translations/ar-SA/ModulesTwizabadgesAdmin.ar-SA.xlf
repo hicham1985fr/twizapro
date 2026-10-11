@@ -1017,6 +1017,210 @@
         <source>Preferred when nearly level</source>
         <target>يُقدَّم عند التقارب</target>
       </trans-unit>
+      <trans-unit id="98110670054de33e9af2a357e4a683ab51f50803" resname="Requests from partners">
+        <source>Requests from partners</source>
+        <target>طلبات الشركاء</target>
+      </trans-unit>
+      <trans-unit id="a8427b692634a34e7f7b043477bcaef13853d2e8" resname="A partner asked for these badges from its space. Granting puts the badge on the partner; for a claim it also records the verification with the reference and end date below, which you may correct after reading the certificate.">
+        <source>A partner asked for these badges from its space. Granting puts the badge on the partner; for a claim it also records the verification with the reference and end date below, which you may correct after reading the certificate.</source>
+        <target>طلب شريك هذه الشارات من فضائه. القبول يضع الشارة على الشريك، وفي الادّعاء يسجّل أيضاً التحقّق بالمرجع وتاريخ الانتهاء أدناه، ويمكنك تصحيحهما بعد قراءة الشهادة.</target>
+      </trans-unit>
+      <trans-unit id="a5c622a9b80bdde2277f8f70e7b0dd2bb62983a1" resname="Sent on">
+        <source>Sent on</source>
+        <target>أُرسل في</target>
+      </trans-unit>
+      <trans-unit id="a8fac41163b7ad9759e4ff09b5f1a5f68841f433" resname="Issued by">
+        <source>Issued by</source>
+        <target>الجهة المانحة</target>
+      </trans-unit>
+      <trans-unit id="5c262f33dbf0fe6fe8b1e0630a013c15706fa9dd" resname="Ends on">
+        <source>Ends on</source>
+        <target>ينتهي في</target>
+      </trans-unit>
+      <trans-unit id="445e29ddd01feaa7921760838be4d13eb9da80cd" resname="Note from the partner">
+        <source>Note from the partner</source>
+        <target>ملاحظة الشريك</target>
+      </trans-unit>
+      <trans-unit id="a5c5d2d3d3174dc500e3ed127770e352b271cc6c" resname="A word for the partner (optional)">
+        <source>A word for the partner (optional)</source>
+        <target>كلمة للشريك (اختياري)</target>
+      </trans-unit>
+      <trans-unit id="c02329c48f348eb633688f33c499b18b31dcb947" resname="Grant">
+        <source>Grant</source>
+        <target>قبول</target>
+      </trans-unit>
+      <trans-unit id="9f7782d369f17cd47af4a7db63da1cbab576dbda" resname="Why is it refused? The partner reads this.">
+        <source>Why is it refused? The partner reads this.</source>
+        <target>لماذا رُفض؟ سيقرأ الشريك هذا.</target>
+      </trans-unit>
+      <trans-unit id="3eb80c1e8645ea1b0f5251cf40506b3e94906905" resname="Refuse">
+        <source>Refuse</source>
+        <target>رفض</target>
+      </trans-unit>
+      <trans-unit id="c66a2e9687ed99c92ae75bbe3b3c4a00a4597ea8" resname="Deciding a request needs the verification permission.">
+        <source>Deciding a request needs the verification permission.</source>
+        <target>البتّ في الطلب يحتاج صلاحية التحقّق.</target>
+      </trans-unit>
+      <trans-unit id="0526eb8ed72cf9139db6eb3c9cae1ba5f4a98be1" resname="No request is waiting.">
+        <source>No request is waiting.</source>
+        <target>لا يوجد طلب في الانتظار.</target>
+      </trans-unit>
+      <trans-unit id="f86093b7037595f6e8ef91cf43410f62280dfa92" resname="Recently decided">
+        <source>Recently decided</source>
+        <target>ما بُتّ فيه مؤخراً</target>
+      </trans-unit>
+      <trans-unit id="d179b151a32440f5f6a73891f67deb9c2adeeeef" resname="Partners may ask for it">
+        <source>Partners may ask for it</source>
+        <target>يجوز للشركاء طلبها</target>
+      </trans-unit>
+      <trans-unit id="6874211b6d1d87cc5e1e8556ddc9cc0b187f4132" resname="Partners may ask for it from their space">
+        <source>Partners may ask for it from their space</source>
+        <target>يجوز للشركاء طلبها من فضائهم</target>
+      </trans-unit>
+      <trans-unit id="a820df2e64069a90e7e00697fc994ea3f8bc162e" resname="What a partner fills in to ask for this badge">
+        <source>What a partner fills in to ask for this badge</source>
+        <target>ما يملؤه الشريك لطلب هذه الشارة</target>
+      </trans-unit>
+      <trans-unit id="01fc3381d3915afd47e7c2d6a19fdac0ab1f2cd6" resname="Partners cannot ask for this badge yet: tick « Partners may ask for it from their space » above and save.">
+        <source>Partners cannot ask for this badge yet: tick « Partners may ask for it from their space » above and save.</source>
+        <target>لا يستطيع الشركاء طلب هذه الشارة بعد: فعّل «يجوز للشركاء طلبها من فضائهم» أعلاه واحفظ.</target>
+      </trans-unit>
+      <trans-unit id="75562e35ffb92fbaaaa0ed3355ba901ce140ce2b" resname="Every request already carries four boxes: the certificate number or reference, who issued it, the date it ends, and a note. For a claim, the reference and the end date are required. Add below the boxes that only this badge needs.">
+        <source>Every request already carries four boxes: the certificate number or reference, who issued it, the date it ends, and a note. For a claim, the reference and the end date are required. Add below the boxes that only this badge needs.</source>
+        <target>كل طلب يحمل أصلاً أربع خانات: رقم الشهادة أو مرجعها، والجهة المانحة، وتاريخ انتهائها، وملاحظة. وفي الادّعاء يكون المرجع وتاريخ الانتهاء إجباريين. أضف أدناه الخانات الخاصة بهذه الشارة وحدها.</target>
+      </trans-unit>
+      <trans-unit id="eed6bfb41051ed5b74447340f3c2e29d11e99a7c" resname="Required">
+        <source>Required</source>
+        <target>إجباري</target>
+      </trans-unit>
+      <trans-unit id="9b887066e6b11ed944422396f5e1ae74a88c0a7b" resname="Remove this box from the form? Answers already sent are kept.">
+        <source>Remove this box from the form? Answers already sent are kept.</source>
+        <target>هل تُزال هذه الخانة من النموذج؟ الأجوبة المرسلة سابقاً تبقى محفوظة.</target>
+      </trans-unit>
+      <trans-unit id="95abb6d077e6fe7b1a88af5b5f37393e6772d8e9" resname="Remove this box">
+        <source>Remove this box</source>
+        <target>إزالة هذه الخانة</target>
+      </trans-unit>
+      <trans-unit id="42c7e6d8b363b2f7bca3b0c18ca1086245f14873" resname="Add a box">
+        <source>Add a box</source>
+        <target>إضافة خانة</target>
+      </trans-unit>
+      <trans-unit id="81f78fe27043dbf9ec44ae4aa6474a3a38df2db2" resname="Kind of box">
+        <source>Kind of box</source>
+        <target>نوع الخانة</target>
+      </trans-unit>
+      <trans-unit id="002ff598115d84595ffeee6219cb5c03d3a1d4a6" resname="Question">
+        <source>Question</source>
+        <target>السؤال</target>
+      </trans-unit>
+      <trans-unit id="f398e4a98dc76976c435a5e831389d269660dbd1" resname="Help line (optional)">
+        <source>Help line (optional)</source>
+        <target>سطر مساعدة (اختياري)</target>
+      </trans-unit>
+      <trans-unit id="5826279db7220dd172cdf38173d9e67dfa6fce73" resname="Options, one per line (lists only)">
+        <source>Options, one per line (lists only)</source>
+        <target>الخيارات، واحد في كل سطر (للقوائم فقط)</target>
+      </trans-unit>
+      <trans-unit id="b2254c2c6c72d41248cf0ff06cffcbab11f645fa" resname="Save the box">
+        <source>Save the box</source>
+        <target>حفظ الخانة</target>
+      </trans-unit>
+      <trans-unit id="acea3b355f8c6ca067551d39fbd15c1b657c8a22" resname="Short text">
+        <source>Short text</source>
+        <target>نص قصير</target>
+      </trans-unit>
+      <trans-unit id="eb9a4bc1c0c153e4e4b042a79113b815b7e3021d" resname="Date">
+        <source>Date</source>
+        <target>تاريخ</target>
+      </trans-unit>
+      <trans-unit id="b7baa1d40c4ea29afc9098732bffee2a861a6c44" resname="Number">
+        <source>Number</source>
+        <target>رقم</target>
+      </trans-unit>
+      <trans-unit id="1e2334297369534fbdb0d4041c2c7fc7de8c56fc" resname="Choice from a list">
+        <source>Choice from a list</source>
+        <target>اختيار من لائحة</target>
+      </trans-unit>
+      <trans-unit id="cee25bfe27c2b9b50dff9ee81fc5e90d28213620" resname="File (PDF or picture)">
+        <source>File (PDF or picture)</source>
+        <target>ملف (PDF أو صورة)</target>
+      </trans-unit>
+      <trans-unit id="685bd66e5d643014bc8686bb70f50a6343601f22" resname="Waiting for TWIZA">
+        <source>Waiting for TWIZA</source>
+        <target>في انتظار TWIZA</target>
+      </trans-unit>
+      <trans-unit id="43b11ec486dd57233b0d1de336aa501937635986" resname="Granted">
+        <source>Granted</source>
+        <target>مقبول</target>
+      </trans-unit>
+      <trans-unit id="735ec50d7d9314c462eb166aaa67a17a75f8eb16" resname="Refused">
+        <source>Refused</source>
+        <target>مرفوض</target>
+      </trans-unit>
+      <trans-unit id="b9c4d7d466cc759ba78ddd8ee994a967ba234965" resname="A badge a partner may ask for must be one a partner can carry.">
+        <source>A badge a partner may ask for must be one a partner can carry.</source>
+        <target>الشارة التي يجوز للشريك طلبها يجب أن يصحّ منحها لشريك.</target>
+      </trans-unit>
+      <trans-unit id="03e948dbf29f9cd84ae4d1abfbbfbdee73d00b1f" resname="This request has already been decided.">
+        <source>This request has already been decided.</source>
+        <target>سبق البتّ في هذا الطلب.</target>
+      </trans-unit>
+      <trans-unit id="1fb39cc6dce22780e8ec12aa68f713cc0d00f16a" resname="Granted. The badge is on the partner now.">
+        <source>Granted. The badge is on the partner now.</source>
+        <target>قُبل الطلب. الشارة الآن على الشريك.</target>
+      </trans-unit>
+      <trans-unit id="18fc13f201772772708865ec8069f15f0583ed70" resname="Say why the request is refused: the partner reads it.">
+        <source>Say why the request is refused: the partner reads it.</source>
+        <target>اذكر سبب رفض الطلب: سيقرؤه الشريك.</target>
+      </trans-unit>
+      <trans-unit id="e234acedfb9ed2d7eb8e32cefc577b3fbd5d1b78" resname="Refused. The partner sees the reason in its space.">
+        <source>Refused. The partner sees the reason in its space.</source>
+        <target>رُفض الطلب. يرى الشريك السبب في فضائه.</target>
+      </trans-unit>
+      <trans-unit id="c2b90ca7ae1d1538d9e2dd4c8a353c61d0858469" resname="That box no longer exists.">
+        <source>That box no longer exists.</source>
+        <target>هذه الخانة لم تعد موجودة.</target>
+      </trans-unit>
+      <trans-unit id="7b53b77ec6e592052d25dbae06bb3924b1db064f" resname="Choose what kind of box this is.">
+        <source>Choose what kind of box this is.</source>
+        <target>اختر نوع هذه الخانة.</target>
+      </trans-unit>
+      <trans-unit id="2a8bc3a46bc12cbc9d8bf3b5606e858533a8ff13" resname="Partners have already answered this box, so its kind cannot change. Add a new box instead.">
+        <source>Partners have already answered this box, so its kind cannot change. Add a new box instead.</source>
+        <target>سبق أن أجاب شركاء عن هذه الخانة، فلا يمكن تغيير نوعها. أضف خانة جديدة بدلاً من ذلك.</target>
+      </trans-unit>
+      <trans-unit id="b054854bff476cc1a8842424f684134b6a20c97a" resname="A box needs its question in at least one language.">
+        <source>A box needs its question in at least one language.</source>
+        <target>الخانة تحتاج سؤالها بلغة واحدة على الأقل.</target>
+      </trans-unit>
+      <trans-unit id="7dc74af6a04b34f6289748463472fb9233809492" resname="A list needs at least two options, one per line.">
+        <source>A list needs at least two options, one per line.</source>
+        <target>اللائحة تحتاج خيارين على الأقل، واحداً في كل سطر.</target>
+      </trans-unit>
+      <trans-unit id="96df80c0e7a355b9565d375f37d098bc9bb1da2d" resname="Give the list the same number of options in every language, in the same order.">
+        <source>Give the list the same number of options in every language, in the same order.</source>
+        <target>اجعل للائحة عدد الخيارات نفسه في كل لغة، وبالترتيب نفسه.</target>
+      </trans-unit>
+      <trans-unit id="01a54e0e896a64a4751d1fc3dda85460a4e3ac5d" resname="Box saved.">
+        <source>Box saved.</source>
+        <target>حُفظت الخانة.</target>
+      </trans-unit>
+      <trans-unit id="199d00a969186c1fbd8e3de49f473c043fb6b7e1" resname="The box could not be written.">
+        <source>The box could not be written.</source>
+        <target>تعذّر حفظ الخانة.</target>
+      </trans-unit>
+      <trans-unit id="5211759c9c85fcba663e694489937af3c417032e" resname="Partners had answered this box: it is removed from the form and their answers are kept.">
+        <source>Partners had answered this box: it is removed from the form and their answers are kept.</source>
+        <target>سبق أن أجاب شركاء عن هذه الخانة: أُزيلت من النموذج وبقيت أجوبتهم محفوظة.</target>
+      </trans-unit>
+      <trans-unit id="9298d4a50fe9e92abcacc184f3131666c80d250b" resname="The box could not be removed.">
+        <source>The box could not be removed.</source>
+        <target>تعذّرت إزالة الخانة.</target>
+      </trans-unit>
+      <trans-unit id="29b6f2dd50c56f9e6354fb3a2b195363e6c15379" resname="Box removed.">
+        <source>Box removed.</source>
+        <target>أُزيلت الخانة.</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

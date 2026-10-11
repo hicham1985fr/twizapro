@@ -115,3 +115,23 @@
   -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3.5 20 8v8l-8 4.5L4 16V8Z'/%3E%3Cpath d='M4 8l8 4.5L20 8'/%3E%3Cpath d='M12 12.5V21'/%3E%3C/svg%3E");
           mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3.5 20 8v8l-8 4.5L4 16V8Z'/%3E%3Cpath d='M4 8l8 4.5L20 8'/%3E%3Cpath d='M12 12.5V21'/%3E%3C/svg%3E");
 }
+
+/* ── 2026-10-11 · partners' requests and each badge's request form ── */
+.ts-request { border: 1px solid #dfe3e8; border-radius: 6px; padding: 12px 14px; margin: 0 0 12px; background: #fcfcfd; }
+.ts-request__head { margin-bottom: 8px; }
+.ts-request__answers { display: grid; grid-template-columns: minmax(160px, max-content) 1fr; gap: 4px 16px; margin: 0 0 10px; }
+.ts-request__answers dt { font-weight: 600; color: #555; }
+.ts-request__answers dd { margin: 0; overflow-wrap: anywhere; }
+.ts-request__decide { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-start; }
+.ts-request__decide form { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; flex: 1 1 380px; }
+.ts-request__decide .form-control { width: auto; flex: 1 1 170px; max-width: 260px; }
+.ts-request__answers dd span[dir] { unicode-bidi: plaintext; }
+.ts-requests__decided { margin-top: 10px; }
+.ts-requests__decided > summary { cursor: pointer; color: #555; }
+.ts-box { border: 1px solid #e5e8ec; border-radius: 6px; margin: 0 0 8px; padding: 8px 12px; }
+.ts-box > summary { cursor: pointer; display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.ts-box--new { border: 0; padding: 0; }
+.ts-box--new > summary { display: inline-flex; }
+.ts-box[open] > summary { margin-bottom: 10px; }
+.ts-box__pos { display: inline-block; min-width: 1.6em; text-align: center; border-radius: 3px; background: #eef1f4; font-size: 12px; }
+.ts-box__form { margin-bottom: 6px; }
