@@ -9385,3 +9385,41 @@ What followed, by the owner's choice when asked:
   screen (both screens). Béni Mellal-Khénifra's page: 3 111px → 1 948px
   with a card open. Test 1066. With this, the three screens of
   twizauniverse have had their pass.
+
+### ADR-335 — The partner space redesigned to recognised standards (WCAG 2.2 AA, Nielsen's heuristics, a dashboard's grouped side navigation)
+
+- **Status:** accepted and built, 2026-10-11 (owner: « قم بإعادة تطوير UI / UX
+  الخاصة بمساحة الشركاء بطريقة احترافية ومعايير معترف بها »), in five passes
+  the owner approved one by one.
+- **Measured before:** 19 section links in one wrapping strip (3 rows on a
+  desktop, 11 on a phone, ~790px before any content); links and the active
+  item at 3.14:1, the green state 3.58:1, field borders 1.28:1; fields
+  spilling past their columns (no border-box); the short description shown as
+  `<p style=…>`; five offers drawing five open forms (6 271px); two tables
+  with no column labels on a phone; dates read backwards in Arabic.
+- **Decisions:**
+  1. Shell — sections grouped by task (`SpaceSection::GROUPS`: home, what you
+     supply, selling and welcoming, money, with TWIZA, your account) in a
+     side navigation on a wide screen and ONE « Menu » disclosure on a phone;
+     a skip link; one focus ring; text tokens at ≥ 4.5:1 (`--ts-accent` is for
+     bars only), control edges at 3.38:1 (`--ts-field`); still no JavaScript.
+  2. Overview — a dashboard: what waits on you first (« up to date » when
+     nothing does), four figures as links, news beside what waits on TWIZA and
+     the badges in short, shortcuts; the « not available yet » line removed.
+  3. Profile and forms — one card per form saying what happens on saving,
+     a two-column grid, hints under the box, autocomplete purposes,
+     fieldsets with legends. SECURITY: the description is printed `nofilter`
+     on the public page and was saved with HTML allowed; it is now cleaned on
+     save (`PartnerProse`, the rule of twizauniverse's StoryHtml; 0 of 569
+     stored texts were dangerous).
+  4. Tables — a row's form folds behind its button, states are pills with
+     their word, every cell labelled for the phone, a row's first cell titles
+     its card; a quiet button no longer goes white on cream when hovered.
+  5. Conversations — avatars, whose turn it is above the reply, dates
+     isolated left to right, the whole list row clickable, counted messages.
+- **Not done, on purpose:** sticky table headers (the tables sit in a
+  horizontal scroll container on narrow screens; they are short).
+- **Measured after:** overview on a phone 2 792 → 1 849px; offers 6 271 →
+  1 526px (8 226 → 2 876px on a phone); the section starts at ~400px on a
+  phone. Tests 1069–1073. Rendered with a CLI harness on demo partners,
+  twiza.pro being in maintenance mode that day.
