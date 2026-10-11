@@ -13,7 +13,7 @@
  * SAFETY: no test opens a database connection, writes a file, or touches
  * store data. The bootstrap installs inert stand-ins for PrestaShop's API.
  *
- * Topics: 961, 971
+ * Topics: 961, 971, 1067
  *
  * @license Proprietary
  */
@@ -472,6 +472,93 @@ $r->test('971. A card draws one pill, and the page draws them all', function (Te
         $r->assert(preg_match('/\.tw-badge--nofit\s*\{\s*display:\s*none/', $cssBody) === 1,
             'and the stylesheet hides what it marked');
     }
+});
+
+$r->test('1067. A partner asks for a badge: the list TWIZA keeps, the four common boxes and each badge\'s own, decided only by whoever may verify (owner, 2026-10-11: « يختار الشريك الشارة … من لائحة شارات محددة … كل شارة لها خانات »)', function (TestRunner $r) {
+    $F = \Twiza\Badges\Domain\BadgeRequestForm::class;
+    $T = \Twiza\Badges\Domain\BadgeFieldType::class;
+    $today = '2026-10-11';
+    $codes = static function (array $errors): array {
+        return array_map(static function (array $e): string {
+            return $e['code'] . '@' . ($e['field'] > 0 ? $e['field'] : $e['box']);
+        }, $errors);
+    };
+
+    /* ── the four common boxes ── */
+    $r->assertSame(['reference', 'issuer', 'expires_on', 'note'], $F::COMMON, 'four boxes on every request: reference, issuer, end date, note');
+    $r->assertSame(['reference_missing@reference', 'expiry_missing@expires_on'], $codes($F::refuse('claim', [], [], [], [], $today)),
+        'a CLAIM\'s request carries the reference and the end date — approving it records a verification, and every claim expires');
+    $r->assertSame([], $F::refuse('descriptive', [], [], [], [], $today), 'a description\'s request asks for none of them');
+    $r->assertSame(['expiry_past@expires_on'], $codes($F::refuse('claim', ['reference' => 'X', 'expires_on' => $today], [], [], [], $today)), 'an end date today is already past');
+    $r->assertSame(['expiry_invalid@expires_on'], $codes($F::refuse('descriptive', ['expires_on' => '2027-02-30'], [], [], [], $today)), 'a date that does not exist is refused');
+    $r->assertSame(['too_long@note'], $codes($F::refuse('descriptive', ['note' => str_repeat('a', 1001)], [], [], [], $today)), 'the note has a limit');
+
+    /* ── the badge's own boxes ── */
+    $fields = [
+        ['id_ts_badge_field' => 1, 'field_type' => 'text', 'required' => 1, 'choices' => []],
+        ['id_ts_badge_field' => 2, 'field_type' => 'choice', 'required' => 1, 'choices' => ['a', 'b', 'c']],
+        ['id_ts_badge_field' => 3, 'field_type' => 'number', 'required' => 0, 'choices' => []],
+        ['id_ts_badge_field' => 4, 'field_type' => 'date', 'required' => 0, 'choices' => []],
+        ['id_ts_badge_field' => 5, 'field_type' => 'file', 'required' => 1, 'choices' => []],
+    ];
+    $r->assertSame(['field_missing@1', 'field_missing@2', 'field_missing@5'], $codes($F::refuse('descriptive', [], $fields, [], [], $today)), 'a required box is required; an optional one is not');
+    $r->assertSame(['field_choice@2', 'field_number@3', 'field_date@4', 'file_type@5'],
+        $codes($F::refuse('descriptive', [], $fields, [1 => 'ok', 2 => '4', 3 => '12 kg', 4 => '11/10/2026'], [5 => ['name' => 'x.pdf', 'mime' => 'text/x-php', 'bytes' => 10]], $today)),
+        'a list answer is one of its options, a number is a number, a date is a date, and a file is what finfo says it is — not what its name says');
+    $r->assertSame([], $F::refuse('descriptive', [], $fields, [1 => 'ok', 2 => '3', 3 => '12,5', 4 => '2026-01-31'], [5 => ['name' => 'scan.JPG', 'mime' => 'image/jpeg', 'bytes' => 1000]], $today),
+        'a complete answer passes (« 12,5 » is a number)');
+    $r->assertSame(['file_size@5'], $codes($F::refuse('descriptive', [], $fields, [1 => 'ok', 2 => '1'], [5 => ['name' => 'a.pdf', 'mime' => 'application/pdf', 'bytes' => 10485761]], $today)), 'ten megabytes at most');
+    $r->assertSame('12.5', $F::clean('number', ' 12,5 '), 'a number is stored with a dot');
+    $r->assertSame(['Coopérative', 'Association'], $T::choicesOf("Coopérative\r\n\n  Association \n"), 'a list\'s options are its non-blank lines');
+    $r->assertSame(['text', 'date', 'number', 'choice', 'file'], $T::all(), 'five kinds of box, a closed list');
+
+    /* ── the data ── */
+    $dir = twiza_badges_dir();
+    $sql = (string) file_get_contents($dir . '/sql/install.sql');
+    foreach (['ts_badge_field', 'ts_badge_field_lang', 'ts_badge_request', 'ts_badge_request_value'] as $table) {
+        $r->assert(strpos($sql, 'CREATE TABLE IF NOT EXISTS `PREFIX_' . $table . '`') !== false, 'the table ' . $table . ' is created');
+    }
+    $r->assert(strpos($sql, "IF(`status` = 'pending', CONCAT(`id_ts_badge`, ':', `entity_type`, ':', `entity_id`), NULL)") !== false
+        && strpos($sql, 'UNIQUE KEY `uq_ts_badge_request_pending` (`pending_key`)') !== false, 'ONE waiting request per badge and holder, held by the database');
+    $r->assert(strpos($sql, '`requestable` TINYINT(1) UNSIGNED NOT NULL DEFAULT 0') !== false, 'nothing is requestable until an employee says so');
+    $main = (string) file_get_contents($dir . '/twizabadges.php');
+    $r->assert(strpos($main, "MODULE_VERSION = '1.4.0'") !== false && is_file($dir . '/upgrade/upgrade-1.4.0.php'), '1.4.0, with its upgrade');
+
+    /* ── the doors ── */
+    $svc = strip_php_comments((string) file_get_contents($dir . '/src/Application/BadgeRequestService.php'));
+    $r->assert(strpos($svc, '$this->assignments->assign(') !== false && strpos($svc, '$this->attestations->approve(') !== false && strpos($svc, '$this->attestations->renew(') !== false,
+        'granting goes through the assignment and verification doors that already exist, with every check they make');
+    $r->assert(strpos($svc, '$this->assignments->remove($idAssignment);') !== false, 'and an assignment made for a request whose verification failed is taken off again');
+    $r->assert(strpos($svc, 'Providers::holder($entityType) === null') !== false, 'only a holder a provider owns may ask (a product or a category cannot)');
+    $r->assert(strpos($svc, "new \\finfo(FILEINFO_MIME_TYPE)") !== false && strpos($svc, "'brq-' . bin2hex(random_bytes(20))") !== false, 'a file is checked by what it is, and kept under a random name');
+    $repo = strip_php_comments((string) file_get_contents($dir . '/src/Infrastructure/BadgeRequestRepository.php'));
+    $r->assert(strpos($repo, "'/var/twiza-badge-files'") !== false, 'files are kept under var/, which the web server refuses');
+    $r->assert(strpos($repo, "' AND `status` = \\'' . BadgeRequestStatus::PENDING . '\\''") !== false && strpos($repo, 'Affected_Rows() === 1') !== false,
+        'a request is closed only while it waits: two decisions at once leave exactly one');
+    $c = strip_php_comments((string) file_get_contents($dir . '/controllers/admin/AdminTwizaBadgesController.php'));
+    $r->assert(strpos($c, "'approve_request' => 'edit',") !== false && strpos($c, "'refuse_request' => 'edit',") !== false
+        && strpos($c, "'save_field' => 'add',") !== false && strpos($c, "'remove_field' => 'delete',") !== false,
+        'deciding a request is VERIFYING (the edit grant); the form is the catalogue (add), removing a box is delete');
+    $r->assert(strpos($c, "header('Content-Disposition: attachment;") !== false && strpos($c, "header('X-Content-Type-Options: nosniff');") !== false,
+        'a partner\'s file is always an attachment, never rendered in the back office');
+    $r->assert(strpos(strip_php_comments((string) file_get_contents($dir . '/src/Application/BadgeCatalogueService.php')), 'A badge a partner may ask for must be one a partner can carry.') !== false,
+        'a badge no partner can carry cannot be made requestable');
+
+    /* ── the screen speaks French and Arabic ── */
+    $missing = [];
+    foreach (['badges.tpl', '_box_form.tpl'] as $t) {
+        preg_match_all("~\{l s='((?:[^'\\\\]|\\\\.)*)' d='Modules.Twizabadges.Admin'~", (string) file_get_contents($dir . '/views/templates/admin/' . $t), $m);
+        foreach (['fr-FR', 'ar-SA'] as $loc) {
+            $xlf = (string) file_get_contents($dir . '/translations/' . $loc . '/ModulesTwizabadgesAdmin.' . $loc . '.xlf');
+            foreach (array_unique($m[1]) as $s) {
+                if (strpos($xlf, 'id="' . sha1(stripslashes($s)) . '"') === false) { $missing[] = $loc . ': ' . $s; }
+            }
+            foreach (array_merge(\Twiza\Badges\Domain\BadgeFieldType::labels(), \Twiza\Badges\Domain\BadgeRequestStatus::labels()) as $s) {
+                if (strpos($xlf, 'id="' . sha1($s) . '"') === false) { $missing[] = $loc . ': ' . $s; }
+            }
+        }
+    }
+    $r->assertSame([], array_values(array_unique($missing)), 'the requests and the request forms speak French and Arabic, every word');
 });
 
 exit($r->summary());

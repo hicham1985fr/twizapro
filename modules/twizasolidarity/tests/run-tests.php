@@ -36654,12 +36654,13 @@ $r->test('917. The cooperative space has sections, and every action has a door',
        screen. Declaring one must NOT make it reachable. */
     /* 1.51.0 (ADR-300) adds three sections EVERY role sees: the news, the
        conversations with TWIZA, and a problem reported. */
+    /* 2026-10-11 — « badges » (asking TWIZA for a badge) is every role's, after the profile. */
     $r->assertSame(
         ['overview', 'network', 'referrals', 'place', 'notices', 'messages', 'reports',
-            'offers', 'calls', 'workshop', 'selling', 'proposals', 'stock', 'dispatches', 'orders', 'advances', 'agreement', 'settlements', 'profile', 'documents', 'team', 'activity'],
+            'offers', 'calls', 'workshop', 'selling', 'proposals', 'stock', 'dispatches', 'orders', 'advances', 'agreement', 'settlements', 'profile', 'badges', 'documents', 'team', 'activity'],
         $S::routable(), 'the routable sections, in display order');
     /* 1.49.0 — which partner sees which: the roles of Profils Twiza.xlsx. */
-    $r->assertSame(['overview', 'notices', 'messages', 'reports', 'offers', 'calls', 'workshop', 'proposals', 'stock', 'dispatches', 'orders', 'advances', 'agreement', 'settlements', 'profile', 'documents', 'team', 'activity'],
+    $r->assertSame(['overview', 'notices', 'messages', 'reports', 'offers', 'calls', 'workshop', 'proposals', 'stock', 'dispatches', 'orders', 'advances', 'agreement', 'settlements', 'profile', 'badges', 'documents', 'team', 'activity'],
         $S::routableFor('production_unit'), 'a producer sees the supplier space, and the three shared sections');
     /* ADR-312 — the advance is for an artisan or a production unit (owner,
        2026-09-30): the one supplier section an unclassified partner lacks. */
@@ -36667,11 +36668,11 @@ $r->test('917. The cooperative space has sections, and every action has a door',
     $r->assertSame(array_values(array_diff($S::routableFor('production_unit'), ['advances', 'workshop'])), $S::routableFor('unspecified'),
         'and so does a partner nobody classified — an unknown is not a declaration — except the advances and the workshop');
     $r->assertSame(array_values(array_diff($S::routableFor('production_unit'), ['workshop'])), $S::routableFor('artisan'), 'an artisan sees what a production unit sees, advances included, but not the workshop');
-    $r->assertSame(['overview', 'referrals', 'notices', 'messages', 'reports', 'agreement', 'settlements', 'profile', 'documents', 'team', 'activity'], $S::routableFor('referrer'),
+    $r->assertSame(['overview', 'referrals', 'notices', 'messages', 'reports', 'agreement', 'settlements', 'profile', 'badges', 'documents', 'team', 'activity'], $S::routableFor('referrer'),
         'a référenceur sees the partners it brought, and no supplier section');
-    $r->assertSame(['overview', 'place', 'notices', 'messages', 'reports', 'agreement', 'settlements', 'profile', 'documents', 'team', 'activity'], $S::routableFor('exhibitor'),
+    $r->assertSame(['overview', 'place', 'notices', 'messages', 'reports', 'agreement', 'settlements', 'profile', 'badges', 'documents', 'team', 'activity'], $S::routableFor('exhibitor'),
         'a vendeur exposant sees its point');
-    $r->assertSame(['overview', 'place', 'notices', 'messages', 'reports', 'agreement', 'settlements', 'profile', 'documents', 'team', 'activity'], $S::routableFor('operator'),
+    $r->assertSame(['overview', 'place', 'notices', 'messages', 'reports', 'agreement', 'settlements', 'profile', 'badges', 'documents', 'team', 'activity'], $S::routableFor('operator'),
         'and so does an exploitant');
     $r->assertSame('overview', $S::normaliseFor('offers', 'referrer'),
         'a section a role does not see is the overview, not an error');
@@ -46322,6 +46323,47 @@ $r->test('1047. The split modules stand alone: each table created by its owner, 
         && strpos($up, "'actionTwizaPublicFigures' => ['twizacontent', 'installFiguresHook']") !== false, 'upgrade 1.75.0 registers on both');
     $r->assert(strpos((string) file_get_contents($moduleDir . '/docs/DECISIONS.md'), 'The split modules stand alone — 2026-10-06') !== false,
         'DECISIONS.md records it');
+});
+
+$r->test('1068. « Your badges »: a partner asks TWIZA for a badge from its own space — in its own name only, and every role may (owner, 2026-10-11)', function (TestRunner $r) use ($moduleDir) {
+    $S = 'Twiza\Solidarity\Domain\Space\SpaceSection';
+    foreach (['production_unit', 'artisan', 'referrer', 'exhibitor', 'operator', 'aggregator', 'unspecified'] as $kind) {
+        $r->assert(in_array('badges', $S::routableFor($kind), true), 'a ' . $kind . ' has the section');
+    }
+
+    $c = strip_php_comments((string) file_get_contents($moduleDir . '/controllers/front/cooperativespace.php'));
+    $route = strpos($c, "if (\$action === 'badge_request' || \$action === 'badge_request_withdraw') {");
+    $supplierOnly = strpos($c, 'Your partner role does not supply products to TWIZA, so this action is not available.');
+    $r->assert($route !== false && $supplierOnly !== false && $route < $supplierOnly, 'routed before the supplier-only refusal: every role may ask');
+    $r->assert(strpos($c, "is_uploaded_file((string) \$tmp)") !== false, 'only a file PHP received for this request is read');
+    $r->assert(strpos($c, "BadgeRequestService::formRefusalLabels()") !== false, 'each box says, in the partner\'s language, what it needs');
+
+    $svc = strip_php_comments((string) file_get_contents($moduleDir . '/src/Application/PartnerSpace/PartnerBadgeRequestService.php'));
+    $r->assert(strpos($svc, '->submit(self::HOLDER, $id, $idBadge,') !== false && strpos($svc, '$id = CooperativeAccessPolicy::scopeValue($context);') !== false,
+        'the partner asking is the one the session resolved, never one the form names');
+    $r->assert(strpos($svc, 'CooperativeAction::EDIT') !== false, 'asking in the partner\'s name takes the grant that edits its profile');
+    $r->assert(strpos($svc, 'attest') === false && strpos($svc, 'approve(') === false, 'and the space has no route to a verification: TWIZA decides');
+    foreach (['BADGE_REQUESTED', 'BADGE_REQUEST_WITHDRAWN', 'BADGE_REQUEST_REFUSED'] as $k) {
+        $r->assert(in_array(constant('Twiza\Solidarity\Domain\Access\SspAuditAction::' . $k), \Twiza\Solidarity\Domain\Access\SspAuditAction::all(), true), $k . ' is in the partner\'s activity record');
+    }
+
+    $tpl = (string) file_get_contents($moduleDir . '/views/templates/front/space/badges.tpl');
+    $r->assert(strpos($tpl, 'enctype="multipart/form-data"') !== false && strpos($tpl, 'name="ts_badge_file[') !== false && strpos($tpl, 'accept=".pdf,.jpg,.jpeg,.png"') !== false, 'a file box sends a file');
+    $r->assert(substr_count($tpl, '<form') === substr_count($tpl, '</form>') && substr_count($tpl, '{if') === substr_count($tpl, '{/if}'), 'the template is balanced');
+    $missing = [];
+    preg_match_all("~\{l s='((?:[^'\\\\]|\\\\.)*)' d='Modules.Twizasolidarity.Shop'~", $tpl, $m);
+    $sources = array_merge(array_unique($m[1]), ['Your badges', 'What TWIZA says about you, and asking TWIZA for a badge from its list.', 'Some boxes need your attention. Your answers are kept below.']);
+    require_once twiza_badges_dir() . '/config/autoload.php';
+    $r->assert(class_exists('\Twiza\Badges\Application\BadgeRequestService'), 'the badge module\'s sentences are read from the module itself');
+    $sources = array_merge($sources, array_values(\Twiza\Badges\Application\BadgeRequestService::formRefusalLabels()), array_values(\Twiza\Badges\Application\BadgeRequestService::refusalLabels()),
+        array_values(\Twiza\Badges\Domain\BadgeRequestStatus::labels()));
+    foreach (['fr-FR', 'ar-SA'] as $loc) {
+        $xlf = (string) file_get_contents($moduleDir . '/translations/' . $loc . '/ModulesTwizasolidarityShop.' . $loc . '.xlf');
+        foreach ($sources as $s) {
+            if (strpos($xlf, 'id="' . sha1(stripslashes($s)) . '"') === false) { $missing[] = $loc . ': ' . $s; }
+        }
+    }
+    $r->assertSame([], $missing, 'the section speaks French and Arabic, every word of it');
 });
 
 exit($r->summary());
