@@ -46515,4 +46515,17 @@ $r->test('1072. Tables and lists: a row\'s form folds behind its button, a state
     $r->assert(strpos($css, 'tr:has(+ tr.ts-space__proposal-row)') !== false, 'on a phone an offer and its « propose » line are one card');
 });
 
+$r->test('1073. Conversations and news: a date reads as a date in Arabic, whose turn it is is said above the reply, a whole row opens its conversation, the state is a pill (owner, 2026-10-11: « المراسلات والمستجدات »)', function (TestRunner $r) use ($moduleDir) {
+    $t = (string) file_get_contents($moduleDir . '/views/templates/front/space/_threads.tpl');
+    $n = (string) file_get_contents($moduleDir . '/views/templates/front/space/_news.tpl');
+    $r->assert(substr_count($t, "<bdi dir=\"ltr\">{\$msg.at|date_format:'%Y-%m-%d %H:%M'}</bdi>") === 1 && strpos($t, "<bdi dir=\"ltr\">{\$row.last_message_at|date_format:'%Y-%m-%d %H:%M'}</bdi>") !== false
+        && strpos($n, "<bdi dir=\"ltr\">{\$item.at|date_format:'%Y-%m-%d'}</bdi>") !== false, 'every date is isolated left to right: « 00:51 2026-09-30 » read backwards in Arabic');
+    $r->assert(strpos($t, "{if \$cur.status == 'awaiting_partner'}") !== false && strpos($t, "{l s='TWIZA is waiting for your reply.'") !== false, 'whose turn it is is said above the reply');
+    $r->assert(strpos($t, 'class="ts-thread-row__link"') !== false && strpos((string) file_get_contents($moduleDir . '/views/css/ssp.css'), '.ts-thread-row__link::after { content: ""; position: absolute; inset: 0; }') !== false,
+        'a whole row of the list opens its conversation');
+    $r->assert(strpos($t, 'ts-space__state--open') !== false && strpos($t, "{l s='%count% messages'") !== false, 'the state is a pill and the count says what it counts');
+    $ar = (string) file_get_contents($moduleDir . '/translations/ar-SA/ModulesTwizasolidarityShop.ar-SA.xlf');
+    $r->assert(strpos($ar, '<target>عدد الرسائل: %count%</target>') !== false, 'in Arabic a count of messages reads right for any number (no « 2 رسائل »)');
+});
+
 exit($r->summary());
