@@ -1241,3 +1241,230 @@
 .ts-space__field.is-invalid select,
 .ts-space__field.is-invalid textarea { border-color: var(--ts-no); }
 .ts-space__field-error { display: block; margin-block-start: .3rem; color: var(--ts-no); font-size: .82rem; }
+
+/* ══════════════════════════ The overview, as a dashboard (2026-10-11) ══════════════════════════
+   What waits on you first, then the figures (each a link), then the news
+   beside what waits on TWIZA and the badges, then shortcuts. Cards share
+   one surface, one border, one radius; colour carries a state only where a
+   word says it too (1.4.1). */
+
+.ts-dash__h { margin: 0; font-size: 1.02rem; font-weight: 700; line-height: 1.35; }
+.ts-dash__muted { margin: .5rem 0 0; color: var(--ts-muted); font-size: .9rem; }
+
+/* 1 · waiting for you */
+.ts-dash__todo {
+  margin-block-end: 1.25rem;
+  padding: 1rem 1.15rem;
+  border: 1px solid color-mix(in srgb, var(--ts-accent) 45%, var(--ts-line));
+  border-inline-start: 4px solid var(--ts-accent-deep);
+  border-radius: var(--ts-radius);
+  background: var(--ts-tint);
+}
+
+.ts-dash__todo.is-clear {
+  border-color: color-mix(in srgb, var(--ts-ok) 30%, var(--ts-line));
+  border-inline-start-color: var(--ts-ok);
+  background: var(--ts-ok-soft);
+}
+
+.ts-dash__todo.is-clear .ts-dash__h { display: flex; align-items: center; gap: .5rem; color: var(--ts-ok); }
+
+.ts-dash__check {
+  flex: none;
+  inline-size: 1.25rem;
+  block-size: 1.25rem;
+  border-radius: 50%;
+  background: var(--ts-ok);
+  position: relative;
+}
+
+.ts-dash__check::after {
+  content: "";
+  position: absolute;
+  inset-inline-start: .42rem;
+  inset-block-start: .22rem;
+  inline-size: .3rem;
+  block-size: .6rem;
+  border: solid #fff;
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+
+.ts-dash__clear { margin: .35rem 0 0; color: var(--ts-ink); font-size: .92rem; }
+
+.ts-dash__tasks { list-style: none; margin: .75rem 0 0; padding: 0; display: grid; gap: .5rem; }
+
+.ts-dash__task {
+  display: flex;
+  align-items: center;
+  gap: .75rem;
+  box-sizing: border-box;
+  min-block-size: 3rem;
+  padding: .5rem .85rem;
+  border: 1px solid var(--ts-line);
+  border-radius: var(--ts-radius);
+  background: var(--ts-surface);
+  color: var(--ts-ink);
+  text-decoration: none;
+  font-weight: 600;
+}
+
+.ts-dash__task:hover { border-color: var(--ts-accent-deep); color: var(--ts-ink); text-decoration: none; }
+
+.ts-dash__task-count {
+  flex: none;
+  min-inline-size: 2rem;
+  padding: .15rem .5rem;
+  border-radius: 999px;
+  background: var(--ts-accent-deep);
+  color: #fff;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  direction: ltr;
+  unicode-bidi: isolate;
+}
+
+.ts-dash__go {
+  margin-inline-start: auto;
+  inline-size: .5rem;
+  block-size: .5rem;
+  border-inline-end: 2px solid var(--ts-muted);
+  border-block-start: 2px solid var(--ts-muted);
+  transform: rotate(45deg);
+}
+
+.ts-space--rtl .ts-dash__go { transform: rotate(-45deg); }
+
+/* 2 · the figures */
+.ts-dash__role {
+  margin: 0 0 1.25rem;
+  padding: .85rem 1rem;
+  border: 1px solid var(--ts-line);
+  border-radius: var(--ts-radius);
+  background: var(--ts-cream);
+  font-size: .92rem;
+}
+
+.ts-dash__kpis {
+  list-style: none;
+  margin: 0 0 1.25rem;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: .75rem;
+}
+
+@media (min-width: 768px) { .ts-dash__kpis { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+
+.ts-dash__kpi {
+  display: flex;
+  flex-direction: column;
+  gap: .25rem;
+  block-size: 100%;
+  box-sizing: border-box;
+  padding: .9rem 1rem;
+  border: 1px solid var(--ts-line);
+  border-radius: var(--ts-radius);
+  background: var(--ts-surface);
+  color: var(--ts-ink);
+  text-decoration: none;
+}
+
+.ts-dash__kpi:hover { border-color: var(--ts-accent-deep); color: var(--ts-ink); text-decoration: none; }
+
+.ts-dash__kpi-label { color: var(--ts-muted); font-size: .85rem; line-height: 1.35; }
+
+.ts-dash__kpi-value {
+  font-size: 1.75rem;
+  font-weight: 700;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+
+.ts-dash__kpi-hint { color: var(--ts-muted); font-size: .76rem; line-height: 1.4; }
+
+/* 3 · news, waiting for TWIZA, badges */
+.ts-dash__grid { display: grid; gap: 1rem; margin-block-end: 1.25rem; }
+
+@media (min-width: 1200px) { .ts-dash__grid { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); align-items: start; } }
+
+.ts-dash__side { display: grid; gap: 1rem; }
+
+.ts-dash__card {
+  padding: 1rem 1.15rem;
+  border: 1px solid var(--ts-line);
+  border-radius: var(--ts-radius);
+  background: var(--ts-surface);
+}
+
+.ts-dash__card-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .5rem; margin-block-end: .5rem; }
+.ts-dash__card .ts-news { margin: 0; }
+.ts-dash__card .ts-space__empty { margin: .25rem 0 0; }
+
+.ts-dash__lines { list-style: none; margin: .5rem 0 0; padding: 0; display: grid; gap: .25rem; }
+
+.ts-dash__lines a {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .5rem;
+  box-sizing: border-box;
+  min-block-size: 2.5rem;
+  padding: .35rem .5rem;
+  border-radius: var(--ts-radius);
+  color: var(--ts-ink);
+  text-decoration: none;
+}
+
+.ts-dash__lines a:hover { background: var(--ts-cream); }
+
+.ts-dash__pill {
+  flex: none;
+  padding: .05rem .5rem;
+  border-radius: 999px;
+  background: var(--ts-cream);
+  border: 1px solid var(--ts-line);
+  color: var(--ts-ink);
+  font-size: .8rem;
+  direction: ltr;
+  unicode-bidi: isolate;
+}
+
+.ts-dash__chips { list-style: none; margin: .5rem 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: .4rem; }
+.ts-dash__warn { color: var(--ts-accent-deep); font-size: .78rem; font-weight: 600; }
+
+/* 4 · shortcuts */
+.ts-dash__shortcuts { display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); gap: .6rem; }
+
+.ts-dash__shortcut {
+  display: flex;
+  align-items: center;
+  gap: .6rem;
+  box-sizing: border-box;
+  min-block-size: 3rem;
+  padding: .5rem .85rem;
+  border: 1px solid var(--ts-line);
+  border-radius: var(--ts-radius);
+  background: var(--ts-cream);
+  color: var(--ts-ink);
+  text-decoration: none;
+  font-weight: 600;
+  font-size: .92rem;
+}
+
+.ts-dash__shortcut:hover { border-color: var(--ts-accent-deep); background: var(--ts-tint); color: var(--ts-ink); text-decoration: none; }
+
+.ts-dash__shortcut-icon {
+  flex: none;
+  inline-size: 1.25rem;
+  block-size: 1.25rem;
+  background: var(--ts-accent-deep);
+  -webkit-mask: var(--ts-icon) center / contain no-repeat;
+          mask: var(--ts-icon) center / contain no-repeat;
+}
+
+.ts-dash__shortcut-icon--write { --ts-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z'/%3E%3C/svg%3E"); }
+.ts-dash__shortcut-icon--alert { --ts-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z'/%3E%3Cpath d='M12 9v4M12 17h.01'/%3E%3C/svg%3E"); }
+.ts-dash__shortcut-icon--badge { --ts-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='9' r='6'/%3E%3Cpath d='M8.5 14 7 22l5-3 5 3-1.5-8'/%3E%3C/svg%3E"); }
+.ts-dash__shortcut-icon--profile { --ts-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='8' r='4'/%3E%3Cpath d='M4 21a8 8 0 0 1 16 0'/%3E%3C/svg%3E"); }
+.ts-dash__task-label { min-width: 0; overflow-wrap: anywhere; }

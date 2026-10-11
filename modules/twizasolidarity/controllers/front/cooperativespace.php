@@ -1616,6 +1616,9 @@ class TwizasolidarityCooperativespaceModuleFrontController extends ModuleFrontCo
             ],
             'ts_nav' => $navLinks,
             'ts_nav_groups' => $this->navGroups($navLinks),
+            /* 2026-10-11 — where each section this partner sees lives, for the
+               overview's links (a section its role lacks has no key here). */
+            'ts_section_urls' => array_column($navLinks, 'url', 'key'),
             'ts_account_url' => $this->context->link->getPageLink('my-account', true),
             'ts_is_rtl' => (bool) $this->context->language->is_rtl,
             /* ADR-301 — where a member changes their own password: PrestaShop's

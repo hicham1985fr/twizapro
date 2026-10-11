@@ -4351,6 +4351,42 @@
         <source>Your account</source>
         <target>حسابكم</target>
       </trans-unit>
+      <trans-unit id="17e68c3cf2953486c8e2d1e63466175ebde06167" resname="You are up to date">
+        <source>You are up to date</source>
+        <target>كل شيء محدَّث لديكم</target>
+      </trans-unit>
+      <trans-unit id="3a7505cfb48b5922f583abb2bb6a20ff3d95be0f" resname="Nothing is waiting for you. TWIZA tells you here when something needs your answer.">
+        <source>Nothing is waiting for you. TWIZA tells you here when something needs your answer.</source>
+        <target>لا شيء ينتظركم. تُعلمكم تويزا هنا حين يحتاج أمرٌ إلى جوابكم.</target>
+      </trans-unit>
+      <trans-unit id="e1b069423d2efa25601a24b5f13e4447c8ec02b7" resname="Your figures">
+        <source>Your figures</source>
+        <target>أرقامكم</target>
+      </trans-unit>
+      <trans-unit id="6431e1e6ef43535133be2fb4b9f2fe3d5458b2fd" resname="Offers that could serve a customer now — not a stock figure.">
+        <source>Offers that could serve a customer now — not a stock figure.</source>
+        <target>العروض التي يمكنها خدمة زبون الآن — وليست رقم مخزون.</target>
+      </trans-unit>
+      <trans-unit id="c7790422f43ac08543e2139c8a633db3d3cf84bd" resname="See them">
+        <source>See them</source>
+        <target>عرضها</target>
+      </trans-unit>
+      <trans-unit id="f102476ae6a4dd432b78dd95c60f97714f584f3a" resname="renew">
+        <source>renew</source>
+        <target>للتجديد</target>
+      </trans-unit>
+      <trans-unit id="02d8564be13617c610181e9f1dfedefffaecefc4" resname="%shown% of %total% shown to customers.">
+        <source>%shown% of %total% shown to customers.</source>
+        <target>%shown% من %total% ظاهرة للزبناء.</target>
+      </trans-unit>
+      <trans-unit id="90c93523ff95f6469ea7fab8ffa47ed0ddc9bc0c" resname="Shortcuts">
+        <source>Shortcuts</source>
+        <target>اختصارات</target>
+      </trans-unit>
+      <trans-unit id="54a8064c7c0efd1a783e987fda6ad914f6f1ffa7" resname="Update your profile">
+        <source>Update your profile</source>
+        <target>حدّثوا ملفّكم</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>
