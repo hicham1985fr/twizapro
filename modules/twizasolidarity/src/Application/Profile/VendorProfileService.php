@@ -201,6 +201,13 @@ final class VendorProfileService
             $applied = $direct['changed'];
         }
 
+        /* 2026-10-11 — the public page prints the description as HTML
+           (detail.tpl, nofilter): what a partner types is cleaned here, so
+           no script, style or event handler can reach that page. */
+        if (array_key_exists('short_description', $input)) {
+            $input['short_description'] = \Twiza\Solidarity\Domain\PartnerSpace\PartnerProse::clean((string) $input['short_description']);
+        }
+
         $lang = $this->repository->updateSelfServiceLang($id, $idLang, $input);
 
         if ($lang['ok']) {
