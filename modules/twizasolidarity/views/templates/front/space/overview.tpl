@@ -139,6 +139,8 @@
     <p class="ts-space__footnote">
       {l s='These are set by TWIZA. A badge that makes a claim is only shown to customers once TWIZA has verified it and recorded what that verification rests on — ask your TWIZA contact.' d='Modules.Twizasolidarity.Shop'}
     </p>
+    {* 2026-10-11 — asking is a section of its own now. *}
+    <a class="ts-space__button ts-space__button--quiet" href="{$ts_badges_url|escape:'html':'UTF-8'}">{l s='Ask TWIZA for a badge' d='Modules.Twizasolidarity.Shop'}</a>
   </div>
 {/if}
 

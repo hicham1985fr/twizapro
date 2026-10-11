@@ -4139,6 +4139,182 @@
         <source>Preview for TWIZA staff: this demonstration partner is not public, and visitors cannot open this page.</source>
         <target>معاينة لفريق تويزا: هذا الشريك التجريبي غير منشور، ولا يستطيع الزوّار فتح هذه الصفحة.</target>
       </trans-unit>
+      <trans-unit id="c5274abc2fd04d40f632903a98da9b9012de7c1e" resname="Ask for « %name% »">
+        <source>Ask for « %name% »</source>
+        <target>طلب «%name%»</target>
+      </trans-unit>
+      <trans-unit id="b9757de24fff8941c96bea0f2dd5e8fd47560fce" resname="Ask for this badge">
+        <source>Ask for this badge</source>
+        <target>اطلبوا هذه الشارة</target>
+      </trans-unit>
+      <trans-unit id="b59821a8ab0824317123efa98afb1a6480769b2b" resname="Ask TWIZA for a badge">
+        <source>Ask TWIZA for a badge</source>
+        <target>اطلبوا شارة من تويزا</target>
+      </trans-unit>
+      <trans-unit id="c041ad8739d68e9af5223b4522db22fcbf09f995" resname="Badges are not available at the moment.">
+        <source>Badges are not available at the moment.</source>
+        <target>الشارات غير متاحة حالياً.</target>
+      </trans-unit>
+      <trans-unit id="8a01b6105d32efc7308cae6f0d5f1b136b56dc42" resname="Boxes marked * are required.">
+        <source>Boxes marked * are required.</source>
+        <target>الخانات المعلَّمة بـ * إجبارية.</target>
+      </trans-unit>
+      <trans-unit id="77dfd2135f4db726c47299bb55be26f7f4525a46" resname="Cancel">
+        <source>Cancel</source>
+        <target>إلغاء</target>
+      </trans-unit>
+      <trans-unit id="1fc9647fd8ccc57b3da8c7c203330a8d6f3abec2" resname="Certificate number or reference">
+        <source>Certificate number or reference</source>
+        <target>رقم الشهادة أو مرجعها</target>
+      </trans-unit>
+      <trans-unit id="b9090b999301b22f3903898e033adb1f05c60056" resname="Choose a badge from the list TWIZA keeps and fill in what it asks for. TWIZA checks your answers and your documents, then grants or refuses it; nothing is shown to customers before that.">
+        <source>Choose a badge from the list TWIZA keeps and fill in what it asks for. TWIZA checks your answers and your documents, then grants or refuses it; nothing is shown to customers before that.</source>
+        <target>اختاروا شارة من اللائحة التي تحدّدها تويزا واملؤوا ما تطلبه. تتحقّق تويزا من أجوبتكم ووثائقكم ثم تقبل الطلب أو ترفضه، ولا يظهر شيء للزبائن قبل ذلك.</target>
+      </trans-unit>
+      <trans-unit id="564f244e523989b025da0f277d11820cf074c0e6" resname="Decided on">
+        <source>Decided on</source>
+        <target>بُتّ فيه في</target>
+      </trans-unit>
+      <trans-unit id="a8fac41163b7ad9759e4ff09b5f1a5f68841f433" resname="Issued by">
+        <source>Issued by</source>
+        <target>الجهة المانحة</target>
+      </trans-unit>
+      <trans-unit id="a78212fe437cc6d4e5c451bd7b67944b62d3f781" resname="No badge can be asked for at the moment.">
+        <source>No badge can be asked for at the moment.</source>
+        <target>لا توجد حالياً شارة يمكن طلبها.</target>
+      </trans-unit>
+      <trans-unit id="b0043a4e6fb72e5653e409c6212313f620f4a303" resname="Only a member who may change your profile can ask for a badge in your name.">
+        <source>Only a member who may change your profile can ask for a badge in your name.</source>
+        <target>لا يطلب الشارة باسمكم إلا عضو مخوَّل بتعديل ملفكم.</target>
+      </trans-unit>
+      <trans-unit id="a25640ba6c56b8a643ce6cf4675826fad9321472" resname="PDF, JPG or PNG, 10 MB at most.">
+        <source>PDF, JPG or PNG, 10 MB at most.</source>
+        <target>PDF أو JPG أو PNG، بحدّ أقصى 10 ميغابايت.</target>
+      </trans-unit>
+      <trans-unit id="0929793117d635f6e645f75a136859ef4de68143" resname="The body that delivered it: ONSSA, Ecocert, a ministry…">
+        <source>The body that delivered it: ONSSA, Ecocert, a ministry…</source>
+        <target>الجهة التي سلّمتها: ONSSA أو Ecocert أو وزارة…</target>
+      </trans-unit>
+      <trans-unit id="a25253351384411a04102d5ce3e48af924167a01" resname="The certificate">
+        <source>The certificate</source>
+        <target>الشهادة</target>
+      </trans-unit>
+      <trans-unit id="e14a20bb8b692b2ccbf523a390ae95a80c8b0f3b" resname="TWIZA asks for the certificate: its number and the date it ends.">
+        <source>TWIZA asks for the certificate: its number and the date it ends.</source>
+        <target>تطلب تويزا الشهادة: رقمها وتاريخ انتهائها.</target>
+      </trans-unit>
+      <trans-unit id="9bea042c1d6469db220fc38afd8e30cd0be7675c" resname="TWIZA has not given you a badge yet.">
+        <source>TWIZA has not given you a badge yet.</source>
+        <target>لم تمنحكم تويزا أي شارة بعد.</target>
+      </trans-unit>
+      <trans-unit id="c8214d35a16e2ce6ecca4a054a7242e2e5ff7fe6" resname="Valid until">
+        <source>Valid until</source>
+        <target>صالحة حتى</target>
+      </trans-unit>
+      <trans-unit id="3801b6a92e06dc8c25cbcb867676df3a92a48e3e" resname="What this badge asks for">
+        <source>What this badge asks for</source>
+        <target>ما تطلبه هذه الشارة</target>
+      </trans-unit>
+      <trans-unit id="5973b483a4b50017c1595dc1282e23cec09ff321" resname="You hold it">
+        <source>You hold it</source>
+        <target>تحملونها</target>
+      </trans-unit>
+      <trans-unit id="67b60ef300c7f37f30954339c09590e495c247fa" resname="Your badges">
+        <source>Your badges</source>
+        <target>شاراتكم</target>
+      </trans-unit>
+      <trans-unit id="c4fbba9785487568208b41a1eb4aa283843293b5" resname="Your request is waiting for TWIZA">
+        <source>Your request is waiting for TWIZA</source>
+        <target>طلبكم في انتظار تويزا</target>
+      </trans-unit>
+      <trans-unit id="91d672ff52266919c35150c96685a08abdc31134" resname="Your requests">
+        <source>Your requests</source>
+        <target>طلباتكم</target>
+      </trans-unit>
+      <trans-unit id="fec17d82784a7e22e5a86d3719cc14d1b90d39f6" resname="What TWIZA says about you, and asking TWIZA for a badge from its list.">
+        <source>What TWIZA says about you, and asking TWIZA for a badge from its list.</source>
+        <target>ما تقوله تويزا عنكم، وطلب شارة من لائحتها.</target>
+      </trans-unit>
+      <trans-unit id="ce8b2aa57dfbcdd70ecc0ce727fd6d49e1561561" resname="Some boxes need your attention. Your answers are kept below.">
+        <source>Some boxes need your attention. Your answers are kept below.</source>
+        <target>بعض الخانات تحتاج انتباهكم. أجوبتكم محفوظة أدناه.</target>
+      </trans-unit>
+      <trans-unit id="b8be32ea9a10bb0955bedc87bbcf67a9ecf655b4" resname="Give the certificate number or reference.">
+        <source>Give the certificate number or reference.</source>
+        <target>اذكروا رقم الشهادة أو مرجعها.</target>
+      </trans-unit>
+      <trans-unit id="1b03facdb14af35fc9ef74a317ba7a8118539a62" resname="Give the date the certificate ends.">
+        <source>Give the date the certificate ends.</source>
+        <target>اذكروا تاريخ انتهاء الشهادة.</target>
+      </trans-unit>
+      <trans-unit id="fa2629c3fca6d51a507f06a6edb1834c03328ede" resname="The end date is not a date.">
+        <source>The end date is not a date.</source>
+        <target>تاريخ الانتهاء ليس تاريخاً صحيحاً.</target>
+      </trans-unit>
+      <trans-unit id="1865cabf706e076138fdb53278aa9051dd9fa6dd" resname="The end date has already passed.">
+        <source>The end date has already passed.</source>
+        <target>تاريخ الانتهاء قد مضى.</target>
+      </trans-unit>
+      <trans-unit id="709d64b628d0788d069e09f158e2e8bc924755cb" resname="This is too long.">
+        <source>This is too long.</source>
+        <target>هذا أطول من اللازم.</target>
+      </trans-unit>
+      <trans-unit id="ffb0ec3fda0ddb69be4b5b48759835a0a1b0d854" resname="This box is required.">
+        <source>This box is required.</source>
+        <target>هذه الخانة إجبارية.</target>
+      </trans-unit>
+      <trans-unit id="042164a79a7a238aca33ce1ea81fe0cbe0e39d14" resname="Write a number.">
+        <source>Write a number.</source>
+        <target>اكتبوا رقماً.</target>
+      </trans-unit>
+      <trans-unit id="e543efcdeef23f527f625919d1be8cd2ec0b4974" resname="Write a date.">
+        <source>Write a date.</source>
+        <target>اكتبوا تاريخاً.</target>
+      </trans-unit>
+      <trans-unit id="b33a1617e5e7178bfc66808596871050a3f6c867" resname="Choose one of the options.">
+        <source>Choose one of the options.</source>
+        <target>اختاروا أحد الخيارات.</target>
+      </trans-unit>
+      <trans-unit id="56bb7f778ddc21cccf85db884897d011a2bc26f4" resname="Send a PDF, JPG or PNG file.">
+        <source>Send a PDF, JPG or PNG file.</source>
+        <target>أرسلوا ملف PDF أو JPG أو PNG.</target>
+      </trans-unit>
+      <trans-unit id="dd4f425faa014fa83b8673f9b7c36f4b4f23c13a" resname="The file is larger than 10 MB.">
+        <source>The file is larger than 10 MB.</source>
+        <target>حجم الملف أكبر من 10 ميغابايت.</target>
+      </trans-unit>
+      <trans-unit id="38cedfb6ccbe70444e7b1ef018eee2d7239db0f0" resname="This badge cannot be asked for.">
+        <source>This badge cannot be asked for.</source>
+        <target>لا يمكن طلب هذه الشارة.</target>
+      </trans-unit>
+      <trans-unit id="245d09477f4674c09fe6e5d53053c92c03a83782" resname="A request for this badge is already waiting for TWIZA.">
+        <source>A request for this badge is already waiting for TWIZA.</source>
+        <target>يوجد طلب لهذه الشارة في انتظار تويزا.</target>
+      </trans-unit>
+      <trans-unit id="53ac21ed22699060cb444d08832bbc2a2af9ecd8" resname="You already hold this badge.">
+        <source>You already hold this badge.</source>
+        <target>تحملون هذه الشارة أصلاً.</target>
+      </trans-unit>
+      <trans-unit id="a621330d12b801fc441e6be321c049313074a7ee" resname="Your request could not be saved. Please try again.">
+        <source>Your request could not be saved. Please try again.</source>
+        <target>تعذّر حفظ طلبكم. حاولوا مرة أخرى.</target>
+      </trans-unit>
+      <trans-unit id="43b11ec486dd57233b0d1de336aa501937635986" resname="Granted">
+        <source>Granted</source>
+        <target>مقبول</target>
+      </trans-unit>
+      <trans-unit id="b0ca1d0beb8c9f2fae189fc96cd03d891cd50e9c" resname="Badge requested">
+        <source>Badge requested</source>
+        <target>طُلبت شارة</target>
+      </trans-unit>
+      <trans-unit id="f7fc7e9d781b9fa2ea8705ccef5ad8a2c4ffefdd" resname="Badge request withdrawn">
+        <source>Badge request withdrawn</source>
+        <target>سُحب طلب شارة</target>
+      </trans-unit>
+      <trans-unit id="d8324a25e7baec2b23b84f3c9bcbd24284dbda95" resname="Badge request refused">
+        <source>Badge request refused</source>
+        <target>رُفض طلب شارة</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

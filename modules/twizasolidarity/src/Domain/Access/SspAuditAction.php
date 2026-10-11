@@ -215,6 +215,11 @@ final class SspAuditAction
     public const POINT_HOURS_REQUESTED = 'point.hours_requested';
     public const POINT_HOURS_DECIDED = 'point.hours_decided';
 
+    /* 2026-10-11 — a partner asks for a badge from its space (twizabadges decides). */
+    public const BADGE_REQUESTED = 'badge.requested';
+    public const BADGE_REQUEST_WITHDRAWN = 'badge.request_withdrawn';
+    public const BADGE_REQUEST_REFUSED = 'badge.request_refused';
+
     public const UNKNOWN = 'unknown';
 
     /** @return string[] */
@@ -318,6 +323,9 @@ final class SspAuditAction
             self::SPECIALITY_REJECTED,
             self::POINT_HOURS_REQUESTED,
             self::POINT_HOURS_DECIDED,
+            self::BADGE_REQUESTED,
+            self::BADGE_REQUEST_WITHDRAWN,
+            self::BADGE_REQUEST_REFUSED,
             self::UNKNOWN,
         ];
     }
@@ -453,6 +461,9 @@ final class SspAuditAction
             self::SPECIALITY_REJECTED => 'Speciality not accepted by TWIZA',
             self::POINT_HOURS_REQUESTED => 'Opening hours proposed',
             self::POINT_HOURS_DECIDED => 'Opening hours decided by TWIZA',
+            self::BADGE_REQUESTED => 'Badge requested',
+            self::BADGE_REQUEST_WITHDRAWN => 'Badge request withdrawn',
+            self::BADGE_REQUEST_REFUSED => 'Badge request refused',
             self::UNKNOWN => 'Unknown',
         ];
     }

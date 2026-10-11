@@ -226,6 +226,7 @@ final class CooperativeSpaceReadModel
             'threads' => $this->emptyThreads(),
             'profile' => ['data' => null, 'declarations' => [], 'specialities' => null, 'loaded' => false],
             'documents' => ['rows' => [], 'loaded' => false],
+            'badge_requests' => ['available' => false, 'may_ask' => false, 'held' => [], 'requestable' => [], 'requests' => [], 'chosen' => null, 'loaded' => false],
             'activity' => ['rows' => [], 'loaded' => false],
             'members' => [],
             'agreement' => ['allowed' => false, 'loaded' => false],
@@ -374,6 +375,11 @@ final class CooperativeSpaceReadModel
                     'specialities' => (new \Twiza\Solidarity\Application\Speciality\SpecialityService())->view($context, $idLang),
                     'loaded' => true,
                 ];
+                break;
+
+            case SpaceSection::BADGES:
+                /* 2026-10-11 — its badges, the ones it may ask for, its requests. */
+                $view['badge_requests'] = (new \Twiza\Solidarity\Application\PartnerSpace\PartnerBadgeRequestService())->view($context, $idLang, 0);
                 break;
 
             case SpaceSection::DOCUMENTS:

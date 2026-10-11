@@ -92,6 +92,10 @@ final class SpaceSection
     public const DOCUMENTS = 'documents';
     public const ACTIVITY = 'activity';
 
+    /* 2026-10-11 — its badges, and asking TWIZA for one (owner: « مكان ما في
+       مساحته الخاصة مخصصة لإرسال طلب الحصول عليها »). Every role's. */
+    public const BADGES = 'badges';
+
     /* ADR-302 — the terms a partner works under. Its dues are SETTLEMENTS,
        declared since SSP-2 and opened by the same decision. */
     public const AGREEMENT = 'agreement';
@@ -233,6 +237,15 @@ final class SpaceSection
                 'order' => 65,
                 'label' => 'Your profile',
                 'description' => 'Who you are for TWIZA: contact details you change yourselves, and legal and bank details TWIZA checks before they apply.',
+            ],
+            self::BADGES => [
+                'available' => true,
+                'phase' => 'BADGE-REQUESTS',
+                'capability' => null,
+                'paginated' => false,
+                'order' => 65,
+                'label' => 'Your badges',
+                'description' => 'What TWIZA says about you, and asking TWIZA for a badge from its list.',
             ],
             self::DOCUMENTS => [
                 'available' => true,
@@ -411,6 +424,7 @@ final class SpaceSection
             case self::MESSAGES:
             case self::REPORTS:
             case self::PROFILE:
+            case self::BADGES:
             case self::DOCUMENTS:
             case self::ACTIVITY:
             case self::AGREEMENT:

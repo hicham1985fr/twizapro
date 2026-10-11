@@ -75,6 +75,12 @@ class TwizasolidarityCooperativespaceModuleFrontController extends ModuleFrontCo
     /** ADR-305 — what a référenceur typed, handed back when its file is refused. */
     private $referralDraft = [];
 
+    /** 2026-10-11 — a refused badge request: what was typed, and what each box needs. */
+    private $badgePosted = [];
+
+    /** @var array<string, string> 'box:reference' | 'field:12' => sentence */
+    private $badgeErrors = [];
+
     /**
      * PrestaShop's canonical redirect must not run here.
      *
@@ -180,6 +186,15 @@ class TwizasolidarityCooperativespaceModuleFrontController extends ModuleFrontCo
            too, and routed before the same refusal. */
         if ($action === 'profile_contact' || $action === 'profile_reviewed' || $action === 'declaration_create') {
             $this->handleProfileAction($action, $context, $audit);
+
+            return;
+        }
+
+        /* 2026-10-11 — a partner asks TWIZA for a badge from its list, or
+           withdraws a request still waiting. Every role's: routed before the
+           supplier-only refusal. */
+        if ($action === 'badge_request' || $action === 'badge_request_withdraw') {
+            $this->handleBadgeRequest($action, $context, $audit);
 
             return;
         }
@@ -723,6 +738,120 @@ class TwizasolidarityCooperativespaceModuleFrontController extends ModuleFrontCo
         $this->errors[] = $this->trans('This could not be sent from your account.', [], 'Modules.Twizasolidarity.Shop');
     }
 
+    /**
+     * 2026-10-11 — a badge request: the four common boxes, the badge's own
+     * answers (`ts_badge_value[field]`) and files (`ts_badge_file[field]`).
+     * Only a file PHP itself received for this request is read. A refused
+     * request keeps what was typed, and each box says what it needs.
+     */
+    private function handleBadgeRequest(string $action, CooperativeContext $context, SspAuditService $audit): void
+    {
+        $service = new \Twiza\Solidarity\Application\PartnerSpace\PartnerBadgeRequestService(null, $audit);
+
+        if ($action === 'badge_request_withdraw') {
+            $service->withdraw($context, (int) Tools::getValue('ts_badge_request'))
+                ? $this->success[] = $this->trans('Your request is withdrawn.', [], 'Modules.Twizasolidarity.Shop')
+                : $this->errors[] = $this->trans('TWIZA has already decided this request; it can no longer be withdrawn.', [], 'Modules.Twizasolidarity.Shop');
+
+            return;
+        }
+
+        $values = Tools::getValue('ts_badge_value');
+        $values = is_array($values) ? array_map('strval', $values) : [];
+        $uploads = [];
+        $tooBig = [];
+        $files = $_FILES['ts_badge_file'] ?? null;
+
+        if (is_array($files) && is_array($files['tmp_name'] ?? null)) {
+            foreach ($files['tmp_name'] as $idField => $tmp) {
+                $error = (int) ($files['error'][$idField] ?? UPLOAD_ERR_NO_FILE);
+
+                if ($error === UPLOAD_ERR_OK && is_uploaded_file((string) $tmp)) {
+                    $uploads[(int) $idField] = ['tmp' => (string) $tmp, 'name' => (string) ($files['name'][$idField] ?? '')];
+                } elseif ($error === UPLOAD_ERR_INI_SIZE || $error === UPLOAD_ERR_FORM_SIZE) {
+                    $tooBig[] = (int) $idField;
+                }
+            }
+        }
+
+        $common = [
+            'reference' => (string) Tools::getValue('ts_badge_reference'),
+            'issuer' => (string) Tools::getValue('ts_badge_issuer'),
+            'expires_on' => (string) Tools::getValue('ts_badge_expires_on'),
+            'note' => (string) Tools::getValue('ts_badge_note'),
+        ];
+        $this->badgePosted = ['common' => $common, 'values' => $values];
+
+        $result = $service->submit($context, (int) $this->context->language->id, (int) Tools::getValue('badge'), $common, $values, $uploads);
+        $S = \Twiza\Solidarity\Application\PartnerSpace\PartnerBadgeRequestService::class;
+
+        if ($result['status'] === $S::OK) {
+            $this->badgePosted = [];
+            $this->success[] = $this->trans('Your request has been sent to TWIZA. Its decision appears here.', [], 'Modules.Twizasolidarity.Shop');
+
+            return;
+        }
+
+        /* A file the server refused before PHP saw it is a file too large. */
+        foreach ($tooBig as $idField) {
+            $result['errors'][] = ['code' => 'file_size', 'field' => $idField, 'box' => ''];
+        }
+
+        if ($result['errors'] !== []) {
+            $labels = class_exists('\\Twiza\\Badges\\Application\\BadgeRequestService') ? \Twiza\Badges\Application\BadgeRequestService::formRefusalLabels() : [];
+
+            foreach ($result['errors'] as $error) {
+                $key = $error['field'] > 0 ? 'field:' . $error['field'] : 'box:' . $error['box'];
+                $this->badgeErrors[$key] = $this->module->tShop($labels[$error['code']] ?? 'This box is required.');
+            }
+
+            $this->errors[] = $this->trans('Some boxes need your attention. Your answers are kept below.', [], 'Modules.Twizasolidarity.Shop');
+
+            return;
+        }
+
+        $reasons = class_exists('\\Twiza\\Badges\\Application\\BadgeRequestService') ? \Twiza\Badges\Application\BadgeRequestService::refusalLabels() : [];
+        $this->errors[] = isset($reasons[$result['status']])
+            ? $this->module->tShop($reasons[$result['status']])
+            : $this->trans('This could not be sent from your account.', [], 'Modules.Twizasolidarity.Shop');
+    }
+
+    /**
+     * The badges section, put into words: request states, the chosen badge's
+     * form (`?badge=`), each badge's « ask » link, and a refused request's
+     * answers and messages handed back.
+     *
+     * @param array<string, mixed> $loaded what the read model built (no badge chosen)
+     *
+     * @return array<string, mixed>
+     */
+    private function badgeRequestView(CooperativeContext $context, array $loaded): array
+    {
+        $chosen = (int) Tools::getValue('badge');
+        $view = $chosen > 0 && !empty($loaded['available'])
+            ? (new \Twiza\Solidarity\Application\PartnerSpace\PartnerBadgeRequestService())->view($context, (int) $this->context->language->id, $chosen)
+            : $loaded;
+        $states = class_exists('\\Twiza\\Badges\\Domain\\BadgeRequestStatus') ? \Twiza\Badges\Domain\BadgeRequestStatus::labels() : [];
+
+        foreach ($view['requests'] as $i => $r) {
+            $view['requests'][$i]['status_label'] = $this->module->tShop($states[(string) $r['status']] ?? 'Waiting for TWIZA');
+            $view['requests'][$i]['sent_on'] = substr((string) $r['created_at'], 0, 10);
+            $view['requests'][$i]['decided_on'] = substr((string) ($r['decided_at'] ?? ''), 0, 10);
+        }
+
+        foreach ($view['requestable'] as $i => $b) {
+            $view['requestable'][$i]['ask_url'] = $this->context->link->getModuleLink('twizasolidarity', 'cooperativespace',
+                ['section' => SpaceSection::BADGES, 'badge' => (int) $b['id_ts_badge']], true) . '#ts-badge-form';
+        }
+
+        $view['posted'] = $this->badgePosted + ['common' => [], 'values' => []];
+        $view['errors'] = $this->badgeErrors;
+        $view['list_url'] = $this->sectionUrl(SpaceSection::BADGES);
+        $view['today'] = date('Y-m-d');
+
+        return $view;
+    }
+
     private function handlePointReport(string $action, CooperativeContext $context, SspAuditService $audit): void
     {
         $service = new \Twiza\Solidarity\Application\SalesPoint\PointReportService(null, null, null, $audit);
@@ -1152,6 +1281,12 @@ class TwizasolidarityCooperativespaceModuleFrontController extends ModuleFrontCo
                 $this->module->l((string) $ref['kind_label'], 'cooperativedirectoryservice');
         }
 
+        /* 2026-10-11 — the badges section: the chosen badge's form, words for
+           every state and kind of box, and where each badge's form lives. */
+        if ($section === SpaceSection::BADGES) {
+            $view['badge_requests'] = $this->badgeRequestView($context, $view['badge_requests']);
+        }
+
         /* ADR-318 — specialities by name, and declarations in words. */
         if (!empty($view['profile']['specialities']['may_view'])) {
             $names = [];
@@ -1455,6 +1590,8 @@ class TwizasolidarityCooperativespaceModuleFrontController extends ModuleFrontCo
             /* ADR-300. Minted once per rendered page, like the dispatch key:
                a double click posts the same key and becomes one message. */
             'ts_thread_key' => sha1(random_bytes(20)),
+            /* 2026-10-11 — where a partner asks for a badge. */
+            'ts_badges_url' => $this->sectionUrl(SpaceSection::BADGES),
             'ts_messaging' => $this->messagingLabels(),
 
             /* Two lists that only the dispatch form uses. Built on every load
