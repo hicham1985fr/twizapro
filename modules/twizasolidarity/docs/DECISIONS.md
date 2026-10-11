@@ -8232,6 +8232,42 @@ leaving them external, which P17-E4 already flagged as a durability risk.
     badge is used. `--rollback` removes exactly what was written (ledger
     committed). Topic 1030.
 
+- **Addendum — a partner asks for a badge — 2026-10-11 (owner: « يختار
+  الشريك الشارة من مكان ما في مساحته الخاصة مخصصة لإرسال طلب الحصول عليها،
+  يختار اسم الشارة من لائحة شارات محددة يتم تغذيتها من طرف الإدارة … كل شارة
+  لها خانات يجب ملؤها تختلف من شارة إلى أخرى، وهناك خانات مشتركة »).**
+  The owner chose: four common boxes (reference, issuer, end date, a note);
+  a badge's own boxes of five kinds (short text, date, number, a list, a
+  file); a file is one of those boxes; a badge is requestable when an
+  employee ticks it.
+  · twizabadges 1.4.0: `ts_badge.requestable` (off), `ts_badge_field(_lang)`
+    (a list's options one per line, the same order in every language — the
+    answer is the option's number), `ts_badge_request` (one WAITING request
+    per badge and holder, held by a unique generated key) and
+    `ts_badge_request_value`. Files are checked by finfo (PDF/JPG/PNG, 10 MB)
+    and kept under `var/twiza-badge-files` with a random name (var/ answers
+    403); the back office hands them out as attachments only.
+  · A request ASKS. Granting is the `edit` grant (verifying) and goes through
+    the existing doors — BadgeAssignmentService, then for a claim
+    BadgeAttestationService::approve, or ::renew when a verification is live,
+    with the request's reference and end date (correctable by the employee).
+    So every check stays: a claim needs a reference and an end date in the
+    future, the maker rule, a renewal ending later. A refusal needs a reason
+    the partner reads. Claims' requests must carry the reference and end
+    date; a description's need not. A holder that already holds the badge
+    cannot ask again — except a claim ending within 30 days or ended, whose
+    request is its renewal.
+  · twizasolidarity: section « Your badges » (every role): its badges and
+    states, the requestable ones (open / waiting / held), a form per badge
+    (`?badge=`), a refused request handed back box by box, its requests with
+    TWIZA's word, withdrawing one still waiting. The partner is the one the
+    session resolved; asking takes the grant that edits its profile; the
+    space still has no route to a verification. Audit: badge.requested /
+    request_withdrawn / request_refused. Nothing is sent to anybody.
+  · Trial data left on twiza.pro: « Partenaire vérifié » (DEMO-COOP-VERIFIED)
+    requestable with four example boxes; BRQ-1 granted (demo partner 1492),
+    BRQ-2 withdrawn and BRQ-3 waiting (demo partner 1495). Tests 1067, 1068.
+
 ### ADR-328 — A main tag is a collection: products are put in it directly, never inherited; it moves to twizatags
 
 - **Date.** 2026-10-04. **Status.** **accepted** — the owner, after reading
