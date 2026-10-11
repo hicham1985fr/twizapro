@@ -46488,4 +46488,31 @@ $r->test('1071. « Your profile » and the forms: a description that cannot carr
     $r->assertSame([], $missing, 'the profile speaks French and Arabic, every word of it');
 });
 
+$r->test('1072. Tables and lists: a row\'s form folds behind its button, a state says its word in its colour, every cell on a phone says its column, a row\'s first cell is its card\'s title (owner, 2026-10-11: « ابدأ بالجداول والقوائم »)', function (TestRunner $r) use ($moduleDir) {
+    $dir = $moduleDir . '/views/templates/front/space/';
+    $offers = (string) file_get_contents($dir . 'offers.tpl');
+    $r->assert(substr_count($offers, '<details class="ts-fold">') === 2 && substr_count($offers, '_revision-form.tpl') === 2,
+        'both proposal forms of an offer fold behind their button (five offers drew five open forms, 6 271px)');
+    $r->assert(strpos($offers, 'ts-space__state--done') !== false && strpos($offers, 'ts-space__state--no') !== false && strpos($offers, 'class="ts-space__yes"') === false,
+        'a state is a pill with its word, never a colour alone (1.4.1)');
+
+    $unlabelled = [];
+    foreach (glob($dir . '*.tpl') ?: [] as $file) {
+        $tpl = (string) file_get_contents($file);
+        if (!preg_match_all('~<tbody>(.*?)</tbody>~s', $tpl, $bodies)) { continue; }
+        foreach ($bodies[1] as $body) {
+            if (preg_match_all('~<td(?![^>]*colspan)(?![^>]*data-label)[^>]*>~', $body, $m)) {
+                $unlabelled[] = basename($file) . ': ' . count($m[0]);
+            }
+        }
+    }
+    $r->assertSame([], $unlabelled, 'every cell of every table says its column on a phone (data-label)');
+    foreach (['offers', 'stock', 'orders', 'dispatches', 'settlements', 'selling', 'referrals'] as $t) {
+        $r->assert(strpos((string) file_get_contents($dir . $t . '.tpl'), 'class="ts-space__cell-title') !== false, $t . ': a row\'s first cell titles its card');
+    }
+    $css = (string) file_get_contents($moduleDir . '/views/css/ssp.css');
+    $r->assert(strpos($css, '.ts-space__button--quiet:hover { color: var(--ts-ink); }') !== false, 'a quiet button keeps its ink when pointed at (it went white on cream)');
+    $r->assert(strpos($css, 'tr:has(+ tr.ts-space__proposal-row)') !== false, 'on a phone an offer and its « propose » line are one card');
+});
+
 exit($r->summary());
