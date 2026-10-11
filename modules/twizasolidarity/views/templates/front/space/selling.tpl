@@ -72,22 +72,22 @@
     </p>
     <table class="ts-space__table">
       <thead><tr>
-        <th>{l s='Date' d='Modules.Twizasolidarity.Shop'}</th>
-        <th>{l s='Order' d='Modules.Twizasolidarity.Shop'}</th>
-        <th>{l s='Quantity' d='Modules.Twizasolidarity.Shop'}</th>
-        <th>{l s='Value' d='Modules.Twizasolidarity.Shop'}</th>
-        <th>{l s='State' d='Modules.Twizasolidarity.Shop'}</th>
-        <th>{l s='Commission' d='Modules.Twizasolidarity.Shop'}</th>
+        <th scope="col">{l s='Date' d='Modules.Twizasolidarity.Shop'}</th>
+        <th scope="col">{l s='Order' d='Modules.Twizasolidarity.Shop'}</th>
+        <th scope="col">{l s='Quantity' d='Modules.Twizasolidarity.Shop'}</th>
+        <th scope="col">{l s='Value' d='Modules.Twizasolidarity.Shop'}</th>
+        <th scope="col">{l s='State' d='Modules.Twizasolidarity.Shop'}</th>
+        <th scope="col">{l s='Commission' d='Modules.Twizasolidarity.Shop'}</th>
       </tr></thead>
       <tbody>
         {foreach from=$ts_view.selling.orders item=o}
           <tr>
-            <td><bdi>{$o.attributed_at|truncate:10:''|escape:'html':'UTF-8'}</bdi></td>
-            <td><bdi>{$o.reference|escape:'html':'UTF-8'}</bdi></td>
-            <td>{$o.quantity|intval}</td>
-            <td class="ts-money">{$o.value_text|escape:'html':'UTF-8'}</td>
-            <td>{$o.state_name|escape:'html':'UTF-8'}</td>
-            <td class="ts-money">{if $o.commission_text}{$o.commission_text|escape:'html':'UTF-8'}{else}—{/if}</td>
+            <td class="ts-space__cell-title" data-label="{l s='Date' d='Modules.Twizasolidarity.Shop'}"><bdi>{$o.attributed_at|truncate:10:''|escape:'html':'UTF-8'}</bdi></td>
+            <td data-label="{l s='Order' d='Modules.Twizasolidarity.Shop'}"><bdi>{$o.reference|escape:'html':'UTF-8'}</bdi></td>
+            <td data-label="{l s='Quantity' d='Modules.Twizasolidarity.Shop'}">{$o.quantity|intval}</td>
+            <td data-label="{l s='Value' d='Modules.Twizasolidarity.Shop'}" class="ts-money">{$o.value_text|escape:'html':'UTF-8'}</td>
+            <td data-label="{l s='State' d='Modules.Twizasolidarity.Shop'}">{$o.state_name|escape:'html':'UTF-8'}</td>
+            <td data-label="{l s='Commission' d='Modules.Twizasolidarity.Shop'}" class="ts-money">{if $o.commission_text}{$o.commission_text|escape:'html':'UTF-8'}{else}—{/if}</td>
           </tr>
         {/foreach}
       </tbody>

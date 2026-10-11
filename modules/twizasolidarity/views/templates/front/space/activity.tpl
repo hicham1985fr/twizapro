@@ -14,7 +14,7 @@
       <tbody>
         {foreach from=$ts_view.activity.rows item=ev}
           <tr{if $ev.refused} class="is-refused"{/if}>
-            <td data-label="{l s='When' d='Modules.Twizasolidarity.Shop'}">{$ev.at|date_format:'%Y-%m-%d %H:%M'}</td>
+            <td class="ts-space__cell-title" data-label="{l s='When' d='Modules.Twizasolidarity.Shop'}">{$ev.at|date_format:'%Y-%m-%d %H:%M'}</td>
             <td data-label="{l s='Who' d='Modules.Twizasolidarity.Shop'}">
               {if $ev.who == 'you'}{l s='You' d='Modules.Twizasolidarity.Shop'}{elseif $ev.who == 'twiza'}TWIZA{else}<span dir="auto">{$ev.name|escape:'html':'UTF-8'}</span>{/if}
             </td>

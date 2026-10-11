@@ -105,14 +105,14 @@
         <tbody>
           {foreach from=$pf.pending_changes item=ch}
             <tr class="is-attention">
-              <td data-label="{l s='Detail' d='Modules.Twizasolidarity.Shop'}">{$ts_messaging.fields[$ch.field]|default:$ch.field|escape:'html':'UTF-8'}</td>
+              <td class="ts-space__cell-title" data-label="{l s='Detail' d='Modules.Twizasolidarity.Shop'}">{$ts_messaging.fields[$ch.field]|default:$ch.field|escape:'html':'UTF-8'}</td>
               <td data-label="{l s='Proposed value' d='Modules.Twizasolidarity.Shop'}" dir="auto">{$ch.proposed_value|escape:'html':'UTF-8'}</td>
               <td data-label="{l s='Status' d='Modules.Twizasolidarity.Shop'}">{l s='Waiting for TWIZA' d='Modules.Twizasolidarity.Shop'}</td>
             </tr>
           {/foreach}
           {foreach from=$pf.recent_decisions item=ch}
             <tr>
-              <td data-label="{l s='Detail' d='Modules.Twizasolidarity.Shop'}">{$ts_messaging.fields[$ch.field]|default:$ch.field|escape:'html':'UTF-8'}</td>
+              <td class="ts-space__cell-title" data-label="{l s='Detail' d='Modules.Twizasolidarity.Shop'}">{$ts_messaging.fields[$ch.field]|default:$ch.field|escape:'html':'UTF-8'}</td>
               <td data-label="{l s='Proposed value' d='Modules.Twizasolidarity.Shop'}" dir="auto">{$ch.proposed_value|escape:'html':'UTF-8'}</td>
               <td data-label="{l s='Status' d='Modules.Twizasolidarity.Shop'}">
                 {if $ch.status == 'approved'}{l s='Approved' d='Modules.Twizasolidarity.Shop'}{else}{l s='Rejected' d='Modules.Twizasolidarity.Shop'}{if $ch.review_reason} — <span dir="auto">{$ch.review_reason|escape:'html':'UTF-8'}</span>{/if}{/if}

@@ -38,7 +38,7 @@
                  shipment a cooperative had ever declared, and `|default:''` is
                  why nobody saw it: a missing field printed as an empty cell
                  instead of announcing itself. *}
-              <td data-label="{l s='Reference' d='Modules.Twizasolidarity.Shop'}">
+              <td class="ts-space__cell-title" data-label="{l s='Reference' d='Modules.Twizasolidarity.Shop'}">
                 <code class="ts-space__code">{$row.code|escape:'html':'UTF-8'}</code>
               </td>
               {* The NAME, with the code beneath it. This cell showed the

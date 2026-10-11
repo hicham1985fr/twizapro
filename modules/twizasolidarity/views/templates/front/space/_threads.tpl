@@ -142,7 +142,7 @@
         <tbody>
           {foreach from=$tsT.list item=row}
             <tr{if $row.status == 'awaiting_partner'} class="is-attention"{/if}>
-              <td data-label="{l s='Subject' d='Modules.Twizasolidarity.Shop'}" dir="auto"><a class="ts-space__link" href="{$row.url|escape:'html':'UTF-8'}">{$row.subject|escape:'html':'UTF-8'}</a>
+              <td class="ts-space__cell-title" data-label="{l s='Subject' d='Modules.Twizasolidarity.Shop'}" dir="auto"><a class="ts-space__link" href="{$row.url|escape:'html':'UTF-8'}">{$row.subject|escape:'html':'UTF-8'}</a>
                 <span class="ts-space__code">{$row.code|escape:'html':'UTF-8'}</span></td>
               {if $tsIsReport}<td data-label="{l s='Kind of problem' d='Modules.Twizasolidarity.Shop'}">{$ts_messaging.report_types[$row.report_type]|default:''|escape:'html':'UTF-8'}</td>{/if}
               <td data-label="{l s='Status' d='Modules.Twizasolidarity.Shop'}">{$row.status_label|escape:'html':'UTF-8'}</td>

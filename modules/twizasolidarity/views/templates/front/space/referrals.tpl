@@ -19,35 +19,35 @@
     <table class="ts-space__table">
       <thead>
         <tr>
-          <th>{l s='Partner' d='Modules.Twizasolidarity.Shop'}</th>
-          <th>{l s='Role' d='Modules.Twizasolidarity.Shop'}</th>
-          <th>{l s='Referred on' d='Modules.Twizasolidarity.Shop'}</th>
-          <th>{l s='Participation' d='Modules.Twizasolidarity.Shop'}</th>
-          <th>{l s='Verification' d='Modules.Twizasolidarity.Shop'}</th>
-          <th>{l s='On sale at TWIZA' d='Modules.Twizasolidarity.Shop'}</th>
+          <th scope="col">{l s='Partner' d='Modules.Twizasolidarity.Shop'}</th>
+          <th scope="col">{l s='Role' d='Modules.Twizasolidarity.Shop'}</th>
+          <th scope="col">{l s='Referred on' d='Modules.Twizasolidarity.Shop'}</th>
+          <th scope="col">{l s='Participation' d='Modules.Twizasolidarity.Shop'}</th>
+          <th scope="col">{l s='Verification' d='Modules.Twizasolidarity.Shop'}</th>
+          <th scope="col">{l s='On sale at TWIZA' d='Modules.Twizasolidarity.Shop'}</th>
         </tr>
       </thead>
       <tbody>
         {foreach from=$ts_view.referrals.rows item=ref}
           <tr>
-            <td dir="auto">{$ref.name|escape:'html':'UTF-8'}</td>
-            <td>{$ref.kind_label|escape:"html":"UTF-8"}</td>
-            <td>{if $ref.referred_at}{$ref.referred_at|date_format:'%Y-%m-%d'}{else}—{/if}</td>
-            <td>
+            <td class="ts-space__cell-title" data-label="{l s='Partner' d='Modules.Twizasolidarity.Shop'}" dir="auto">{$ref.name|escape:'html':'UTF-8'}</td>
+            <td data-label="{l s='Role' d='Modules.Twizasolidarity.Shop'}">{$ref.kind_label|escape:"html":"UTF-8"}</td>
+            <td data-label="{l s='Referred on' d='Modules.Twizasolidarity.Shop'}">{if $ref.referred_at}{$ref.referred_at|date_format:'%Y-%m-%d'}{else}—{/if}</td>
+            <td data-label="{l s='Participation' d='Modules.Twizasolidarity.Shop'}">
               {if $ref.status == 'approved'}{l s='approved' d='Modules.Twizasolidarity.Shop'}
               {elseif $ref.status == 'suspended'}{l s='suspended' d='Modules.Twizasolidarity.Shop'}
               {elseif $ref.status == 'under_review'}{l s='under review' d='Modules.Twizasolidarity.Shop'}
               {elseif $ref.status == 'archived'}{l s='archived' d='Modules.Twizasolidarity.Shop'}
               {else}{l s='draft' d='Modules.Twizasolidarity.Shop'}{/if}
             </td>
-            <td>
+            <td data-label="{l s='Verification' d='Modules.Twizasolidarity.Shop'}">
               {if $ref.verification_status == 'verified'}{l s='verified' d='Modules.Twizasolidarity.Shop'}
               {elseif $ref.verification_status == 'pending'}{l s='pending' d='Modules.Twizasolidarity.Shop'}
               {elseif $ref.verification_status == 'rejected'}{l s='rejected' d='Modules.Twizasolidarity.Shop'}
               {elseif $ref.verification_status == 'expired'}{l s='expired' d='Modules.Twizasolidarity.Shop'}
               {else}{l s='not verified' d='Modules.Twizasolidarity.Shop'}{/if}
             </td>
-            <td>{if $ref.live}{l s='Yes' d='Modules.Twizasolidarity.Shop'} ({$ref.approved_offers|intval}){else}{l s='Not yet' d='Modules.Twizasolidarity.Shop'}{/if}</td>
+            <td data-label="{l s='On sale at TWIZA' d='Modules.Twizasolidarity.Shop'}">{if $ref.live}{l s='Yes' d='Modules.Twizasolidarity.Shop'} ({$ref.approved_offers|intval}){else}{l s='Not yet' d='Modules.Twizasolidarity.Shop'}{/if}</td>
           </tr>
         {/foreach}
       </tbody>

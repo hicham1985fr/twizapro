@@ -38,7 +38,7 @@
         <tbody>
           {foreach from=$ag.agreements item=a}
             <tr{if !$a.is_current} class="is-past"{/if}>
-              <td data-label="{l s='Rule' d='Modules.Twizasolidarity.Shop'}">{$a.rule_label|escape:'html':'UTF-8'} <span class="ts-space__code">{$a.code|escape:'html':'UTF-8'}</span></td>
+              <td class="ts-space__cell-title" data-label="{l s='Rule' d='Modules.Twizasolidarity.Shop'}">{$a.rule_label|escape:'html':'UTF-8'} <span class="ts-space__code">{$a.code|escape:'html':'UTF-8'}</span></td>
               <td data-label="{l s='Terms' d='Modules.Twizasolidarity.Shop'}"><strong dir="ltr">{$a.terms|escape:'html':'UTF-8'}</strong></td>
               <td data-label="{l s='Where' d='Modules.Twizasolidarity.Shop'}">{if $a.point_name}<span dir="auto">{$a.point_name|escape:'html':'UTF-8'}</span>{else}{l s='Everywhere' d='Modules.Twizasolidarity.Shop'}{/if}</td>
               <td data-label="{l s='Valid' d='Modules.Twizasolidarity.Shop'}">{$a.valid_from|date_format:'%Y-%m-%d'} – {if $a.valid_to}{$a.valid_to|date_format:'%Y-%m-%d'}{else}…{/if}</td>

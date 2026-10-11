@@ -24,7 +24,7 @@
       <tbody>
         {foreach from=$ts_view.network.rows item=p}
           <tr>
-            <td data-label="{l s='Producer' d='Modules.Twizasolidarity.Shop'}" dir="auto">{$p.name|escape:'html':'UTF-8'}{if $p.status == 'ended'} <span class="ts-space__state">{l s='left the network' d='Modules.Twizasolidarity.Shop'}</span>{/if}</td>
+            <td class="ts-space__cell-title" data-label="{l s='Producer' d='Modules.Twizasolidarity.Shop'}" dir="auto">{$p.name|escape:'html':'UTF-8'}{if $p.status == 'ended'} <span class="ts-space__state">{l s='left the network' d='Modules.Twizasolidarity.Shop'}</span>{/if}</td>
             <td data-label="{l s='Role' d='Modules.Twizasolidarity.Shop'}">{$p.kind_label|escape:'html':'UTF-8'}</td>
             <td data-label="{l s='In your network since' d='Modules.Twizasolidarity.Shop'}">{$p.linked_at|date_format:'%Y-%m-%d'}{if $p.ended_at} – {$p.ended_at|date_format:'%Y-%m-%d'}{/if}</td>
             <td data-label="{l s='Verification' d='Modules.Twizasolidarity.Shop'}">{$p.verification_label|escape:'html':'UTF-8'}</td>

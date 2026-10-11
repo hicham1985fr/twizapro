@@ -35,7 +35,7 @@
       <tbody>
         {foreach from=$st.lines item=l}
           <tr>
-            <td data-label="{l s='Product' d='Modules.Twizasolidarity.Shop'}" dir="auto">{$l.product_name|escape:'html':'UTF-8'}</td>
+            <td class="ts-space__cell-title" data-label="{l s='Product' d='Modules.Twizasolidarity.Shop'}" dir="auto">{$l.product_name|escape:'html':'UTF-8'}</td>
             <td data-label="{l s='Quantity' d='Modules.Twizasolidarity.Shop'}">{$l.quantity|intval}</td>
             <td data-label="{l s='Unit price' d='Modules.Twizasolidarity.Shop'}" class="ts-money">{$l.unit_text|escape:'html':'UTF-8'}</td>
             <td data-label="{l s='Amount' d='Modules.Twizasolidarity.Shop'}" class="ts-money">{$l.amount_text|escape:'html':'UTF-8'}</td>
@@ -53,7 +53,7 @@
       <tbody>
         {foreach from=$st.accruals item=a}
           <tr>
-            <td data-label="{l s='For' d='Modules.Twizasolidarity.Shop'}">{$a.event_label|escape:'html':'UTF-8'}</td>
+            <td class="ts-space__cell-title" data-label="{l s='For' d='Modules.Twizasolidarity.Shop'}">{$a.event_label|escape:'html':'UTF-8'}</td>
             <td data-label="{l s='Base' d='Modules.Twizasolidarity.Shop'}" class="ts-money">{$a.basis_text|escape:'html':'UTF-8'}</td>
             <td data-label="{l s='Rate' d='Modules.Twizasolidarity.Shop'}" dir="ltr">{$a.rate_text|default:'—'|escape:'html':'UTF-8'}</td>
             <td data-label="{l s='Amount' d='Modules.Twizasolidarity.Shop'}" class="ts-money">{$a.amount_text|escape:'html':'UTF-8'}</td>
@@ -109,7 +109,7 @@
         <tbody>
           {foreach from=$mo.statements item=s}
             <tr>
-              <td data-label="{l s='Statement' d='Modules.Twizasolidarity.Shop'}"><a class="ts-space__link" href="{$s.url|escape:'html':'UTF-8'}"><span class="ts-space__code">{$s.code|escape:'html':'UTF-8'}</span></a></td>
+              <td class="ts-space__cell-title" data-label="{l s='Statement' d='Modules.Twizasolidarity.Shop'}"><a class="ts-space__link" href="{$s.url|escape:'html':'UTF-8'}"><span class="ts-space__code">{$s.code|escape:'html':'UTF-8'}</span></a></td>
               <td data-label="{l s='Period' d='Modules.Twizasolidarity.Shop'}">{$s.period_start|date_format:'%Y-%m-%d'} – {$s.period_end|date_format:'%Y-%m-%d'}</td>
               <td data-label="{l s='Total owed' d='Modules.Twizasolidarity.Shop'}" class="ts-money">{$s.net_amount_text|escape:'html':'UTF-8'}</td>
               <td data-label="{l s='Recorded as paid' d='Modules.Twizasolidarity.Shop'}" class="ts-money">{$s.paid_amount_text|escape:'html':'UTF-8'}</td>

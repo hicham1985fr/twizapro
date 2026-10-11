@@ -40,7 +40,7 @@
       <tbody>
         {foreach from=$ts_view.offers.lines item=line}
           <tr>
-            <td data-label="{l s='Product' d='Modules.Twizasolidarity.Shop'}">
+            <td class="ts-space__cell-title" data-label="{l s='Product' d='Modules.Twizasolidarity.Shop'}">
               {if $line.product_missing}
                 <em>{l s='This product is no longer in the catalogue' d='Modules.Twizasolidarity.Shop'}</em>
               {else}
@@ -54,10 +54,10 @@
                        badges=$line.badges|default:[]
                        label={l s='What TWIZA says about this product' d='Modules.Twizasolidarity.Shop'}}
             </td>
-            <td data-label="{l s='Your price' d='Modules.Twizasolidarity.Shop'}">
-              {$line.purchase_price|string_format:"%.2f"} {$line.currency|escape:'html':'UTF-8'}
+            <td class="ts-space__num" data-label="{l s='Your price' d='Modules.Twizasolidarity.Shop'}">
+              <bdi>{$line.purchase_price|string_format:"%.2f"} {$line.currency|escape:'html':'UTF-8'}</bdi>
             </td>
-            <td data-label="{l s='Lead time' d='Modules.Twizasolidarity.Shop'}">
+            <td class="ts-space__num" data-label="{l s='Lead time' d='Modules.Twizasolidarity.Shop'}">
               {if $line.preparation_days_max > 0}
                 {l s='%min%–%max% days' sprintf=['%min%' => $line.preparation_days_min, '%max%' => $line.preparation_days_max] d='Modules.Twizasolidarity.Shop'}
               {else}
@@ -65,19 +65,21 @@
               {/if}
             </td>
             <td data-label="{l s='Recorded status' d='Modules.Twizasolidarity.Shop'}">
+              <span class="ts-space__state{if $line.status == 'approved'} ts-space__state--done{elseif $line.status == 'pending_review' || $line.status == 'draft'} ts-space__state--open{elseif $line.status == 'suspended'} ts-space__state--no{/if}">
               {if $line.status == 'approved'}{l s='approved' d='Modules.Twizasolidarity.Shop'}
               {elseif $line.status == 'pending_review'}{l s='under review' d='Modules.Twizasolidarity.Shop'}
               {elseif $line.status == 'draft'}{l s='draft' d='Modules.Twizasolidarity.Shop'}
               {elseif $line.status == 'suspended'}{l s='suspended' d='Modules.Twizasolidarity.Shop'}
               {else}{l s='archived' d='Modules.Twizasolidarity.Shop'}{/if}
+              </span>
             </td>
             <td data-label="{l s='Can supply today' d='Modules.Twizasolidarity.Shop'}">
               {if $line.supply_ready}
-                <span class="ts-space__yes">{l s='Yes' d='Modules.Twizasolidarity.Shop'}</span>
+                <span class="ts-space__state ts-space__state--done">{l s='Yes' d='Modules.Twizasolidarity.Shop'}</span>
               {elseif $line.product_withdrawn}
-                <span class="ts-space__no">{l s='No — TWIZA has withdrawn this product' d='Modules.Twizasolidarity.Shop'}</span>
+                <span class="ts-space__state ts-space__state--no">{l s='No — TWIZA has withdrawn this product' d='Modules.Twizasolidarity.Shop'}</span>
               {else}
-                <span class="ts-space__no">{l s='No' d='Modules.Twizasolidarity.Shop'}</span>
+                <span class="ts-space__state ts-space__state--no">{l s='No' d='Modules.Twizasolidarity.Shop'}</span>
               {/if}
             </td>
           </tr>
@@ -116,7 +118,7 @@
           {/if}
 
           {if $line.revision || $line.may.create}
-            <tr class="ts-space__proposal-row">
+            <tr class="ts-space__proposal-row{if !$line.revision} is-quiet{/if}">
               <td colspan="5">
 
                 {if $line.revision}
@@ -195,20 +197,28 @@
                     {/if}
 
                     {if $line.may.edit}
-                      {include file='module:twizasolidarity/views/templates/front/_revision-form.tpl'
-                               line=$line
-                               action='update'
-                               values=$line.revision.proposed
-                               legend={l s='Edit your draft' d='Modules.Twizasolidarity.Shop'}}
+                      <details class="ts-fold">
+                        <summary class="ts-space__button ts-space__button--quiet">{l s='Edit your draft' d='Modules.Twizasolidarity.Shop'}</summary>
+                        {include file='module:twizasolidarity/views/templates/front/_revision-form.tpl'
+                                 line=$line
+                                 action='update'
+                                 values=$line.revision.proposed
+                                 legend={l s='Edit your draft' d='Modules.Twizasolidarity.Shop'}}
+                      </details>
                     {/if}
                   </div>
 
                 {elseif $line.may.create}
-                  {include file='module:twizasolidarity/views/templates/front/_revision-form.tpl'
-                           line=$line
-                           action='create'
-                           values=$line
-                           legend={l s='Propose different terms' d='Modules.Twizasolidarity.Shop'}}
+                  {* 2026-10-11 — folded behind its button: five offers drew five
+                     open forms of nine boxes each, 6 271px for five lines. *}
+                  <details class="ts-fold">
+                    <summary class="ts-space__button ts-space__button--quiet">{l s='Propose different terms' d='Modules.Twizasolidarity.Shop'}</summary>
+                    {include file='module:twizasolidarity/views/templates/front/_revision-form.tpl'
+                             line=$line
+                             action='create'
+                             values=$line
+                             legend={l s='Propose different terms' d='Modules.Twizasolidarity.Shop'}}
+                  </details>
                 {/if}
 
               </td>

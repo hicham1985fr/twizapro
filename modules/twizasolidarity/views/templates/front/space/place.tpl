@@ -47,7 +47,7 @@
             <tbody>
               {foreach from=$pt.statement.movements item=m}
                 <tr>
-                  <td data-label="{l s='Date' d='Modules.Twizasolidarity.Shop'}">{$m.occurred_at|date_format:'%Y-%m-%d %H:%M'}{if $m.movement_type == 'refund'} · {l s='refund' d='Modules.Twizasolidarity.Shop'}{/if}</td>
+                  <td class="ts-space__cell-title" data-label="{l s='Date' d='Modules.Twizasolidarity.Shop'}">{$m.occurred_at|date_format:'%Y-%m-%d %H:%M'}{if $m.movement_type == 'refund'} · {l s='refund' d='Modules.Twizasolidarity.Shop'}{/if}</td>
                   <td data-label="{l s='Products' d='Modules.Twizasolidarity.Shop'}">{if !$m.lines}<span class="ts-space__hint">{l s='Products not recorded on this sale' d='Modules.Twizasolidarity.Shop'}</span>{/if}{foreach from=$m.lines item=l name=ls}{$l.name|escape:'html':'UTF-8'} × {$l.quantity|intval}{if !$smarty.foreach.ls.last}<br>{/if}{/foreach}</td>
                   {if $ts_view.place.show_money}
                     <td data-label="{l s='Collected' d='Modules.Twizasolidarity.Shop'}"><span class="ts-money">{$m.amount_text|escape:'html':'UTF-8'}</span></td>

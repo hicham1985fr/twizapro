@@ -45,7 +45,7 @@
       <tbody>
         {foreach from=$ts_view.orders.lines item=line}
           <tr>
-            <td data-label="{l s='Reference' d='Modules.Twizasolidarity.Shop'}">
+            <td class="ts-space__cell-title" data-label="{l s='Reference' d='Modules.Twizasolidarity.Shop'}">
               <code class="ts-space__code">{$line.reference|escape:'html':'UTF-8'}</code>
             </td>
             <td data-label="{l s='Product' d='Modules.Twizasolidarity.Shop'}">

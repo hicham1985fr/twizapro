@@ -70,8 +70,8 @@
           <tbody>
             {foreach from=$ts_view.inventory.physical item=row}
               <tr>
-                <td data-label="{l s='Product' d='Modules.Twizasolidarity.Shop'}">{$row.product_name|escape:'html':'UTF-8'}</td>
-                <td data-label="{l s='Sales point' d='Modules.Twizasolidarity.Shop'}">{$row.sales_point_code|escape:'html':'UTF-8'}</td>
+                <td class="ts-space__cell-title" data-label="{l s='Product' d='Modules.Twizasolidarity.Shop'}">{$row.product_name|escape:'html':'UTF-8'}</td>
+                <td data-label="{l s='Sales point' d='Modules.Twizasolidarity.Shop'}"><bdi class="ts-space__code">{$row.sales_point_code|escape:'html':'UTF-8'}</bdi></td>
                 <td data-label="{l s='Counted at TWIZA' d='Modules.Twizasolidarity.Shop'}">{$row.physical_quantity|intval}</td>
                 {* Looked up per row rather than assumed equal to the physical
                    figure: eligibility already removed closed, expired and
@@ -106,8 +106,8 @@
           <tbody>
             {foreach from=$ts_view.inventory.in_transit item=row}
               <tr>
-                <td data-label="{l s='Product' d='Modules.Twizasolidarity.Shop'}">{$row.product_name|escape:'html':'UTF-8'}</td>
-                <td data-label="{l s='Sales point' d='Modules.Twizasolidarity.Shop'}">{$row.sales_point_code|escape:'html':'UTF-8'}</td>
+                <td class="ts-space__cell-title" data-label="{l s='Product' d='Modules.Twizasolidarity.Shop'}">{$row.product_name|escape:'html':'UTF-8'}</td>
+                <td data-label="{l s='Sales point' d='Modules.Twizasolidarity.Shop'}"><bdi class="ts-space__code">{$row.sales_point_code|escape:'html':'UTF-8'}</bdi></td>
                 <td data-label="{l s='Declared' d='Modules.Twizasolidarity.Shop'}">{$row.declared_quantity|intval}</td>
               </tr>
             {/foreach}
