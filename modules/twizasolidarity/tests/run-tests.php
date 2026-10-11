@@ -46450,4 +46450,42 @@ $r->test('1070. The overview is a dashboard: what waits on you first, figures th
     $r->assertSame([], $missing, 'the overview speaks French and Arabic, every word of it');
 });
 
+$r->test('1071. « Your profile » and the forms: a description that cannot carry a script to the public page, shown as the text a partner types; one card per form, fields that keep their rows, control edges at 3:1 (owner, 2026-10-11: « ابدأ بملفّكم والنماذج »)', function (TestRunner $r) use ($moduleDir) {
+    $P = \Twiza\Solidarity\Domain\PartnerSpace\PartnerProse::class;
+    $r->assertSame('<p>hix</p>', $P::clean('<p onclick=x>hi<script>alert(1)</script><a href="javascript:alert(1)">x</a></p>'),
+        'a script, an event handler and a javascript: link do not survive the save');
+    $r->assertSame('<p>Un</p>' . "\n" . '<p>Deux &amp; trois</p>', $P::clean("Un\n\nDeux & trois"), 'plain text with a blank line is two paragraphs');
+    $r->assertSame("Tapis\n\ntissé main.", $P::editable('<p style="text-align:right;"><span style="color:#000">Tapis</span></p><p>tissé main.</p>'),
+        'a stored description pasted out of Word comes back as the text it is — no <p style=…> in the box');
+    $r->assertSame('<p>A <b>gras</b></p>', $P::editable('<p>A <b>gras</b></p>'), 'richer HTML stays HTML, nothing lost');
+
+    $svc = strip_php_comments((string) file_get_contents($moduleDir . '/src/Application/Profile/VendorProfileService.php'));
+    $clean = strpos($svc, "PartnerProse::clean((string) \$input['short_description'])");
+    $save = strpos($svc, '$this->repository->updateSelfServiceLang($id, $idLang, $input);');
+    $r->assert($clean !== false && $save !== false && $clean < $save, 'the description is cleaned BEFORE it is saved');
+    $c = strip_php_comments((string) file_get_contents($moduleDir . '/controllers/front/cooperativespace.php'));
+    $r->assert(strpos($c, 'PartnerProse::editable(') !== false, 'and shown to the partner as text');
+
+    $tpl = (string) file_get_contents($moduleDir . '/views/templates/front/space/profile.tpl');
+    $r->assert(substr_count($tpl, '<form class="ts-form"') >= 4 && substr_count($tpl, 'class="ts-form__foot"') >= 4, 'one card per form, its action at the foot');
+    $r->assert(strpos($tpl, "'email' => 'email'") !== false && strpos($tpl, "'postal_code' => 'postal-code'") !== false && strpos($tpl, 'autocomplete="{$tsAuto[$f]') !== false,
+        'each contact field names its purpose to the browser (1.3.5)');
+    $r->assert(strpos($tpl, '<fieldset class="ts-form__set">') !== false && strpos($tpl, '<label for="ts_statement">') !== false, 'the declaration\'s choice is a fieldset with a legend, its box has a label (1.3.1)');
+    $r->assert(strpos($tpl, 'aria-describedby="ts_bank_rib_hint"') !== false && strpos($tpl, 'placeholder=') === false, 'the RIB\'s rule is a hint under the box, not a placeholder that disappears');
+
+    $css = (string) file_get_contents($moduleDir . '/views/css/ssp.css');
+    $r->assert(strpos($css, ".ts-space *,\n.ts-space *::before,\n.ts-space *::after { box-sizing: border-box; }") !== false, 'a field at width 100% stays inside its column');
+    $r->assert(strpos($css, '--ts-field: #958a7f;') !== false && strpos($css, 'border: 1px solid var(--ts-field);') !== false, 'a control\'s edge is drawn at 3.38:1 (1.4.11)');
+
+    $missing = [];
+    preg_match_all("~\{l s='((?:[^'\\\\]|\\\\.)*)' d='Modules.Twizasolidarity.Shop'~", $tpl, $m);
+    foreach (['fr-FR', 'ar-SA'] as $loc) {
+        $xlf = (string) file_get_contents($moduleDir . '/translations/' . $loc . '/ModulesTwizasolidarityShop.' . $loc . '.xlf');
+        foreach (array_unique($m[1]) as $s) {
+            if (strpos($xlf, 'id="' . sha1(stripslashes($s)) . '"') === false) { $missing[] = $loc . ': ' . $s; }
+        }
+    }
+    $r->assertSame([], $missing, 'the profile speaks French and Arabic, every word of it');
+});
+
 exit($r->summary());
