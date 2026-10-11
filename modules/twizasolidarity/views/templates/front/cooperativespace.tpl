@@ -52,19 +52,25 @@
 
     {assign var=ident value=$ts_view.identity}
 
+    {* 2.4.1 — straight to the section, past the header and the navigation. *}
+    <a class="ts-skip" href="#ts-space-main">{l s='Skip to the section' d='Modules.Twizasolidarity.Shop'}</a>
+
     {* ─────────── Who you are here ─────────── *}
     <header class="ts-space__header">
       <div class="ts-space__identity">
-        <h1 class="ts-space__title">{$ident.name|escape:'html':'UTF-8'}</h1>
-        <p class="ts-space__subtitle">
-          <span class="ts-space__code">{$ident.code|escape:'html':'UTF-8'}</span>
-          {if $ident.city}<span class="ts-space__place">{$ident.city|escape:'html':'UTF-8'}</span>{/if}
-          {if $ident.region}<span class="ts-space__place">{$ident.region|escape:'html':'UTF-8'}</span>{/if}
-        </p>
+        <span class="ts-space__avatar" aria-hidden="true">{$ident.name|truncate:1:''|escape:'html':'UTF-8'}</span>
+        <div>
+          <h1 class="ts-space__title">{$ident.name|escape:'html':'UTF-8'}</h1>
+          <p class="ts-space__subtitle">
+            <span class="ts-space__code">{$ident.code|escape:'html':'UTF-8'}</span>
+            {if $ident.city}<span class="ts-space__place">{$ident.city|escape:'html':'UTF-8'}</span>{/if}
+            {if $ident.region}<span class="ts-space__place">{$ident.region|escape:'html':'UTF-8'}</span>{/if}
+          </p>
+        </div>
       </div>
 
-      <ul class="ts-space__badges">
-        <li class="ts-space__badge{if $ident.status == 'approved'} is-ok{/if}">
+      <ul class="ts-space__badges" aria-label="{l s='Your standing with TWIZA' d='Modules.Twizasolidarity.Shop'}">
+        <li class="ts-space__badge{if $ident.status == 'approved'} is-ok{elseif $ident.status == 'pending_review' || $ident.status == 'suspended'} is-warn{/if}">
           {l s='Participation' d='Modules.Twizasolidarity.Shop'}:
           {if $ident.status == 'approved'}{l s='approved' d='Modules.Twizasolidarity.Shop'}
           {elseif $ident.status == 'suspended'}{l s='suspended' d='Modules.Twizasolidarity.Shop'}
@@ -72,7 +78,7 @@
           {elseif $ident.status == 'draft'}{l s='draft' d='Modules.Twizasolidarity.Shop'}
           {else}{l s='archived' d='Modules.Twizasolidarity.Shop'}{/if}
         </li>
-        <li class="ts-space__badge{if $ident.verification_status == 'verified'} is-ok{/if}">
+        <li class="ts-space__badge{if $ident.verification_status == 'verified'} is-ok{elseif $ident.verification_status == 'pending' || $ident.verification_status == 'expired'} is-warn{/if}">
           {l s='Verification' d='Modules.Twizasolidarity.Shop'}:
           {if $ident.verification_status == 'verified'}{l s='verified' d='Modules.Twizasolidarity.Shop'}
           {elseif $ident.verification_status == 'pending'}{l s='pending' d='Modules.Twizasolidarity.Shop'}
@@ -80,7 +86,7 @@
           {elseif $ident.verification_status == 'expired'}{l s='expired' d='Modules.Twizasolidarity.Shop'}
           {else}{l s='not verified' d='Modules.Twizasolidarity.Shop'}{/if}
         </li>
-        <li class="ts-space__badge">
+        <li class="ts-space__badge ts-space__badge--role">
           {if $ts_view.membership.is_owner}
             {l s='Your role: owner' d='Modules.Twizasolidarity.Shop'}
           {else}
@@ -90,38 +96,61 @@
       </ul>
     </header>
 
-    {* ─────────── Where you are ───────────
-       Real links, not buttons: a section is a URL. The count beside a label is
-       shown only where the shell already knew it — `count` is null, never 0,
-       for a section nobody counted, so « no badge » and « zero » stay
-       distinguishable. *}
-    <nav class="ts-space__nav" aria-label="{l s='Sections' d='Modules.Twizasolidarity.Shop'}">
-      <ul class="ts-space__nav-list">
-        {foreach from=$ts_nav item=entry}
-          <li class="ts-space__nav-item">
-            <a class="ts-space__nav-link{if $entry.active} is-active{/if}"
-               href="{$entry.url|escape:'html':'UTF-8'}"
-               {if $entry.active}aria-current="page"{/if}
-               title="{$entry.description|escape:'html':'UTF-8'}">
-              <span class="ts-space__nav-label">{$entry.label|escape:'html':'UTF-8'}</span>
-              {* A zero is not news: a badge shows only what is there. *}
-              {if $entry.count !== null && $entry.count > 0}
-                <span class="ts-space__nav-count">{$entry.count|intval}</span>
-              {/if}
-            </a>
-          </li>
-        {/foreach}
-      </ul>
-    </nav>
+    <div class="ts-space__layout">
 
-    <section class="ts-space__section" aria-labelledby="ts-space-section-title">
+      {* ─────────── Where you are ───────────
+         Real links, not buttons: a section is a URL. Grouped by task
+         (SpaceSection::GROUPS). A wide screen shows them beside the section;
+         a narrow one folds them into ONE « Menu » that names where you are,
+         so the section comes first. Only one of the two is ever displayed,
+         and `display: none` takes the other out of the accessibility tree.
+         The count beside a label is shown only where the shell already knew
+         it — never 0, so « nothing » and « not counted » stay apart. *}
+      {capture name=tsNavGroups}
+        {foreach from=$ts_nav_groups item=group}
+          <div class="ts-space__nav-group">
+            <p class="ts-space__nav-heading" id="ts-nav-{$group.key|escape:'html':'UTF-8'}-%s">{$group.label|escape:'html':'UTF-8'}</p>
+            <ul class="ts-space__nav-list" aria-labelledby="ts-nav-{$group.key|escape:'html':'UTF-8'}-%s">
+              {foreach from=$group.links item=entry}
+                <li>
+                  <a class="ts-space__nav-link{if $entry.active} is-active{/if}"
+                     href="{$entry.url|escape:'html':'UTF-8'}"
+                     {if $entry.active}aria-current="page"{/if}
+                     title="{$entry.description|escape:'html':'UTF-8'}">
+                    <span>{$entry.label|escape:'html':'UTF-8'}</span>
+                    {if $entry.count !== null && $entry.count > 0}<span class="ts-space__nav-count">{$entry.count|intval}</span>{/if}
+                  </a>
+                </li>
+              {/foreach}
+            </ul>
+          </div>
+        {/foreach}
+      {/capture}
+
+      <nav class="ts-space__side" aria-label="{l s='Sections' d='Modules.Twizasolidarity.Shop'}">
+        {$smarty.capture.tsNavGroups|replace:'-%s"':'-side"' nofilter}
+      </nav>
+
+      <div class="ts-space__main">
+        <details class="ts-space__menu">
+          <summary>
+            <span class="ts-space__menu-icon" aria-hidden="true"></span>
+            <span class="ts-space__menu-label">{l s='Menu' d='Modules.Twizasolidarity.Shop'}</span>
+            <span class="ts-space__menu-current">{$ts_section.label|escape:'html':'UTF-8'}</span>
+            <span class="ts-space__menu-chevron" aria-hidden="true"></span>
+          </summary>
+          <nav class="ts-space__menu-body" aria-label="{l s='Sections' d='Modules.Twizasolidarity.Shop'}">
+            {$smarty.capture.tsNavGroups|replace:'-%s"':'-menu"' nofilter}
+          </nav>
+        </details>
+
+    <section class="ts-space__section" id="ts-space-main" tabindex="-1" aria-labelledby="ts-space-section-title">
       <div class="ts-space__section-head">
         <h2 class="ts-space__section-title" id="ts-space-section-title">
           {$ts_section.label|escape:'html':'UTF-8'}
         </h2>
         <p class="ts-space__section-lede">{$ts_section.description|escape:'html':'UTF-8'}</p>
       </div>
-
       {if $ts_section.key == 'offers'}
         {include file='module:twizasolidarity/views/templates/front/space/offers.tpl'}
       {elseif $ts_section.key == 'proposals'}
@@ -172,6 +201,8 @@
 
       {include file='module:twizasolidarity/views/templates/front/space/_pager.tpl'}
     </section>
+      </div>
+    </div>
 
     <p class="ts-space__back">
       <a class="ts-space__link" href="{$ts_account_url|escape:'html':'UTF-8'}">

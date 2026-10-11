@@ -542,6 +542,55 @@ final class SpaceSection
         return self::isDeclared($section) ? self::matrix()[$section]['phase'] : '';
     }
 
+    /* ── 2026-10-11 · the navigation in groups (owner: « أعد تطوير واجهة
+       مساحة الشركاء بطريقة احترافية ») ──────────────────────────────────
+       Nineteen sections in one flat strip wrapped into three rows on a
+       desktop and ELEVEN on a phone — 690px of buttons before the first
+       line of content. Grouped by what the partner is doing (the task
+       grouping of a dashboard's side navigation), each group a heading the
+       eye can skip. Order of groups is the order here; order within a group
+       is the matrix's. A section with no group falls under « account ». */
+    public const GROUPS = [
+        'home' => 'Home',
+        'supply' => 'What you supply',
+        'sell' => 'Selling and welcoming',
+        'money' => 'Money',
+        'talk' => 'With TWIZA',
+        'account' => 'Your account',
+    ];
+
+    private const GROUP_OF = [
+        self::OVERVIEW => 'home',
+        self::NOTICES => 'home',
+        self::OFFERS => 'supply',
+        self::CALLS => 'supply',
+        self::PROPOSALS => 'supply',
+        self::STOCK => 'supply',
+        self::DISPATCHES => 'supply',
+        self::ORDERS => 'supply',
+        self::WORKSHOP => 'supply',
+        self::NETWORK => 'supply',
+        self::SELLING => 'sell',
+        self::PLACE => 'sell',
+        self::REFERRALS => 'sell',
+        self::ADVANCES => 'money',
+        self::AGREEMENT => 'money',
+        self::SETTLEMENTS => 'money',
+        self::RETURNS => 'money',
+        self::MESSAGES => 'talk',
+        self::REPORTS => 'talk',
+        self::DOCUMENTS => 'talk',
+        self::PROFILE => 'account',
+        self::BADGES => 'account',
+        self::TEAM => 'account',
+        self::ACTIVITY => 'account',
+    ];
+
+    public static function groupFor(string $section): string
+    {
+        return self::GROUP_OF[$section] ?? 'account';
+    }
+
     /** The untranslated catalogue source for a section's name. */
     public static function labelFor(string $section): string
     {

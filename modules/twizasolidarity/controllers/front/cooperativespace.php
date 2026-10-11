@@ -1559,6 +1559,8 @@ class TwizasolidarityCooperativespaceModuleFrontController extends ModuleFrontCo
            double click would become two dispatches (§13). */
         $dispatchKey = 'coop-' . $context->idCooperative() . '-' . bin2hex(random_bytes(12));
 
+        $navLinks = $this->navLinks($view['nav']);
+
         $this->context->smarty->assign([
             'ts_granted' => true,
 
@@ -1612,7 +1614,8 @@ class TwizasolidarityCooperativespaceModuleFrontController extends ModuleFrontCo
                 'next_url' => $view['section']['page'] < $view['section']['last_page']
                     ? $this->sectionUrl($section, $view['section']['page'] + 1) : '',
             ],
-            'ts_nav' => $this->navLinks($view['nav']),
+            'ts_nav' => $navLinks,
+            'ts_nav_groups' => $this->navGroups($navLinks),
             'ts_account_url' => $this->context->link->getPageLink('my-account', true),
             'ts_is_rtl' => (bool) $this->context->language->is_rtl,
             /* ADR-301 — where a member changes their own password: PrestaShop's
@@ -1946,11 +1949,40 @@ class TwizasolidarityCooperativespaceModuleFrontController extends ModuleFrontCo
                 'description' => $this->module->tShop((string) $entry['description']),
                 'active' => (bool) $entry['active'],
                 'count' => $entry['count'],
+                'group' => (string) ($entry['group'] ?? 'account'),
                 'url' => $this->sectionUrl((string) $entry['key']),
             ];
         }
 
         return $links;
+    }
+
+    /**
+     * 2026-10-11 — the same links in their groups (SpaceSection::GROUPS), in
+     * the groups' order, each group named in the visitor's language. A group
+     * this partner has no section in is not drawn.
+     *
+     * @param array<int, array<string, mixed>> $links what navLinks() made
+     *
+     * @return array<int, array{key: string, label: string, active: bool, links: array<int, array<string, mixed>>}>
+     */
+    private function navGroups(array $links): array
+    {
+        $groups = [];
+
+        foreach (SpaceSection::GROUPS as $key => $label) {
+            $groups[$key] = ['key' => $key, 'label' => $this->module->tShop($label), 'active' => false, 'links' => []];
+        }
+
+        foreach ($links as $link) {
+            $key = isset($groups[$link['group']]) ? $link['group'] : 'account';
+            $groups[$key]['links'][] = $link;
+            $groups[$key]['active'] = $groups[$key]['active'] || $link['active'];
+        }
+
+        return array_values(array_filter($groups, static function (array $g): bool {
+            return $g['links'] !== [];
+        }));
     }
 
     /**

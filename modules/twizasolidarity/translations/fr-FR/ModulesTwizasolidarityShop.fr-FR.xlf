@@ -4315,6 +4315,42 @@
         <source>Badge request refused</source>
         <target>Demande de vignette refusée</target>
       </trans-unit>
+      <trans-unit id="b7426a7ac81688be555a38587045ba3a31a110bf" resname="Skip to the section">
+        <source>Skip to the section</source>
+        <target>Aller directement à la section</target>
+      </trans-unit>
+      <trans-unit id="507e29564675916a83a0173965b3a1c2ab80b172" resname="Your standing with TWIZA">
+        <source>Your standing with TWIZA</source>
+        <target>Votre situation auprès de TWIZA</target>
+      </trans-unit>
+      <trans-unit id="57f5f5efbc5990f5230aa95359042338b856707b" resname="Menu">
+        <source>Menu</source>
+        <target>Menu</target>
+      </trans-unit>
+      <trans-unit id="70f8bb9a8a5393ef080507a89e4b98d139000d65" resname="Home">
+        <source>Home</source>
+        <target>Accueil</target>
+      </trans-unit>
+      <trans-unit id="63051d847632131d28508857c596dd21c91bcb30" resname="What you supply">
+        <source>What you supply</source>
+        <target>Ce que vous fournissez</target>
+      </trans-unit>
+      <trans-unit id="93221245b6faba45c8e2645a1a617db08ac3a4a4" resname="Selling and welcoming">
+        <source>Selling and welcoming</source>
+        <target>Vendre et accueillir</target>
+      </trans-unit>
+      <trans-unit id="1dc043bb8eb5646851ff808477bb5d3573739f1c" resname="Money">
+        <source>Money</source>
+        <target>Argent</target>
+      </trans-unit>
+      <trans-unit id="ece0dac13fe5753dc1bdd934fcc6eeec0516dc10" resname="With TWIZA">
+        <source>With TWIZA</source>
+        <target>Avec TWIZA</target>
+      </trans-unit>
+      <trans-unit id="4ab291020939d8f12d4aac2287105ae750daa7cb" resname="Your account">
+        <source>Your account</source>
+        <target>Votre compte</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

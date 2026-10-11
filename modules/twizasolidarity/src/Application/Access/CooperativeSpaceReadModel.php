@@ -520,6 +520,7 @@ final class CooperativeSpaceReadModel
                 'key' => $key,
                 'label' => SpaceSection::labelFor($key),
                 'description' => SpaceSection::descriptionFor($key),
+                'group' => SpaceSection::groupFor($key),
                 'active' => $key === $active,
                 'count' => array_key_exists($key, $counts) ? $counts[$key] : ($attention[$key] ?? null),
             ];
