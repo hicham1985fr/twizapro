@@ -1147,7 +1147,7 @@
       </trans-unit>
       <trans-unit id="685bd66e5d643014bc8686bb70f50a6343601f22" resname="Waiting for TWIZA">
         <source>Waiting for TWIZA</source>
-        <target>في انتظار TWIZA</target>
+        <target>في انتظار تويزا</target>
       </trans-unit>
       <trans-unit id="43b11ec486dd57233b0d1de336aa501937635986" resname="Granted">
         <source>Granted</source>

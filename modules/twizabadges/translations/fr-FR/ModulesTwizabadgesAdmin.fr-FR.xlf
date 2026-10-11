@@ -1023,7 +1023,7 @@
       </trans-unit>
       <trans-unit id="a8427b692634a34e7f7b043477bcaef13853d2e8" resname="A partner asked for these badges from its space. Granting puts the badge on the partner; for a claim it also records the verification with the reference and end date below, which you may correct after reading the certificate.">
         <source>A partner asked for these badges from its space. Granting puts the badge on the partner; for a claim it also records the verification with the reference and end date below, which you may correct after reading the certificate.</source>
-        <target>Un partenaire a demandé ces badges depuis son espace. Accorder pose le badge sur le partenaire ; pour une affirmation, cela enregistre aussi la vérification avec la référence et la date de fin ci-dessous, que vous pouvez corriger après avoir lu le certificat.</target>
+        <target>Un partenaire a demandé ces vignettes depuis son espace. Accorder attribue la vignette au partenaire ; pour une affirmation, cela enregistre aussi la vérification avec la référence et la date de fin ci-dessous, que vous pouvez corriger après avoir lu le certificat.</target>
       </trans-unit>
       <trans-unit id="a5c622a9b80bdde2277f8f70e7b0dd2bb62983a1" resname="Sent on">
         <source>Sent on</source>
@@ -1079,15 +1079,15 @@
       </trans-unit>
       <trans-unit id="a820df2e64069a90e7e00697fc994ea3f8bc162e" resname="What a partner fills in to ask for this badge">
         <source>What a partner fills in to ask for this badge</source>
-        <target>Ce qu’un partenaire remplit pour demander ce badge</target>
+        <target>Ce qu’un partenaire remplit pour demander cette vignette</target>
       </trans-unit>
       <trans-unit id="01fc3381d3915afd47e7c2d6a19fdac0ab1f2cd6" resname="Partners cannot ask for this badge yet: tick « Partners may ask for it from their space » above and save.">
         <source>Partners cannot ask for this badge yet: tick « Partners may ask for it from their space » above and save.</source>
-        <target>Les partenaires ne peuvent pas encore demander ce badge : cochez « Les partenaires peuvent la demander depuis leur espace » ci-dessus et enregistrez.</target>
+        <target>Les partenaires ne peuvent pas encore demander cette vignette : cochez « Les partenaires peuvent la demander depuis leur espace » ci-dessus et enregistrez.</target>
       </trans-unit>
       <trans-unit id="75562e35ffb92fbaaaa0ed3355ba901ce140ce2b" resname="Every request already carries four boxes: the certificate number or reference, who issued it, the date it ends, and a note. For a claim, the reference and the end date are required. Add below the boxes that only this badge needs.">
         <source>Every request already carries four boxes: the certificate number or reference, who issued it, the date it ends, and a note. For a claim, the reference and the end date are required. Add below the boxes that only this badge needs.</source>
-        <target>Chaque demande comporte déjà quatre cases : le numéro ou la référence du certificat, qui l’a délivré, sa date de fin, et une note. Pour une affirmation, la référence et la date de fin sont obligatoires. Ajoutez ci-dessous les cases propres à ce badge.</target>
+        <target>Chaque demande comporte déjà quatre cases : le numéro ou la référence du certificat, qui l’a délivré, sa date de fin, et une note. Pour une affirmation, la référence et la date de fin sont obligatoires. Ajoutez ci-dessous les cases propres à cette vignette.</target>
       </trans-unit>
       <trans-unit id="eed6bfb41051ed5b74447340f3c2e29d11e99a7c" resname="Required">
         <source>Required</source>
@@ -1159,7 +1159,7 @@
       </trans-unit>
       <trans-unit id="b9c4d7d466cc759ba78ddd8ee994a967ba234965" resname="A badge a partner may ask for must be one a partner can carry.">
         <source>A badge a partner may ask for must be one a partner can carry.</source>
-        <target>Un badge qu’un partenaire peut demander doit pouvoir être porté par un partenaire.</target>
+        <target>Une vignette qu’un partenaire peut demander doit pouvoir être attribuée à un partenaire.</target>
       </trans-unit>
       <trans-unit id="03e948dbf29f9cd84ae4d1abfbbfbdee73d00b1f" resname="This request has already been decided.">
         <source>This request has already been decided.</source>
@@ -1167,7 +1167,7 @@
       </trans-unit>
       <trans-unit id="1fb39cc6dce22780e8ec12aa68f713cc0d00f16a" resname="Granted. The badge is on the partner now.">
         <source>Granted. The badge is on the partner now.</source>
-        <target>Accordée. Le badge est désormais sur le partenaire.</target>
+        <target>Accordée. La vignette est désormais attribuée au partenaire.</target>
       </trans-unit>
       <trans-unit id="18fc13f201772772708865ec8069f15f0583ed70" resname="Say why the request is refused: the partner reads it.">
         <source>Say why the request is refused: the partner reads it.</source>

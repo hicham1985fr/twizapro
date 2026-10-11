@@ -61,26 +61,9 @@ final class BadgeRequestForm
     public const REFUSED_FILE_TYPE = 'file_type';
     public const REFUSED_FILE_SIZE = 'file_size';
 
-    /** @return array<string, string> English sentences; the catalogues translate. */
-    public static function refusalLabels(): array
-    {
-        return [
-            self::REFUSED_REFERENCE => 'Give the certificate number or reference.',
-            self::REFUSED_EXPIRY => 'Give the date the certificate ends.',
-            self::REFUSED_EXPIRY_DATE => 'The end date is not a date.',
-            self::REFUSED_EXPIRY_PAST => 'The end date has already passed.',
-            self::REFUSED_TOO_LONG => 'This is too long.',
-            self::REFUSED_MISSING => 'This box is required.',
-            self::REFUSED_NUMBER => 'Write a number.',
-            self::REFUSED_DATE => 'Write a date.',
-            self::REFUSED_CHOICE => 'Choose one of the options.',
-            self::REFUSED_FILE_TYPE => 'Send a PDF, JPG or PNG file.',
-            self::REFUSED_FILE_SIZE => 'The file is larger than 10 MB.',
-        ];
-    }
-
-    /** Does a request for a badge of this kind have to carry the reference and the end date? */
-    public static function needsCertificate(string $semantics): bool
+    /** Does a request for a badge of this kind have to carry the reference and the end date?
+        (The sentences a refusal reads as are BadgeRequestService::formRefusalLabels().) */
+    public static function needsEvidence(string $semantics): bool
     {
         return BadgeSemantics::requiresAttestation($semantics);
     }
@@ -103,11 +86,11 @@ final class BadgeRequestForm
         $reference = trim((string) ($common['reference'] ?? ''));
         $expires = trim((string) ($common['expires_on'] ?? ''));
 
-        if (self::needsCertificate($semantics) && $reference === '') {
+        if (self::needsEvidence($semantics) && $reference === '') {
             $errors[] = ['code' => self::REFUSED_REFERENCE, 'field' => 0, 'box' => 'reference'];
         }
 
-        if (self::needsCertificate($semantics) && $expires === '') {
+        if (self::needsEvidence($semantics) && $expires === '') {
             $errors[] = ['code' => self::REFUSED_EXPIRY, 'field' => 0, 'box' => 'expires_on'];
         } elseif ($expires !== '' && !self::isDate($expires)) {
             $errors[] = ['code' => self::REFUSED_EXPIRY_DATE, 'field' => 0, 'box' => 'expires_on'];

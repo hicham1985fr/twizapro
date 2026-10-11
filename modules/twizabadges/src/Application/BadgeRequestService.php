@@ -84,6 +84,30 @@ final class BadgeRequestService
         ];
     }
 
+    /**
+     * What a partner reads for each reason BadgeRequestForm refuses a box.
+     * Kept here, out of the domain: the domain decides by codes, never by
+     * words (test 961 reads it for « certif »).
+     *
+     * @return array<string, string> English sentences; the catalogues translate.
+     */
+    public static function formRefusalLabels(): array
+    {
+        return [
+            BadgeRequestForm::REFUSED_REFERENCE => 'Give the certificate number or reference.',
+            BadgeRequestForm::REFUSED_EXPIRY => 'Give the date the certificate ends.',
+            BadgeRequestForm::REFUSED_EXPIRY_DATE => 'The end date is not a date.',
+            BadgeRequestForm::REFUSED_EXPIRY_PAST => 'The end date has already passed.',
+            BadgeRequestForm::REFUSED_TOO_LONG => 'This is too long.',
+            BadgeRequestForm::REFUSED_MISSING => 'This box is required.',
+            BadgeRequestForm::REFUSED_NUMBER => 'Write a number.',
+            BadgeRequestForm::REFUSED_DATE => 'Write a date.',
+            BadgeRequestForm::REFUSED_CHOICE => 'Choose one of the options.',
+            BadgeRequestForm::REFUSED_FILE_TYPE => 'Send a PDF, JPG or PNG file.',
+            BadgeRequestForm::REFUSED_FILE_SIZE => 'The file is larger than 10 MB.',
+        ];
+    }
+
     /* ── what a holder may ask for ────────────────────────────────────── */
 
     /**
@@ -101,7 +125,7 @@ final class BadgeRequestService
 
         foreach ($this->requests->requestableBadges($idLang) as $badge) {
             if (BadgeScope::admits((int) $badge['entity_scope'], $entityType)) {
-                $badge['needs_certificate'] = BadgeRequestForm::needsCertificate((string) $badge['semantics']);
+                $badge['needs_certificate'] = BadgeRequestForm::needsEvidence((string) $badge['semantics']);
                 $badge['fields'] = [];
                 $out[(int) $badge['id_ts_badge']] = $badge;
             }
@@ -385,7 +409,7 @@ final class BadgeRequestService
                 ];
             }
 
-            $row['needs_certificate'] = BadgeRequestForm::needsCertificate((string) $row['semantics']);
+            $row['needs_certificate'] = BadgeRequestForm::needsEvidence((string) $row['semantics']);
         }
         unset($row);
 
