@@ -1287,6 +1287,13 @@ class TwizasolidarityCooperativespaceModuleFrontController extends ModuleFrontCo
             $view['badge_requests'] = $this->badgeRequestView($context, $view['badge_requests']);
         }
 
+        /* 2026-10-11 — the description as the text a partner types, not as
+           the HTML the public page prints (PartnerProse). */
+        if (!empty($view['profile']['data']) && isset($view['profile']['data']['short_description'])) {
+            $view['profile']['data']['short_description'] = \Twiza\Solidarity\Domain\PartnerSpace\PartnerProse::editable(
+                (string) $view['profile']['data']['short_description']);
+        }
+
         /* ADR-318 — specialities by name, and declarations in words. */
         if (!empty($view['profile']['specialities']['may_view'])) {
             $names = [];

@@ -42,6 +42,9 @@
   --ts-ok-soft: #e8f1e8;
   --ts-no: #a3454c;
   --ts-radius: .5rem;
+  /* A control's edge at 3.38:1 on white (WCAG 1.4.11 asks 3); the line
+     colour, 1.28:1, stays for dividers only. */
+  --ts-field: #958a7f;
 
   max-width: 72rem;
   margin-inline: auto;
@@ -50,6 +53,12 @@
   color: var(--ts-ink);
   text-align: start;
 }
+
+/* Every box measures its border inside its width: a field at width 100%
+   no longer spills past its column (the profile's misaligned rows). */
+.ts-space *,
+.ts-space *::before,
+.ts-space *::after { box-sizing: border-box; }
 
 /* ══════════════════════════ The shell (2026-10-11) ══════════════════════════
    Owner: « أعد تطوير واجهة مساحة الشركاء بطريقة احترافية ومعايير معترف بها ».
@@ -663,12 +672,13 @@
   font-size: .9rem;
 }
 
-.ts-space__field input,
+.ts-space__field input:not([type="radio"]):not([type="checkbox"]),
 .ts-space__field select,
 .ts-space__field textarea {
   width: 100%;
-  padding: .5rem .6rem;
-  border: 1px solid var(--ts-line);
+  min-block-size: 2.75rem;
+  padding: .5rem .7rem;
+  border: 1px solid var(--ts-field);
   border-radius: .35rem;
   background: var(--ts-surface);
   color: var(--ts-ink);
@@ -679,8 +689,7 @@
 .ts-space__field input:focus-visible,
 .ts-space__field select:focus-visible,
 .ts-space__field textarea:focus-visible {
-  outline: 2px solid var(--ts-accent);
-  outline-offset: 1px;
+  border-color: var(--ts-focus);
 }
 
 /* A pair of inputs that belong to one idea — a range, a rate. The legend
@@ -1468,3 +1477,36 @@
 .ts-dash__shortcut-icon--badge { --ts-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='9' r='6'/%3E%3Cpath d='M8.5 14 7 22l5-3 5 3-1.5-8'/%3E%3C/svg%3E"); }
 .ts-dash__shortcut-icon--profile { --ts-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='8' r='4'/%3E%3Cpath d='M4 21a8 8 0 0 1 16 0'/%3E%3C/svg%3E"); }
 .ts-dash__task-label { min-width: 0; overflow-wrap: anywhere; }
+
+/* ══════════════════════════ Forms (2026-10-11 · « ملفّكم والنماذج ») ══════════════════════════
+   One card per form, a head that says what happens on saving (applied at
+   once / checked by TWIZA), fields on a two-column grid that keeps its
+   rows, a hint under a label rather than inside the box, the action at the
+   foot of the card. Radio groups are fieldsets with a legend (1.3.1). */
+
+.ts-form { margin-block: 0 1.5rem; padding: 0; border: 1px solid var(--ts-line); border-radius: var(--ts-radius); background: var(--ts-surface); }
+.ts-form__head { padding: 1rem 1.15rem .85rem; border-block-end: 1px solid var(--ts-line); }
+.ts-form__title { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin: 0; font-size: 1.05rem; font-weight: 700; }
+.ts-form__lede { margin: .35rem 0 0; color: var(--ts-muted); font-size: .88rem; line-height: 1.5; }
+.ts-form__body { padding: 1rem 1.15rem .25rem; }
+.ts-form__foot { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; padding: .85rem 1.15rem; border-block-start: 1px solid var(--ts-line); background: var(--ts-cream); border-end-start-radius: var(--ts-radius); border-end-end-radius: var(--ts-radius); }
+.ts-form__foot .ts-space__hint { margin: 0; }
+
+.ts-form__tag { display: inline-flex; align-items: center; padding: .1rem .55rem; border-radius: 999px; font-size: .75rem; font-weight: 600; }
+.ts-form__tag--now { background: var(--ts-ok-soft); color: var(--ts-ok); }
+.ts-form__tag--check { background: var(--ts-tint); color: var(--ts-accent-deep); border: 1px solid color-mix(in srgb, var(--ts-accent) 40%, transparent); }
+
+.ts-form__grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0 1rem; }
+@media (min-width: 640px) { .ts-form__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.ts-form__grid .ts-space__field { max-width: none; }
+.ts-form__wide { grid-column: 1 / -1; }
+
+.ts-form__sub { margin: .5rem 0 .75rem; padding-block-start: .75rem; border-block-start: 1px dashed var(--ts-line); font-size: .95rem; font-weight: 700; }
+
+.ts-form__set { margin: 0 0 1rem; padding: 0; border: 0; min-inline-size: 0; }
+.ts-form__set > legend { margin-block-end: .4rem; padding: 0; font-weight: 600; font-size: .9rem; border: 0; float: none; width: auto; }
+.ts-form__choice { display: flex; align-items: flex-start; gap: .55rem; min-block-size: 2.5rem; padding-block: .35rem; font-weight: 400; cursor: pointer; }
+.ts-form__choice input { flex: none; inline-size: 1.15rem; block-size: 1.15rem; margin: .15rem 0 0; accent-color: var(--ts-accent-deep); }
+
+.ts-form__readonly { margin: 0 0 1rem; padding: .7rem .85rem; border: 1px dashed var(--ts-line); border-radius: var(--ts-radius); background: var(--ts-cream); font-size: .9rem; }.ts-form .ts-space__field { max-width: none; }
+.ts-form__grid { align-items: end; }

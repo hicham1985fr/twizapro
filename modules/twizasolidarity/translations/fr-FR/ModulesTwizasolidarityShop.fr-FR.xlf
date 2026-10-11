@@ -4387,6 +4387,34 @@
         <source>Update your profile</source>
         <target>Mettre à jour votre profil</target>
       </trans-unit>
+      <trans-unit id="75b35caaa6a189e629dfbe52085864e5f4b76efa" resname="Applied at once">
+        <source>Applied at once</source>
+        <target>Appliqué tout de suite</target>
+      </trans-unit>
+      <trans-unit id="e7d1c48860aaac1bc6089c180f0142c55d2dd2b9" resname="Shown on your public page. Separate paragraphs with a blank line.">
+        <source>Shown on your public page. Separate paragraphs with a blank line.</source>
+        <target>Affiché sur votre page publique. Séparez les paragraphes par une ligne vide.</target>
+      </trans-unit>
+      <trans-unit id="bc97caef3900c60ffee97b67e670f8196aa013d0" resname="Current account">
+        <source>Current account</source>
+        <target>Compte actuel</target>
+      </trans-unit>
+      <trans-unit id="7826a837ac468854bf6c59e47a095bcfa6691a2c" resname="Your declaration">
+        <source>Your declaration</source>
+        <target>Votre déclaration</target>
+      </trans-unit>
+      <trans-unit id="5405000c7a9232ef4486cc2ec9598c3581d32e9e" resname="Describe the conflict (only if you declare one)">
+        <source>Describe the conflict (only if you declare one)</source>
+        <target>Décrivez le conflit (seulement si vous en déclarez un)</target>
+      </trans-unit>
+      <trans-unit id="9c95ae71ebede943fcda8d320ed1ce78b0f0d13e" resname="Declare a speciality">
+        <source>Declare a speciality</source>
+        <target>Déclarer une spécialité</target>
+      </trans-unit>
+      <trans-unit id="6158fe4148757ad5c3f84a756fd9759527cbe3c8" resname="Applies once TWIZA has checked it">
+        <source>Applies once TWIZA has checked it</source>
+        <target>S’applique après vérification par TWIZA</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>
