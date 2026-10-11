@@ -4415,6 +4415,18 @@
         <source>Applies once TWIZA has checked it</source>
         <target>يُطبَّق بعد أن تتحقّق منه تويزا</target>
       </trans-unit>
+      <trans-unit id="6f8446970864ea288df627247f79c9cdd233124a" resname="TWIZA is waiting for your reply.">
+        <source>TWIZA is waiting for your reply.</source>
+        <target>تويزا تنتظر ردّكم.</target>
+      </trans-unit>
+      <trans-unit id="eb5e2a564a12b7ea07036275015a37a09423cce6" resname="1 message">
+        <source>1 message</source>
+        <target>رسالة واحدة</target>
+      </trans-unit>
+      <trans-unit id="fee41b2dc0c342d2b1a8ce6a1f4563076eae478e" resname="%count% messages">
+        <source>%count% messages</source>
+        <target>عدد الرسائل: %count%</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

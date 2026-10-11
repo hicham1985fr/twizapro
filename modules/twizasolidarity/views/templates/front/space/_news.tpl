@@ -23,7 +23,7 @@
               — × {$item.quantity|intval}
             {/if}
           </span>
-          <time class="ts-news__time" datetime="{$item.at|escape:'html':'UTF-8'}">{$item.at|date_format:'%Y-%m-%d'}</time>
+          <time class="ts-news__time" datetime="{$item.at|escape:'html':'UTF-8'}"><bdi dir="ltr">{$item.at|date_format:'%Y-%m-%d'}</bdi></time>
         </a>
       </li>
     {/foreach}

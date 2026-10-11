@@ -1598,3 +1598,57 @@
   .ts-space__form--terms .ts-space__fieldset > button { justify-self: start; }
   .ts-space__form--terms .ts-space__field { max-width: none; }
 }
+
+/* ══════════════════════════ Conversations and news (2026-10-11) ══════════════════════════
+   A conversation reads like one: each side with its avatar, the partner's
+   messages on the inline end, TWIZA's on the start; a date reads as a date
+   in Arabic too (bdi); whose turn it is is said above the reply, which takes
+   the card's width. In the list the whole row opens its conversation and the
+   state is a pill. */
+
+.ts-thread__messages { gap: 1rem; }
+.ts-thread__message { max-inline-size: min(36rem, 88%); }
+.ts-thread__who { display: inline-flex; align-items: center; gap: .5rem; }
+
+.ts-thread__avatar {
+  display: inline-grid;
+  place-items: center;
+  inline-size: 1.75rem;
+  block-size: 1.75rem;
+  border-radius: 50%;
+  background: var(--ts-cream);
+  border: 1px solid var(--ts-line);
+  color: var(--ts-muted);
+  font-size: .8rem;
+  font-weight: 700;
+}
+
+.ts-thread__message.is-twiza .ts-thread__avatar { background: var(--ts-accent-deep); border-color: var(--ts-accent-deep); color: #fff; }
+.ts-thread__message.is-twiza { border-inline-start-color: var(--ts-accent-deep); }
+
+.ts-thread__turn {
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+  margin: 0 0 .75rem;
+  padding: .6rem .85rem;
+  border-radius: var(--ts-radius);
+  background: var(--ts-tint);
+  border: 1px solid color-mix(in srgb, var(--ts-accent) 40%, var(--ts-line));
+  color: var(--ts-accent-deep);
+  font-weight: 600;
+}
+
+.ts-thread__turn::before { content: ""; inline-size: .55rem; block-size: .55rem; border-radius: 50%; background: var(--ts-accent-deep); }
+
+.ts-thread__reply .ts-space__field { max-width: none; }
+
+.ts-space__state--muted { background: var(--ts-cream); color: var(--ts-muted); }
+
+.ts-thread-row { position: relative; }
+.ts-thread-row__link { color: var(--ts-ink); font-weight: 600; text-decoration: none; }
+.ts-thread-row__link::after { content: ""; position: absolute; inset: 0; }
+.ts-thread-row:hover .ts-thread-row__link,
+.ts-thread-row__link:focus-visible { color: var(--ts-accent-deep); text-decoration: underline; }
+.ts-thread-row .ts-space__code { margin-inline-start: .4rem; }
+.ts-thread-row.is-attention .ts-thread-row__link { color: var(--ts-accent-deep); }
