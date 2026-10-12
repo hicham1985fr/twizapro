@@ -9884,3 +9884,25 @@ nothing will appear on the shop until one is verified.
      The shop is in maintenance, so nobody else could have seen it.
      Approval sends nothing.
   7. Test 1094; all 7 module suites pass.
+- **Step 2 — the medals reach the product** (accepted and live,
+  2026-10-12, twizabadges 1.8.0):
+  1. `ts_medals` is set on every presented product, on the product page and
+     on cards. It holds the first `MEDAL_MAX` = 2 badges that are all of:
+     - institutional;
+     - a published claim, so verified and neither withdrawn nor expired;
+     - named by an institution in the page's language.
+
+     The order is the catalogue's own (position, then id).
+  2. No query of its own. The two columns join the badge query that already
+     exists, and a listing page is still primed in ONE query. Test 1095
+     counts the queries.
+  3. The card's single pill is never one of its medals: the next badge takes
+     it.
+  4. The product page's full badge list still names them, since that page
+     is where the detail is read.
+  5. Live, on a hidden TEST product with ONSSA and BIO verified for a moment
+     beside a descriptive badge:
+     - medals [ONSSA, BIO] in French and [أونسا, عضوي] in Arabic;
+     - the pill was « Zerbia » / « زربية معقودة ».
+
+     Product, assignments and attestations were then deleted; 0 left.
