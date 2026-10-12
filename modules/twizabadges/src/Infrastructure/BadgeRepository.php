@@ -446,9 +446,9 @@ final class BadgeRepository
         $rows = $this->db->executeS(
             'SELECT a.`id_ts_badge_assignment`, a.`entity_id`, a.`note_internal`,
                     b.`id_ts_badge`, b.`code`, b.`active`, b.`semantics`,
-                    b.`asserts_maker`,
+                    b.`asserts_maker`, b.`institutional`,
                     b.`display_tone`, b.`display_icon`, b.`position`,
-                    l.`name`, l.`short_description`,
+                    l.`name`, l.`short_description`, l.`institution`,
                     t.`id_ts_badge_attestation`, t.`basis`, t.`approved_at`,
                     t.`expires_at`, t.`withdrawn_at`
                FROM `' . _DB_PREFIX_ . self::TABLE_ASSIGNMENT . '` a

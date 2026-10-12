@@ -101,7 +101,36 @@ final class BadgeDisplayService
      */
     public function forCard(array $badges): array
     {
-        return array_slice(array_values($badges), 0, self::CARD_MAX);
+        /* A badge hanging on the photo as a medal is not said twice on the
+           same card: the pill goes to the next one (owner, 2026-10-12). */
+        $medals = array_column($this->medals($badges), 'id_badge');
+
+        return array_slice(array_values(array_filter($badges, static function ($b) use ($medals) {
+            return !in_array((int) ($b['id_badge'] ?? 0), $medals, true);
+        })), 0, self::CARD_MAX);
+    }
+
+    /**
+     * How many medals hang on one product's photo (owner, 2026-10-12: « two
+     * at most »). The same number on the product page and on a card.
+     */
+    public const MEDAL_MAX = 2;
+
+    /**
+     * The badges that hang on the photo as medals: issued by an institution,
+     * and — since only a claim can be one, and only a published claim
+     * arrives here — verified by TWIZA. The first MEDAL_MAX, in the
+     * catalogue's own order, the same order as every other surface.
+     *
+     * @param array<int, array<string, mixed>> $badges as `forEntity()` returns them
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public function medals(array $badges): array
+    {
+        return array_slice(array_values(array_filter($badges, static function ($b) {
+            return !empty($b['institutional']) && !empty($b['is_verified_claim']) && trim((string) ($b['institution'] ?? '')) !== '';
+        })), 0, self::MEDAL_MAX);
     }
 
     public function __construct(?BadgeRepository $repository = null)
@@ -357,6 +386,10 @@ final class BadgeDisplayService
             'icon_class' => BadgeIcon::cssModifier((string) $row['display_icon']),
             /* Already the answer, so no template ever has to work it out. */
             'is_verified_claim' => BadgeSemantics::requiresAttestation($semantics),
+            /* 2026-10-12 — issued by an institution: a medal on the photo,
+               the institution's short name on it (`medals()`). */
+            'institutional' => !empty($row['institutional']) && BadgeSemantics::requiresAttestation($semantics),
+            'institution' => (string) ($row['institution'] ?? ''),
         ];
     }
 }

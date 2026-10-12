@@ -647,4 +647,61 @@ $r->test('1094. A badge issued by an institution (2026-10-12, owner): only a cla
     }
 });
 
+$r->test('1095. The medals reach the product from the rows already read (step 2, ADR-339): at most two, only verified institutional badges with an institution named, in the catalogue\'s order; the card\'s pill goes to the next badge; a whole page is still ONE query', function (TestRunner $r) {
+    /* Executed against rows held in memory, counting every query. Products
+       7 and 8; badge 95 ONSSA (verified), 96 BIO (verified), 97 a third
+       verified institutional one, 98 descriptive, 99 ONSSA-like but its
+       verification withdrawn (so not published at all). */
+    $row = static function (int $product, int $badge, string $sem, int $inst, string $name, string $institution, ?int $att, ?string $withdrawn = null) {
+        return ['id_ts_badge_assignment' => $product * 100 + $badge, 'entity_id' => $product, 'note_internal' => '', 'id_ts_badge' => $badge, 'code' => 'B' . $badge,
+            'active' => 1, 'semantics' => $sem, 'asserts_maker' => 0, 'institutional' => $inst, 'display_tone' => 'verified', 'display_icon' => 'check', 'position' => 0,
+            'name' => $name, 'short_description' => '', 'institution' => $institution, 'id_ts_badge_attestation' => $att, 'basis' => 'document',
+            'approved_at' => '2026-10-01 00:00:00', 'expires_at' => null, 'withdrawn_at' => $withdrawn];
+    };
+    $rows = [
+        $row(7, 95, 'claim', 1, 'Agréé ONSSA', 'ONSSA', 1),
+        $row(7, 96, 'claim', 1, 'Bio certifié', 'BIO', 2),
+        $row(7, 97, 'claim', 1, 'Troisième', 'X', 3),
+        $row(7, 98, 'descriptive', 0, 'Fait main', '', null),
+        $row(8, 99, 'claim', 1, 'Retiré', 'ONSSA', 4, '2026-10-02 00:00:00'),
+        $row(8, 98, 'descriptive', 0, 'Fait main', '', null),
+    ];
+    $db = new class($rows) extends Db {
+        public $queries = 0;
+        private $rows;
+        public function __construct(array $rows) { $this->rows = $rows; }
+        public function executeS($sql, $array = true, $use_cache = true)
+        {
+            $this->queries++;
+
+            return strpos($sql, 'a.`entity_id` IN (') !== false ? $this->rows : [];
+        }
+    };
+    \Twiza\Badges\Application\BadgeDisplayService::forget();
+    $svc = new \Twiza\Badges\Application\BadgeDisplayService(new \Twiza\Badges\Infrastructure\BadgeRepository($db));
+    $svc->prime('product', [7, 8], 2);
+    $r->assertSame(1, $db->queries, 'two products primed in one query');
+
+    $seven = $svc->forEntity('product', 7, 2);
+    $eight = $svc->forEntity('product', 8, 2);
+    $r->assertSame(1, $db->queries, 'and read back with no other query: the medals cost nothing');
+
+    $m = $svc->medals($seven);
+    $r->assertSame(2, \Twiza\Badges\Application\BadgeDisplayService::MEDAL_MAX, 'two at most (owner, 2026-10-12)');
+    $r->assertSame(['ONSSA', 'BIO'], array_column($m, 'institution'), 'the first two verified institutional badges, in the catalogue\'s order, the third left off');
+    $r->assertSame([], $svc->medals($eight), 'a withdrawn verification hangs nothing; a descriptive badge never does');
+
+    $card = $svc->forCard($seven);
+    $r->assertSame(['Troisième'], array_column($card, 'name'), 'the card\'s pill is not one of its medals: the next badge takes it');
+    $r->assertSame(['Fait main'], array_column($svc->forCard($eight), 'name'), 'with no medal the pill is unchanged');
+
+    $nameless = $seven;
+    $nameless[0]['institution'] = ' ';
+    $r->assertSame(['BIO', 'X'], array_column($svc->medals($nameless), 'institution'), 'a medal with no institution in this language is not hung empty');
+    \Twiza\Badges\Application\BadgeDisplayService::forget();
+
+    $main = strip_php_comments((string) file_get_contents(twiza_badges_dir() . '/twizabadges.php'));
+    $r->assert(strpos($main, "\$params['presentedProduct']['ts_medals'] = \$display->medals(\$badges);") !== false, 'every presented product carries its medals, page and card alike');
+});
+
 exit($r->summary());

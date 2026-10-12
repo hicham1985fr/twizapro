@@ -34,7 +34,7 @@ use Twiza\Badges\Extension\Providers;
 
 class TwizaBadges extends Module
 {
-    public const MODULE_VERSION = '1.7.0';
+    public const MODULE_VERSION = '1.8.0';
 
     /** The back-office screen. */
     public const TAB_CLASS = 'AdminTwizaBadges';
@@ -334,6 +334,9 @@ class TwizaBadges extends Module
 
         $params['presentedProduct']['ts_badges'] = $badges;
         $params['presentedProduct']['ts_badges_card'] = $display->forCard($badges);
+        /* 2026-10-12 — at most two verified institutional badges, hung on
+           the photo as medals; read from the same rows, no query of their own. */
+        $params['presentedProduct']['ts_medals'] = $display->medals($badges);
     }
 
     /**
