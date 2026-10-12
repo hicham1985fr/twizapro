@@ -39,6 +39,19 @@
     {/if}
   </section>
 
+  {* ── 1b · recently viewed, as Etsy opens with it for a returning visitor
+     (owner, 2026-10-12, Marketplace step 5). Empty and hidden here: filled
+     by custom.4.js ▸ recentlyViewed from this browser's own memory of the
+     product pages it opened, and left hidden when there is none or without
+     JavaScript. « Effacer » forgets them. ── *}
+  <section class="tw-mk-sec tw-mk-seen" id="tw-mk-seen" hidden aria-labelledby="tw-mk-seen-h">
+    <div class="tw-mk-seen__head">
+      <h2 class="tw-mk-h2" id="tw-mk-seen-h">{l s='Recently viewed' d='Modules.Twizatags.Shop'}</h2>
+      <button type="button" class="tw-mk-seen__clear">{l s='Clear' d='Modules.Twizatags.Shop'}</button>
+    </div>
+    <ul class="tw-mk-row"></ul>
+  </section>
+
   {* ── 2 · the collections, as big photos ── *}
   {if $tsM.interests}
     <section class="tw-mk-sec">

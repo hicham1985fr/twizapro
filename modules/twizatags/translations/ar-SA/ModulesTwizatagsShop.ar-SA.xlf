@@ -89,6 +89,14 @@
         <source>Collections</source>
         <target>المجموعات</target>
       </trans-unit>
+      <trans-unit id="fd316b7c502381bae53b74d8cf9d7c7df621b0d0" resname="Recently viewed">
+        <source>Recently viewed</source>
+        <target>شاهدتها مؤخراً</target>
+      </trans-unit>
+      <trans-unit id="719ea396ad92e01b4757ec2b93bb1e5f270f771d" resname="Clear">
+        <source>Clear</source>
+        <target>مسح</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

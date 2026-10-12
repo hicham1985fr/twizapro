@@ -861,6 +861,23 @@ $r->test('1025. The catalogue pages follow the mockup — a trail without the in
         'the price is sent as the slider sends it, and « Voir plus » survives a re-render');
     $r->assert(strpos($drawerCss, 'body:not(.tw-drawer-ready) :is(.tw-facet__find,.tw-facet__more,.tw-price){ display:none; }') !== false,
         'without the script every value shows and the slider stays');
+    /* 2026-10-12 — the top of the Marketplace (owner, Marketplace step 5):
+       « Vus récemment » kept in the visitor's own browser, never a price. */
+    $home = $read(twiza_theme_dir() . '/twiza/templates/catalog/_partials/tw-market-home.tpl');
+    $prod = $read(twiza_theme_dir() . '/twiza/templates/catalog/product.tpl');
+    $r->assert(strpos($home, 'id="tw-mk-seen" hidden') !== false && strpos($home, "{l s='Recently viewed' d='Modules.Twizatags.Shop'}") !== false,
+        'the row is drawn hidden, and shows only once the script has something to put in it');
+    $r->assert(strpos($prod, 'id="tw-seen-me"') !== false && strpos($prod, "'price'") === false && strpos($prod, '|json_encode nofilter') !== false,
+        'a product page leaves its id, name, address and photo — never a price that may no longer be true');
+    $r->assert(preg_match("~function recentlyViewed\\(\\).*?localStorage.*?MAX = 12|MAX = 12.*?localStorage~s", $js) === 1
+        && strpos($js, "nm.textContent = x.name") !== false && strpos($js, "localStorage.removeItem(KEY)") !== false,
+        'kept in this browser only, 12 at most, written as text, and « Effacer » forgets them');
+    foreach (['fr-FR' => ['Vus récemment', 'Effacer'], 'ar-SA' => ['شاهدتها مؤخراً', 'مسح']] as $loc => $words) {
+        $xlf = $read(twiza_tags_dir() . "/translations/$loc/ModulesTwizatagsShop.$loc.xlf");
+        foreach ($words as $w) {
+            $r->assert(strpos($xlf, '<target>' . $w . '</target>') !== false, $loc . ' says « ' . $w . ' »');
+        }
+    }
     $r->assert(strpos($js, "btn.addEventListener('click'") === false, 'no listener is left on an element the faceted search replaces');
 
     /* ── AND THE CHANGE REACHES THE VISITOR ── the CDN keeps one copy per

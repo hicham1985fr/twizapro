@@ -6439,3 +6439,39 @@ body.tw-search-shown .tw-sugg{ inset-inline:0; width:auto; max-width:none; }
 .tw-sugg__price{ font-weight:700; font-size:13.5px; }
 .tw-sugg__opt--all{ margin-top:4px; border-top:1px solid var(--line-2); padding-block:12px; font-weight:600; color:var(--accent-deep); }
 .tw-sugg__none{ margin:0; padding:12px 16px; color:var(--muted); font-size:14px; }
+
+/* ============================================================
+   THE TOP OF THE MARKETPLACE (owner, 2026-10-12, Marketplace step 5)
+   ============================================================
+   Polish, not a rebuild: the showcase's product rows speak the new card's
+   language (square photo at the card's radius, the name on two lines, the
+   price in ink with the saving beside it), and « Vus récemment » opens the
+   page for a visitor who has been here before. */
+.tw-mk-sec{ margin-block:40px 0; }
+.tw-mk-card{ gap:6px; color:var(--ink); text-decoration:none; }
+.tw-mk-card:hover{ color:var(--ink); text-decoration:none; }
+.tw-mk-card__photo{ border-radius:var(--radius-sm); box-shadow:none; background:var(--cream); transition:box-shadow .25s var(--ease); }
+.tw-mk-card:hover .tw-mk-card__photo{ box-shadow:0 8px 22px -6px rgba(43,37,30,.28); }
+.tw-mk-card__photo img{ width:100%; height:100%; object-fit:cover; display:block; }
+.tw-mk-card__name{ font-size:14px; line-height:1.4; -webkit-line-clamp:2; color:var(--ink); }
+.tw-mk-card:hover .tw-mk-card__name{ text-decoration:underline; }
+.tw-mk-card__price{ font-size:16px; }
+.tw-mk-card__price strong{ color:var(--ink); font-weight:700; }
+.tw-mk-thumb{ border-radius:var(--radius-sm); }
+.tw-mk-tile__photo{ border-radius:var(--radius-sm); }
+
+.tw-mk-seen[hidden]{ display:none; }
+.tw-mk-seen__head{ display:flex; align-items:baseline; justify-content:space-between; gap:12px; }
+.tw-mk-seen__head .tw-mk-h2{ margin-bottom:12px; }
+.tw-mk-seen__clear{ border:0; background:none; padding:4px 0; color:var(--ink); font-size:14px; font-weight:600;
+  text-decoration:underline; text-underline-offset:3px; cursor:pointer; }
+.tw-mk-seen__clear:hover{ color:var(--accent-deep); }
+.tw-mk-seen__clear:focus-visible{ outline:2px solid var(--accent-deep); outline-offset:2px; }
+.tw-mk-seen .tw-mk-row{ grid-auto-columns:clamp(130px,12vw,170px); }
+/* PrestaShop pads every thumbnail to a square with WHITE: on the cream frame
+   each card was a white box inside a cream one, of a different size every
+   time. `darken` keeps the darker of photo and frame per pixel, so the white
+   padding takes the cream and the photograph itself is untouched (the same
+   blend the theme uses for BO photos on bands). */
+:is(.twiza-home,.products) .product__media img,
+.tw-mk-card__photo img{ mix-blend-mode:darken; }

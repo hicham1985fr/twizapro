@@ -1120,6 +1120,77 @@
   }
 
   /* ---------------------------------------------------------------
+     « Vus récemment » (owner, 2026-10-12, Marketplace step 5).
+     A product page leaves its id, name, address and photo in a
+     <script type="application/json" id="tw-seen-me"> (catalog/product.tpl);
+     this keeps the last 12 in THIS browser's localStorage and draws them on
+     the Marketplace. Nothing leaves the browser; « Effacer » forgets them.
+     Storage can be refused (private mode, a full quota): then there is
+     simply no row.
+     --------------------------------------------------------------- */
+  function recentlyViewed() {
+    var KEY = 'tw-seen', MAX = 12;
+
+    function load() {
+      try {
+        var v = JSON.parse(window.localStorage.getItem(KEY) || '[]');
+        return Array.isArray(v) ? v : [];
+      } catch (e) { return []; }
+    }
+    function save(list) {
+      try { window.localStorage.setItem(KEY, JSON.stringify(list)); } catch (e) {}
+    }
+
+    var me = document.getElementById('tw-seen-me');
+    if (me) {
+      try {
+        var p = JSON.parse(me.textContent || '{}');
+        if (p && p.id && p.url) {
+          var list = load().filter(function (x) { return x && x.id !== p.id; });
+          list.unshift({ id: p.id, name: String(p.name || ''), url: String(p.url), img: String(p.img || '') });
+          save(list.slice(0, MAX));
+        }
+      } catch (e) {}
+    }
+
+    var sec = document.getElementById('tw-mk-seen');
+    if (!sec) return;
+    var row = sec.querySelector('.tw-mk-row');
+    var items = load().filter(function (x) { return x && x.url && /^https?:\/\//.test(x.url); });
+    if (!row || !items.length) return;
+
+    items.forEach(function (x) {
+      var li = document.createElement('li');
+      var a = document.createElement('a');
+      a.className = 'tw-mk-card';
+      a.href = x.url;
+      var ph = document.createElement('span');
+      ph.className = 'tw-mk-card__photo';
+      if (/^https?:\/\//.test(x.img)) {
+        var im = document.createElement('img');
+        im.src = x.img; im.alt = ''; im.loading = 'lazy';
+        ph.appendChild(im);
+      }
+      var nm = document.createElement('span');
+      nm.className = 'tw-mk-card__name';
+      nm.dir = 'auto';
+      nm.textContent = x.name;
+      a.appendChild(ph);
+      a.appendChild(nm);
+      li.appendChild(a);
+      row.appendChild(li);
+    });
+    sec.hidden = false;
+
+    var clear = sec.querySelector('.tw-mk-seen__clear');
+    if (clear) clear.addEventListener('click', function () {
+      try { window.localStorage.removeItem(KEY); } catch (e) {}
+      sec.hidden = true;
+      row.textContent = '';
+    });
+  }
+
+  /* ---------------------------------------------------------------
      Facet accordions — mockup ex_twiza.jpeg (2026-10-02).
      The template (themes/twiza/modules/ps_facetedsearch/…/facets.tpl) renders
      each facet title as a <button aria-expanded aria-controls> and the list
@@ -1225,6 +1296,7 @@
     facetAccordion();
     facetLogic();
     searchSuggest();
+    recentlyViewed();
     badgeFit();
   });
 })();

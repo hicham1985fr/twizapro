@@ -43,6 +43,15 @@
   {else}{assign var=twBadgeLabel value='Ce que TWIZA dit de ce produit'}{/if}
   {include file='module:twizabadges/views/templates/hook/badges.tpl'
            badges=$product.ts_badges|default:[] label=$twBadgeLabel}
+
+  {* « Vus récemment » (owner, 2026-10-12, Marketplace step 5): what the
+     Marketplace needs to show this product again — id, name, address,
+     photo. custom.4.js ▸ recentlyViewed keeps it in THIS browser only
+     (localStorage, 12 at most); nothing is sent anywhere. No price: a price
+     remembered for weeks would be a price that may no longer be true.
+     json_encode escapes « / », so no name can close this <script>. *}
+  {if $product.cover}{assign var=twSeenImg value=$product.cover.bySize.medium_default.url|default:$product.cover.bySize.home_default.url}{else}{assign var=twSeenImg value=''}{/if}
+  <script type="application/json" id="tw-seen-me">{['id' => $product.id|intval, 'name' => $product.name, 'url' => $product.url, 'img' => $twSeenImg]|json_encode nofilter}</script>
 {/block}
 
 {block name='product_accessories' prepend}
