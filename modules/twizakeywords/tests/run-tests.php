@@ -415,4 +415,71 @@ $r->test('1055. Arabic search: a word with ع or ء is searched as the index hol
         'upgrade 1.1.0 installs it once — a fresh install gets it from Module::install()');
 });
 
+$r->test('1056. Suggestions under the search box: Arabic stays Arabic, a word meets its fragment, the answer is read-only JSON and the theme draws it as a combobox (owner, 2026-10-12, Marketplace step 4)', function (TestRunner $r) {
+    require_once twiza_keywords_dir() . '/src/Domain/SuggestMatch.php';
+    $M = \Twiza\Keywords\Domain\SuggestMatch::class;
+
+    $r->assertSame('metal', $M::fold('Métal'), 'case and accents set aside');
+    $r->assertSame('زربيه', $M::fold('زربيّة'), 'the shadda goes and ة is ه — still Arabic, not « zrbyt »');
+    $r->assertSame('اركان', $M::fold('أركان'), 'أ is ا');
+    $r->assertSame($M::fold('أَرْكَان'), $M::fold('اركان'), 'the short vowels a shopper never types do not count');
+    $r->assert($M::isArabic('زربية') && !$M::isArabic('tapis'), 'the script of what was typed is told apart');
+
+    $r->assertSame(3, $M::score('tap', 'Tapis & Textile'), 'the label begins with it');
+    $r->assertSame(2, $M::score('tex', 'Tapis & Textile'), 'one of its words does');
+    $r->assertSame(1, $M::score('xti', 'Tapis & Textile'), 'it is inside');
+    $r->assertSame(0, $M::score('cuir', 'Tapis & Textile'), 'or not at all');
+    $r->assertSame(0, $M::score('', 'Tapis'), 'an empty fragment meets nothing');
+
+    $svc = (string) file_get_contents(twiza_keywords_dir() . '/src/Application/SuggestionService.php');
+    $code = strip_php_comments($svc);
+    foreach (['INSERT', 'UPDATE', 'DELETE', 'REPLACE'] as $verb) {
+        $r->assert(stripos($code, $verb . ' ') === false, 'the suggestions never ' . $verb);
+    }
+    $r->assert(strpos($code, '\\Search::find(') !== false, 'products come from the shop\'s own search — the results page\'s, fuzzy included');
+    $r->assert(strpos($code, "ps.`active` = 1") !== false && strpos($code, "(int) \$row['n'] < 1") !== false,
+        'only active products, and never a category with none');
+    $r->assert(strpos($code, 'isset($taken[$key])') !== false && strpos($code, '$byName') !== false,
+        'a word that repeats a category is dropped, and one line per category name');
+
+    $ctl = strip_php_comments((string) file_get_contents(twiza_keywords_dir() . '/controllers/front/suggest.php'));
+    $r->assert(strpos($ctl, '$this->ajax = true;') !== false && strpos($ctl, "parent::__construct();") < strpos($ctl, '$this->ajax = true;'),
+        'the answer is JSON whatever the URL says — set after FrontController reads `ajax` from the request');
+    $r->assert(strpos($ctl, 'application/json') !== false && strpos($ctl, 'noindex') !== false, 'served as JSON, never indexed');
+
+    /* 1.2.0 — typo tolerance (PS_SEARCH_FUZZY on) corrects a TYPO, not any
+       word: PrestaShop alone accepted 8 edits, and « xqzw » found 156
+       products. Measured after: xqzw and qwerty → nothing; tapsi → tapis,
+       argna → argan, zrbyh → zrbyt. TwizaSearchUnderTest is the override,
+       loaded by test 1055. */
+    if (class_exists('TwizaSearchUnderTest', false)) {
+        $r->assertSame(1, TwizaSearchUnderTest::twizaTypoBudget('xqzw'), 'four letters may cost one edit — « xqzw » is 3 from « trz » and is not corrected');
+        $r->assertSame(2, TwizaSearchUnderTest::twizaTypoBudget('tapsi'), 'five to eight may cost two — a swap, « tapsi » → tapis');
+        $r->assertSame(3, TwizaSearchUnderTest::twizaTypoBudget('bijouterie'), 'longer words three');
+    }
+    $ov = strip_php_comments((string) file_get_contents(twiza_keywords_dir() . '/override/classes/Search.php'));
+    $r->assert(strpos($ov, 'parent::findClosestWeightestWord($context, $queryString)') !== false
+        && strpos($ov, 'levenshtein($closest, (string) $queryString) <= self::twizaTypoBudget') !== false,
+        'PrestaShop chooses the closest word; the override only refuses one that is not a typo of it');
+    $up12 = (string) file_get_contents(twiza_keywords_dir() . '/upgrade/upgrade-1.2.0.php');
+    $r->assert(strpos($up12, "\$module->removeOverride('Search')") !== false && strpos($up12, "\$module->addOverride('Search')") !== false
+        && strpos($up12, "'twizaTypoBudget') !== false") !== false,
+        'upgrade 1.2.0 replaces the installed override once');
+
+    $theme = dirname(twiza_keywords_dir(), 2) . '/themes/twiza';
+    $tpl = (string) @file_get_contents($theme . '/modules/ps_searchbar/ps_searchbar.tpl');
+    $js = (string) @file_get_contents($theme . '/assets/js/custom.4.js');
+    if ($tpl !== '' && $js !== '') {
+        $r->assert(strpos($tpl, "getModuleLink('twizakeywords', 'suggest')") !== false && strpos($tpl, 'type="search"') !== false,
+            'the box asks this endpoint, and is not the type="text" ps_searchbar\'s own autocomplete binds');
+        foreach (['Recherches suggérées', 'عمليات بحث مقترحة', 'Catégories', 'الأصناف', 'Créations', 'منتجات', 'Voir les %n% résultats', 'عرض كل النتائج (%n%)'] as $label) {
+            $r->assert(strpos($tpl, $label) !== false, 'the box says « ' . $label . ' »');
+        }
+        $r->assert(preg_match("~function searchSuggest\\(\\).*?setAttribute\\('role', 'combobox'\\).*?aria-activedescendant.*?'Escape'~s", $js) === 1,
+            'a combobox: the input owns the list, arrows move, Escape closes');
+        $r->assert(strpos($js, 'innerHTML') === false || preg_match('~function searchSuggest\(\)(?:(?!function facetAccordion).)*innerHTML~s', $js) !== 1,
+            'nothing the server sends is parsed as HTML');
+    }
+});
+
 exit($r->summary());

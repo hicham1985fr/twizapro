@@ -40,7 +40,7 @@ use Twiza\Keywords\Infrastructure\VocabularySeeder;
 
 class TwizaKeywords extends Module
 {
-    public const MODULE_VERSION = '1.1.0';
+    public const MODULE_VERSION = '1.2.0';
 
     public const TAB_CLASS = 'AdminTwizaKeywords';
 

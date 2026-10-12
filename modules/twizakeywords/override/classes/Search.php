@@ -23,6 +23,14 @@
  * letters, put back after. The query then reads what the index already holds
  * — no reindex, and nothing changes for any other script.
  *
+ * 1.2.0 (2026-10-12, owner: Marketplace step 4, « تحمّل الأخطاء البسيطة »):
+ * PS_SEARCH_FUZZY is on, and PrestaShop's own fuzzy match accepts any
+ * indexed word within 8 edits of what was typed — measured: « xqzw » found
+ * 156 products. findClosestWeightestWord() now keeps PrestaShop's choice
+ * only when it is a TYPO of it: 1 edit for a word of up to 4 letters, 2 up
+ * to 8, 3 beyond (a swap of two letters costs 2) (« tapsi » → tapis, « zrbyh » → zrbyt). Anything further
+ * is not corrected, and the visitor gets the no-results page.
+ *
  * @license Proprietary
  */
 class Search extends SearchCore
@@ -39,5 +47,24 @@ class Search extends SearchCore
         $sanitized = parent::sanitize(strtr($string, self::$twizaMarks), $id_lang, $indexation, $iso_code, $keepHyphens);
 
         return strtr((string) $sanitized, array_flip(self::$twizaMarks));
+    }
+
+    /** The edits a typo may cost, by the length of the word typed. */
+    public static function twizaTypoBudget(string $word): int
+    {
+        $length = strlen($word);
+
+        return $length <= 4 ? 1 : ($length <= 8 ? 2 : 3);
+    }
+
+    public static function findClosestWeightestWord($context, $queryString)
+    {
+        $closest = parent::findClosestWeightestWord($context, $queryString);
+
+        if (!is_string($closest) || $closest === '') {
+            return $closest;
+        }
+
+        return levenshtein($closest, (string) $queryString) <= self::twizaTypoBudget((string) $queryString) ? $closest : '';
     }
 }
