@@ -9543,3 +9543,17 @@ What followed, by the owner's choice when asked:
     scripts after.
   - **Data seen, not touched:** many products have French names in Arabic
     (product_lang id_lang 3), so Arabic suggestions show French names.
+- **Step 5 — the top of the Marketplace** (accepted and live, 2026-10-12),
+  polish, not a rebuild:
+  1. « Vus récemment » / « شاهدتها مؤخراً » under the hero for a visitor who
+     has opened product pages: each product page leaves id, name, address
+     and photo (no price — one remembered for weeks may no longer be true);
+     custom.4.js keeps the last 12 in that browser's localStorage only and
+     « Effacer » forgets them. Hidden when empty or without JavaScript.
+  2. « Les plus demandés » and the other showcase rows take the new card's
+     look: square photo at the card's radius, name on two lines, price in
+     ink.
+  3. PrestaShop pads every thumbnail to a square with white; on the cream
+     frame each card was a white box of a different size. `mix-blend-mode:
+     darken` gives the padding the frame's cream and leaves the photo as it
+     is (cards and showcase rows).
