@@ -4819,6 +4819,49 @@ class Twizacontent extends Module
      * A slot declared with an empty default resolves to '' rather than to the
      * image directory, so a template can test it.
      */
+    /**
+     * The home hero goes FULL FRAME — the photo under the whole hero, a dark
+     * veil from the text side, the text in white — only when every slide can
+     * fill a landscape frame sharply: wider than tall by at least 1.3, and at
+     * least HERO_FULL_MIN_WIDTH pixels wide. The owner chose that look on
+     * 2026-10-12 « after uploading landscape photos »; the three slides then
+     * were portrait (896×1194, 1200×1600, 1080×1350), and stretched across a
+     * 1440×787 frame they blurred and lost two thirds of their height. So it
+     * switches itself on with the photos, and the « Accueil » tab says why it
+     * is not on yet.
+     *
+     * @return array{on: bool, slides: array<string, array{w: int, h: int, fits: bool}>}
+     */
+    const HERO_FULL_MIN_WIDTH = 1920;
+
+    public function heroFullFrame($iso)
+    {
+        $imgMap = json_decode((string) Configuration::get('TWIZA_HOME_IMG'), true) ?: [];
+        $dir = _PS_MODULE_DIR_ . $this->name . '/uploads/home/';
+        $out = ['on' => true, 'slides' => []];
+
+        foreach (['hero1', 'hero2', 'hero3'] as $slot) {
+            $path = '';
+            foreach ([$this->imgVariantKey($slot, $iso), $slot] as $key) {
+                if (!empty($imgMap[$key]) && file_exists($dir . $imgMap[$key])) {
+                    $path = $dir . $imgMap[$key];
+                    break;
+                }
+            }
+            if ($path === '') {
+                $path = _PS_ALL_THEMES_DIR_ . 'twiza/assets/img/twiza/' . $this->themeImgTwin(self::HOME_IMG_SLOTS[$slot], $iso);
+            }
+            $size = is_file($path) ? @getimagesize($path) : false;
+            $w = $size ? (int) $size[0] : 0;
+            $h = $size ? (int) $size[1] : 0;
+            $fits = $w >= self::HERO_FULL_MIN_WIDTH && $h > 0 && $w >= $h * 1.3;
+            $out['slides'][$slot] = ['w' => $w, 'h' => $h, 'fits' => $fits];
+            $out['on'] = $out['on'] && $fits;
+        }
+
+        return $out;
+    }
+
     private function resolveImg($sub, $slot, $default, $imgMap, $iso = null)
     {
         if ($iso === null) {
@@ -5359,6 +5402,8 @@ class Twizacontent extends Module
         foreach (self::HOME_IMG_SLOTS as $slot => $default) {
             $data[$slot . '_img'] = $this->resolveImg('home', $slot, $default, $imgMap, $iso);
         }
+        // see heroFullFrame(): the full-frame hero waits for landscape photos
+        $data['hero_full'] = $this->heroFullFrame($iso)['on'];
 
         // « Acheter par univers » — live, so the rail grows on its own as
         // categories gain products. Same source as the Univers page.
@@ -5466,7 +5511,11 @@ class Twizacontent extends Module
         $imgMeta = $this->homeImageMeta();
         $imgMap = json_decode(Configuration::get('TWIZA_HOME_IMG'), true) ?: [];
 
+        $hero = $this->heroFullFrame($this->isoOf((int) $langs[0]['id_lang']));
         foreach ($groups as &$g) {
+            if (in_array('hero1', $g['images'], true)) {
+                $g['note'] = $this->heroFullNote($hero);
+            }
             $imgs = [];
             foreach ($g['images'] as $slot) {
                 $imgs[] = $this->boImageField('home', $slot, isset($imgMeta[$slot]) ? $imgMeta[$slot] : $slot, isset(self::HOME_IMG_SLOTS[$slot]) ? self::HOME_IMG_SLOTS[$slot] : '', $imgMap);
@@ -5488,6 +5537,26 @@ class Twizacontent extends Module
         ]);
 
         return $this->display(__FILE__, 'views/templates/admin/configure.tpl');
+    }
+
+    /** What the « Accueil » tab says about the full-frame hero. */
+    private function heroFullNote(array $hero)
+    {
+        if ($hero['on']) {
+            return $this->l('Photo plein cadre : ACTIVE. Les trois photos sont horizontales et assez grandes, la photo occupe tout le héro.');
+        }
+        $missing = [];
+        foreach ($hero['slides'] as $slot => $sz) {
+            if (!$sz['fits']) {
+                $missing[] = sprintf($this->l('diapo %s : %s×%s'), substr($slot, -1), $sz['w'], $sz['h']);
+            }
+        }
+
+        return sprintf(
+            $this->l('Photo plein cadre : en attente. Elle s’active toute seule quand les trois diapos sont horizontales et larges d’au moins %s px (idéal 2400×1350). À remplacer : %s.'),
+            self::HERO_FULL_MIN_WIDTH,
+            implode(', ', $missing)
+        );
     }
 
     /** The theme's original homepage copy (FR + AR). Ported from index.tpl. */
