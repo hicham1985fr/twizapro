@@ -9940,3 +9940,42 @@ nothing will appear on the shop until one is verified.
 
      Product, badges and attestations were deleted after: 0 left. Test
      1096; all 7 module suites pass.
+- **Step 4 — the medal on the cards** (accepted and live, 2026-10-12):
+  1. The same partial at `size='card'`, printed in `tw-product-card.tpl`
+     right after the heart. It is the ONE card template on the site: every
+     listing, search, homepage row and module slider goes through
+     `miniatures/product.tpl` to it, and test 1097 counts a single
+     `data-wish=` across the theme and every module. So no surface is
+     missed.
+  2. **Placement.** The top corner opposite the heart (the heart sits
+     inline-end, the medals inline-start).
+  3. **Size and name.** The disc is 46px, and 42px under 576px. It carries
+     the institution's name alone; the symbol stays on the product page,
+     where there is room for it. A name breaks only at a space, so
+     « ONSSA » is never « ONS / SA ».
+  4. **The sentence** hangs from the GROUP's start, not from its own medal.
+     Under 576px it is at most 132px wide, so it stays inside the narrowest
+     card measured (152px, a 360px screen with two columns). The card's
+     media clips anything wider.
+  5. A page-wide `{counter}` keeps tooltip ids unique, since a product may
+     appear in two rows of one page.
+  6. **How it was seen without publishing anything.** A card only lists an
+     ACTIVE product, and activating a TEST product with a verified ONSSA
+     claim would have published a false certification on a public shop.
+     Instead:
+     - the partial was rendered on the server from the hidden TEST
+       product's real medals;
+     - its output was inserted, in the browser only, right after the heart
+       of the first four Marketplace cards.
+
+     Measured in FR and AR at 1200, 768, 390 and 360px:
+     - every disc is inside its photo;
+     - no overlap with the heart (11px of clearance at 360px with two
+       medals);
+     - every name is on one line;
+     - the focused sentence is inside the card;
+     - axe-core: no violation.
+  7. The live home page, Marketplace and search still render their cards
+     (11 / 48 / 48) with no medal, since no real product carries a verified
+     institutional badge. The TEST product was deleted after: 0 left.
+     Test 1097; all 7 module suites pass.
