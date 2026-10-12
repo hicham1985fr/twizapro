@@ -9630,3 +9630,44 @@ What followed, by the owner's choice when asked:
   héritage (the engine takes the tags back); tags before:
   ../twiza-tools/backups/type-words-before-20261012.json. Script:
   ../twiza-tools/type-words-20261012.php.
+
+### ADR-338 — Product templates: a new module, twizatemplates, in five approved steps
+
+- **Status:** step 1 accepted and live on twiza.pro (2026-10-12). Nothing
+  transferred to twiza.ma.
+- **Context:** owner, 2026-10-12: many products share their category, Type,
+  collections and badges; a TEMPLATE should set them once, and the person
+  creating a product fill only what differs (price, photos…).
+- **Owner's answers:** a template is chosen in a screen of its own AND in
+  PrestaShop's product page; it carries categories and collections, Type and
+  the other features, descriptive badges, base texts and fixed settings,
+  EVERY part optional; it is COPIED once onto a product — the product keeps
+  the record, and « Réappliquer » brings a changed template back after a
+  preview; it can be applied to existing products with a preview and undo.
+- **Steps:** 1 the templates themselves; 2 « Nouveau produit depuis un
+  modèle »; 3 the field in the product page; 4 bulk apply / re-apply with
+  preview and undo; 5 tests, FR/AR, review.
+- **Step 1, built:**
+  1. Module `twizatemplates` 1.0.0 — four tables of its own
+     (`ts_product_template`, `_lang`, `_item`, `_product`), « Catalogue ▸
+     Modèles de produits » just after « Produits », rights copied from
+     « Produits », FR/AR.
+  2. A template: names FR/AR (required), on/off, default and other
+     categories, collections, one value per feature, badges, summary and
+     description FR/AR (plain text), tax / visibility / condition / weight.
+     Anything left empty is « not set » and will not touch a product.
+  3. « Créer depuis un produit » (ID or reference) fills the form from an
+     existing product — categories, features, collections, badges, settings,
+     never its name, price, photos or texts — to be named, trimmed and saved.
+  4. Boundaries: twizatemplates names no other module's table. It creates
+     the hook `actionTwizaTemplateElements`; twizabadges 1.5.0 answers with
+     the badges a template may give (descriptive, product-scoped, asserting
+     no maker — never a claim such as ONSSA), twizatags 1.4.0 with the
+     collections (through TagCatalogueService, so the family's shelves
+     follow). A provider that does not answer is shown as missing, never as
+     « none ».
+  5. Tests 1080–1084 (twizatemplates); all seven suites pass. A trial
+     template made from product 1244 proved the round trip and was deleted.
+  - **Installing a module with its own translations needs PrestaShop's
+    container rebuilt** (var/cache/prod) — until then its screen speaks
+    English.
