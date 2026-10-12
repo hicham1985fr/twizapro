@@ -704,4 +704,32 @@ $r->test('1095. The medals reach the product from the rows already read (step 2,
     $r->assert(strpos($main, "\$params['presentedProduct']['ts_medals'] = \$display->medals(\$badges);") !== false, 'every presented product carries its medals, page and card alike');
 });
 
+$r->test('1096. The medal on the product page\'s photo (step 3, ADR-339): one partial that decides nothing, a sentence for each medal (« Agréé ONSSA — vérifié par TWIZA ») shown on hover and focus, hung at the corner opposite PrestaShop\'s flags with logical properties only, and still for anyone who asked for less motion', function (TestRunner $r) {
+    $tpl = (string) file_get_contents(twiza_badges_dir() . '/views/templates/hook/medals.tpl');
+    $code = preg_replace('~\{\*.*?\*\}~s', '', $tpl);
+    foreach (['semantics', 'institutional', 'attestation', 'published'] as $word) {
+        $r->assert(strpos($code, $word) === false, 'the partial decides nothing: no « ' . $word . ' »');
+    }
+    $r->assert(strpos($code, '{if !empty($medals)}') !== false, 'no medal, no markup');
+    $r->assert(strpos($code, 'aria-labelledby="{$twMedalId') !== false && strpos($code, 'role="tooltip" id="{$twMedalId') !== false, 'each medal is named by its sentence');
+    $r->assert(substr_count($code, 'aria-hidden="true"') === 2 && strpos($code, 'tabindex="0"') !== false, 'the disc and ribbon are decoration; the medal takes focus, so a tap shows its words');
+    $r->assert(substr_count($code, "|escape:'html':'UTF-8'") >= 7, 'every value printed is escaped');
+
+    $theme = dirname(twiza_badges_dir(), 2) . '/themes/twiza';
+    $page = (string) file_get_contents($theme . '/templates/catalog/product.tpl');
+    $r->assert(strpos($page, "{block name='product_cover_thumbnails' append}") !== false
+        && strpos($page, "medals=\$product.ts_medals|default:[]") !== false, 'the product page appends it to classic\'s cover block, never rewriting the cover');
+    foreach (['Certifications vérifiées par TWIZA', 'vérifié par TWIZA', 'شهادات تحقّقت منها تويزا', 'تحقّقت منها تويزا'] as $words) {
+        $r->assert(strpos($page, $words) !== false, 'FR/AR: « ' . $words . ' »');
+    }
+
+    $css = (string) file_get_contents($theme . '/assets/css/twiza.4.css');
+    $from = strpos($css, '/* ── MEDALS');
+    $block = substr($css, (int) $from, (int) strpos($css, 'RECHERCHE SANS RÉSULTAT', (int) $from) - (int) $from);
+    $r->assert($from !== false && strpos($block, 'inset-inline-end:') !== false, 'hung inline-end, opposite the flags');
+    $r->assert(preg_match('~(^|[;{\s])(left|right|margin-left|margin-right|padding-left|padding-right)\s*:~m', $block) !== 1, 'logical properties only: Arabic mirrors by itself');
+    $r->assert(strpos($block, '@media (prefers-reduced-motion: no-preference)') !== false, 'the sway only for whoever did not ask for less motion');
+    $r->assert(strpos($block, '.tw-medal:focus .tw-medal__tip') !== false && strpos($block, '.tw-medal:focus-visible .tw-medal__disc') !== false, 'focus shows the words and a ring');
+});
+
 exit($r->summary());
