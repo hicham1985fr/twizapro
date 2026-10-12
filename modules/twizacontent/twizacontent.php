@@ -1271,7 +1271,7 @@ class Twizacontent extends Module
             $universes = isset($figures['universes']) ? (string) $figures['universes'] : '';
 
             /* Position par position, comme le gabarit les lit : univers, puis
-               artisans (retiré), puis territoires. */
+               artisans (écrit à la main), puis territoires. */
             $rebuilt = [];
 
             foreach (array_values((array) $out['stats']) as $i => $row) {
@@ -1283,8 +1283,14 @@ class Twizacontent extends Module
                     continue;
                 }
 
+                /* « artisans » : revenu le 2026-10-12 à la demande du propriétaire
+                   (« 600+ Artisans », comme sur twiza.ma). Aucune source ne compte une
+                   personne : c'est le nombre ÉCRIT dans l'onglet « Nos univers »
+                   (Chiffres clés), tel quel — la parole du propriétaire. */
                 if ($i === 1) {
-                    continue;   /* « artisans » : aucune source, aucun nombre */
+                    $rebuilt[] = $row;
+
+                    continue;
                 }
 
                 if ($i === 2 && isset($measured['n_territoires'])) {
