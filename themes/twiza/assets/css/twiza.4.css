@@ -6531,3 +6531,12 @@ body.lang-rtl .twiza-home .hero--full .hero__badge{ right:auto; left:6%; }
   .twiza-home .hero--full .hero__badge,
   body.lang-rtl .twiza-home .hero--full .hero__badge{ display:none; }
 }
+/* The landscape slides of 2026-10-12 hold the real photo, sharp, on the side
+   away from the text (42% of the frame), and a blurred enlargement of it
+   elsewhere. Under the text on a desktop that is invisible; in the phone's
+   band it was half the picture. So the band zooms onto the sharp side —
+   right in French, left in Arabic. */
+@media (max-width:1080px){
+  .twiza-home .hero--full .hero__slide{ transform:scale(2.3); transform-origin:right center; }
+  body.lang-rtl .twiza-home .hero--full .hero__slide{ transform-origin:left center; }
+}
