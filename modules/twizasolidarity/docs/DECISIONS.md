@@ -9598,3 +9598,15 @@ What followed, by the owner's choice when asked:
   index.tpl then adds `.hero--full`. On a phone the photo becomes a 16:10
   band above the text. The « Accueil » tab states whether it is on and which
   slide blocks it. Nothing changes until the photos are uploaded.
+- **Same day — switched on with the existing photos** (owner: « هل يمكنك
+  استعمال الصور الحالية بعد إعادة ضبط قياسها »). Each portrait slide was
+  turned into a 2400×1350 landscape frame WITHOUT inventing anything: the
+  photo itself, sharp, at the frame's height (scale 1.13, 0.84, 1.0) on the
+  side away from the text, over an enlarged, blurred, darkened copy of the
+  same photo, with a 220px soft seam — one per language (photo right in
+  French, left in Arabic), uploaded as the « Accueil » tab's per-language
+  slides `hero{1,2,3}__{fr,ar}`. `heroFullFrame()` now reads 2400×1350
+  everywhere, so the full-frame hero is on. On a phone the band zooms ×2.3
+  onto the sharp side. Tool: ../twiza-tools/hero-landscape.php <src> <out>
+  <right|left>. The original slides are untouched; to go back, restore
+  `TWIZA_HOME_IMG` from ../twiza-tools/backups/TWIZA_HOME_IMG-before-hero-landscape-20261012.json.
