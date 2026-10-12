@@ -601,4 +601,50 @@ $r->test('1093. A deleted product takes its badges with it — every one through
         && strpos((string) file_get_contents(twiza_badges_dir() . '/upgrade/upgrade-1.6.0.php'), "registerHook('actionProductDelete')") !== false, '1.6.0 registers it on a shop already installed');
 });
 
+$r->test('1094. A badge issued by an institution (2026-10-12, owner): only a claim, only one a product can carry, its institution named in every language that names it — refused otherwise, with the reason; stored in its own column and words; watched by two integrity checks', function (TestRunner $r) {
+    require_once __DIR__ . '/InMemoryDb.php';
+    $svc = new \Twiza\Badges\Application\BadgeCatalogueService(new \Twiza\Badges\Infrastructure\BadgeRepository(new InMemoryDb([])));
+    $base = ['code' => 'CERT-TEST', 'entity_scope' => 3, 'semantics' => 'claim', 'display_tone' => 'verified', 'display_icon' => 'check', 'institutional' => true,
+        'translations' => [2 => ['name' => 'Agréé', 'institution' => 'ONSSA'], 3 => ['name' => 'معتمد', 'institution' => 'أونسا']]];
+    $r->assertSame('', $svc->refuse($base), 'a claim a product can carry, named in both languages, is accepted');
+
+    $cases = [
+        'Only a claim can be issued by an institution: its word is never shown before TWIZA has verified it.' => ['semantics' => 'descriptive'],
+        'A badge issued by an institution hangs on a product\'s photo, so a product must be able to carry it.' => ['entity_scope' => 2],
+        'Give the institution\'s short name in every language that names the badge.' => ['translations' => [2 => ['name' => 'Agréé', 'institution' => 'ONSSA'], 3 => ['name' => 'معتمد', 'institution' => ' ']]],
+        'An institution\'s short name is 24 characters at most.' => ['translations' => [2 => ['name' => 'Agréé', 'institution' => str_repeat('O', 25)], 3 => ['name' => 'معتمد', 'institution' => 'أونسا']]],
+    ];
+
+    foreach ($cases as $why => $change) {
+        $r->assertSame($why, $svc->refuse(array_merge($base, $change)), '« ' . $why . ' »');
+    }
+
+    $plain = array_merge($base, ['semantics' => 'descriptive', 'institutional' => false, 'translations' => [2 => ['name' => 'Fait main']]]);
+    $r->assertSame('', $svc->refuse($plain), 'a badge that is not institutional needs no institution');
+
+    $dir = twiza_badges_dir();
+    $sql = (string) file_get_contents($dir . '/sql/install.sql');
+    $r->assert(strpos($sql, '`institutional` TINYINT(1) UNSIGNED NOT NULL DEFAULT 0') !== false && strpos($sql, '`institution` VARCHAR(24) NOT NULL DEFAULT \'\'') !== false, 'a fresh install has both columns, empty by default');
+    $up = (string) file_get_contents($dir . '/upgrade/upgrade-1.7.0.php');
+    $r->assert(strpos($up, 'SHOW COLUMNS FROM') !== false && strpos($up, 'UPDATE') === false, '1.7.0 adds them only when missing, and marks no badge: which is institutional is a catalogue decision');
+
+    $repo = strip_php_comments((string) file_get_contents($dir . '/src/Infrastructure/BadgeRepository.php'));
+    $r->assert(substr_count($repo, "'institutional' =>") >= 1 && strpos($repo, "\$values['institutional']") !== false && strpos($repo, "'institution' => pSQL(trim(") !== false, 'written on create, update and with the words');
+    $ctl = (string) file_get_contents($dir . '/controllers/admin/AdminTwizaBadgesController.php');
+    $r->assert(strpos($ctl, "Tools::getValue('ts_institutional')") !== false && strpos($ctl, "Tools::getValue('ts_institution_' . \$idLang") !== false, 'read from the badges screen');
+
+    $chk = (string) file_get_contents($dir . '/src/Infrastructure/BadgeIntegrityRepository.php');
+    foreach (['badge_institutional_not_claim' => 'SEVERITY_ERROR', 'badge_institutional_without_institution' => 'SEVERITY_WARNING'] as $key => $sev) {
+        $r->assert(strpos($chk, "\$this->count('" . $key . "', self::" . $sev) !== false, $key . ' is checked, as ' . $sev);
+        $r->assert(strpos((string) file_get_contents($dir . '/../twizasolidarity/src/Service/DiagnosticsService.php'), "'" . $key . "' =>") !== false, $key . ' has its words on the diagnostics screen');
+    }
+
+    foreach (['fr-FR', 'ar-SA'] as $loc) {
+        $x = (string) file_get_contents($dir . "/translations/$loc/ModulesTwizabadgesAdmin.$loc.xlf");
+        foreach (array_keys($cases) as $s) {
+            $r->assert(strpos($x, 'id="' . sha1($s) . '"') !== false, "$loc: « $s »");
+        }
+    }
+});
+
 exit($r->summary());

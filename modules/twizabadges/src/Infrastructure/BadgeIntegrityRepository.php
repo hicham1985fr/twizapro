@@ -114,6 +114,8 @@ final class BadgeIntegrityRepository
         $checks[] = $this->attestationOnDescriptiveBadge();
         $checks[] = $this->twoLiveAttestations();
         $checks[] = $this->attestationsEnding();
+        $checks[] = $this->institutionalNotClaim();
+        $checks[] = $this->institutionalWithoutInstitution();
 
         return $checks;
     }
@@ -375,6 +377,61 @@ final class BadgeIntegrityRepository
             'sample' => $sample,
             'target' => self::TARGET,
         ];
+    }
+
+    /**
+     * 2026-10-12 — a badge issued by an institution hangs as a medal on the
+     * product's photo, and only once TWIZA has verified it. A DESCRIPTIVE
+     * one marked institutional would publish an institution's word nobody
+     * checked: `refuse()` makes that impossible, so finding one means the
+     * catalogue was written around the service. An ERROR.
+     *
+     * @return array<string, mixed>
+     */
+    private function institutionalNotClaim(): array
+    {
+        if (!$this->columnExists(BadgeRepository::TABLE, 'institutional')) {
+            return $this->result('badge_institutional_not_claim', self::SEVERITY_ERROR, 0, '');
+        }
+
+        return $this->count('badge_institutional_not_claim', self::SEVERITY_ERROR,
+            'FROM `' . _DB_PREFIX_ . BadgeRepository::TABLE . '` b
+              WHERE b.`institutional` = 1
+                AND b.`semantics` <> \'' . pSQL(BadgeSemantics::CLAIM) . '\'',
+            'b.`code`');
+    }
+
+    /**
+     * An institutional badge named in a language but with no institution in
+     * it: its medal would show a symbol and no name on that page. A WARNING —
+     * the badge still reads by its own name beside the photo.
+     *
+     * @return array<string, mixed>
+     */
+    private function institutionalWithoutInstitution(): array
+    {
+        if (!$this->columnExists(BadgeRepository::TABLE, 'institutional')
+            || !$this->columnExists(BadgeRepository::TABLE_LANG, 'institution')) {
+            return $this->result('badge_institutional_without_institution', self::SEVERITY_WARNING, 0, '');
+        }
+
+        return $this->count('badge_institutional_without_institution', self::SEVERITY_WARNING,
+            'FROM `' . _DB_PREFIX_ . BadgeRepository::TABLE . '` b
+             JOIN `' . _DB_PREFIX_ . BadgeRepository::TABLE_LANG . '` l
+                  ON l.`id_ts_badge` = b.`id_ts_badge`
+              WHERE b.`institutional` = 1 AND l.`institution` = \'\'',
+            'CONCAT(b.`code`, \':\', l.`id_lang`)');
+    }
+
+    private function columnExists(string $table, string $column): bool
+    {
+        if (!$this->tableExists($table)) {
+            return false;
+        }
+
+        $found = $this->db->executeS('SHOW COLUMNS FROM `' . bqSQL(_DB_PREFIX_ . $table) . '` LIKE \'' . pSQL($column) . '\'');
+
+        return is_array($found) && $found !== [];
     }
 
     private function tableExists(string $table): bool

@@ -45,6 +45,11 @@ CREATE TABLE IF NOT EXISTS `PREFIX_ts_badge` (
   -- request form below. Off by default: nothing is requestable until an
   -- employee says so, badge by badge.
   `requestable` TINYINT(1) UNSIGNED NOT NULL DEFAULT 0,
+  -- 2026-10-12 — issued by an institution (ONSSA, a bio label…): once
+  -- verified on a product, it hangs on the product's photo as a medal, the
+  -- institution's short name on it (`ts_badge_lang`.`institution`). Only a
+  -- CLAIM may be one: an institution's word is never shown unverified.
+  `institutional` TINYINT(1) UNSIGNED NOT NULL DEFAULT 0,
 
   /* ── How it looks ──
      A palette KEY, not a colour: a hex in the database is a hex nobody can
@@ -73,6 +78,9 @@ CREATE TABLE IF NOT EXISTS `PREFIX_ts_badge_lang` (
   `id_lang` INT UNSIGNED NOT NULL,
   `name` VARCHAR(64) NOT NULL,
   `short_description` VARCHAR(255) NOT NULL DEFAULT '',
+  -- The institution's short name on the medal (« ONSSA »), '' for a badge
+  -- that is not institutional.
+  `institution` VARCHAR(24) NOT NULL DEFAULT '',
   PRIMARY KEY (`id_ts_badge`, `id_lang`),
   KEY `idx_ts_badge_lang_name` (`id_lang`, `name`)
 ) ENGINE=ENGINE_TYPE DEFAULT CHARSET=utf8mb4;

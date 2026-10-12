@@ -1221,6 +1221,34 @@
         <source>Box removed.</source>
         <target>Case retirée.</target>
       </trans-unit>
+      <trans-unit id="429f9450eaee6957c9b1461227b45d94079f2cac" resname="Institution">
+        <source>Institution</source>
+        <target>Institution</target>
+      </trans-unit>
+      <trans-unit id="2395e4ed9a36cc79a524b4cd014cfec83c9493b0" resname="Issued by an institution — once verified on a product, it hangs on the product&apos;s photo as a medal, with the institution&apos;s short name">
+        <source>Issued by an institution — once verified on a product, it hangs on the product&apos;s photo as a medal, with the institution&apos;s short name</source>
+        <target>Émis par une institution — une fois vérifié sur un produit, il est suspendu à la photo du produit comme une médaille, avec le nom court de l’institution</target>
+      </trans-unit>
+      <trans-unit id="b57e93ffef4dc2f4f4484c6b91c27aa20b4d302f" resname="Issued by %s — a medal on the product&apos;s photo">
+        <source>Issued by %s — a medal on the product&apos;s photo</source>
+        <target>Émis par %s — une médaille sur la photo du produit</target>
+      </trans-unit>
+      <trans-unit id="a793388d0c60eb6dfb39cfff71546b01615521f5" resname="Only a claim can be issued by an institution: its word is never shown before TWIZA has verified it.">
+        <source>Only a claim can be issued by an institution: its word is never shown before TWIZA has verified it.</source>
+        <target>Seule une allégation peut être émise par une institution : sa parole n’est jamais affichée avant que TWIZA l’ait vérifiée.</target>
+      </trans-unit>
+      <trans-unit id="42e3e95ce2779a44c1322010bb1cb3f6f6f3294e" resname="A badge issued by an institution hangs on a product&apos;s photo, so a product must be able to carry it.">
+        <source>A badge issued by an institution hangs on a product&apos;s photo, so a product must be able to carry it.</source>
+        <target>Un badge émis par une institution est suspendu à la photo d’un produit : un produit doit donc pouvoir le porter.</target>
+      </trans-unit>
+      <trans-unit id="cd073cd18669fc3a6b7a1fc9324565a7121ba440" resname="Give the institution&apos;s short name in every language that names the badge.">
+        <source>Give the institution&apos;s short name in every language that names the badge.</source>
+        <target>Indiquez le nom court de l’institution dans chaque langue qui nomme le badge.</target>
+      </trans-unit>
+      <trans-unit id="11c452fa5f34b2ed71afdd4cc1e7bed51bf673a3" resname="An institution&apos;s short name is 24 characters at most.">
+        <source>An institution&apos;s short name is 24 characters at most.</source>
+        <target>Le nom court d’une institution fait 24 caractères au plus.</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

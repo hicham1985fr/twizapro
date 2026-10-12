@@ -43,6 +43,9 @@ use Twiza\Badges\Infrastructure\BadgeRepository;
 
 final class BadgeCatalogueService
 {
+    /** The institution's short name on a medal: « ONSSA », not a sentence. */
+    public const INSTITUTION_MAX = 24;
+
     /** @var BadgeRepository */
     private $repository;
 
@@ -124,6 +127,33 @@ final class BadgeCatalogueService
 
         if (!BadgeSemantics::isValid((string) ($input['semantics'] ?? ''))) {
             return 'A badge either describes something or claims something.';
+        }
+
+        /* 2026-10-12 — issued by an institution: a medal on the product's
+           photo. An institution's word is never shown unverified, so only a
+           claim may be one; it hangs on a product, so a product must be able
+           to carry it; and the medal carries the institution's short name,
+           so every language that names the badge names the institution. */
+        if (!empty($input['institutional'])) {
+            if ((string) ($input['semantics'] ?? '') !== BadgeSemantics::CLAIM) {
+                return 'Only a claim can be issued by an institution: its word is never shown before TWIZA has verified it.';
+            }
+
+            if (!BadgeScope::admits((int) ($input['entity_scope'] ?? 0), BadgeEntityType::PRODUCT)) {
+                return 'A badge issued by an institution hangs on a product\'s photo, so a product must be able to carry it.';
+            }
+
+            foreach ((array) ($input['translations'] ?? []) as $words) {
+                if (trim((string) ($words['name'] ?? '')) !== '' && trim((string) ($words['institution'] ?? '')) === '') {
+                    return 'Give the institution\'s short name in every language that names the badge.';
+                }
+            }
+        }
+
+        foreach ((array) ($input['translations'] ?? []) as $words) {
+            if (mb_strlen(trim((string) ($words['institution'] ?? ''))) > self::INSTITUTION_MAX) {
+                return 'An institution\'s short name is 24 characters at most.';
+            }
         }
 
         if (!BadgeTone::isValid((string) ($input['display_tone'] ?? ''))) {
@@ -226,6 +256,8 @@ final class BadgeCatalogueService
             'preference_category' => (int) ($input['preference_category'] ?? 0),
             /* 2026-10-11 — a partner may ask for it from its space. */
             'requestable' => !empty($input['requestable']),
+            /* 2026-10-12 — a medal on the product's photo, once verified. */
+            'institutional' => !empty($input['institutional']),
         ], $employee);
 
         if ($id < 1) {
@@ -270,6 +302,8 @@ final class BadgeCatalogueService
             'preference_category' => (int) ($input['preference_category'] ?? 0),
             /* 2026-10-11 — a partner may ask for it from its space. */
             'requestable' => !empty($input['requestable']),
+            /* 2026-10-12 — a medal on the product's photo, once verified. */
+            'institutional' => !empty($input['institutional']),
         ], $employee);
 
         /* Anything read before this write is now a lie. */

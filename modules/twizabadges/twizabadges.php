@@ -34,7 +34,7 @@ use Twiza\Badges\Extension\Providers;
 
 class TwizaBadges extends Module
 {
-    public const MODULE_VERSION = '1.6.0';
+    public const MODULE_VERSION = '1.7.0';
 
     /** The back-office screen. */
     public const TAB_CLASS = 'AdminTwizaBadges';

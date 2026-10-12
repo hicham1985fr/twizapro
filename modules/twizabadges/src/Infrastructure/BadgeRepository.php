@@ -93,7 +93,7 @@ final class BadgeRepository
     public function catalogue(int $idLang): array
     {
         $rows = $this->db->executeS(
-            'SELECT b.*, l.`name`, l.`short_description`,
+            'SELECT b.*, l.`name`, l.`short_description`, l.`institution`,
                     (SELECT COUNT(*) FROM `' . _DB_PREFIX_ . self::TABLE_ASSIGNMENT . '` a
                       WHERE a.`id_ts_badge` = b.`id_ts_badge`) AS `assignment_count`
                FROM `' . _DB_PREFIX_ . self::TABLE . '` b
@@ -113,7 +113,7 @@ final class BadgeRepository
         }
 
         $rows = $this->db->executeS(
-            'SELECT `id_lang`, `name`, `short_description`
+            'SELECT `id_lang`, `name`, `short_description`, `institution`
                FROM `' . _DB_PREFIX_ . self::TABLE_LANG . '`
               WHERE `id_ts_badge` = ' . $id
         );
@@ -124,6 +124,7 @@ final class BadgeRepository
             $out[(int) $row['id_lang']] = [
                 'name' => (string) $row['name'],
                 'short_description' => (string) $row['short_description'],
+                'institution' => (string) ($row['institution'] ?? ''),
             ];
         }
 
@@ -147,6 +148,7 @@ final class BadgeRepository
             'allocation_preference' => !empty($fields['allocation_preference']) ? 1 : 0,
             'preference_category' => max(0, (int) ($fields['preference_category'] ?? 0)),
             'requestable' => !empty($fields['requestable']) ? 1 : 0,
+            'institutional' => !empty($fields['institutional']) ? 1 : 0,
             'created_by_employee' => $employee > 0 ? $employee : null,
             'updated_by_employee' => $employee > 0 ? $employee : null,
             'created_at' => $now,
@@ -201,6 +203,10 @@ final class BadgeRepository
             $values['requestable'] = !empty($fields['requestable']) ? 1 : 0;
         }
 
+        if (array_key_exists('institutional', $fields)) {
+            $values['institutional'] = !empty($fields['institutional']) ? 1 : 0;
+        }
+
         return (bool) $this->db->update(self::TABLE, $values, '`id_ts_badge` = ' . $id);
     }
 
@@ -234,6 +240,7 @@ final class BadgeRepository
                 'id_lang' => (int) $idLang,
                 'name' => pSQL($name),
                 'short_description' => pSQL(trim((string) ($values['short_description'] ?? ''))),
+                'institution' => pSQL(trim((string) ($values['institution'] ?? ''))),
             ]);
             /* NO THIRD ARGUMENT. `Db::insert()`'s third parameter is
                $null_values, not $use_cache — passing true turns every empty

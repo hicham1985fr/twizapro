@@ -152,7 +152,7 @@
           <td>
             {foreach from=$b.scope_types item=t name=st}{$ts_entity_type_labels[$t]|escape:'html':'UTF-8'}{if !$smarty.foreach.st.last} · {/if}{/foreach}
           </td>
-          <td>{$ts_semantics[$b.semantics]|escape:'html':'UTF-8'}{if $b.gates_suppliers}<div class="ts-note-warn">{l s='Holders only supply it' d='Modules.Twizabadges.Admin'}</div>{/if}{if $b.allocation_preference}<div class="ts-muted">{l s='Preferred when nearly level' d='Modules.Twizabadges.Admin'}</div>{/if}{if $b.requestable}<div class="ts-muted"><i class="icon-inbox"></i> {l s='Partners may ask for it' d='Modules.Twizabadges.Admin'}</div>{/if}</td>
+          <td>{$ts_semantics[$b.semantics]|escape:'html':'UTF-8'}{if $b.gates_suppliers}<div class="ts-note-warn">{l s='Holders only supply it' d='Modules.Twizabadges.Admin'}</div>{/if}{if $b.allocation_preference}<div class="ts-muted">{l s='Preferred when nearly level' d='Modules.Twizabadges.Admin'}</div>{/if}{if $b.requestable}<div class="ts-muted"><i class="icon-inbox"></i> {l s='Partners may ask for it' d='Modules.Twizabadges.Admin'}</div>{/if}{if $b.institutional}<div class="ts-muted"><i class="icon-certificate"></i> {l s='Issued by %s — a medal on the product\'s photo' sprintf=[$b.institution|default:'—'|escape:'html':'UTF-8'] d='Modules.Twizabadges.Admin'}</div>{/if}</td>
           <td>
             <span class="tw-badge {$b.tone_class|escape:'html':'UTF-8'}">
               {if $b.icon_class}<span class="tw-badge__icon {$b.icon_class|escape:'html':'UTF-8'}" aria-hidden="true"></span>{/if}
@@ -271,11 +271,18 @@
                    name="ts_name_{$language.id_lang|intval}"
                    value="{if $ts_edit && isset($ts_edit.translations[$language.id_lang])}{$ts_edit.translations[$language.id_lang].name|escape:'html':'UTF-8'}{/if}" />
           </div>
-          <div class="col-lg-8">
+          <div class="col-lg-6">
             <label>{l s='Short description' d='Modules.Twizabadges.Admin'} — <code>{$language.iso_code|escape:'html':'UTF-8'}</code></label>
             <input type="text" class="form-control" maxlength="255"
                    name="ts_description_{$language.id_lang|intval}"
                    value="{if $ts_edit && isset($ts_edit.translations[$language.id_lang])}{$ts_edit.translations[$language.id_lang].short_description|escape:'html':'UTF-8'}{/if}" />
+          </div>
+          {* 2026-10-12 — the institution's short name, on the medal. *}
+          <div class="col-lg-2">
+            <label for="ts-institution-{$language.id_lang|intval}">{l s='Institution' d='Modules.Twizabadges.Admin'} — <code>{$language.iso_code|escape:'html':'UTF-8'}</code></label>
+            <input type="text" class="form-control" maxlength="24" id="ts-institution-{$language.id_lang|intval}"
+                   name="ts_institution_{$language.id_lang|intval}" placeholder="ONSSA"
+                   value="{if $ts_edit && isset($ts_edit.translations[$language.id_lang])}{$ts_edit.translations[$language.id_lang].institution|escape:'html':'UTF-8'}{/if}" />
           </div>
         </div>
       {/foreach}
@@ -313,6 +320,14 @@
               <input type="checkbox" name="ts_requestable" value="1"
                 {if $ts_edit && $ts_edit.requestable}checked="checked"{/if} />
               {l s='Partners may ask for it from their space' d='Modules.Twizabadges.Admin'}
+            </label>
+          </div>
+          {* 2026-10-12 — issued by an institution: a medal on the product's photo. *}
+          <div class="checkbox">
+            <label>
+              <input type="checkbox" name="ts_institutional" value="1"
+                {if $ts_edit && $ts_edit.institutional}checked="checked"{/if} />
+              {l s='Issued by an institution — once verified on a product, it hangs on the product\'s photo as a medal, with the institution\'s short name' d='Modules.Twizabadges.Admin'}
             </label>
           </div>
           {* ADR-327 §4 — the gate. *}

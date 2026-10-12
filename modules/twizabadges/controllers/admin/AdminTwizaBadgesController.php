@@ -475,6 +475,8 @@ class AdminTwizaBadgesController extends ModuleAdminController
             $translations[$idLang] = [
                 'name' => (string) Tools::getValue('ts_name_' . $idLang, ''),
                 'short_description' => (string) Tools::getValue('ts_description_' . $idLang, ''),
+                /* 2026-10-12 — the institution's short name on the medal. */
+                'institution' => (string) Tools::getValue('ts_institution_' . $idLang, ''),
             ];
         }
 
@@ -498,6 +500,8 @@ class AdminTwizaBadgesController extends ModuleAdminController
             'preference_category' => (int) Tools::getValue('ts_preference_category'),
             /* 2026-10-11 — a partner may ask for it from its space. */
             'requestable' => (bool) Tools::getValue('ts_requestable'),
+            /* 2026-10-12 — issued by an institution: a medal on the product's photo. */
+            'institutional' => (bool) Tools::getValue('ts_institutional'),
             'translations' => $translations,
         ];
 
