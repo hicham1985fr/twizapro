@@ -46,6 +46,16 @@ class TwizauniverseUniverseModuleFrontController extends ProductListingFrontCont
     {
         parent::init();
 
+        /* 2026-10-12 — unpublished while TS_UNIVERSE_PAGES_PUBLIC is 0: a
+           visitor gets 404, an employee logged into the back office sees it. */
+        if (\Twiza\Universe\Universe\Front\PageVisibility::hiddenFromThisVisitor()) {
+            header('HTTP/1.1 404 Not Found');
+            header('Status: 404 Not Found');
+            $this->notFound = true;
+
+            return;
+        }
+
         $this->repository = new UniverseRepository();
         $idLang = (int) $this->context->language->id;
         $rewrite = (string) Tools::getValue('rewrite');
@@ -174,6 +184,11 @@ class TwizauniverseUniverseModuleFrontController extends ProductListingFrontCont
 
         if (!empty($this->universe['meta_description'])) {
             $page['meta']['description'] = (string) $this->universe['meta_description'];
+        }
+
+        /* An employee looking at an unpublished univers page: never indexed. */
+        if (!\Twiza\Universe\Universe\Front\PageVisibility::isPublic()) {
+            $page['meta']['robots'] = 'noindex';
         }
 
         $page['body_classes']['tw-universe-page'] = true;

@@ -76,6 +76,20 @@
     </div>
   </div>
 
+  {* 2026-10-12 — the univers, region and city pages, published or not (PageVisibility). *}
+  <div class="panel" id="ts-uv-pages">
+    <div class="panel-heading"><i class="icon-eye"></i> {l s='Univers, region and city pages' d='Modules.Twizauniverse.Admin'}</div>
+    <form method="post" action="{$ts_form_action|escape:'html':'UTF-8'}" class="ts-inline-form">
+      <strong>{l s='Visitors' d='Modules.Twizauniverse.Admin'}:</strong>
+      {if $ts_pages_public}<span class="ts-badge ts-ok">{l s='Published' d='Modules.Twizauniverse.Admin'}</span>{else}<span class="ts-badge ts-warning">{l s='Unpublished' d='Modules.Twizauniverse.Admin'}</span>{/if}
+      <span class="ts-muted">{if $ts_pages_public}{l s='Every visitor can open a univers, region or city page.' d='Modules.Twizauniverse.Admin'}{else}{l s='A visitor gets « page not found »; you, logged into this back office, still see them (not indexed). The /univers index stays open, without a menu link.' d='Modules.Twizauniverse.Admin'}{/if}</span>
+      {if $ts_can_edit}
+        <input type="hidden" name="public" value="{if $ts_pages_public}0{else}1{/if}">
+        <button type="submit" name="submitTsUniversePages" class="btn btn-default btn-sm">{if $ts_pages_public}{l s='Unpublish' d='Modules.Twizauniverse.Admin'}{else}{l s='Publish' d='Modules.Twizauniverse.Admin'}{/if}</button>
+      {/if}
+    </form>
+  </div>
+
   <div class="panel">
     <div class="panel-heading"><i class="icon-cogs"></i> {l s='Membership rule' d='Modules.Twizauniverse.Admin'}</div>
     <p class="ts-intro">{l s='A product joins a univers when an approved, active partner located inside its scope offers it (approved or draft offer) and the product is admitted, by one of its categories or one of its product types. Demonstration partners never count. Products put in by hand stay; excluded products never join.' d='Modules.Twizauniverse.Admin'}</p>

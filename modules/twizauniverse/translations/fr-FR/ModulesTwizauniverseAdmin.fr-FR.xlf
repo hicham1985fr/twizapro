@@ -1405,6 +1405,38 @@
         <source>Delete this card? Its words and its picture go with it.</source>
         <target>Supprimer cette carte ? Ses textes et son image partent avec elle.</target>
       </trans-unit>
+      <trans-unit id="8d34ef289090783c79258483d52e2e393db42549" resname="The visibility of the univers, region and city pages is updated.">
+        <source>The visibility of the univers, region and city pages is updated.</source>
+        <target>La visibilité des pages univers, régions et villes est mise à jour.</target>
+      </trans-unit>
+      <trans-unit id="540e1f83a293209122bc0d5db67312a6d9986fd1" resname="Univers, region and city pages">
+        <source>Univers, region and city pages</source>
+        <target>Pages des univers, régions et villes</target>
+      </trans-unit>
+      <trans-unit id="f8f3b6f931db7357358449f2e905d8470e3394cd" resname="Visitors">
+        <source>Visitors</source>
+        <target>Visiteurs</target>
+      </trans-unit>
+      <trans-unit id="fc6556a7ab9565ea063ccbb95f4445dc1b10fbf5" resname="Unpublished">
+        <source>Unpublished</source>
+        <target>Non publiées</target>
+      </trans-unit>
+      <trans-unit id="96b3bd1171a3fe196c2b6ae8c50dce8d3b2db468" resname="Every visitor can open a univers, region or city page.">
+        <source>Every visitor can open a univers, region or city page.</source>
+        <target>Tout visiteur peut ouvrir une page d’univers, de région ou de ville.</target>
+      </trans-unit>
+      <trans-unit id="98c2a9356e88b05391fa9bfaca4815797e069e03" resname="A visitor gets « page not found »; you, logged into this back office, still see them (not indexed). The /univers index stays open, without a menu link.">
+        <source>A visitor gets « page not found »; you, logged into this back office, still see them (not indexed). The /univers index stays open, without a menu link.</source>
+        <target>Un visiteur obtient « page introuvable » ; vous, connecté à ce back-office, les voyez toujours (non indexées). L’index /univers reste ouvert, sans lien dans le menu.</target>
+      </trans-unit>
+      <trans-unit id="1ac0a74d9757edfce6ec3c2664a13335cd311ecc" resname="Unpublish">
+        <source>Unpublish</source>
+        <target>Dépublier</target>
+      </trans-unit>
+      <trans-unit id="5656400564f25dcbe129f43deea78952060bee36" resname="Publish">
+        <source>Publish</source>
+        <target>Publier</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

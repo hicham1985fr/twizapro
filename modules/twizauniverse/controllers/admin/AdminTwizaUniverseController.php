@@ -64,6 +64,7 @@ class AdminTwizaUniverseController extends ModuleAdminController
         'lifted' => 'The exclusion is lifted.',
         'auto' => 'Automatic runs updated.',
         'undone' => 'The run was undone. Automatic runs are paused.',
+        'pages' => 'The visibility of the univers, region and city pages is updated.',
     ];
 
     /** @var UniverseRepository */
@@ -131,7 +132,7 @@ class AdminTwizaUniverseController extends ModuleAdminController
         $actions = ['submitTsUniverse', 'submitTsUniversePlace', 'submitTsUniversePlaceRemove', 'submitTsUniverseCategory',
             'submitTsUniverseCategoryRemove', 'submitTsUniverseProduct', 'submitTsUniverseProductRemove',
             'submitTsUniverseToggle', 'submitTsUniverseDelete', 'submitTsUniverseRule', 'submitTsUniverseExclude',
-            'submitTsUniverseLift', 'submitTsUniverseAuto', 'submitTsUniverseUndo', 'submitTsUniverseType', 'submitTsUniverseTypeRemove'];
+            'submitTsUniverseLift', 'submitTsUniverseAuto', 'submitTsUniverseUndo', 'submitTsUniverseType', 'submitTsUniverseTypeRemove', 'submitTsUniversePages'];
         $action = '';
 
         foreach ($actions as $candidate) {
@@ -208,6 +209,12 @@ class AdminTwizaUniverseController extends ModuleAdminController
             case 'submitTsUniverseAuto':
                 MembershipEngine::setAutomatic((string) Tools::getValue('auto') === '1');
                 $this->done('auto', 0, 'automatic runs ' . (MembershipEngine::isAutomatic() ? 'on' : 'off'));
+                break;
+            case 'submitTsUniversePages':
+                /* 2026-10-12 — publish or unpublish the univers, region and city pages (PageVisibility). */
+                Configuration::updateValue(\Twiza\Universe\Universe\Front\PageVisibility::CFG, (string) Tools::getValue('public') === '1' ? '1' : '0');
+                PrestaShopLogger::addLog('twizauniverse: pages ' . ((string) Tools::getValue('public') === '1' ? 'published' : 'unpublished'), 1, null, 'TsUniverse', 0, true, (int) $this->context->employee->id);
+                $this->redirect_after = $this->url(['tsdone' => 'pages']);
                 break;
             case 'submitTsUniverseUndo':
                 $this->processUniverseUndo();
@@ -721,7 +728,7 @@ class AdminTwizaUniverseController extends ModuleAdminController
         $members = new MembershipRepository();
         $this->context->smarty->assign(['ts_universes' => $rows, 'ts_view' => 'list', 'ts_pending' => $pending,
             'ts_runs' => $members->runs(10), 'ts_last_open_run' => $members->lastOpenRun(),
-            'ts_auto' => MembershipEngine::isAutomatic(), 'ts_auto_every' => (int) (MembershipEngine::CHECK_EVERY / 60)]);
+            'ts_auto' => MembershipEngine::isAutomatic(), 'ts_pages_public' => \Twiza\Universe\Universe\Front\PageVisibility::isPublic(), 'ts_auto_every' => (int) (MembershipEngine::CHECK_EVERY / 60)]);
 
         return $this->context->smarty->fetch(_PS_MODULE_DIR_ . 'twizauniverse/views/templates/admin/universe.tpl');
     }
