@@ -8987,6 +8987,10 @@ the hook lists were restated, not loosened.
   unpublished, the Marketplace's univers cards are 194's children again. Each
   of the five has 1 product today. Nothing deleted: publishing again is one
   button plus re-running the two scripts with `--apply`. Test 1074.
+  · Corrected the same day (owner: « أقصد أن يعود رابط القائمة Univers هو
+    content/13-notre-univers »): the menu's « Univers / العوالم » link leads
+    to the CMS page « Nos univers » (13) in FR and AR — EN already did. What
+    the owner meant by « the page as before » was that link.
 
 ### ADR-332 — Keywords become their own module: a word is written once on its source, every word knows its sources, and the engine runs by itself once the owner switches it on
 
