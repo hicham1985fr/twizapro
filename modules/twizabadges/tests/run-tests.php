@@ -383,8 +383,8 @@ $r->test('971. A card draws one pill, and the page draws them all', function (Te
     $display = new \Twiza\Badges\Application\BadgeDisplayService(
         new \Twiza\Badges\Infrastructure\BadgeRepository(new InMemoryDb([])));
 
-    $r->assertSame(2, \Twiza\Badges\Application\BadgeDisplayService::CARD_MAX,
-        'a card takes two');
+    $r->assertSame(1, \Twiza\Badges\Application\BadgeDisplayService::CARD_MAX,
+        'a card takes one, as an Etsy card does (owner, 2026-10-12)');
 
     $four = [
         ['name' => 'first'], ['name' => 'second'], ['name' => 'third'], ['name' => 'fourth'],
@@ -392,8 +392,7 @@ $r->test('971. A card draws one pill, and the page draws them all', function (Te
 
     $capped = $display->forCard($four);
 
-    $r->assertSame(2, count($capped), 'four badges become two on a card');
-    $r->assertSame('second', $capped[1]['name'], 'the second is the second that arrived');
+    $r->assertSame(1, count($capped), 'four badges become one on a card');
     $r->assertSame('first', $capped[0]['name'], 'and it is the FIRST one, in the order they arrived');
 
     /* Fewer than the limit passes through untouched, and none stays none —
@@ -403,7 +402,7 @@ $r->test('971. A card draws one pill, and the page draws them all', function (Te
 
     /* Keys are re-indexed: a list handed to Smarty with holes iterates oddly. */
     $sparse = [7 => ['name' => 'a'], 9 => ['name' => 'b'], 11 => ['name' => 'c']];
-    $r->assertSame([0, 1], array_keys($display->forCard($sparse)),
+    $r->assertSame([0], array_keys($display->forCard($sparse)),
         'and the result is a list, not a map with holes');
     $r->assertSame('a', $display->forCard($sparse)[0]['name'],
         'whose first entry is the first that arrived');

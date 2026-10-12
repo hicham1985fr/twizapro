@@ -79,8 +79,12 @@ final class BadgeDisplayService
      * The number lives HERE rather than in a template: four surfaces include
      * the same partial, and a limit written in one of them is a limit the
      * other three do not have.
+     *
+     * ONE again (owner, 2026-10-12, Marketplace step 1 « as on Etsy »): an
+     * Etsy card carries a single badge — « Bestseller », « Star seller » —
+     * and the image does the rest. The first in the catalogue's order wins.
      */
-    public const CARD_MAX = 2;
+    public const CARD_MAX = 1;
 
     /**
      * The first CARD_MAX badges, in the catalogue's own order.

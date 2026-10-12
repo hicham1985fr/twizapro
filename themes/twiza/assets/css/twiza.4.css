@@ -5288,11 +5288,14 @@ body.lp-chrome-hidden .tw-product-more{ display:none !important; }
    where it would not fit whole. The row still never wraps and never pushes
    the price out of alignment.
 
+   2026-10-12 — ONE pill, as an Etsy card (owner, Marketplace step 1);
+   CARD_MAX is 1 and badgeFit() simply has nothing left to hide.
+
    The nth-child rule is the guard behind the module: test 971 fails if it
    ever disagrees with CARD_MAX. */
 .product .tw-badges{ margin:6px 0 0; }
 .product .tw-badges__list{ flex-wrap:nowrap; overflow:hidden; }
-.product .tw-badges__list .tw-badge:nth-child(n+3){ display:none; }
+.product .tw-badges__list .tw-badge:nth-child(n+2){ display:none; }
 .product .tw-badges__list .tw-badge--nofit{ display:none; }
 
 /* ============================================================
