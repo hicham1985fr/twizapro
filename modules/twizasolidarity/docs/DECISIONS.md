@@ -9723,3 +9723,29 @@ What followed, by the owner's choice when asked:
      categories (default 134), 4 features, badge, collections, summary
      written; name and price unchanged; message « Modèle … appliqué ». Trial
      products and templates deleted after.
+- **Step 4 — apply to many products, re-apply, undo** (accepted and live,
+  2026-10-12, twizatemplates 1.3.0):
+  1. From each template in the list: « Appliquer à des produits » and, when
+     products were made from it, « Réappliquer (N) ». Products are found by
+     category, by a feature value, by name / reference / ID, or « made from
+     this template » (re-apply); 200 shown at most.
+  2. A PREVIEW per product, nothing written: the categories it would gain,
+     the default category from → to, each feature from → to, the badges and
+     collections it would gain, texts where it has none, settings. A product
+     already carrying everything is shown « rien à changer » and cannot be
+     ticked.
+  3. A run (two tables of the module's own): batches of 12 per request, the
+     page re-posting itself until done; each product's state BEFORE is on
+     its row before the template touches it; a product interrupted mid-way
+     resumes; nothing-to-change products are skipped, not re-saved.
+  4. « Annuler cette application » puts every changed product back: the
+     state before written back with PrestaShop's commands, and only the
+     collections and badges this run added taken back, through their
+     modules (`revert()` added to the providers of twizabadges and
+     twizatags).
+  5. Bulk needs the right to edit templates AND products.
+  6. Measured on three trial products made from a Type-only template, with
+     the « from 1244 » template applied: preview right (the one whose
+     summary was written was not offered a base text), 3/3 applied, then
+     undone — each product compared field by field with its saved state:
+     no difference. Trial products, templates and runs deleted.
