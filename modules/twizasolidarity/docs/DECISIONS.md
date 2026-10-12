@@ -9979,3 +9979,33 @@ nothing will appear on the shop until one is verified.
      (11 / 48 / 48) with no medal, since no real product carries a verified
      institutional badge. The TEST product was deleted after: 0 left.
      Test 1097; all 7 module suites pass.
+- **Step 5 — the review** (accepted and done, 2026-10-12). ADR-339 is
+  complete.
+  1. **Edge cases on the real product page.** A hidden TEST product was
+     read through PrestaShop's preview link, so the whole path ran
+     (presenter, then `actionPresentProduct`, then the theme). It carried
+     ONSSA, BIO and a temporary institutional badge `TEST-INST`, all
+     verified. In FR and AR:
+     - three verified institutional badges → two medals; the third stays in
+       the page's badge list without one;
+     - ONSSA's verification withdrawn → that medal and its pill are gone;
+     - BIO's certificate expired yesterday → gone;
+     - TEST-INST switched off → no medal at all.
+
+     The sentence under each medal followed every time. The product, the
+     temporary badge, assignments and attestations were deleted: 0 left.
+  2. **Speed.** The badges of 48 products are still ONE query (15 ms).
+     Choosing the medals and the card's pill adds 0.035 ms per page. The
+     stylesheet gained 6.3 KB, about 2 KB compressed. The Marketplace
+     answers in about 0.57 s (FR and AR, six requests each).
+  3. **Accessibility.** axe-core found no violation on the product page
+     (step 3) or the cards (step 4), in FR and AR, at every width measured.
+  4. **The guide.** `modules/twizabadges/docs/guide-medals-ar.md` is a
+     short Arabic guide for whoever verifies badges. Test 1098 holds its
+     numbers to the code (two medals, 24 characters, 30 days).
+
+     It checks against the code that an end date is stored at 23:59:59: a
+     medal stays through its end day and goes the next.
+  5. **Still true.** No product carries a verified ONSSA or BIO badge, so
+     the shop shows no medal until one is verified. Nothing went to
+     twiza.ma.
