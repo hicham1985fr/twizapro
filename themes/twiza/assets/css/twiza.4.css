@@ -118,12 +118,16 @@
   --cream-2:#F5ECDD;
   --white:#FFFFFF;
   --ink:#2B251E;
-  --muted:#7C7167;
+  --muted:#6B6157;      /* was #7C7167: 4.45:1 on cream, under WCAG AA (Marketplace step 6, 2026-10-12) */
   --line:#ECE2D2;
   --line-2:#F2EADC;
 
   --accent:#F0901C;
   --accent-deep:#D9790F;
+  /* Orange that can carry TEXT and focus rings: 5.25:1 on white, 4.98 on
+     --orange-tint. --accent-deep is 2.9:1 and stays for fills and borders
+     only (Marketplace step 6, 2026-10-12). */
+  --accent-ink:#A8560A;
   --accent-soft:#FDEFD8;
 
   --font-head:'Playfair Display', Georgia, serif;
@@ -1165,10 +1169,10 @@ body#index #wrapper{ padding-top:0; background:transparent; }
 /* override classic .block_newsletter button{position:absolute;right;bottom} */
 .tw-footer__news .tw-news-field button[type="submit"]{
   position:static; right:auto; bottom:auto; flex:none;
-  background:var(--accent); color:#fff; border:0; border-radius:100px; padding:0 22px;
+  background:var(--accent-ink); color:#fff; border:0; border-radius:100px; padding:0 22px;
   font-family:inherit; font-size:13.5px; font-weight:600; cursor:pointer; transition:background .25s; white-space:nowrap;
 }
-.tw-footer__news .tw-news-field button[type="submit"]:hover{ background:var(--accent-deep); }
+.tw-footer__news .tw-news-field button[type="submit"]:hover{ background:var(--ink); }
 .tw-footer__news .tw-news-conditions{ font-size:11.5px; color:var(--muted); line-height:1.5; margin:10px 0 0; }
 .tw-footer__news .tw-news-note{ font-size:12.5px; margin:10px 0 0; }
 .tw-footer__news .tw-news-note.is-success{ color:var(--green-deep); }
@@ -5272,7 +5276,7 @@ body.lp-chrome-hidden .tw-product-more{ display:none !important; }
 }
 .tw-badge__name{ overflow:hidden; text-overflow:ellipsis; }
 
-.tw-badge--craft{ border-color:var(--orange-soft); background:var(--orange-tint); color:var(--orange-deep); }
+.tw-badge--craft{ border-color:var(--orange-soft); background:var(--orange-tint); color:var(--accent-ink); }
 .tw-badge--verified{ border-color:var(--green-soft); background:var(--green-soft); color:var(--green-deep); }
 .tw-badge--seasonal{ border-color:var(--line-2); background:var(--cream-2); color:var(--muted); }
 
@@ -5884,7 +5888,7 @@ body.lp-chrome-hidden .tw-product-more{ display:none !important; }
 
 .tw-mk-btn{ display:inline-flex; align-items:center; padding:12px 22px; border-radius:999px; font-weight:600; font-size:15px; transition:transform .15s, background-color .15s; }
 .tw-mk-btn--light{ background:#fff; color:var(--ink)!important; }
-.tw-mk-btn--soft{ background:var(--orange-soft); color:var(--orange-deep)!important; }
+.tw-mk-btn--soft{ background:var(--orange-soft); color:var(--accent-ink)!important; }
 .tw-mk-btn:hover{ transform:translateY(-1px); }
 
 /* 1 · hero: a coloured panel + photo, and a side card */
@@ -6281,7 +6285,7 @@ body.tw-drawer-open .tw-drawer__scrim{ opacity:1; visibility:visible; transition
 .tw-drawer__done{ width:100%; min-height:46px; border:0; border-radius:100px; background:var(--ink); color:#fff;
   font-size:15px; font-weight:600; cursor:pointer; }
 .tw-drawer__done:hover{ background:#000; }
-:is(.tw-drawer__close,.tw-drawer__done):focus-visible{ outline:2px solid var(--accent-deep); outline-offset:2px; }
+:is(.tw-drawer__close,.tw-drawer__done):focus-visible{ outline:2px solid var(--accent-ink); outline-offset:2px; }
 
 /* The panel inside: no card around it any more, it scrolls between head and
    foot, and it shows at every width (classic hides it below 768px for its
@@ -6308,7 +6312,7 @@ body#category.tw-drawer-ready .breadcrumb{ width:auto; margin-inline-start:0; pa
   font-size:14px; font-weight:600; line-height:1; white-space:nowrap; cursor:pointer;
   transition:border-color .2s var(--ease), background .2s var(--ease); }
 .tw-qf__all:hover,.tw-qf__chip:hover{ border-color:var(--ink); background:var(--line-2); }
-:is(.tw-qf__all,.tw-qf__chip):focus-visible{ outline:2px solid var(--accent-deep); outline-offset:2px; }
+:is(.tw-qf__all,.tw-qf__chip):focus-visible{ outline:2px solid var(--accent-ink); outline-offset:2px; }
 .tw-qf__chip.is-active{ border-color:var(--ink); background:var(--orange-tint); }
 .tw-qf__ico{ width:18px; height:18px; flex:none; }
 .tw-qf__chev{ width:15px; height:15px; flex:none; color:var(--muted); }
@@ -6351,13 +6355,13 @@ body.tw-drawer-ready .tw-facet__list.is-finding ~ .tw-facet__more{ display:none;
 
 .tw-facet__more{ margin:6px 0 2px; padding:4px 0; border:0; background:none; color:var(--ink);
   font-size:14px; font-weight:600; text-decoration:underline; text-underline-offset:3px; cursor:pointer; }
-.tw-facet__more:hover{ color:var(--accent-deep); }
-.tw-facet__more:focus-visible{ outline:2px solid var(--accent-deep); outline-offset:2px; }
+.tw-facet__more:hover{ color:var(--accent-ink); }
+.tw-facet__more:focus-visible{ outline:2px solid var(--accent-ink); outline-offset:2px; }
 
 .tw-facet__find{ margin:2px 0 8px; }
 .tw-facet__findinput{ width:100%; min-height:40px; padding:0 14px; border:1px solid #958a7f; border-radius:100px;
   background:#fff; color:var(--ink); font-size:14px; }
-.tw-facet__findinput:focus{ outline:2px solid var(--accent-deep); outline-offset:1px; border-color:var(--ink); }
+.tw-facet__findinput:focus{ outline:2px solid var(--accent-ink); outline-offset:1px; border-color:var(--ink); }
 
 /* Price: the slider gives way to ranges and a typed min / max. */
 body.tw-drawer-ready .faceted-slider > li.tw-price__slider{ display:none; }
@@ -6367,8 +6371,8 @@ body.tw-drawer-ready .faceted-slider > li.tw-price__slider{ display:none; }
 .tw-price__opt::before{ content:""; flex:none; width:18px; height:18px; border:1.5px solid #958a7f; border-radius:50%; background:#fff; }
 .tw-price__opt.is-on{ color:var(--ink); font-weight:600; }
 .tw-price__opt.is-on::before{ border-color:var(--ink); box-shadow:inset 0 0 0 4px #fff; background:var(--ink); }
-.tw-price__opt:hover{ color:var(--accent-deep); }
-.tw-price__opt:focus-visible{ outline:2px solid var(--accent-deep); outline-offset:2px; }
+.tw-price__opt:hover{ color:var(--accent-ink); }
+.tw-price__opt:focus-visible{ outline:2px solid var(--accent-ink); outline-offset:2px; }
 .tw-price__custom{ display:flex; align-items:flex-end; gap:8px; margin-top:10px; }
 .tw-price__field{ flex:1 1 0; min-width:0; display:flex; flex-direction:column; gap:3px; margin:0; font-size:12.5px; color:var(--muted); }
 .tw-price__field input{ width:100%; min-height:40px; padding:0 10px; border:1px solid #958a7f; border-radius:10px; font-size:14px; color:var(--ink); }
@@ -6399,7 +6403,7 @@ body.tw-drawer-ready #wrapper #left-column #search_filters .facet .faceted-slide
 .tw-search .tw-searchbar input[type="search"]::placeholder{ color:var(--muted); opacity:1; }
 .tw-searchbar input[type="search"]::-webkit-search-cancel-button{ -webkit-appearance:none; }
 .tw-search-go{ flex:none; width:32px; height:32px; display:inline-flex; align-items:center; justify-content:center;
-  border:0; border-radius:50%; background:var(--accent-deep); color:#fff; cursor:pointer; transition:background .2s var(--ease); }
+  border:0; border-radius:50%; background:var(--accent-ink); color:#fff; cursor:pointer; transition:background .2s var(--ease); }
 .tw-search-go:hover{ background:var(--ink); }
 .tw-search-go:focus-visible{ outline:2px solid var(--ink); outline-offset:2px; }
 .tw-search-go svg{ width:16px; height:16px; }
@@ -6414,7 +6418,7 @@ body.lang-rtl .tw-search-go svg{ transform:scaleX(-1); }
     display:block; position:fixed; top:var(--tw-header-h, 76px); inset-inline:0; z-index:999; width:auto;
     padding:10px max(16px, calc((100% - var(--maxw, 1240px)) / 2)); background:#fff;
     border-bottom:1px solid var(--line); box-shadow:0 10px 24px -14px rgba(43,37,30,.35); }
-  body.tw-search-shown .tw-search-open{ color:var(--accent-deep); }
+  body.tw-search-shown .tw-search-open{ color:var(--accent-ink); }
 }
 
 /* the suggestions */
@@ -6437,7 +6441,7 @@ body.tw-search-shown .tw-sugg{ inset-inline:0; width:auto; max-width:none; }
 .tw-sugg__img img{ width:100%; height:100%; object-fit:cover; display:block; }
 .tw-sugg__ptxt{ flex:1 1 auto; min-width:0; display:flex; flex-direction:column; gap:2px; }
 .tw-sugg__price{ font-weight:700; font-size:13.5px; }
-.tw-sugg__opt--all{ margin-top:4px; border-top:1px solid var(--line-2); padding-block:12px; font-weight:600; color:var(--accent-deep); }
+.tw-sugg__opt--all{ margin-top:4px; border-top:1px solid var(--line-2); padding-block:12px; font-weight:600; color:var(--accent-ink); }
 .tw-sugg__none{ margin:0; padding:12px 16px; color:var(--muted); font-size:14px; }
 
 /* ============================================================
@@ -6465,8 +6469,8 @@ body.tw-search-shown .tw-sugg{ inset-inline:0; width:auto; max-width:none; }
 .tw-mk-seen__head .tw-mk-h2{ margin-bottom:12px; }
 .tw-mk-seen__clear{ border:0; background:none; padding:4px 0; color:var(--ink); font-size:14px; font-weight:600;
   text-decoration:underline; text-underline-offset:3px; cursor:pointer; }
-.tw-mk-seen__clear:hover{ color:var(--accent-deep); }
-.tw-mk-seen__clear:focus-visible{ outline:2px solid var(--accent-deep); outline-offset:2px; }
+.tw-mk-seen__clear:hover{ color:var(--accent-ink); }
+.tw-mk-seen__clear:focus-visible{ outline:2px solid var(--accent-ink); outline-offset:2px; }
 .tw-mk-seen .tw-mk-row{ grid-auto-columns:clamp(130px,12vw,170px); }
 /* PrestaShop pads every thumbnail to a square with WHITE: on the cream frame
    each card was a white box inside a cream one, of a different size every
@@ -6475,3 +6479,18 @@ body.tw-search-shown .tw-sugg{ inset-inline:0; width:auto; max-width:none; }
    blend the theme uses for BO photos on bands). */
 :is(.twiza-home,.products) .product__media img,
 .tw-mk-card__photo img{ mix-blend-mode:darken; }
+
+/* Product names in ink: they inherited classic's #7a7a7a heading grey (4.29:1). */
+:is(.twiza-home,.products) .product__name,
+#wrapper :is(.twiza-home,.products) .product__name{ color:var(--ink); }
+/* classic greys « Retour en haut » (#products .up) at 4.29:1 */
+#products .up .btn-secondary, #products .up .btn-tertiary{ color:var(--ink); }
+/* Target size (WCAG 2.2 · 2.5.8): a filter value's link was 20px tall. In
+   the drawer each row is at least 28px, and 40px under a finger. */
+body.tw-drawer-ready #wrapper #left-column #search_filters .facet .facet-label{ padding:0; min-height:28px; align-items:center; }
+body.tw-drawer-ready #wrapper #left-column #search_filters .facet .facet-label a{ display:flex; align-items:center; flex:1 1 auto; min-height:28px; }
+@media (pointer:coarse){
+  body.tw-drawer-ready #wrapper #left-column #search_filters .facet .facet-label,
+  body.tw-drawer-ready #wrapper #left-column #search_filters .facet .facet-label a{ min-height:40px; }
+  .tw-price__opt{ min-height:40px; }
+}

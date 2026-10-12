@@ -861,6 +861,15 @@ $r->test('1025. The catalogue pages follow the mockup — a trail without the in
         'the price is sent as the slider sends it, and « Voir plus » survives a re-render');
     $r->assert(strpos($drawerCss, 'body:not(.tw-drawer-ready) :is(.tw-facet__find,.tw-facet__more,.tw-price){ display:none; }') !== false,
         'without the script every value shows and the slider stays');
+    /* 2026-10-12 — Marketplace step 6, measured with axe-core (WCAG 2.2 AA):
+       0 violations left in the card, drawer, chips, sort, search box and
+       showcase. The two tokens that got there must not drift back. */
+    $r->assert(strpos($drawerCss, '--muted:#6B6157;') !== false, '--muted is #6B6157 (5.66:1 on cream; #7C7167 was 4.45)');
+    $r->assert(strpos($drawerCss, '--accent-ink:#A8560A;') !== false, '--accent-ink carries orange TEXT and focus rings (5.25:1); --accent-deep is 2.9:1');
+    $etsy = substr($drawerCss, (int) strpos($drawerCss, 'PRODUCT CARD — AS ON ETSY'));
+    $r->assert(strpos($etsy, 'var(--accent-deep)') === false, 'nothing written for the Marketplace since uses the 2.9:1 orange');
+    $r->assert(strpos($drawerCss, '@media (pointer:coarse)') !== false && strpos($drawerCss, '.facet-label a{ display:flex; align-items:center; flex:1 1 auto; min-height:28px; }') !== false,
+        'a filter row is 28px tall, 40px under a finger (2.5.8 target size)');
     /* 2026-10-12 — the top of the Marketplace (owner, Marketplace step 5):
        « Vus récemment » kept in the visitor's own browser, never a price. */
     $home = $read(twiza_theme_dir() . '/twiza/templates/catalog/_partials/tw-market-home.tpl');
