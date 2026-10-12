@@ -9671,3 +9671,33 @@ What followed, by the owner's choice when asked:
   - **Installing a module with its own translations needs PrestaShop's
     container rebuilt** (var/cache/prod) — until then its screen speaks
     English.
+- **Step 2 — a new product from a template** (accepted and live, 2026-10-12,
+  twizatemplates 1.1.0):
+  1. « Nouveau produit depuis un modèle » — from the templates screen and
+     from a button beside « Nouveau produit » on the « Produits » page
+     (hook displayDashboardToolbarTopMenu, product list only, for whoever
+     may create products AND templates).
+  2. Asks only the product's own: names FR/AR, selling price TAX INCLUDED
+     (stored without tax through the template's tax rule — the same at
+     today's 0 %), quantity, reference, up to 10 photos (checked as
+     PrestaShop checks them, the first is the cover), and what completes
+     the template's summary and description (plain text, escaped, after the
+     template's own).
+  3. Made with PrestaShop's own commands, as its product page does:
+     AddProduct → UpdateProduct → categories → feature values → stock →
+     photos; if one fails the half-made product is deleted. Then the
+     collections (twizatags) and badges (twizabadges) through their
+     providers, then the product page's save hook — measured: a published
+     product got its 117 search words and its family shelf.
+  4. Created SWITCHED OFF unless « Publier maintenant » is ticked; an ASCII
+     address (the shop rebuilt its accented ones on 2026-10-05). twizakeywords
+     only words PUBLISHED products: an unpublished one gets its words when it
+     is published from its page, or at the hourly pass.
+  5. Measured end to end in the BO as the owner: template from product
+     1244 → products #2213 (off) and #2214 (published): price 950, 11
+     categories, 4 features, stock 2, cover photo, badge « Zerbia », 5
+     collections, link to the template. Both trial products and the trial
+     template were then deleted.
+  - **Found, not this module's:** deleting a product leaves its rows in
+    `ts_badge_assignment` (twizabadges never hears of the delete). The two
+    from this trial were removed by hand.
