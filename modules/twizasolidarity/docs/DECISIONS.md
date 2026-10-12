@@ -9825,3 +9825,62 @@ Owner, 2026-10-12: « أصلح سطور الشارات اليتيمة عند ح�
   badge removed, a verified one kept, exactly one DELETE. On the shop, a
   TEST product with a descriptive badge was deleted: 1 row → 0, and every
   orphan check is at 0. All 7 module suites pass.
+
+### ADR-339 — Badges issued by an institution hang on the product's photo as a medal, in five approved steps
+
+Owner, 2026-10-12: « الشارات المؤسساتية (أي الصادرة من مؤسسات) الخاصة بمنتج
+معين يجب ان تظهر أيقونتها بشكل مناسب في صورة المنتج، كانها وسام معلق ».
+
+**Owner answers (2026-10-12):**
+- A badge is institutional by a dedicated field on the badge, never by
+  reading its name.
+- The medal is TWIZA-designed: a ribbon, the badge's own symbol, and the
+  institution's short name. No institution logos, so no question of the
+  rights to use them.
+- It appears on the product page's photo and on the product cards.
+- Two medals at most.
+
+**Agreed steps:**
+1. the field and the back office;
+2. the data reaching the product (one query per page);
+3. the medal on the product page's photo;
+4. the medal on the cards;
+5. the review (AR/FR, axe, speed, a trial with a temporary verification).
+
+A medal is a claim. It shows only once TWIZA has verified the badge on that
+product. On 2026-10-12 no product carries a verified ONSSA or Bio badge, so
+nothing will appear on the shop until one is verified.
+
+- **Step 1 — the field** (accepted and live, 2026-10-12, twizabadges 1.7.0):
+  1. `ts_badge.institutional`, and `ts_badge_lang.institution` (the short
+     name on the medal, 24 characters at most, per language). Both are empty
+     by default. The upgrade only adds the columns: which badges are
+     institutional is a catalogue decision.
+  2. `refuse()` accepts an institutional badge only when all of these hold;
+     otherwise the reason is said, FR/AR:
+     - it is a CLAIM, because an institution's word is never shown
+       unverified;
+     - a product can carry it;
+     - the institution is named in every language that names the badge.
+  3. Two integrity checks, labelled on the diagnostics screen:
+     - `badge_institutional_not_claim` (ERROR: the service was bypassed);
+     - `badge_institutional_without_institution` (WARNING).
+  4. Marked through the service, not by SQL:
+     - CERT-ONSSA: « ONSSA » / « أونسا »;
+     - CERT-BIO: « BIO » / « عضوي ». Its badge names no certifying body, so
+       none was invented; the owner can change it on the badges screen.
+  5. Seen in AR and FR with a temporary SuperAdmin, deleted after. A
+     descriptive + institutional save was refused with its reason, and
+     nothing was written. The form's Kind / Tone / Icon lists gained their
+     labels (axe `select-name`). Pre-existing and left alone: the BO's
+     small checkboxes (`target-size`).
+  6. **Incident, reverted.** The page holds 345 forms whose button shares
+     the name `submitTsBadgeAction`. A probe clicked the first one, which
+     approved a partner's pending request #3 (badge 35, partner 1495). It
+     was undone within minutes, in one transaction:
+     - attestation 384 and assignment 2163 were deleted;
+     - the request was set back to pending, with `updated_at = created_at`.
+
+     The shop is in maintenance, so nobody else could have seen it.
+     Approval sends nothing.
+  7. Test 1094; all 7 module suites pass.
