@@ -9701,3 +9701,25 @@ What followed, by the owner's choice when asked:
   - **Found, not this module's:** deleting a product leaves its rows in
     `ts_badge_assignment` (twizabadges never hears of the delete). The two
     from this trial were removed by hand.
+- **Step 3 — the « Modèle » field in the product page** (accepted and live,
+  2026-10-12, twizatemplates 1.2.0):
+  1. In PrestaShop's product page, « Description » tab, under the related
+     products: « Modèle » (the template the product was made from, and when)
+     and a box « Appliquer ce modèle à l'enregistrement ». Added through
+     actionProductFormBuilderModifier, on an existing product, for whoever
+     may see the templates screen.
+  2. Applied in actionAfterUpdateProductFormHandler, only when the box was
+     ticked and by whoever may edit templates, AFTER PrestaShop saved the
+     form, through TemplateApplier (PrestaShop's commands): categories
+     ADDED (the default becomes the template's), each named feature set to
+     the template's value (others kept), tax/visibility/condition/weight
+     set, texts written only where the product has none, collections and
+     badges added through their modules; never names, price, photos, stock
+     or status. The save hook is fired once more (guarded) so search words
+     and shelves follow. The box is never ticked by itself, so a later save
+     does not apply again.
+  3. Measured in the BO as the owner: a product made from a Type-only
+     template, then template « from 1244 » applied from its page → 11
+     categories (default 134), 4 features, badge, collections, summary
+     written; name and price unchanged; message « Modèle … appliqué ». Trial
+     products and templates deleted after.
