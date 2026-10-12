@@ -9906,3 +9906,37 @@ nothing will appear on the shop until one is verified.
      - the pill was « Zerbia » / « زربية معقودة ».
 
      Product, assignments and attestations were then deleted; 0 left.
+- **Step 3 — the medal on the product page's photo** (accepted and live,
+  2026-10-12):
+  1. One partial, `twizabadges/views/templates/hook/medals.tpl`, for the
+     page and, in step 4, the cards. It decides nothing: the list arrives
+     already chosen.
+  2. The theme appends it to classic's `product_cover_thumbnails` block
+     rather than rewriting the cover partial. `section#content` is the
+     positioned box, and its top is the photo's top.
+  3. **The drawing.** A three-band ribbon (terracotta–cream–terracotta)
+     hangs from the top edge, then a gold disc with the badge's own symbol
+     and the institution's short name, in ink at 8:1 or better.
+     - Size: 66px disc, and 54px under 576px.
+     - Place: the corner OPPOSITE PrestaShop's flags (« Nouveau », « Rupture
+       de stock »), so the two never meet. It uses logical properties only,
+       so Arabic mirrors it by itself.
+     - Motion: a single sway on hover, none under `prefers-reduced-motion`.
+  4. **What it says.** The disc is decoration (`aria-hidden`). Each medal
+     is focusable and named by its sentence:
+     - « Agréé ONSSA — vérifié par TWIZA »;
+     - « معتمد من أونسا — تحقّقت منها تويزا ».
+
+     The sentence shows on hover and on focus; a tap focuses it. The group
+     is labelled « Certifications vérifiées par TWIZA » / « شهادات تحقّقت
+     منها تويزا ».
+  5. **Seen** on a hidden TEST product (cover copied from 1244, ONSSA and
+     BIO verified for the trial), through PrestaShop's preview link, in FR
+     and AR at 1440 and 390px:
+     - both medals inside the photo, mirrored in Arabic;
+     - the sentence on screen when focused;
+     - axe-core: no violation;
+     - a product without medals prints no markup (1244, FR and AR).
+
+     Product, badges and attestations were deleted after: 0 left. Test
+     1096; all 7 module suites pass.
