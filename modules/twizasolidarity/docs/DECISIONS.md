@@ -9493,3 +9493,20 @@ What followed, by the owner's choice when asked:
      « new products » lists it.
   - **Left for step 4:** the search page has no filters (its layout has no
     column); it gets the same sort.
+- **Step 3 — the filters' logic** (accepted and live, 2026-10-12):
+  1. A list longer than six shows six, plus every ticked value, behind
+     « Voir plus (N) » / « عرض المزيد (N) »; the choice survives a filter
+     click.
+  2. A list longer than twelve (today: Type, 80 values) gets a box to find a
+     value by typing, accents and case ignored.
+  3. The price: Tous les prix, Moins de 100 Dh, 100 à 300, 300 à 1 000,
+     Plus de 1 000 — the catalogue's own spread (389 / 246 / 168 / 103 of
+     906) — and a typed minimum / maximum, in place of the slider. Sent as
+     the module's slider sends it (`q=Prix-Dh-100-300`), so the URL, the
+     ajax and the active chip are the module's.
+  4. 48 products a page instead of 12 (`PS_PRODUCTS_PER_PAGE`, a setting;
+     the old value is in ../twiza-tools/backups/products-per-page-before-20261012.json):
+     the Marketplace goes from 76 pages to 19.
+  - **Found on the way, not touched:** product 1890 « Parfum Mille Roses »
+    is priced 30 000 000 Dh, which stretches the price range to 30 M; the
+    owner decides.
