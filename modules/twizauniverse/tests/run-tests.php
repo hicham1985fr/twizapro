@@ -13,7 +13,7 @@
  * SAFETY: no test opens a database connection, writes a file, or touches
  * store data. The bootstrap installs inert stand-ins for PrestaShop's API.
  *
- * Topics: 27, 656, 657, 660, 661, 663, 848, 849, 850, 851, 1038, 1039, 1041, 1042, 1043, 1044, 1045, 1054, 1064, 1065, 1066
+ * Topics: 27, 656, 657, 660, 661, 663, 848, 849, 850, 851, 1038, 1039, 1041, 1042, 1043, 1044, 1045, 1054, 1064, 1065, 1066, 1074
  *
  * @license Proprietary
  */
@@ -2004,6 +2004,47 @@ $r->test('1066. The place pages\' screen: the story shown as written, the langua
         }
     }
     $r->assertSame([], $missing, 'the place pages\' screen speaks French and Arabic, every word of it');
+});
+
+$r->test('1074. « Nos univers » is the category page again; the univers, region and city pages are kept, unpublished — 404 to a visitor, shown to a logged-in employee, never indexed (owner, 2026-10-12: « أعيد صفحة عوالم كما كانت سابقا … في صفحة غير منشورة »)', function (TestRunner $r) {
+    $dir = twiza_universe_dir();
+    $vis = strip_php_comments((string) file_get_contents($dir . '/src/Universe/Front/PageVisibility.php'));
+    $r->assert(strpos($vis, "public const CFG = 'TS_UNIVERSE_PAGES_PUBLIC';") !== false, 'one switch says whether the pages are published');
+    $r->assert(strpos($vis, "\$value === false || \$value === null || \$value === ''") !== false, 'a shop that never chose keeps its pages public');
+    $r->assert(strpos($vis, "(new \\Cookie('psAdmin'))->id_employee") !== false && strpos($vis, '(int) $employee->active === 1') !== false,
+        'an employee is recognised as PrestaShop does through maintenance: the encrypted back-office cookie, an active employee');
+
+    $gate = 'PageVisibility::hiddenFromThisVisitor()';
+    foreach (['controllers/front/universe.php', 'src/Universe/Front/PlaceListingController.php'] as $file) {
+        $code = strip_php_comments((string) file_get_contents($dir . '/' . $file));
+        $init = strpos($code, 'public function init()');
+        $r->assert($init !== false && strpos($code, $gate, $init) !== false && strpos($code, '$this->notFound = true;', strpos($code, $gate, $init)) !== false,
+            basename($file) . ': unpublished answers 404 to a visitor');
+    }
+    $place = strip_php_comments((string) file_get_contents($dir . '/src/Universe/Front/PlaceListingController.php'));
+    $uni = strip_php_comments((string) file_get_contents($dir . '/controllers/front/universe.php'));
+    $r->assert(strpos($place, "!PageVisibility::isPublic()") !== false && strpos($uni, "PageVisibility::isPublic()) {\n            \$page['meta']['robots'] = 'noindex';") !== false,
+        'what an employee previews is never indexed');
+    $r->assert(strpos((string) file_get_contents($dir . '/controllers/front/universes.php'), 'PageVisibility') === false, 'the /univers index stays open (owner\'s choice)');
+
+    $c = strip_php_comments((string) file_get_contents($dir . '/controllers/admin/AdminTwizaUniverseController.php'));
+    $r->assert(strpos($c, "'submitTsUniversePages'") !== false && strpos($c, 'PageVisibility::CFG') !== false, 'the univers screen publishes and unpublishes them');
+    $tpl = (string) file_get_contents($dir . '/views/templates/admin/universe.tpl');
+    $r->assert(strpos($tpl, 'name="submitTsUniversePages"') !== false, 'with one button');
+
+    $sol = strip_php_comments((string) file_get_contents(dirname($dir) . '/twizasolidarity/twizasolidarity.php'));
+    $r->assert(strpos($sol, "PageVisibility::isPublic())\n                ? (new \\Twiza\\Universe\\Universe\\Application\\UniverseDirectory())->cards(\$idLang)\n                : \$this->branchChildren(194, \$idLang);") !== false,
+        'unpublished, the Marketplace\'s univers cards are « Nos Univers » (194) again — no card leads a visitor to a 404');
+
+    $missing = [];
+    preg_match_all("~\{l s='((?:[^'\\\\]|\\\\.)*)' d='Modules.Twizauniverse.Admin'~", $tpl, $m);
+    foreach (['fr-FR', 'ar-SA'] as $loc) {
+        $xlf = (string) file_get_contents($dir . '/translations/' . $loc . '/ModulesTwizauniverseAdmin.' . $loc . '.xlf');
+        foreach (array_unique($m[1]) as $s) {
+            if (strpos($xlf, 'id="' . sha1(stripslashes($s)) . '"') === false) { $missing[] = $loc . ': ' . $s; }
+        }
+    }
+    $r->assertSame([], $missing, 'the univers screen speaks French and Arabic, every word of it');
 });
 
 exit($r->summary());
