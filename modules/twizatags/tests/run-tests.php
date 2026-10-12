@@ -847,6 +847,20 @@ $r->test('1025. The catalogue pages follow the mockup — a trail without the in
     }
     $r->assert(strpos($sort, 'product.date_add.desc') !== false && strpos($sort, "'reference") === false,
         'newest first is offered, a sort by reference is not');
+    /* 2026-10-12 — the filters' logic as on Etsy (owner, Marketplace step 3):
+       six values and « Voir plus », a find box on long lists, the price as
+       ranges and a typed min / max — sent the way the module's slider sends
+       it, so its ajax and its URL stay the module's. */
+    foreach (['Voir plus (', 'عرض المزيد (', 'Voir moins', 'عرض أقل', 'Chercher dans', 'ابحث في',
+              'Tous les prix', 'كل الأسعار', 'Moins de 100 Dh', 'أقل من 100 د.م.', 'Plus de 1 000 Dh', 'أكثر من 1000 د.م.'] as $label) {
+        $r->assert(strpos($facets, $label) !== false, 'the panel says « ' . $label . ' »');
+    }
+    $r->assert(strpos($facets, '{if $twIdx > 6 && !$filter.active} class="tw-facet__extra"{/if}') !== false,
+        'a ticked value is never folded behind « Voir plus »');
+    $r->assert(preg_match('~function facetLogic\(\).*?data-slider-encoded-url.*?updateFacets.*?prestashop\.on\(\'updateProductList\'~s', $js) === 1,
+        'the price is sent as the slider sends it, and « Voir plus » survives a re-render');
+    $r->assert(strpos($drawerCss, 'body:not(.tw-drawer-ready) :is(.tw-facet__find,.tw-facet__more,.tw-price){ display:none; }') !== false,
+        'without the script every value shows and the slider stays');
     $r->assert(strpos($js, "btn.addEventListener('click'") === false, 'no listener is left on an element the faceted search replaces');
 
     /* ── AND THE CHANGE REACHES THE VISITOR ── the CDN keeps one copy per

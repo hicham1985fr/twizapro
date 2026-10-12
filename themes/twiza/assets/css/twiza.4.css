@@ -6334,3 +6334,51 @@ body.tw-drawer-ready #wrapper #left-column #search_filters .facet .facet-title{ 
 body.tw-drawer-ready #wrapper #left-column #search_filters .facet .tw-facet__list > li{ padding:0; border:0; }
 body.tw-drawer-ready #wrapper #left-column #search_filters .facet .facet-label{ padding:5px 0; }
 #js-product-list-top{ scroll-margin-top:150px; }
+
+/* ============================================================
+   FILTERS' LOGIC AS ON ETSY (owner, 2026-10-12, Marketplace step 3)
+   ============================================================
+   Hung off body.tw-drawer-ready like the drawer: without JavaScript every
+   value shows, no button promises what nothing would do, and the price
+   slider stays. The find box and « Voir plus » sit beside the list the
+   accordion folds, so they fold with their facet (.is-open). */
+body:not(.tw-drawer-ready) :is(.tw-facet__find,.tw-facet__more,.tw-price){ display:none; }
+.tw-facet:not(.is-open) :is(.tw-facet__find,.tw-facet__more){ display:none; }
+
+body.tw-drawer-ready .tw-facet__list--long:not(.is-more):not(.is-finding) > li.tw-facet__extra{ display:none; }
+body.tw-drawer-ready .tw-facet__list > li.tw-nomatch{ display:none; }
+body.tw-drawer-ready .tw-facet__list.is-finding ~ .tw-facet__more{ display:none; }
+
+.tw-facet__more{ margin:6px 0 2px; padding:4px 0; border:0; background:none; color:var(--ink);
+  font-size:14px; font-weight:600; text-decoration:underline; text-underline-offset:3px; cursor:pointer; }
+.tw-facet__more:hover{ color:var(--accent-deep); }
+.tw-facet__more:focus-visible{ outline:2px solid var(--accent-deep); outline-offset:2px; }
+
+.tw-facet__find{ margin:2px 0 8px; }
+.tw-facet__findinput{ width:100%; min-height:40px; padding:0 14px; border:1px solid #958a7f; border-radius:100px;
+  background:#fff; color:var(--ink); font-size:14px; }
+.tw-facet__findinput:focus{ outline:2px solid var(--accent-deep); outline-offset:1px; border-color:var(--ink); }
+
+/* Price: the slider gives way to ranges and a typed min / max. */
+body.tw-drawer-ready .faceted-slider > li.tw-price__slider{ display:none; }
+.tw-price__opts{ list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:2px; }
+.tw-price__opt{ display:flex; align-items:center; gap:10px; width:100%; padding:6px 0; border:0; background:none;
+  color:var(--muted); font-size:13.5px; text-align:start; cursor:pointer; }
+.tw-price__opt::before{ content:""; flex:none; width:18px; height:18px; border:1.5px solid #958a7f; border-radius:50%; background:#fff; }
+.tw-price__opt.is-on{ color:var(--ink); font-weight:600; }
+.tw-price__opt.is-on::before{ border-color:var(--ink); box-shadow:inset 0 0 0 4px #fff; background:var(--ink); }
+.tw-price__opt:hover{ color:var(--accent-deep); }
+.tw-price__opt:focus-visible{ outline:2px solid var(--accent-deep); outline-offset:2px; }
+.tw-price__custom{ display:flex; align-items:flex-end; gap:8px; margin-top:10px; }
+.tw-price__field{ flex:1 1 0; min-width:0; display:flex; flex-direction:column; gap:3px; margin:0; font-size:12.5px; color:var(--muted); }
+.tw-price__field input{ width:100%; min-height:40px; padding:0 10px; border:1px solid #958a7f; border-radius:10px; font-size:14px; color:var(--ink); }
+.tw-price__dash{ padding-bottom:10px; color:var(--muted); }
+.tw-price__go{ flex:none; min-height:40px; padding:0 16px; border:1px solid var(--ink); border-radius:100px; background:#fff;
+  color:var(--ink); font-size:14px; font-weight:600; cursor:pointer; }
+.tw-price__go:hover{ background:var(--ink); color:#fff; }
+/* classic's phone rules reach every <li> of the panel (#category #left-column
+   #search_filters .facet ul li: 20px rows, hairlines, centred text); the
+   price list inside the slider's <ul> is one of them. */
+body.tw-drawer-ready #wrapper #left-column #search_filters .facet .tw-price__opts > li,
+body.tw-drawer-ready #wrapper #left-column #search_filters .facet .faceted-slider > li{ padding:0; border:0; text-align:start; }
+.tw-price, .tw-price__field{ text-align:start; }

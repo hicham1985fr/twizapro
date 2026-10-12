@@ -821,6 +821,114 @@
   }
 
   /* ---------------------------------------------------------------
+     The filters' logic as on Etsy (owner, 2026-10-12, Marketplace step 3).
+
+     « Voir plus »: a long list shows six values (and every ticked one); the
+     button shows the rest. What the visitor opened is remembered per facet
+     name and put back after each re-render, like the accordion.
+
+     The find box: typing narrows a long list to the values that contain
+     what was typed — accents and case ignored, so « metal » finds « Métal »
+     — and shows them all, six or not.
+
+     The price: ranges and a typed minimum / maximum, sent the way the
+     module's own slider sends them (its encoded URL, then
+     « label-unit-min-max » appended to `q`), through the same `updateFacets`
+     event, so the ajax, the URL and the chips are the module's.
+
+     All of it is delegated: #search_filters is replaced at every click.
+     --------------------------------------------------------------- */
+  function facetLogic() {
+    if (!document.querySelector('#search_filters')) return;
+    var more = {};   // facet name → true when « Voir plus » is open
+
+    function fold(s) {
+      return String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').trim();
+    }
+
+    function setMore(btn, open) {
+      var list = document.getElementById(btn.getAttribute('aria-controls'));
+      if (!list) return;
+      list.classList.toggle('is-more', open);
+      btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+      btn.textContent = btn.getAttribute(open ? 'data-less' : 'data-more');
+    }
+
+    function restoreMore() {
+      document.querySelectorAll('#search_filters .tw-facet__more').forEach(function (btn) {
+        var s = btn.closest('.tw-facet');
+        if (s && more[s.getAttribute('data-name')]) setMore(btn, true);
+      });
+    }
+
+    function priceUrl(slider, min, max) {
+      var parts = String(slider.getAttribute('data-slider-encoded-url') || '').split('?');
+      var params = new URLSearchParams(parts[1] || '');
+      var q = params.get('q') || '';
+      if (min !== '' && max !== '') {
+        q += (q ? '/' : '') + [slider.getAttribute('data-slider-label'), slider.getAttribute('data-slider-unit'), min, max].join('-');
+      }
+      if (q) params.set('q', q); else params.delete('q');
+      var qs = params.toString();
+      return parts[0] + (qs ? '?' + qs : '');
+    }
+
+    function sendPrice(slider, min, max) {
+      if (window.prestashop && window.prestashop.emit) window.prestashop.emit('updateFacets', priceUrl(slider, min, max));
+    }
+
+    document.addEventListener('click', function (e) {
+      if (!e.target.closest) return;
+      var btn = e.target.closest('#search_filters .tw-facet__more');
+      if (btn) {
+        var open = btn.getAttribute('aria-expanded') !== 'true';
+        var s = btn.closest('.tw-facet');
+        if (s) more[s.getAttribute('data-name')] = open;
+        setMore(btn, open);
+        return;
+      }
+      var opt = e.target.closest('#search_filters .tw-price__opt');
+      if (opt) {
+        sendPrice(opt.closest('.faceted-slider'), opt.getAttribute('data-min'), opt.getAttribute('data-max'));
+        return;
+      }
+      var go = e.target.closest('#search_filters .tw-price__go');
+      if (go) {
+        var box = go.closest('.faceted-slider');
+        var lo = parseInt(box.querySelector('.tw-price__min').value, 10);
+        var hi = parseInt(box.querySelector('.tw-price__max').value, 10);
+        if (isNaN(lo) || lo < 0) lo = 0;
+        if (isNaN(hi)) hi = parseInt(box.getAttribute('data-slider-max'), 10) || 0;
+        if (hi < lo) { var t = hi; hi = lo; lo = t; }
+        sendPrice(box, String(lo), String(hi));
+      }
+    });
+
+    document.addEventListener('keydown', function (e) {
+      if (e.key !== 'Enter' || !e.target.closest || !e.target.closest('#search_filters .tw-price__custom')) return;
+      e.preventDefault();
+      var go = e.target.closest('.tw-price__custom').querySelector('.tw-price__go');
+      if (go) go.click();
+    });
+
+    document.addEventListener('input', function (e) {
+      if (!e.target.classList || !e.target.classList.contains('tw-facet__findinput')) return;
+      var wrap = e.target.closest('.tw-facet__find');
+      var list = wrap && document.getElementById(wrap.getAttribute('data-for'));
+      if (!list) return;
+      var q = fold(e.target.value);
+      list.classList.toggle('is-finding', q !== '');
+      list.querySelectorAll(':scope > li').forEach(function (li) {
+        li.classList.toggle('tw-nomatch', q !== '' && fold(li.textContent).indexOf(q) === -1);
+      });
+    });
+
+    if (window.prestashop && window.prestashop.on) {
+      window.prestashop.on('updateProductList', function () { setTimeout(restoreMore, 0); });
+    }
+  }
+
+  /* ---------------------------------------------------------------
      Facet accordions — mockup ex_twiza.jpeg (2026-10-02).
      The template (themes/twiza/modules/ps_facetedsearch/…/facets.tpl) renders
      each facet title as a <button aria-expanded aria-controls> and the list
@@ -924,6 +1032,7 @@
     selRails();
     filterDrawer();
     facetAccordion();
+    facetLogic();
     badgeFit();
   });
 })();

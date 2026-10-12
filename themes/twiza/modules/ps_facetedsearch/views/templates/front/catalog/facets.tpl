@@ -29,6 +29,13 @@
  *     and any facet with a ticked value render open; custom.4.js ▸
  *     facetAccordion handles clicks and restores the visitor's choices after
  *     each ajax re-render;
+ *   - 2026-10-12 — AS ON ETSY (owner, Marketplace step 3): a list longer than
+ *     six shows six (and every ticked value) behind « Voir plus », a list
+ *     longer than twelve gets a box to find a value by typing, and the price
+ *     is chosen from ranges (Moins de 100 Dh … Plus de 1 000 Dh) or typed as
+ *     a minimum and a maximum instead of the slider. All three only take
+ *     effect once custom.4.js has made the drawer (body.tw-drawer-ready):
+ *     without JavaScript every value shows and the slider stays;
  *   - no facet is filtered out here: which facets exist is a BO decision
  *     (BO ▸ Modules ▸ Recherche à facettes), and the four the brief names are
  *     the four configured today.
@@ -185,12 +192,23 @@
 
         {if in_array($facet.widgetType, ['radio', 'checkbox'])}
           {block name='facet_item_other'}
-            <ul id="facet_{$_expand_id}" class="tw-facet__list" aria-labelledby="facet_btn_{$_expand_id}"{if !$twFacetOpen} hidden{/if}>
+            {assign var=twShown value=0}
+            {foreach from=$facet.filters item="filter"}{if $filter.displayed}{assign var=twShown value=$twShown+1}{/if}{/foreach}
+            {if $twShown > 12}
+              <div class="tw-facet__find" data-for="facet_{$_expand_id}">
+                <input type="search" class="tw-facet__findinput" autocomplete="off"
+                       aria-label="{if $twFsIsRTL}ابحث في «{$twF.label}»{else}Chercher dans « {$twF.label} »{/if}"
+                       placeholder="{if $twFsIsRTL}ابحث في «{$twF.label}»…{else}Chercher dans « {$twF.label} »…{/if}">
+              </div>
+            {/if}
+            {assign var=twIdx value=0}
+            <ul id="facet_{$_expand_id}" class="tw-facet__list{if $twShown > 6} tw-facet__list--long{/if}" aria-labelledby="facet_btn_{$_expand_id}"{if !$twFacetOpen} hidden{/if}>
               {foreach from=$facet.filters key=filter_key item="filter"}
                 {if !$filter.displayed}
                   {continue}
                 {/if}
-                <li>
+                {assign var=twIdx value=$twIdx+1}
+                <li{if $twIdx > 6 && !$filter.active} class="tw-facet__extra"{/if}>
                   <label class="facet-label{if $filter.active} active {/if}" for="facet_input_{$_expand_id}_{$filter_key}">
                     {if $facet.multipleSelectionAllowed}
                       <span class="custom-checkbox">
@@ -220,6 +238,11 @@
                 </li>
               {/foreach}
             </ul>
+            {if $twShown > 6}
+              <button type="button" class="tw-facet__more" aria-controls="facet_{$_expand_id}" aria-expanded="false"
+                      data-more="{if $twFsIsRTL}عرض المزيد ({$twShown - 6}){else}Voir plus ({$twShown - 6}){/if}"
+                      data-less="{if $twFsIsRTL}عرض أقل{else}Voir moins{/if}">{if $twFsIsRTL}عرض المزيد ({$twShown - 6}){else}Voir plus ({$twShown - 6}){/if}</button>
+            {/if}
           {/block}
 
         {elseif $facet.widgetType == 'dropdown'}
@@ -270,9 +293,42 @@
                 data-slider-specifications="{$facet.properties.specifications|@json_encode}"
                 data-slider-encoded-url="{$filter.nextEncodedFacetsURL}"
               >
-                <li>
+                <li class="tw-price__slider">
                   <p id="facet_label_{$_expand_id}">{$filter.label}</p>
                   <div id="slider-range_{$_expand_id}"></div>
+                </li>
+                {* Etsy's price: ranges, then « Personnalisé ». custom.4.js ▸
+                   priceRanges builds the URL exactly as the module's slider
+                   does (its encoded URL + « label-unit-min-max ») and hands it
+                   to the same `updateFacets` event. The bounds follow the catalogue (2026-10-12, 906 active):
+                   389 under 100 Dh, 246 from 100 to 300, 168 from 300 to
+                   1 000, 103 above. *}
+                {assign var=twPv value=$filter.value}
+                {assign var=twPmax value=$facet.properties.max|intval}
+                {if $twFsIsRTL}
+                  {assign var=twPr value=[['', '', 'كل الأسعار'], [0, 100, 'أقل من 100 د.م.'], [100, 300, 'من 100 إلى 300 د.م.'], [300, 1000, 'من 300 إلى 1000 د.م.'], [1000, $twPmax, 'أكثر من 1000 د.م.']]}
+                {else}
+                  {assign var=twPr value=[['', '', 'Tous les prix'], [0, 100, 'Moins de 100 Dh'], [100, 300, '100 à 300 Dh'], [300, 1000, '300 à 1 000 Dh'], [1000, $twPmax, 'Plus de 1 000 Dh']]}
+                {/if}
+                <li class="tw-price">
+                  <ul class="tw-price__opts">
+                    {foreach from=$twPr item=twP}
+                      {if $twP[0] === ''}
+                        {assign var=twPon value=empty($twPv)}
+                      {else}
+                        {assign var=twPon value=(!empty($twPv) && $twPv[0]|intval == $twP[0] && $twPv[1]|intval == $twP[1])}
+                      {/if}
+                      <li><button type="button" class="tw-price__opt{if $twPon} is-on{/if}" aria-pressed="{if $twPon}true{else}false{/if}" data-min="{$twP[0]}" data-max="{$twP[1]}">{$twP[2]}</button></li>
+                    {/foreach}
+                  </ul>
+                  <div class="tw-price__custom">
+                    <label class="tw-price__field"><span>{if $twFsIsRTL}من{else}Min{/if}</span>
+                      <input type="number" inputmode="numeric" min="0" step="1" class="tw-price__min" value="{if !empty($twPv)}{$twPv[0]|intval}{/if}"></label>
+                    <span class="tw-price__dash" aria-hidden="true">–</span>
+                    <label class="tw-price__field"><span>{if $twFsIsRTL}إلى{else}Max{/if}</span>
+                      <input type="number" inputmode="numeric" min="0" step="1" class="tw-price__max" value="{if !empty($twPv) && $twPv[1]|intval < $twPmax}{$twPv[1]|intval}{/if}"></label>
+                    <button type="button" class="tw-price__go">{if $twFsIsRTL}تطبيق{else}OK{/if}</button>
+                  </div>
                 </li>
               </ul>
             {/foreach}
