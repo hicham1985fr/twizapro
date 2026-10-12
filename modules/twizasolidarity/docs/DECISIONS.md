@@ -9582,3 +9582,19 @@ What followed, by the owner's choice when asked:
     places, all the brand orange: white on #F0901C buttons (2.41:1), orange
     #D9790F text, prices and links (2.9–3.1:1). Fixing them changes how the
     brand's buttons look, which is the owner's call.
+
+### ADR-337 — The home hero goes full frame when its photos allow it
+
+- **Status:** built 2026-10-12, waiting for photos.
+- **Context:** the owner asked for the hero photo to fill the whole frame
+  « بطريقة جميلة واحترافية ». The three slides were portrait (896×1194,
+  1200×1600, 1080×1350); previewed across a 1440×787 frame they were enlarged
+  up to 1.6× and lost two thirds of their height. Shown two previews, the
+  owner chose A — photo under the whole hero, dark veil, white text — « after
+  uploading landscape photos », which they do not have yet.
+- **Decision:** `TwizaContent::heroFullFrame()` measures the three slides (per
+  language, uploads first, theme defaults after) and sets `hero_full` only
+  when every one is landscape (≥1.3) and ≥1 920px wide (ideal 2400×1350).
+  index.tpl then adds `.hero--full`. On a phone the photo becomes a 16:10
+  band above the text. The « Accueil » tab states whether it is on and which
+  slide blocks it. Nothing changes until the photos are uploaded.
