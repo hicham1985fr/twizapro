@@ -9557,3 +9557,26 @@ What followed, by the owner's choice when asked:
      frame each card was a white box of a different size. `mix-blend-mode:
      darken` gives the padding the frame's cream and leaves the photo as it
      is (cards and showcase rows).
+- **Step 6 — the review** (2026-10-12), measured with axe-core 4.10.2
+  (WCAG 2.0/2.1/2.2 A+AA), Playwright, FR and AR, 1 366 and 390px, on the
+  Marketplace, a family (134), search, best sellers, the drawer open and the
+  suggestions open:
+  1. Contrast: 65 failures in what this ADR touched → 0. `--muted`
+     #7C7167 → #6B6157 (4.45 → 5.66:1 on cream, site-wide); a new
+     `--accent-ink` #A8560A (5.25:1) for orange text and focus rings, used by
+     everything written for the Marketplace; product names in ink (they
+     inherited classic's #7a7a7a, 4.29:1); « Retour en haut », the
+     newsletter button and the craft badge readable.
+  2. Target size (2.5.8): filter values were 20px links → rows of 28px,
+     40px on a touch screen.
+  3. No horizontal scroll and no script error on any page measured;
+     keyboard: the drawer and the search box trap and return focus as built
+     in steps 2 and 4.
+  4. Weight: the showcase's product rows asked for 800px photos for cards
+     160–236px wide → medium_default; first load 3.2 → 2.8 MB (desktop),
+     3.1 → 2.7 MB (phone). LCP 1.6s on the authenticated dev site, whose
+     server answers in 0.7–2s (TTFB) — the larger part of the wait.
+  - **Left, outside this ADR:** the HOME page still fails contrast in 28
+    places, all the brand orange: white on #F0901C buttons (2.41:1), orange
+    #D9790F text, prices and links (2.9–3.1:1). Fixing them changes how the
+    brand's buttons look, which is the owner's call.
