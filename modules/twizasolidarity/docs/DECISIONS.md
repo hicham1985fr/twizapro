@@ -9442,3 +9442,32 @@ What followed, by the owner's choice when asked:
   1 526px (8 226 → 2 876px on a phone); the section starts at ~400px on a
   phone. Tests 1069–1073. Rendered with a CLI harness on demo partners,
   twiza.pro being in maintenance mode that day.
+
+### ADR-336 — The Marketplace as on Etsy, in six approved steps; step 1: the product card
+
+- **Status:** step 1 accepted and live on twiza.pro (2026-10-12). Nothing
+  transferred to twiza.ma.
+- **Context:** the owner asked for a Marketplace « close to etsy.com in design,
+  search logic and display », broken into steps agreed first, each one run
+  only on approval: 1 the card, 2 the filter bar and sort, 3 the filters'
+  logic, 4 search, 5 the top of the Marketplace, 6 phone / Arabic /
+  accessibility / speed. Scope: every listing (Marketplace, categories,
+  search, home rails), not the Marketplace alone (owner).
+- **Step 1 — the card** (`themes/twiza/templates/_partials/tw-product-card.tpl`,
+  the one card every listing renders):
+  1. The photo carries it: square, rounded, no frame round the text; the
+     first non-cover photo shows on hover (pointer devices only, lazily, so a
+     phone never downloads it).
+  2. The name on two lines (CSS clamp, no more 42-character cut), the price,
+     and beside a struck price the saving in green-deep.
+  3. ONE badge (`BadgeDisplayService::CARD_MAX` 2 → 1, test 971 and the
+     stylesheet's nth-child guard with it), under the price.
+  4. No flag on the photo, no stars — the shop has no reviews and the owner
+     asked to hide them; the maker stays hidden as before (owner: « اتركه كما
+     هو حاليا »).
+  5. « Ajouter au panier » / « Commander » removed from the card, but KEPT
+     behind a switch: BO ▸ Twiza Content ▸ « Cartes produit »
+     (`TWIZA_CARD_BUTTONS`, off or unset = the Etsy card), the owner's way
+     back (« مع إمكانية العودة لإظهارها »).
+  6. The grid: four across, three under 1200px, two under 900px — and two on
+     a phone everywhere, home rails included (they dropped to one).
