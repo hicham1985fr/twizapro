@@ -1300,9 +1300,14 @@ class TwizaSolidarity extends Module
                 (int) Tools::getValue('id_category') === (int) Configuration::get('PS_HOME_CATEGORY')
                 && Tools::getValue('controller') === 'category');
 
-            /* ADR-331: the univers are twizauniverse's entities. */
+            /* ADR-331: the univers are twizauniverse's entities — while their
+               pages are published. Unpublished (owner, 2026-10-12), the cards
+               are « Nos Univers » (194) again, as before ADR-331: a card must
+               not lead a visitor to a page that answers 404. */
             $universes = class_exists('\\Twiza\\Universe\\Universe\\Application\\UniverseDirectory')
                 && \Twiza\Universe\Universe\Application\UniverseDirectory::available()
+                && (!class_exists('\\Twiza\\Universe\\Universe\\Front\\PageVisibility')
+                    || \Twiza\Universe\Universe\Front\PageVisibility::isPublic())
                 ? (new \Twiza\Universe\Universe\Application\UniverseDirectory())->cards($idLang)
                 : $this->branchChildren(194, $idLang);
             $this->context->smarty->assign('ts_universes', $universes);
