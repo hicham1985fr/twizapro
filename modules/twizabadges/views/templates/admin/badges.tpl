@@ -237,8 +237,8 @@
         </div>
 
         <div class="col-lg-3">
-          <label>{l s='Kind' d='Modules.Twizabadges.Admin'}</label>
-          <select class="form-control" name="ts_semantics">
+          <label for="ts-semantics">{l s='Kind' d='Modules.Twizabadges.Admin'}</label>
+          <select class="form-control" name="ts_semantics" id="ts-semantics">
             {foreach from=$ts_semantics key=value item=label}
               <option value="{$value|escape:'html':'UTF-8'}"
                 {if $ts_edit && $ts_edit.semantics == $value}selected="selected"{/if}>{$label|escape:'html':'UTF-8'}</option>
@@ -250,8 +250,8 @@
         </div>
 
         <div class="col-lg-3">
-          <label>{l s='Tone' d='Modules.Twizabadges.Admin'}</label>
-          <select class="form-control" name="ts_tone">
+          <label for="ts-tone">{l s='Tone' d='Modules.Twizabadges.Admin'}</label>
+          <select class="form-control" name="ts_tone" id="ts-tone">
             {foreach from=$ts_tones key=value item=label}
               <option value="{$value|escape:'html':'UTF-8'}"
                 {if $ts_edit && $ts_edit.display_tone == $value}selected="selected"{/if}>{$label|escape:'html':'UTF-8'}</option>
@@ -294,8 +294,8 @@
                  value="{if $ts_edit}{$ts_edit.position|intval}{else}0{/if}" />
         </div>
         <div class="col-lg-3">
-          <label>{l s='Icon' d='Modules.Twizabadges.Admin'}</label>
-          <select class="form-control" name="ts_icon">
+          <label for="ts-icon">{l s='Icon' d='Modules.Twizabadges.Admin'}</label>
+          <select class="form-control" name="ts_icon" id="ts-icon">
             {foreach from=$ts_icons key=value item=label}
               <option value="{$value|escape:'html':'UTF-8'}"
                 {if $ts_edit && $ts_edit.display_icon == $value}selected="selected"{/if}>{$label|escape:'html':'UTF-8'}</option>
