@@ -9510,3 +9510,36 @@ What followed, by the owner's choice when asked:
   - **Found on the way, not touched:** product 1890 « Parfum Mille Roses »
     is priced 30 000 000 Dh, which stretches the price range to 30 M; the
     owner decides.
+- **Step 4 — search** (accepted and live, 2026-10-12):
+  1. The box: a wider pill (300px, 250 up to 1 366px) with its own button.
+     Below 1 240px the header had NO search at all (hidden to keep the menu
+     clear); a magnifier now opens the box as a row under the header.
+  2. Suggestions while typing, from twizakeywords 1.2.0
+     (`/module/twizakeywords/suggest?q=`, read-only JSON): up to 5 of the
+     shop's search words (the tags twizakeywords writes, in the script typed),
+     up to 4 categories with their product count (one line per name, never an
+     empty one), up to 4 products with photo and price from PrestaShop's own
+     search, and « Voir les N résultats ». Drawn as an ARIA 1.2 combobox
+     (arrows, Enter, Escape), every string by textContent.
+  3. Typo tolerance: `PS_SEARCH_FUZZY` 0 → 1 (old value in
+     ../twiza-tools/backups/search-fuzzy-before-20261012.json). PrestaShop's
+     fuzzy match accepts 8 edits — « xqzw » found 156 products — so the
+     twizakeywords Search override keeps its correction only within a typo
+     budget: 1 edit up to 4 letters, 2 up to 8, 3 beyond. Measured: tapsi →
+     tapis (47), argna → argan, زربيه → زربية (25); xqzw, qwerty → the
+     no-results page.
+  4. The results page keeps the shop's relevance search and twizatags'
+     « Affiner par collection » (ADR-328 §6), with the new card, sort and 48
+     a page.
+  - **Tried and taken back:** ps_facetedsearch's filters on the search page
+    (its « experimental » search mode). It orders by category position, not
+    relevance, and it replaced twizatags' collection provider. Taking it
+    meant `buildLayeredCategories()`, which REWROTE `layered_category` from
+    the template: the 624 hand-built per-family rows (twizatags
+    bin/catalog/facets-*.php) became 273 for about two minutes, on
+    twiza.pro only, until they were restored row for row from the backup
+    taken just before (verified identical). Never call that function, and
+    never save the facet template in the BO, without re-running the family
+    scripts after.
+  - **Data seen, not touched:** many products have French names in Arabic
+    (product_lang id_lang 3), so Arabic suggestions show French names.
