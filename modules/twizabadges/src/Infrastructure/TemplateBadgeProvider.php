@@ -112,6 +112,23 @@ final class TemplateBadgeProvider implements TemplateElementProvider
         ];
     }
 
+    /** @return array{ok: bool, changed: int, message: string} */
+    public function revert(int $idProduct, array $ids, int $idEmployee): array
+    {
+        $service = new BadgeAssignmentService($this->repository);
+        $changed = 0;
+
+        foreach (array_unique(array_map('intval', $ids)) as $idBadge) {
+            $row = $this->repository->assignmentOf($idBadge, BadgeEntityType::PRODUCT, $idProduct);
+
+            if ($row !== null && !empty($service->remove((int) $row['id_ts_badge_assignment'])['ok'])) {
+                ++$changed;
+            }
+        }
+
+        return ['ok' => true, 'changed' => $changed, 'message' => ''];
+    }
+
     /** @param array<string, mixed> $b a catalogue() row */
     public static function giveable(array $b): bool
     {
