@@ -9610,3 +9610,23 @@ What followed, by the owner's choice when asked:
   onto the sharp side. Tool: ../twiza-tools/hero-landscape.php <src> <out>
   <right|left>. The original slides are untouched; to go back, restore
   `TWIZA_HOME_IMG` from ../twiza-tools/backups/TWIZA_HOME_IMG-before-hero-landscape-20261012.json.
+
+### ADR-332 addendum — search words for the 13 Types that had none (2026-10-12)
+
+- **Owner:** « أضف كلمات البحث للأنواع الجديدة ». No Type had been added that
+  day (still 80); 13 had NO search words at all — the Types created for
+  Maison & Décoration and Mobilier (ids 160–172: Tableau, Bougie, Boîte,
+  Porte-menu, Salon, Fauteuil, Salle à manger, Pouf, Table, Banc,
+  Revêtement, Tajine, Ustensile).
+- **Done:** 4–7 words each, for every language (id_lang 0), in the style of
+  the seeded ones — French spellings, the Moroccan word in Latin letters,
+  Arabic, English (e.g. Salon: salon, salon marocain, sedari, صالون, صالون
+  مغربي, sofa, Moroccan sofa). Written through twizakeywords'
+  SourceRepository and KeywordEngine::apply on the 34 products carrying
+  them: +570 tags, 0 removed, reindexed. « boite » refused as a duplicate
+  of « boîte ». Measured after: طاجين 0 → 2, شمعة → 5, sedari / صالون → 6,
+  candle → 5, لوحة → 8.
+- **Undo:** remove the 13 sources' words in BO ▸ Paramètres ▸ Mots-clés et
+  héritage (the engine takes the tags back); tags before:
+  ../twiza-tools/backups/type-words-before-20261012.json. Script:
+  ../twiza-tools/type-words-20261012.php.
