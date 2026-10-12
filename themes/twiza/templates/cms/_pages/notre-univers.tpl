@@ -19,9 +19,11 @@
    nombres exacts, donc sans « + », et la valeur écrite en dur ne sert plus
    que de repli si le hook n'a pas tourné.
 
-   LES COMPTEURS « ARTISANS » ONT ÉTÉ RETIRÉS, pas corrigés : rien dans cette
-   base ne compte une personne — ni table, ni colonne, ni import — et un
-   nombre sans source ne se corrige pas, il se retire. *}
+   LE COMPTEUR « ARTISANS » est revenu le 2026-10-12 à la demande du
+   propriétaire (« 600+ Artisans », comme sur twiza.ma). Il est ÉCRIT À LA
+   MAIN : rien dans cette base ne compte une personne. Il avait été retiré
+   le 2026-09-26 pour cette raison ; le chiffre est la parole du propriétaire,
+   pas une mesure. *}
 {* ---- asset base (child theme) ---- *}
 {if isset($urls.child_theme_assets)}
   {assign var=img value="`$urls.child_theme_assets`img/twiza/"}
@@ -65,7 +67,7 @@
     'hero_cta1'=>'استكشف العوالم', 'hero_cta2'=>'اكتشف السوق',
     'sig_title'=>'منتَجٌ مميّز.', 'sig_sub'=>'مهارةٌ عريقة. منطقةٌ فخورة.',
     'sig_text'=>'تُبرز «تويزا» كنوز مناطقنا وتدعم من يصنعونها.',
-    'stats'=>[ ['n'=>$ts_figures.universes|default:'8','l'=>'عوالم'], ['n'=>$ts_figures.territories|default:'4','l'=>'مناطق'] ],
+    'stats'=>[ ['n'=>$ts_figures.universes|default:'8','l'=>'عوالم'], ['n'=>'+600','l'=>'حرفي'], ['n'=>$ts_figures.territories|default:'4','l'=>'مناطق'] ],
     'vis_eyebrow'=>'رؤيتنا',
     'vis_h2'=>'حكايةٌ تصبحُ <em>عالَمًا</em>.',
     'vis_p'=>'في «تويزا»، يتجذّر كلُّ عالَمٍ في حكايةٍ حقيقية. يولدُ من <b>منطقةٍ</b> ومن <b>مهارةٍ فريدة</b> ومن <b>نساءٍ ورجالٍ</b> شغوفين. من التقليد إلى الإبداع، نكشفُ ما يصنعُ روحَ المنطقة.',
@@ -116,7 +118,7 @@
     'hero_cta1'=>'Explorer les univers', 'hero_cta2'=>'Découvrir la marketplace',
     'sig_title'=>'Un produit signature.', 'sig_sub'=>'Un savoir-faire ancestral. Un territoire fier.',
     'sig_text'=>'TWIZA met en lumière les trésors de nos régions et soutient ceux qui les créent.',
-    'stats'=>[ ['n'=>$ts_figures.universes|default:'8','l'=>'Univers'], ['n'=>$ts_figures.territories|default:'4','l'=>'Territoires'] ],
+    'stats'=>[ ['n'=>$ts_figures.universes|default:'8','l'=>'Univers'], ['n'=>'600+','l'=>'Artisans'], ['n'=>$ts_figures.territories|default:'4','l'=>'Territoires'] ],
     'vis_eyebrow'=>'Notre vision',
     'vis_h2'=>'Une <em>histoire</em> devient un <em>univers</em>.',
     'vis_p'=>"Chez TWIZA, chaque univers prend racine dans une histoire vraie. Il naît d'un <b>territoire</b>, d'un <b>savoir-faire unique</b> et de <b>femmes et d'hommes</b> passionnés. De la tradition à la création, nous révélons ce qui fait l'âme d'un territoire.",
