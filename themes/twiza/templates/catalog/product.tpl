@@ -54,6 +54,20 @@
   <script type="application/json" id="tw-seen-me">{['id' => $product.id|intval, 'name' => $product.name, 'url' => $product.url, 'img' => $twSeenImg]|json_encode nofilter}</script>
 {/block}
 
+{* The medals (owner, 2026-10-12, ADR-339 step 3): a badge issued by an
+ * institution and verified by TWIZA hangs from the top of the photo, at the
+ * corner opposite PrestaShop's own flags (« Nouveau », a discount), so the
+ * two never meet. `section#content` is already the positioned box, and its
+ * top is the photo's top. Appended to classic's block, not a rewrite of the
+ * cover partial: a PrestaShop upgrade that changes the cover stays a
+ * visible diff. *}
+{block name='product_cover_thumbnails' append}
+  {if $language.iso_code == 'ar'}{assign var=twMedalLabel value='شهادات تحقّقت منها تويزا'}{assign var=twMedalVerified value='تحقّقت منها تويزا'}
+  {else}{assign var=twMedalLabel value='Certifications vérifiées par TWIZA'}{assign var=twMedalVerified value='vérifié par TWIZA'}{/if}
+  {include file='module:twizabadges/views/templates/hook/medals.tpl'
+           medals=$product.ts_medals|default:[] label=$twMedalLabel verified=$twMedalVerified size='page' uid="p`$product.id`"}
+{/block}
+
 {block name='product_accessories' prepend}
   <div class="tw-product-more">
     <div class="tabs">

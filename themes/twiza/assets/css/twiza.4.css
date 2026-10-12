@@ -5398,6 +5398,162 @@ body.lp-chrome-hidden .tw-product-more{ display:none !important; }
           mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3.5 20 8v8l-8 4.5L4 16V8Z'/%3E%3Cpath d='M4 8l8 4.5L20 8'/%3E%3Cpath d='M12 12.5V21'/%3E%3C/svg%3E");
 }
 
+/* ── MEDALS · a badge issued by an institution, hanging on the photo ─────
+   Owner, 2026-10-12 (ADR-339): « كأنها وسام معلّق ». A verified ONSSA or
+   bio badge hangs from the top edge of the product's photo on a short
+   ribbon, the badge's symbol and the institution's short name on a gold
+   disc. TWIZA's own drawing, never the institution's logo.
+
+   WHERE: the top of the corner OPPOSITE PrestaShop's flags (« Nouveau »,
+   a discount), which sit inline-start — so inline-end here, and logical
+   properties mirror it in Arabic by themselves.
+
+   WHAT IT SAYS: the disc is decoration (aria-hidden); the sentence
+   « Agréé ONSSA — vérifié par TWIZA » is each medal's name, and shows on
+   hover and on focus. Ink on gold is 8:1 or better at every stop of the
+   gradient that sits behind the text. */
+
+.tw-medals {
+  --tw-medal-d: 66px;           /* the disc */
+  --tw-medal-rw: 24px;          /* the ribbon's width */
+  --tw-medal-rh: 26px;          /* how far the ribbon hangs before the disc */
+  --tw-medal-ink: #3A2A1D;
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-end: clamp(10px, 4%, 24px);
+  z-index: 3;
+  display: flex;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  pointer-events: none;         /* the photo stays clickable around them */
+}
+
+.tw-medal {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  pointer-events: auto;
+  transform-origin: 50% 0;
+  outline: none;
+  cursor: default;
+}
+
+/* The ribbon: three bands, terracotta – cream – terracotta, cut square at
+   the photo's edge and tucked under the disc. */
+.tw-medal__ribbon {
+  display: block;
+  inline-size: var(--tw-medal-rw);
+  block-size: calc(var(--tw-medal-rh) + 10px);
+  margin-block-end: -10px;
+  background: linear-gradient(90deg, #8E3B1F 0 34%, #F4E6CC 34% 66%, #8E3B1F 66% 100%);
+  box-shadow: 0 1px 2px rgba(43, 37, 30, .25);
+}
+
+.tw-medal__disc {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  inline-size: var(--tw-medal-d);
+  block-size: var(--tw-medal-d);
+  border-radius: 50%;
+  color: var(--tw-medal-ink);
+  background: radial-gradient(circle at 35% 30%, #FBEFC9 0, #F1D58C 38%, #DDB25A 78%, #C99A3E 100%);
+  border: 2px solid #A87A26;
+  box-shadow:
+    inset 0 0 0 3px rgba(255, 250, 235, .7),
+    inset 0 0 0 4px rgba(168, 122, 38, .55),
+    0 6px 12px -4px rgba(43, 37, 30, .38);
+}
+
+.tw-medal__icon.tw-badge__icon {
+  inline-size: 18px;
+  block-size: 18px;
+  margin: 0;
+  background-color: var(--tw-medal-ink);
+}
+
+.tw-medal__name {
+  max-inline-size: calc(var(--tw-medal-d) - 14px);
+  font: 800 11px/1.05 var(--font-body);
+  letter-spacing: .04em;
+  text-align: center;
+  text-transform: uppercase;
+  overflow-wrap: anywhere;
+}
+
+html[lang^="ar"] .tw-medal__name,
+html[dir="rtl"] .tw-medal__name {
+  font-size: 12.5px;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+/* The sentence, on hover and on focus (a tap focuses it). Under the medal,
+   aligned to its outer edge so it never leaves the photo on that side. */
+.tw-medal__tip {
+  position: absolute;
+  inset-block-start: calc(100% + 8px);
+  inset-inline-end: 0;
+  inline-size: max-content;
+  max-inline-size: 240px;
+  padding: 7px 11px;
+  border-radius: 8px;
+  background: var(--ink);
+  color: #fff;
+  font: 600 12.5px/1.4 var(--font-body);
+  text-align: start;
+  box-shadow: var(--shadow);
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(-3px);
+  transition: opacity .16s var(--ease), transform .16s var(--ease), visibility 0s linear .16s;
+}
+
+.tw-medal:hover .tw-medal__tip,
+.tw-medal:focus .tw-medal__tip {
+  opacity: 1;
+  visibility: visible;
+  transform: none;
+  transition-delay: 0s;
+}
+
+.tw-medal:focus-visible .tw-medal__disc {
+  outline: 3px solid var(--accent-ink);
+  outline-offset: 3px;
+}
+
+/* A medal on a ribbon sways once when a hand reaches it — and not at all
+   for anyone who asked the system for less motion. */
+@media (prefers-reduced-motion: no-preference) {
+  .tw-medal:hover {
+    animation: tw-medal-sway .9s var(--ease) 1;
+  }
+}
+
+@keyframes tw-medal-sway {
+  0%, 100% { transform: rotate(0); }
+  30% { transform: rotate(4deg); }
+  65% { transform: rotate(-2.5deg); }
+}
+
+@media (max-width: 575.98px) {
+  .tw-medals--page {
+    --tw-medal-d: 54px;
+    --tw-medal-rw: 20px;
+    --tw-medal-rh: 18px;
+    gap: 8px;
+  }
+
+  .tw-medals--page .tw-medal__icon.tw-badge__icon { inline-size: 15px; block-size: 15px; }
+  .tw-medals--page .tw-medal__name { font-size: 10px; }
+}
+
 /* ─────────────────────────────────────────────────────────────────────────
    RECHERCHE SANS RÉSULTAT — une sortie, pas une impasse (vague D, D3).
 
