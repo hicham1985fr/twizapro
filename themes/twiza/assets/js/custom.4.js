@@ -623,65 +623,201 @@
   }
 
   /* ---------------------------------------------------------------
-     Filter toggle — brief « Améliorations design de la Marketplace » pt.5.
-     « Afficher les filtres » renders at every breakpoint (see
-     catalog/_partials/products-top.tpl). The boundary is 768px, not 992:
-     classic binds the same button to its own drawer by toggling
-     hidden-sm-down, which only bites below 768px. Below that we stay out of
-     the way; from 768px up there is no drawer — the sidebar is simply always
-     there — so we collapse it and let the gallery run the full width. Guard
-     at 992 instead and the button is dead between 768 and 991, where our
-     handler declines and classic's class toggle is inert.
-     The label follows the state AND the viewport, so it never lies: below
-     768px the drawer is closed at rest, so the button offers to open it.
+     The filters as on Etsy (owner, 2026-10-12, Marketplace step 2).
+
+     The facet column leaves the page and becomes a drawer, « Tous les
+     filtres », opened from the control bar; beside that button, quick chips
+     (Catégorie, Univers, Prix, Matière, Type) open the drawer AT that filter.
+
+     It is the SAME column — #left-column, which ps_facetedsearch fills and
+     re-fills — so every filter, its ajax and its URL work exactly as before;
+     only where the column sits changes, and only once this script has run
+     (`body.tw-drawer-ready`). Without JavaScript the column stays a column.
+
+     Three things get replaced under our feet at every filter click, so
+     nothing is bound to them: #js-product-list-top (the button and the
+     chips), #search_filters (the facets). Clicks are delegated and the chips
+     are rebuilt on `updateProductList`. The drawer's own head and foot live
+     in #left-column, outside what the module swaps, and survive.
+
+     A dialog by the book: role="dialog" + aria-modal, labelled by its
+     heading, Escape and the scrim close it, Tab stays inside, focus goes to
+     the close button on opening and back to the opener on closing.
      --------------------------------------------------------------- */
-  function filterToggle() {
-    if (!document.querySelector('#search_filter_toggler.tw-ctrlbar__filters')) return;
+  function filterDrawer() {
+    var col = document.getElementById('left-column');
+    if (!col || !col.querySelector('#search_filters .tw-facet')) return;
+    if (!document.getElementById('tw_filters_open')) return;
 
-    var DESKTOP = '(min-width: 768px)';
+    var body = document.body;
+    var opener = null;
+    var changed = false;   // a filter was applied while the drawer was open
 
-    function isDesktop() {
-      return window.matchMedia && window.matchMedia(DESKTOP).matches;
+    function words() {
+      var b = document.getElementById('tw_filters_open');
+      return {
+        title: (b && b.getAttribute('data-title')) || '',
+        close: (b && b.getAttribute('data-close')) || '',
+        done: (b && b.getAttribute('data-done')) || '%n%'
+      };
     }
 
-    /* The button is looked up on every call, never kept: ps_facetedsearch
-       replaces the whole of #js-product-list-top — this button included — at
-       every filter click. A listener on the element itself died with it, and
-       the replacement came back reading « Afficher les filtres » over an open
-       column, with nothing behind it. Hence the delegated click below, and the
-       repaint on `updateProductList`. */
-    function paint() {
-      var btn = document.getElementById('search_filter_toggler');
-      if (!btn) return;
-      var label = btn.querySelector('.tw-ctrlbar__filters-label');
-      // below 768px the sidebar is classic's drawer, closed at rest, so the
-      // button always offers to open it; from 768px up it tracks our own state
-      var open = isDesktop() && !document.body.classList.contains('tw-filters-off');
-      if (label) label.textContent = (open ? btn.getAttribute('data-label-hide') : btn.getAttribute('data-label-show')) || '';
-      btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    var w = words();
+    var head = document.createElement('div');
+    head.className = 'tw-drawer__head';
+    head.innerHTML = '<h2 class="tw-drawer__title" id="tw-drawer-title"></h2>' +
+      '<button type="button" class="tw-drawer__close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18"/></svg></button>';
+    head.querySelector('.tw-drawer__title').textContent = w.title;
+    head.querySelector('.tw-drawer__close').setAttribute('aria-label', w.close);
+    var foot = document.createElement('div');
+    foot.className = 'tw-drawer__foot';
+    foot.innerHTML = '<button type="button" class="tw-drawer__done"></button>';
+    col.insertBefore(head, col.firstChild);
+    col.appendChild(foot);
+
+    var scrim = document.createElement('div');
+    scrim.className = 'tw-drawer__scrim';
+    scrim.setAttribute('aria-hidden', 'true');
+    body.appendChild(scrim);
+
+    col.setAttribute('role', 'dialog');
+    col.setAttribute('aria-modal', 'true');
+    col.setAttribute('aria-labelledby', 'tw-drawer-title');
+    col.setAttribute('tabindex', '-1');
+    body.classList.add('tw-drawer-ready');
+
+    function total() {
+      var top = document.getElementById('js-product-list-top');
+      return top ? (top.getAttribute('data-total') || '0') : '0';
+    }
+
+    function paintFoot() {
+      foot.querySelector('.tw-drawer__done').textContent = words().done.replace('%n%', total());
+    }
+
+    function isOpen() { return body.classList.contains('tw-drawer-open'); }
+
+    function setExpanded(v) {
+      var b = document.getElementById('tw_filters_open');
+      if (b) b.setAttribute('aria-expanded', v ? 'true' : 'false');
+    }
+
+    function openFacet(name) {
+      if (!name) return;
+      var target = null;
+      col.querySelectorAll('#search_filters .tw-facet').forEach(function (s) {
+        if (!target && s.getAttribute('data-tw-qf') === name) target = s;
+      });
+      if (!target) return;
+      var btn = target.querySelector('.tw-facet__toggle');
+      if (btn && btn.getAttribute('aria-expanded') !== 'true') btn.click();
+      setTimeout(function () { target.scrollIntoView({ block: 'start' }); }, 30);
+    }
+
+    function open(from, facet) {
+      opener = from || document.getElementById('tw_filters_open');
+      changed = false;
+      paintFoot();
+      body.classList.add('tw-drawer-open');
+      setExpanded(true);
+      setTimeout(function () {
+        var c = col.querySelector('.tw-drawer__close');
+        if (c) c.focus({ preventScroll: true });
+        if (facet) openFacet(facet);
+      }, 40);
+    }
+
+    function close() {
+      if (!isOpen()) return;
+      body.classList.remove('tw-drawer-open');
+      setExpanded(false);
+      // the opener may have been replaced by a filter click: find its twin
+      var back = opener && document.body.contains(opener) ? opener : null;
+      if (!back && opener && opener.getAttribute('data-facet')) {
+        back = document.querySelector('.tw-qf__chip[data-facet="' + opener.getAttribute('data-facet') + '"]');
+      }
+      (back || document.getElementById('tw_filters_open') || document.body).focus({ preventScroll: true });
+      // The module re-renders the page head on every filter, and the page has
+      // jumped to its top meanwhile: land the visitor on the results instead.
+      if (changed) {
+        var top = document.getElementById('js-product-list-top');
+        if (top) top.scrollIntoView({ block: 'start' });
+      }
+    }
+
+    /* The chips: one per facet the owner named, in that order, when the
+       listing has it. Matched on the title the facets template prints (in
+       the page's language), the price facet on its type. A chip with ticked
+       values says how many. */
+    function chips() {
+      var box = document.querySelector('#js-product-list-top .tw-qf__chips');
+      if (!box) return;
+      var names = (box.getAttribute('data-names') || '').split('|');
+      var found = {};
+      var activeAll = 0;
+      col.querySelectorAll('#search_filters .tw-facet').forEach(function (s) {
+        var t = s.querySelector('.facet-title');
+        var label = t ? t.textContent.trim() : '';
+        var key = s.getAttribute('data-type') === 'price' ? names[2] : label;
+        var n = s.querySelectorAll('input:checked').length;
+        if (s.getAttribute('data-type') === 'tw-shelves') n = 0;
+        activeAll += n;
+        if (names.indexOf(key) !== -1 && !found[key]) {
+          s.setAttribute('data-tw-qf', key);
+          found[key] = { label: label || key, n: n };
+        }
+      });
+      box.innerHTML = '';
+      names.forEach(function (key) {
+        if (!found[key]) return;
+        var b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'tw-qf__chip' + (found[key].n ? ' is-active' : '');
+        b.setAttribute('data-facet', key);
+        b.setAttribute('aria-haspopup', 'dialog');
+        b.innerHTML = '<span></span><svg class="tw-qf__chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M6 9l6 6 6-6"/></svg>';
+        b.firstChild.textContent = found[key].label + (found[key].n ? ' · ' + found[key].n : '');
+        box.appendChild(b);
+      });
+      var nb = document.querySelector('#tw_filters_open .tw-qf__n');
+      if (nb) {
+        nb.textContent = activeAll ? String(activeAll) : '';
+        if (activeAll) nb.removeAttribute('hidden'); else nb.setAttribute('hidden', '');
+      }
+      setExpanded(isOpen());
     }
 
     document.addEventListener('click', function (e) {
-      if (!e.target.closest || !e.target.closest('#search_filter_toggler.tw-ctrlbar__filters')) return;
-      if (!isDesktop()) return;            // leave the mobile drawer to classic
-      document.body.classList.toggle('tw-filters-off');
-      paint();
+      if (!e.target.closest) return;
+      var all = e.target.closest('#tw_filters_open');
+      if (all) { open(all); return; }
+      var chip = e.target.closest('.tw-qf__chip');
+      if (chip) { open(chip, chip.getAttribute('data-facet')); return; }
+      if (e.target.closest('.tw-drawer__close') || e.target.closest('.tw-drawer__done') || e.target === scrim) close();
+    });
+
+    document.addEventListener('keydown', function (e) {
+      if (!isOpen()) return;
+      if (e.key === 'Escape') { e.preventDefault(); close(); return; }
+      if (e.key !== 'Tab') return;
+      var f = [].filter.call(col.querySelectorAll('a[href], button:not([disabled]), input:not([disabled]), [tabindex]:not([tabindex="-1"])'),
+        function (el) { return el.offsetParent !== null; });
+      if (!f.length) return;
+      var first = f[0], last = f[f.length - 1];
+      if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+      else if (!col.contains(document.activeElement)) { e.preventDefault(); first.focus(); }
     });
 
     if (window.prestashop && window.prestashop.on) {
-      window.prestashop.on('updateProductList', function () { setTimeout(paint, 0); });
+      window.prestashop.on('updateProductList', function () {
+        if (isOpen()) changed = true;
+        setTimeout(function () { chips(); paintFoot(); }, 0);
+      });
     }
 
-    // a resize across the breakpoint must not strand the page with a hidden
-    // sidebar and a mobile drawer that never knew about it
-    window.addEventListener('resize', function () {
-      if (!isDesktop()) {
-        document.body.classList.remove('tw-filters-off');
-      }
-      paint();
-    });
-
-    paint();
+    chips();
+    paintFoot();
   }
 
   /* ---------------------------------------------------------------
@@ -695,7 +831,7 @@
      or closed. The choices are kept per facet name, for this page view, and put
      back after each swap — except that a facet with an active value is never
      closed by a memory, so a ticked box cannot hide.
-     Delegated, for the same reason as filterToggle: the buttons are replaced.
+     Delegated, for the same reason as filterDrawer: the buttons are replaced.
      --------------------------------------------------------------- */
   function facetAccordion() {
     if (!document.querySelector('#search_filters .tw-facet__toggle')) return;
@@ -745,9 +881,10 @@
       window.prestashop.on('updateProductList', function () { setTimeout(restore, 0); });
     }
   }
-  // A CARD SHOWS UP TO TWO PILLS — BUT NEVER A CLIPPED ONE.
-  // The module sends two (BadgeDisplayService::CARD_MAX = 2) and the CSS lets
-  // two through. Two short ones (« Hanbel » « Tissé ») fit every width; two
+  // A CARD SHOWS ITS PILLS — BUT NEVER A CLIPPED ONE. Since 2026-10-12 the
+  // module sends one (BadgeDisplayService::CARD_MAX = 1, as on Etsy), so this
+  // has nothing left to hide; it stays for the day the number goes back up.
+  // When it was two, the CSS let Two short ones (« Hanbel » « Tissé ») fit every width; two
   // long ones (« Produit du terroir » « Style traditionnel ») do not fit on a
   // phone, and a pill cut mid-word is why the card went down to one before.
   // So a pill that would not fit WHOLE is hidden, measured per card, per width.
@@ -785,7 +922,7 @@
     scrollReveal();
     coverFrames();
     selRails();
-    filterToggle();
+    filterDrawer();
     facetAccordion();
     badgeFit();
   });

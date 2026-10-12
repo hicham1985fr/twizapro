@@ -21,6 +21,16 @@
  * in the heading face, the count under it, and « Trier par » + the filter switch
  * at the far end — one row from tablet up, stacked on a phone.
  *
+ * 2026-10-12 — AS ON ETSY (owner, Marketplace step 2). The filter column is
+ * gone from the page: the filters live in a drawer, « Tous les filtres », and
+ * under the title runs a row of quick chips (Catégorie, Univers, Prix,
+ * Matière, Type) that open the drawer at that filter. The chips are BUILT
+ * by custom.4.js ▸ filterDrawer from the facets the module rendered — this
+ * file cannot see them (ps_facetedsearch hands the listing only their HTML),
+ * and without JavaScript the drawer never forms: the column stays where it
+ * was and nothing is lost. The drawer's words travel on the button's data-*
+ * attributes, in the page's language.
+ *
  * ⚠ ps_facetedsearch replaces this whole element (#js-product-list-top) on every
  * filter click, with this same file rendered by the controller. Anything bound
  * to an element in here must be bound by delegation (see custom.4.js ▸
@@ -28,7 +38,7 @@
  *}
 {assign var=twPtIsRTL value=($language.iso_code == 'ar')}
 {assign var=twPtCount value=$listing.pagination.total_items}
-<div id="js-product-list-top" class="row products-selection tw-ctrlbar"{if $twPtIsRTL} dir="rtl"{/if}>
+<div id="js-product-list-top" class="row products-selection tw-ctrlbar" data-total="{$twPtCount|intval}"{if $twPtIsRTL} dir="rtl"{/if}>
 
   {* The mockup's one row: the current category's name with its count on the
      start side, sort and the filter switch on the end side. The name is read
@@ -59,18 +69,21 @@
       </div>
     {/block}
 
-    {if !empty($listing.rendered_facets)}
-      <button id="search_filter_toggler"
-              class="btn btn-secondary js-search-toggler tw-ctrlbar__filters"
-              type="button"
-              aria-expanded="true"
-              data-label-show="{if $twPtIsRTL}إظهار عوامل التصفية{else}Afficher les filtres{/if}"
-              data-label-hide="{if $twPtIsRTL}إخفاء عوامل التصفية{else}Masquer les filtres{/if}">
-        <svg class="tw-ctrlbar__ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M3 6h18M6 12h12M10 18h4"/></svg>
-        <span class="tw-ctrlbar__filters-label">{if $twPtIsRTL}إظهار عوامل التصفية{else}Afficher les filtres{/if}</span>
-      </button>
-    {/if}
   </div>
+
+  {if !empty($listing.rendered_facets)}
+    <div class="tw-qf">
+      <button id="tw_filters_open" class="tw-qf__all" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="left-column"
+              data-title="{if $twPtIsRTL}كل عوامل التصفية{else}Tous les filtres{/if}"
+              data-close="{if $twPtIsRTL}إغلاق{else}Fermer{/if}"
+              data-done="{if $twPtIsRTL}عرض النتائج (%n%){else}Voir les résultats (%n%){/if}">
+        <svg class="tw-qf__ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>
+        <span>{if $twPtIsRTL}كل عوامل التصفية{else}Tous les filtres{/if}</span>
+        <span class="tw-qf__n" hidden></span>
+      </button>
+      <div class="tw-qf__chips" data-names="{if $twPtIsRTL}التصنيف|العوالم|السعر|المادّة|النوع|نوع الزربية{else}Catégorie|Univers|Prix|Matière|Type|Type de tapis{/if}"></div>
+    </div>
+  {/if}
 
   {* « عرض 1-12 من 934 » — the range is two numbers welded by a hyphen, and in an
      Arabic paragraph that hyphen is an ES separator, which bidi only lets bind to

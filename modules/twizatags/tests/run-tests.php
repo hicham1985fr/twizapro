@@ -821,8 +821,32 @@ $r->test('1025. The catalogue pages follow the mockup — a trail without the in
 
     $r->assert(preg_match('~function facetAccordion\(\).*?document\.addEventListener\(\'click\'.*?prestashop\.on\(\'updateProductList\'~s', $js) === 1,
         'the accordion clicks by delegation and restores the visitor\'s choices after each re-render');
-    $r->assert(preg_match('~function filterToggle\(\).*?document\.addEventListener\(\'click\'.*?prestashop\.on\(\'updateProductList\'~s', $js) === 1,
-        'the filter switch too — its button is replaced with #js-product-list-top at every click');
+    /* 2026-10-12 — the filters as on Etsy (owner, Marketplace step 2): the
+       column became a drawer opened from « Tous les filtres » and from quick
+       chips. Its button and chips are replaced with #js-product-list-top at
+       every click, so they are delegated and rebuilt, like the accordion. */
+    $r->assert(preg_match('~function filterDrawer\(\).*?document\.addEventListener\(\'click\'.*?prestashop\.on\(\'updateProductList\'~s', $js) === 1,
+        'the filter drawer too — its button is replaced with #js-product-list-top at every click');
+    $r->assert(strpos($js, "setAttribute('role', 'dialog')") !== false && strpos($js, "setAttribute('aria-modal', 'true')") !== false
+        && strpos($js, "e.key === 'Escape'") !== false && strpos($js, "e.key !== 'Tab'") !== false,
+        'the drawer is a modal dialog: labelled, Escape closes it, Tab stays inside');
+    $drawerCss = $read(twiza_theme_dir() . '/twiza/assets/css/twiza.4.css');
+    $r->assert(strpos($js, "body.classList.add('tw-drawer-ready')") !== false
+        && strpos($drawerCss, 'body:not(.tw-drawer-ready) .tw-qf{ display:none; }') !== false,
+        'without the script the column stays a column and no dead chip is drawn');
+    $top = $read(twiza_theme_dir() . '/twiza/templates/catalog/_partials/products-top.tpl');
+    $r->assert(strpos($top, 'id="tw_filters_open"') !== false && strpos($top, 'id="search_filter_toggler"') === false,
+        'the drawer button is not classic\'s toggler, whose script would hide the listing on a phone');
+    foreach (['Tous les filtres', 'كل عوامل التصفية', 'Voir les résultats (%n%)', 'عرض النتائج (%n%)'] as $label) {
+        $r->assert(strpos($top, $label) !== false, 'the drawer says « ' . $label . ' »');
+    }
+    $sort = $read(twiza_theme_dir() . '/twiza/templates/catalog/_partials/sort-orders.tpl');
+    foreach (['Pertinence', 'Prix le plus bas', 'Prix le plus élevé', 'Plus récents', 'Meilleures ventes',
+              'الأكثر صلة', 'السعر: من الأقل', 'السعر: من الأعلى', 'الأحدث', 'الأكثر مبيعاً'] as $label) {
+        $r->assert(strpos($sort, $label) !== false, 'the sort offers « ' . $label . ' »');
+    }
+    $r->assert(strpos($sort, 'product.date_add.desc') !== false && strpos($sort, "'reference") === false,
+        'newest first is offered, a sort by reference is not');
     $r->assert(strpos($js, "btn.addEventListener('click'") === false, 'no listener is left on an element the faceted search replaces');
 
     /* ── AND THE CHANGE REACHES THE VISITOR ── the CDN keeps one copy per

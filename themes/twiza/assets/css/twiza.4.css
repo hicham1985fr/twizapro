@@ -6241,3 +6241,96 @@ body.tw-place-page .tw-uv-hero .tw-uv-hero__title{ margin:0; color:var(--ink); f
   .twiza-home :is(#selection,#nouveautes,#meilleures-ventes) .products,
   .twiza-home.tw-ocsug .products{ grid-template-columns:repeat(2,minmax(0,1fr)); gap:24px 12px; }
 }
+
+/* ============================================================
+   FILTERS AS ON ETSY (owner, 2026-10-12, Marketplace step 2)
+   ============================================================
+   custom.4.js ▸ filterDrawer turns #left-column — the column ps_facetedsearch
+   fills — into a drawer and sets body.tw-drawer-ready. Every rule here hangs
+   off that class: without the script the column stays a column. The listing
+   takes the whole width; the drawer comes from the start side (the left in
+   French, the right in Arabic) over a scrim, above the sticky header (1000).
+   Every selector carries #wrapper: classic writes its mobile panel rules as
+   #category #left-column …, and they must lose at every width. */
+body.tw-drawer-ready #content-wrapper{ flex:0 0 100%; max-width:100%; width:100%; }
+body.tw-drawer-ready #wrapper #left-column{
+  position:fixed; top:0; bottom:0; inset-inline-start:0; z-index:1101;
+  width:min(420px,92vw); max-width:none; flex:none; float:none; margin:0; padding:0;
+  display:flex; flex-direction:column; background:#fff;
+  box-shadow:0 0 40px -10px rgba(43,37,30,.35);
+  transform:translateX(-100%); visibility:hidden;
+  transition:transform .3s var(--ease), visibility 0s linear .3s; }
+body.tw-drawer-ready.lang-rtl #wrapper #left-column,
+html[dir="rtl"] body.tw-drawer-ready #wrapper #left-column{ transform:translateX(100%); }
+body.tw-drawer-ready.tw-drawer-open #wrapper #left-column{ transform:none; visibility:visible; transition:transform .3s var(--ease); }
+body.tw-drawer-ready #wrapper #left-column:focus{ outline:none; }
+body.tw-drawer-open{ overflow:hidden; }
+
+.tw-drawer__scrim{ position:fixed; inset:0; z-index:1100; background:rgba(43,37,30,.45);
+  opacity:0; visibility:hidden; transition:opacity .3s var(--ease), visibility 0s linear .3s; }
+body.tw-drawer-open .tw-drawer__scrim{ opacity:1; visibility:visible; transition:opacity .3s var(--ease); }
+
+.tw-drawer__head{ flex:none; display:flex; align-items:center; justify-content:space-between; gap:12px;
+  padding:16px 20px; border-bottom:1px solid var(--line); }
+.tw-drawer__title{ margin:0; font-family:var(--font-body); font-size:18px; font-weight:700; color:var(--ink); }
+.tw-drawer__close{ flex:none; width:40px; height:40px; display:inline-flex; align-items:center; justify-content:center;
+  border:0; border-radius:50%; background:transparent; color:var(--ink); cursor:pointer; }
+.tw-drawer__close:hover{ background:var(--line-2); }
+.tw-drawer__close svg{ width:20px; height:20px; }
+.tw-drawer__foot{ flex:none; padding:14px 20px; border-top:1px solid var(--line); background:#fff; }
+.tw-drawer__done{ width:100%; min-height:46px; border:0; border-radius:100px; background:var(--ink); color:#fff;
+  font-size:15px; font-weight:600; cursor:pointer; }
+.tw-drawer__done:hover{ background:#000; }
+:is(.tw-drawer__close,.tw-drawer__done):focus-visible{ outline:2px solid var(--accent-deep); outline-offset:2px; }
+
+/* The panel inside: no card around it any more, it scrolls between head and
+   foot, and it shows at every width (classic hides it below 768px for its
+   own full-screen mode, whose OK / clear bar is not needed here). */
+body.tw-drawer-ready #wrapper #left-column #search_filters_wrapper,
+body.tw-drawer-ready #wrapper #left-column #search_filters_wrapper.hidden-sm-down,
+body.tw-drawer-ready #wrapper #left-column #search_filters_wrapper:has(.facet){
+  display:block !important; flex:1 1 auto; min-height:0; overflow-y:auto; overscroll-behavior:contain;
+  margin:0; padding:4px 20px 20px; border:0 !important; border-radius:0; background:#fff; }
+body.tw-drawer-ready #wrapper #left-column #search_filters.tw-facets{ padding:0; }
+body.tw-drawer-ready #wrapper #left-column #search_filter_controls{ display:none !important; }
+body.tw-drawer-ready #wrapper #left-column .tw-facets .tw-facets__title{ visibility:hidden; }
+body.tw-drawer-ready #wrapper #left-column .tw-facet{ scroll-margin-top:8px; }
+
+/* The breadcrumb no longer captions a column: back to a plain line. */
+body#category.tw-drawer-ready .breadcrumb{ width:auto; margin-inline-start:0; padding-inline:0; text-align:start; }
+
+/* ---- the quick row: « Tous les filtres » then one chip per filter ---- */
+.tw-qf{ flex:1 0 100%; order:5; display:flex; align-items:center; gap:8px; min-width:0; }
+.tw-qf__chips{ display:flex; gap:8px; min-width:0; overflow-x:auto; scrollbar-width:none; padding:2px; }
+.tw-qf__chips::-webkit-scrollbar{ display:none; }
+.tw-qf__all,.tw-qf__chip{ flex:none; display:inline-flex; align-items:center; gap:7px; min-height:40px;
+  padding:0 16px; border:1px solid var(--field, #958a7f); border-radius:100px; background:#fff; color:var(--ink);
+  font-size:14px; font-weight:600; line-height:1; white-space:nowrap; cursor:pointer;
+  transition:border-color .2s var(--ease), background .2s var(--ease); }
+.tw-qf__all:hover,.tw-qf__chip:hover{ border-color:var(--ink); background:var(--line-2); }
+:is(.tw-qf__all,.tw-qf__chip):focus-visible{ outline:2px solid var(--accent-deep); outline-offset:2px; }
+.tw-qf__chip.is-active{ border-color:var(--ink); background:var(--orange-tint); }
+.tw-qf__ico{ width:18px; height:18px; flex:none; }
+.tw-qf__chev{ width:15px; height:15px; flex:none; color:var(--muted); }
+.tw-qf__n{ min-width:20px; height:20px; padding:0 6px; border-radius:100px; background:var(--ink); color:#fff;
+  font-size:12px; line-height:20px; text-align:center; }
+.tw-qf__n[hidden]{ display:none; }
+/* Before the script runs (or without it) the chips are empty and the button
+   has no drawer to open: neither is drawn. */
+body:not(.tw-drawer-ready) .tw-qf{ display:none; }
+
+@media (max-width:767px){
+  .tw-ctrlbar__sort .sort-by{ display:none; }
+  .tw-qf{ order:0; }
+  .tw-qf__all,.tw-qf__chip{ padding:0 13px; }
+}
+/* One look at every width: below 768px classic still styles the facets for
+   its own full-screen mode (capitals, 20px rows, hairlines). In the drawer the
+   panel is the same at every width, and facets are parted by one line.
+   #wrapper outweighs classic’s own #category #left-column #search_filters. */
+body.tw-drawer-ready #wrapper #left-column #search_filters .facet{ margin:0; padding:12px 0; border:0; border-bottom:1px solid var(--line); }
+body.tw-drawer-ready #wrapper #left-column #search_filters .facet:last-child{ border-bottom:0; }
+body.tw-drawer-ready #wrapper #left-column #search_filters .facet .facet-title{ text-transform:none; letter-spacing:0; padding:0; }
+body.tw-drawer-ready #wrapper #left-column #search_filters .facet .tw-facet__list > li{ padding:0; border:0; }
+body.tw-drawer-ready #wrapper #left-column #search_filters .facet .facet-label{ padding:5px 0; }
+#js-product-list-top{ scroll-margin-top:150px; }
