@@ -1,0 +1,330 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xliff xmlns="urn:oasis:names:tc:xliff:document:1.2" version="1.2">
+  <file source-language="en-US" target-language="ar-SA" datatype="plaintext" original="not.available">
+    <header>
+      <tool tool-id="twizatemplates" tool-name="TWIZA Templates"/>
+    </header>
+    <body>
+      <trans-unit id="c89b024baff34a4ef7f1c74d313f98ac2ffce164" resname="You do not have permission to do that.">
+        <source>You do not have permission to do that.</source>
+        <target>لا تملك صلاحية القيام بذلك.</target>
+      </trans-unit>
+      <trans-unit id="b14db8d72ba70ede59d0b451992df4854e821c38" resname="The template could not be saved. Nothing was changed.">
+        <source>The template could not be saved. Nothing was changed.</source>
+        <target>تعذّر حفظ القالب. لم يتغيّر شيء.</target>
+      </trans-unit>
+      <trans-unit id="bef1c719402fd02a2d77f768ea15026e682dc52a" resname="Template saved. Products already made from it are unchanged; they follow it only when you re-apply it.">
+        <source>Template saved. Products already made from it are unchanged; they follow it only when you re-apply it.</source>
+        <target>حُفظ القالب. المنتجات التي أُنشئت منه سابقًا لا تتغيّر، ولا تتبعه إلا إذا أعدت تطبيقه.</target>
+      </trans-unit>
+      <trans-unit id="eb315cfef59b6b20195caaea67c2ff529a9c8dff" resname="Template created. It can be chosen for a new product once step 2 is in place.">
+        <source>Template created. It can be chosen for a new product once step 2 is in place.</source>
+        <target>أُنشئ القالب. سيمكن اختياره لمنتج جديد حين تكتمل الخطوة 2.</target>
+      </trans-unit>
+      <trans-unit id="0538a9d8af7b1bb9b02013311557db7b4559f726" resname="Template deleted. The products made from it keep everything it gave them.">
+        <source>Template deleted. The products made from it keep everything it gave them.</source>
+        <target>حُذف القالب. المنتجات التي أُنشئت منه تحتفظ بكل ما أعطاها.</target>
+      </trans-unit>
+      <trans-unit id="b8d6c98cfdaaa1d09dd9119311d25ba7fa72fbdb" resname="That template no longer exists.">
+        <source>That template no longer exists.</source>
+        <target>هذا القالب لم يعد موجودًا.</target>
+      </trans-unit>
+      <trans-unit id="e5b03681f4d45f3ab2c6a5a0d4c9be8925812da6" resname="No product has that ID or reference.">
+        <source>No product has that ID or reference.</source>
+        <target>لا يوجد منتج بهذا المعرّف أو المرجع.</target>
+      </trans-unit>
+      <trans-unit id="bec6c6cfb1c7769fb892f6f2ddd0596378606258" resname="The form below is filled from the product. Name the template, remove what should not be shared, then save.">
+        <source>The form below is filled from the product. Name the template, remove what should not be shared, then save.</source>
+        <target>مُلئ النموذج أدناه من المنتج. سمِّ القالب، واحذف ما لا ينبغي أن يكون مشتركًا، ثم احفظ.</target>
+      </trans-unit>
+      <trans-unit id="2f2b74b5729e2ae9f4608129afc778e1ea852144" resname="Everywhere">
+        <source>Everywhere</source>
+        <target>في كل مكان</target>
+      </trans-unit>
+      <trans-unit id="06e8a227eee38cfb8027b23a87d59d55dc58cfc7" resname="Catalogue only">
+        <source>Catalogue only</source>
+        <target>الكتالوج فقط</target>
+      </trans-unit>
+      <trans-unit id="30932547b5cf988ff732b6af121df95b9a682c9d" resname="Search only">
+        <source>Search only</source>
+        <target>البحث فقط</target>
+      </trans-unit>
+      <trans-unit id="5a5b641526f8ee45a44319521085e4134ae0785d" resname="Nowhere">
+        <source>Nowhere</source>
+        <target>لا مكان</target>
+      </trans-unit>
+      <trans-unit id="6403f2b7eb2aaafe6de34cbf2a029b01afebc512" resname="New">
+        <source>New</source>
+        <target>جديد</target>
+      </trans-unit>
+      <trans-unit id="02c0e4a1da64085d6e5e5cc69335b54b181e8a32" resname="Used">
+        <source>Used</source>
+        <target>مستعمل</target>
+      </trans-unit>
+      <trans-unit id="09bb34eb4090b38041e29cee793a5813b7f948fb" resname="Refurbished">
+        <source>Refurbished</source>
+        <target>مُجدَّد</target>
+      </trans-unit>
+      <trans-unit id="f19a436282736ce004d5d10baa508080107b9edf" resname="%n% categories">
+        <source>%n% categories</source>
+        <target>عدد الفئات: %n%</target>
+      </trans-unit>
+      <trans-unit id="23d9b23f5d8cde66654307410216d889cafc7284" resname="%n% features">
+        <source>%n% features</source>
+        <target>عدد الخصائص: %n%</target>
+      </trans-unit>
+      <trans-unit id="abcc7dd7171c3e4b3b77e51e8b6a03cd7dfd2b1a" resname="base texts">
+        <source>base texts</source>
+        <target>نصوص أساسية</target>
+      </trans-unit>
+      <trans-unit id="3cc1d5a427a45820b04fe30f78a972b784952460" resname="settings">
+        <source>settings</source>
+        <target>إعدادات</target>
+      </trans-unit>
+      <trans-unit id="840e05303383edef9ce18176b4fc00c703ab483b" resname="Sets nothing yet">
+        <source>Sets nothing yet</source>
+        <target>لا يحدّد شيئًا بعد</target>
+      </trans-unit>
+      <trans-unit id="2c578dc888bc9805915a1839502adddce2592af7" resname="Badges">
+        <source>Badges</source>
+        <target>الشارات</target>
+      </trans-unit>
+      <trans-unit id="4bbb632f02fd69807705c0179999c17d35c93b0f" resname="Collections">
+        <source>Collections</source>
+        <target>المجموعات</target>
+      </trans-unit>
+      <trans-unit id="020b3c2ba8de3deae5fbc77ef7e3468604a12ce9" resname="Descriptive badges only. A badge that needs proof (ONSSA, organic…) is never given by a template.">
+        <source>Descriptive badges only. A badge that needs proof (ONSSA, organic…) is never given by a template.</source>
+        <target>الشارات الوصفية فقط. الشارة التي تحتاج إثباتًا (ONSSA، عضوي…) لا يمنحها القالب أبدًا.</target>
+      </trans-unit>
+      <trans-unit id="7ac8f74e8c2bd1fb5203bfa6fcf282fd2c2ca340" resname="The product is added at the end of each collection&apos;s order.">
+        <source>The product is added at the end of each collection&apos;s order.</source>
+        <target>يُضاف المنتج في آخر ترتيب كل مجموعة.</target>
+      </trans-unit>
+      <trans-unit id="1efbdc76c1637301fd65bfc9a6c59a1467f59341" resname="A module that offers badges or collections did not answer. Those parts are missing below until it does; saving now would not remove what the template already holds in them.">
+        <source>A module that offers badges or collections did not answer. Those parts are missing below until it does; saving now would not remove what the template already holds in them.</source>
+        <target>وحدة تقدّم الشارات أو المجموعات لم تُجب. هذه الأجزاء غائبة أدناه حتى تُجيب، والحفظ الآن لن يحذف ما يحمله القالب فيها.</target>
+      </trans-unit>
+      <trans-unit id="7697e581220a3c275c54cce78bdfc70fadc26fd3" resname="Product templates">
+        <source>Product templates</source>
+        <target>قوالب المنتجات</target>
+      </trans-unit>
+      <trans-unit id="318e69ef4a7fc7ac1567243faa248f9c54ef6297" resname="A template sets, once, what many products share: categories, collections, features such as the Type, descriptive badges, base texts and settings. A product made from it only needs what is its own — names, price, photos.">
+        <source>A template sets, once, what many products share: categories, collections, features such as the Type, descriptive badges, base texts and settings. A product made from it only needs what is its own — names, price, photos.</source>
+        <target>يحدّد القالب مرة واحدة ما تشترك فيه منتجات كثيرة: الفئات، والمجموعات، والخصائص مثل النوع، والشارات الوصفية، والنصوص الأساسية، والإعدادات. والمنتج الذي يُنشأ منه لا يحتاج إلا ما يخصّه: الأسماء، والسعر، والصور.</target>
+      </trans-unit>
+      <trans-unit id="865095cff92725cd21ea815946f143ba9de619b0" resname="New template">
+        <source>New template</source>
+        <target>قالب جديد</target>
+      </trans-unit>
+      <trans-unit id="c522e244ceab37452d3abbc5b95c32b50f8156cc" resname="Create from a product">
+        <source>Create from a product</source>
+        <target>إنشاء من منتج</target>
+      </trans-unit>
+      <trans-unit id="00e2eb051ea48a4112d7f29c2cc9ce7eab8a3061" resname="Product ID or reference">
+        <source>Product ID or reference</source>
+        <target>معرّف المنتج أو مرجعه</target>
+      </trans-unit>
+      <trans-unit id="97dd37602a2be59ff10466f0c094318dcd6f0778" resname="Fill the form">
+        <source>Fill the form</source>
+        <target>ملء النموذج</target>
+      </trans-unit>
+      <trans-unit id="3ec1ae061c27325c7ecb543adf91235e22cbc9ed" resname="Template">
+        <source>Template</source>
+        <target>القالب</target>
+      </trans-unit>
+      <trans-unit id="09729bc220ab8b5a1a4ffc5ad3519541869b21f2" resname="What it sets">
+        <source>What it sets</source>
+        <target>ما يحدّده</target>
+      </trans-unit>
+      <trans-unit id="662ddd81c0775c1975c2dd4e6ec37a27f535dee8" resname="Products made from it">
+        <source>Products made from it</source>
+        <target>منتجات أُنشئت منه</target>
+      </trans-unit>
+      <trans-unit id="a733b809d2f1233496ab516eed0f3ef75cf3791a" resname="Active">
+        <source>Active</source>
+        <target>مفعّل</target>
+      </trans-unit>
+      <trans-unit id="5397e0583f14f6c88de06b1ef28f460a1fb5b0ae" resname="Yes">
+        <source>Yes</source>
+        <target>نعم</target>
+      </trans-unit>
+      <trans-unit id="816c52fd2bdd94a63cd0944823a6c0aa9384c103" resname="No">
+        <source>No</source>
+        <target>لا</target>
+      </trans-unit>
+      <trans-unit id="5301648dcf6b53cefc9ed52999aaa92d4603cae0" resname="Edit">
+        <source>Edit</source>
+        <target>تعديل</target>
+      </trans-unit>
+      <trans-unit id="e584f1fc55567f50a187ecff7c71d668ebcc222b" resname="Delete this template? Products made from it keep everything it gave them.">
+        <source>Delete this template? Products made from it keep everything it gave them.</source>
+        <target>حذف هذا القالب؟ المنتجات التي أُنشئت منه تحتفظ بكل ما أعطاها.</target>
+      </trans-unit>
+      <trans-unit id="f6fdbe48dc54dd86f63097a03bd24094dedd713a" resname="Delete">
+        <source>Delete</source>
+        <target>حذف</target>
+      </trans-unit>
+      <trans-unit id="4f78d602800b8ea832143957125b72b72d174610" resname="No template yet. Start from scratch, or from a product that already looks the way its siblings should.">
+        <source>No template yet. Start from scratch, or from a product that already looks the way its siblings should.</source>
+        <target>لا قالب بعد. ابدأ من الصفر، أو من منتج يشبه ما ينبغي أن تكون عليه المنتجات المماثلة له.</target>
+      </trans-unit>
+      <trans-unit id="3e0c9dc963a504e8bf13532832f8b41e181141e2" resname="Edit the template">
+        <source>Edit the template</source>
+        <target>تعديل القالب</target>
+      </trans-unit>
+      <trans-unit id="9ccd6400b003a8fa02b4cd39391a0bea7aaa65f5" resname="filled from « %s »">
+        <source>filled from « %s »</source>
+        <target>مملوء من «%s»</target>
+      </trans-unit>
+      <trans-unit id="7ac9347581eac299f2427c18d5c33eee332e439d" resname="Every part below is optional. A part left empty is a part the template does not touch on a product.">
+        <source>Every part below is optional. A part left empty is a part the template does not touch on a product.</source>
+        <target>كل جزء أدناه اختياري. الجزء الذي يُترك فارغًا لا يمسّه القالب في المنتج.</target>
+      </trans-unit>
+      <trans-unit id="709a23220f2c3d64d1e1d6d18c4d5280f8d82fca" resname="Name">
+        <source>Name</source>
+        <target>الاسم</target>
+      </trans-unit>
+      <trans-unit id="18c37b5055ffb535f943c5c6eee8f778c49b6691" resname="Active — offered when a product is created">
+        <source>Active — offered when a product is created</source>
+        <target>مفعّل — يُعرض عند إنشاء منتج</target>
+      </trans-unit>
+      <trans-unit id="6ccb60071be8f00760a3824d9f7d0fad57de789f" resname="Categories">
+        <source>Categories</source>
+        <target>الفئات</target>
+      </trans-unit>
+      <trans-unit id="7da3851fdd1d1cbc1179914c6a7e4d39952550ed" resname="Default category">
+        <source>Default category</source>
+        <target>الفئة الرئيسية</target>
+      </trans-unit>
+      <trans-unit id="a46d50b68a52e672910d749e3b028c894d89bb3a" resname="— not set —">
+        <source>— not set —</source>
+        <target>— غير محدّد —</target>
+      </trans-unit>
+      <trans-unit id="da7a68734367828e30b94927f4c2b43ed2c0f652" resname="off">
+        <source>off</source>
+        <target>معطّلة</target>
+      </trans-unit>
+      <trans-unit id="94784b41658385a91c137c3a3b59ff9ed937e30f" resname="The default category is added to the categories below by itself.">
+        <source>The default category is added to the categories below by itself.</source>
+        <target>تُضاف الفئة الرئيسية إلى الفئات أدناه تلقائيًا.</target>
+      </trans-unit>
+      <trans-unit id="a9a6815e54ae300be1f551c6019a20062ec0f880" resname="Other categories">
+        <source>Other categories</source>
+        <target>فئات أخرى</target>
+      </trans-unit>
+      <trans-unit id="4a8df300c8286683927395d3f612916bb1946b73" resname="Filter categories…">
+        <source>Filter categories…</source>
+        <target>تصفية الفئات…</target>
+      </trans-unit>
+      <trans-unit id="1af5ac3ffd1bcfd0b92c2236bdc23d661c1c57c2" resname="Nothing to choose here yet.">
+        <source>Nothing to choose here yet.</source>
+        <target>لا شيء للاختيار هنا بعد.</target>
+      </trans-unit>
+      <trans-unit id="fc338f87a058158eb824b53705961801516a9460" resname="Features">
+        <source>Features</source>
+        <target>الخصائص</target>
+      </trans-unit>
+      <trans-unit id="2270adc2b276313cabe48aeb23a1f082ff08231a" resname="One value per feature. The Type also brings its search words with it.">
+        <source>One value per feature. The Type also brings its search words with it.</source>
+        <target>قيمة واحدة لكل خاصية. والنوع يجلب معه أيضًا كلمات البحث الخاصة به.</target>
+      </trans-unit>
+      <trans-unit id="383fc6b3de464ff3f12054e47a57e6bd3eeacb1e" resname="Base texts">
+        <source>Base texts</source>
+        <target>النصوص الأساسية</target>
+      </trans-unit>
+      <trans-unit id="c710b6ecb9674d718043e33160dd5cea6da86fb6" resname="Plain text; an empty line starts a new paragraph. Left empty, the product&apos;s own text is not touched. The person creating the product completes it.">
+        <source>Plain text; an empty line starts a new paragraph. Left empty, the product&apos;s own text is not touched. The person creating the product completes it.</source>
+        <target>نص عادي، والسطر الفارغ يبدأ فقرة جديدة. إن تُرك فارغًا فلا يُمسّ نص المنتج. ويُكمله من ينشئ المنتج.</target>
+      </trans-unit>
+      <trans-unit id="12b71c3e0fe5f7c0b8d17cc03186e281412da4a8" resname="Summary">
+        <source>Summary</source>
+        <target>الملخّص</target>
+      </trans-unit>
+      <trans-unit id="55f8ebc805e65b5b71ddafdae390e3be2bcd69af" resname="Description">
+        <source>Description</source>
+        <target>الوصف</target>
+      </trans-unit>
+      <trans-unit id="c7f73bb54d928922c3838bb789ee9fb8a5b1eb37" resname="Settings">
+        <source>Settings</source>
+        <target>الإعدادات</target>
+      </trans-unit>
+      <trans-unit id="a6b5e547f074a0478107a258386ac2caacda1232" resname="Tax rule">
+        <source>Tax rule</source>
+        <target>قاعدة الضريبة</target>
+      </trans-unit>
+      <trans-unit id="7d9ff4f0de398581c4640bcbb6e536c355a391be" resname="Visibility">
+        <source>Visibility</source>
+        <target>الظهور</target>
+      </trans-unit>
+      <trans-unit id="2f4979324e03e4571b1d7eba701226670c2ee2da" resname="Condition">
+        <source>Condition</source>
+        <target>الحالة</target>
+      </trans-unit>
+      <trans-unit id="d24983206285b876492ffb9d0fb92853dc5dfdac" resname="Weight (kg)">
+        <source>Weight (kg)</source>
+        <target>الوزن (كغ)</target>
+      </trans-unit>
+      <trans-unit id="ef374c577ee18d782c8ec29e6d1cf434f623b4e1" resname="not set">
+        <source>not set</source>
+        <target>غير محدّد</target>
+      </trans-unit>
+      <trans-unit id="b70ce367115ccf7fa9002aae7c1f8d6147a12202" resname="Back to the list">
+        <source>Back to the list</source>
+        <target>العودة إلى القائمة</target>
+      </trans-unit>
+      <trans-unit id="419df542d69c868dceec9107a9d954215d2e693f" resname="Save the template">
+        <source>Save the template</source>
+        <target>حفظ القالب</target>
+      </trans-unit>
+      <trans-unit id="a8d751997a7d8ded5addf5fc215890fa41829c07" resname="TWIZA — Product templates">
+        <source>TWIZA — Product templates</source>
+        <target>تويزا — قوالب المنتجات</target>
+      </trans-unit>
+      <trans-unit id="5931d4b90f9a8e381c3276bb362fa47ad1077bde" resname="Templates that set a product&apos;s categories, features, collections, badges and settings at once.">
+        <source>Templates that set a product&apos;s categories, features, collections, badges and settings at once.</source>
+        <target>قوالب تحدّد دفعة واحدة فئات المنتج وخصائصه ومجموعاته وشاراته وإعداداته.</target>
+      </trans-unit>
+      <trans-unit id="23db548c8ff84bbbbdca0f0a2a2b4c91622d2c8d" resname="Uninstalling removes the screen only. Every template is kept. Continue?">
+        <source>Uninstalling removes the screen only. Every template is kept. Continue?</source>
+        <target>إلغاء التثبيت يحذف الشاشة فقط، وتبقى كل القوالب محفوظة. متابعة؟</target>
+      </trans-unit>
+      <trans-unit id="3dadf751a2fd1a4fadb52129401e0a4347843af4" resname="Give the template a name in every language.">
+        <source>Give the template a name in every language.</source>
+        <target>أعطِ القالب اسمًا بكل لغة.</target>
+      </trans-unit>
+      <trans-unit id="5e90062bc3c2542c83cd6f92089967dcc956e476" resname="A template name is 128 characters at most.">
+        <source>A template name is 128 characters at most.</source>
+        <target>اسم القالب 128 حرفًا على الأكثر.</target>
+      </trans-unit>
+      <trans-unit id="f11bd63ce3176c779eadbe6f2dd44c631e84b2cf" resname="A chosen category no longer exists.">
+        <source>A chosen category no longer exists.</source>
+        <target>إحدى الفئات المختارة لم تعد موجودة.</target>
+      </trans-unit>
+      <trans-unit id="7bded1d7910eee6517b4f2f1e71d4e8272ef4e0b" resname="A chosen value does not belong to its feature.">
+        <source>A chosen value does not belong to its feature.</source>
+        <target>إحدى القيم المختارة لا تنتمي إلى خاصيتها.</target>
+      </trans-unit>
+      <trans-unit id="bba5c6c57167f80e516a4eb468b472be148e42dc" resname="A chosen badge or collection can no longer be given.">
+        <source>A chosen badge or collection can no longer be given.</source>
+        <target>إحدى الشارات أو المجموعات المختارة لم يعد ممكنًا منحها.</target>
+      </trans-unit>
+      <trans-unit id="ec06667a558530f686bf8ecc2d42a211b2a21736" resname="The chosen tax rule does not exist.">
+        <source>The chosen tax rule does not exist.</source>
+        <target>قاعدة الضريبة المختارة غير موجودة.</target>
+      </trans-unit>
+      <trans-unit id="fdb11a638cd45df97f8283b23a2585f96ce997db" resname="Unknown visibility.">
+        <source>Unknown visibility.</source>
+        <target>قيمة ظهور غير معروفة.</target>
+      </trans-unit>
+      <trans-unit id="385697d4f7f5dc55dc84edbbdb78d8cfc6dee71c" resname="Unknown condition.">
+        <source>Unknown condition.</source>
+        <target>حالة غير معروفة.</target>
+      </trans-unit>
+      <trans-unit id="94d958b0ad34b1b3f43d2be043c3a08a848fe197" resname="The weight is a number of kilograms, 0 or more.">
+        <source>The weight is a number of kilograms, 0 or more.</source>
+        <target>الوزن عدد بالكيلوغرام، 0 أو أكثر.</target>
+      </trans-unit>
+    </body>
+  </file>
+</xliff>

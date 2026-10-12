@@ -1,0 +1,26 @@
+/* TWIZA Templates — BO screen. Logical properties only: the Arabic BO mirrors by itself. */
+.tt-lead { margin: 0 0 14px; color: #555; max-width: 70ch; }
+.tt-actions { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px 24px; margin-block-end: 16px; }
+.tt-from { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.tt-from label { margin: 0; font-weight: 600; }
+.tt-from .form-control { width: 220px; }
+.tt-inline { display: inline; }
+.tt-summary { color: #555; }
+.tt-state { padding: 0; font-weight: 600; }
+.tt-state.is-on { color: #2e7d32; }
+.tt-row-actions { white-space: nowrap; }
+.tt-empty { color: #777; margin: 8px 0; }
+.tt-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 0 20px; }
+.tt-grid--3 { grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
+.tt-grid--4 { grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); }
+.tt-filter { max-width: 360px; margin-block: 4px 8px; }
+.tt-checks { list-style: none; margin: 0; padding: 4px 10px; max-height: 320px; overflow-y: auto; border: 1px solid #dfe3e6; border-radius: 4px; background: #fff; }
+.tt-checks--cols { columns: 3 220px; max-height: none; border: 0; padding: 0; }
+.tt-checks li { break-inside: avoid; padding-inline-start: calc((var(--tt-depth, 1) - 1) * 14px); }
+.tt-checks label { display: flex; align-items: center; gap: 8px; margin: 0; padding: 4px 0; min-height: 28px; font-weight: 400; cursor: pointer; }
+.tt-checks em { color: #999; font-style: normal; font-size: 12px; }
+.tt-from-note { font-weight: 400; color: #777; text-transform: none; }
+.tt-foot { overflow: hidden; }
+/* A <legend> does not stretch like the panel's <div> heading: give it the panel's width. */
+fieldset.tt-panel { min-width: 0; }
+fieldset.tt-panel > legend.panel-heading { box-sizing: border-box; width: calc(100% + 40px); max-width: none; float: none; border-inline: 0; font-size: 14px; }
