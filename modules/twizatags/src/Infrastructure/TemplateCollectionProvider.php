@@ -84,4 +84,18 @@ final class TemplateCollectionProvider implements TemplateElementProvider
             'message' => $failed === [] ? '' : 'Not a collection: ' . implode(', ', $failed),
         ];
     }
+
+    /** @return array{ok: bool, changed: int, message: string} */
+    public function revert(int $idProduct, array $ids, int $idEmployee): array
+    {
+        $service = new TagCatalogueService($this->repository);
+        $changed = 0;
+
+        foreach (array_unique(array_map('intval', $ids)) as $idTag) {
+            $r = $service->tagProducts($idTag, [$idProduct], false);
+            $changed += (int) ($r['changed'] ?? 0);
+        }
+
+        return ['ok' => true, 'changed' => $changed, 'message' => ''];
+    }
 }
