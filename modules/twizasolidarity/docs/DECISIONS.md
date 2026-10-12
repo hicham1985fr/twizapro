@@ -9749,3 +9749,52 @@ What followed, by the owner's choice when asked:
      summary was written was not offered a base text), 3/3 applied, then
      undone — each product compared field by field with its saved state:
      no difference. Trial products, templates and runs deleted.
+- **Step 5 — review in Arabic, accessibility, error paths, performance**
+  (accepted and done, 2026-10-12, twizatemplates 1.3.1). The module is
+  complete.
+  1. **Arabic, right to left.** The four screens, the run, and the field in
+     the product page were rendered with a temporary SuperAdmin whose back
+     office is in Arabic. The owner's account was not touched; the temporary
+     account was deleted after. Every screen is `dir=rtl`, with no
+     horizontal scroll. Found and fixed:
+     - a setting was named by its key (« weight »); it is now named in words;
+     - « from → to » now points the way the language reads (← in Arabic).
+       The first attempt reused `$to`, the loop's own variable, and printed
+       a value id; it was caught in the trial and is guarded by a test.
+  2. **axe-core 4.10.2** (WCAG 2.0/2.1/2.2 A+AA) was run on every screen in
+     FR and AR. Fixed:
+     - the product boxes of the preview had no name (24 × `label`);
+     - the BO theme's help text (#959595, 2.99:1), hint (#999), default
+       button (#6c868e, 3.86:1) and primary blue (white on #25b9d7, 2.33:1)
+       fail inside our panels. They are darkened in the module's own
+       stylesheet only (#5c6b70, #3f4d52, #0f7184); the rest of the back
+       office stays PrestaShop's.
+
+     Left alone, because they are PrestaShop's: the breadcrumb and the
+     « Aide » button.
+  3. **Error paths**, none of which creates a product:
+     - invalid names, price, quantity and reference are now ALL said in one
+       round trip; before, the loop stopped at the first language, and the
+       same was true of the template form;
+     - a photo over the 2 MB limit, and an 11th photo, are refused;
+     - **a text file named .jpg passed `ImageManager::validateUpload`** (it
+       trusts the browser's type) and was only refused by PrestaShop after
+       the product existed. That product was then deleted whole, as
+       designed. It is now read as a picture (`getimagesize`) before
+       anything is made;
+     - a template deleted while the screen was open is named as such: on
+       the creation screen, at the start of a bulk run (it used to say
+       « choose a product »), and in the product page. There, the save is
+       refused with « Ce modèle n'existe plus… » instead of Symfony's « This
+       value is not valid. », and a template gone after the check is now
+       flashed rather than silently skipped.
+  4. **Performance.** A preview of 200 products, out of 831 or 915
+     matching, takes about 1.4 s on the server, with the « narrow the
+     search » note shown.
+  5. Apply, then undo, on a TEST product whose Type was removed: applied,
+     then put back exactly (the feature absent again). Test 1092. All
+     7 module suites pass. A short Arabic guide for whoever creates
+     products is in `modules/twizatemplates/docs/guide-ar.md`.
+  6. Deleting the TEST product left 1 `ts_badge_assignment` orphan, removed
+     by hand. This is the known twizabadges gap, and its proposal card is
+     still with the owner.
