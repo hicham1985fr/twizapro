@@ -766,4 +766,16 @@ $r->test('1097. The medal on the cards (step 4, ADR-339): the same partial at ca
     }
 });
 
+$r->test('1098. The Arabic guide for whoever verifies badges (step 5, ADR-339) says what the code does: two medals at most, a 24-character institution, a warning 30 days ahead — so the guide breaks the day the code changes', function (TestRunner $r) {
+    $guide = (string) file_get_contents(twiza_badges_dir() . '/docs/guide-medals-ar.md');
+    $r->assert($guide !== '', 'docs/guide-medals-ar.md exists');
+    $r->assertSame(2, \Twiza\Badges\Application\BadgeDisplayService::MEDAL_MAX, 'the guide says « وسامان على الأكثر »');
+    $r->assert(strpos($guide, 'وسامان على الأكثر') !== false, '… and so it does');
+    $r->assertSame(24, \Twiza\Badges\Application\BadgeCatalogueService::INSTITUTION_MAX, 'the guide says 24 characters');
+    $r->assert(strpos($guide, '24 حرفًا') !== false, '… and so it does');
+    $r->assertSame(30, \Twiza\Badges\Domain\BadgeExpiry::WARNING_DAYS, 'the guide says 30 days');
+    $r->assert(strpos($guide, '30 يومًا') !== false, '… and so it does');
+    $r->assert(is_file(twiza_badges_dir() . '/docs/index.php'), 'the folder is guarded like every other');
+});
+
 exit($r->summary());
