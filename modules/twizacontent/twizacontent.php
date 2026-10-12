@@ -303,12 +303,15 @@ class Twizacontent extends Module
         if (Tools::isSubmit('submitTwizaMap')) {
             $output .= $this->saveMap();
         }
+        if (Tools::isSubmit('submitTwizaCards')) {
+            $output .= $this->saveCards();
+        }
         if (Tools::isSubmit('submitTwizaEnsurePages')) {
             $output .= $this->runInstaller();
         }
 
         $page = Tools::getValue('tw_page');
-        if (!in_array($page, ['home', 'model', 'univers', 'creations', 'territoires', 'terr_khemisset', 'terr_bejaad', 'footer', 'map', 'dyn'], true)) {
+        if (!in_array($page, ['home', 'model', 'univers', 'creations', 'territoires', 'terr_khemisset', 'terr_bejaad', 'footer', 'map', 'cards', 'dyn'], true)) {
             $page = 'home';
         }
 
@@ -338,6 +341,8 @@ class Twizacontent extends Module
             $output .= $this->renderFooterForm();
         } elseif ($page === 'map') {
             $output .= $this->renderMapForm();
+        } elseif ($page === 'cards') {
+            $output .= $this->renderCardsForm();
         } else {
             $output .= $this->renderHomeForm();
         }
@@ -365,6 +370,7 @@ class Twizacontent extends Module
             'terr_bejaad' => $this->l('Territoire · Bejaâd'),
             'footer' => $this->l('Pied de page'),
             'map' => $this->l('Pages & catégories'),
+            'cards' => $this->l('Cartes produit'),
             'dyn' => $this->l('Pages dynamiques'),
         ];
         $html = '<ul class="nav nav-tabs" style="margin-bottom:16px">';
@@ -1096,6 +1102,29 @@ class Twizacontent extends Module
         return $this->display(__FILE__, 'views/templates/admin/map.tpl');
     }
 
+    /**
+     * « Cartes produit » — the one switch that brings the card's two buttons
+     * back (owner, 2026-10-12). Off, or never set, is the Etsy card.
+     */
+    const CARD_BUTTONS_CONF = 'TWIZA_CARD_BUTTONS';
+
+    private function renderCardsForm()
+    {
+        $this->context->smarty->assign([
+            'tw_action' => $this->configureBaseUrl() . '&tw_page=cards',
+            'tw_card_buttons' => (bool) Configuration::get(self::CARD_BUTTONS_CONF),
+        ]);
+
+        return $this->display(__FILE__, 'views/templates/admin/cards.tpl');
+    }
+
+    private function saveCards()
+    {
+        Configuration::updateValue(self::CARD_BUTTONS_CONF, (int) Tools::getValue('tw_card_buttons') === 1 ? 1 : 0);
+
+        return $this->displayConfirmation($this->l('Présentation des cartes produit enregistrée.'));
+    }
+
     private function saveMap()
     {
         $post = Tools::getValue('tw_map');
@@ -1232,6 +1261,12 @@ class Twizacontent extends Module
         // are needed by the footer and the breadcrumb, which render on every
         // controller, not only on the branches handled above.
         $this->context->smarty->assign('twiza_map', $this->twizaMap());
+
+        // The product card (every listing, every rail) asks one question of the
+        // back office: are its two buttons wanted? See renderCardsForm().
+        $this->context->smarty->assign('twiza_card', [
+            'buttons' => (bool) Configuration::get(self::CARD_BUTTONS_CONF),
+        ]);
     }
 
     /* =====================================================================
