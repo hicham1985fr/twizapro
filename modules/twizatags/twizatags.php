@@ -46,7 +46,7 @@ use Twiza\Tags\Infrastructure\TagRepository;
 
 class TwizaTags extends Module
 {
-    public const MODULE_VERSION = '1.3.0';
+    public const MODULE_VERSION = '1.4.0';
 
     /** The back-office screen. */
     public const TAB_CLASS = 'AdminTwizaTags';
@@ -68,6 +68,8 @@ class TwizaTags extends Module
         'actionDispatcher',
         /* ADR-328 §6: a search narrowed by collection, as Etsy refines one. */
         'productSearchProvider',
+        /* the collections a product template may put a product in (twizatemplates, 2026-10-12) */
+        'actionTwizaTemplateElements',
     ];
 
     /** One save at a time: a shelf written during a save fires no second sync. */
@@ -335,6 +337,19 @@ class TwizaTags extends Module
         }
     }
 
+    /**
+     * twizatemplates asks which collections a product template may put a
+     * product in — through TagCatalogueService, so the family's shelves
+     * follow (see Infrastructure\TemplateCollectionProvider).
+     */
+    public function hookActionTwizaTemplateElements($params)
+    {
+        if (!interface_exists('Twiza\\Templates\\Extension\\TemplateElementProvider')) {
+            return null;
+        }
+
+        return new \Twiza\Tags\Infrastructure\TemplateCollectionProvider();
+    }
     public function hookDisplayHeader()
     {
         /* ADR-328 §5 — a seasonal collection opens and closes on its days.
