@@ -116,18 +116,22 @@ final class TemplateSpec
     {
         $out = [];
 
+        /* Every language looked at, so one round trip shows every problem. */
+        $missing = false;
+        $long = false;
+
         foreach ($known['langs'] as $idLang) {
             $name = (string) ($spec['names'][(int) $idLang] ?? '');
+            $missing = $missing || $name === '';
+            $long = $long || mb_strlen($name) > self::NAME_MAX;
+        }
 
-            if ($name === '') {
-                $out[] = 'Give the template a name in every language.';
-                break;
-            }
+        if ($missing) {
+            $out[] = 'Give the template a name in every language.';
+        }
 
-            if (mb_strlen($name) > self::NAME_MAX) {
-                $out[] = 'A template name is 128 characters at most.';
-                break;
-            }
+        if ($long) {
+            $out[] = 'A template name is 128 characters at most.';
         }
 
         foreach ((array) $spec['categories'] as $id) {

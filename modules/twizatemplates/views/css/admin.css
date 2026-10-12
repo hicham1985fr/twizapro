@@ -37,3 +37,11 @@ fieldset.tt-panel > legend.panel-heading { box-sizing: border-box; width: calc(1
 .tt-changes li { margin: 0; }
 .tt-muted td { color: #888; }
 .tt-progress { width: 100%; height: 12px; margin-block: 4px 14px; }
+/* Contrast (WCAG 2.2 AA, step 5): the BO theme's help text (#959595, 2.99:1), hint <em> (#999, 2.84:1),
+   default buttons (#6c868e, 3.86:1) and primary blue (#25b9d7 under white, 2.33:1) fail inside these panels;
+   darkened here only, the rest of the back office is PrestaShop's. */
+.tt-panel .help-block, .tt-panel .tt-checks em { color: #5c6b70; }
+#content .tt-panel .btn-default, #content .tt-actions .btn-default { color: #3f4d52; }
+#content .tt-panel .btn-primary, #content .tt-actions .btn-primary { background-color: #0f7184; border-color: #0f7184; color: #fff; }
+#content .tt-panel .btn-primary:hover, #content .tt-panel .btn-primary:focus, #content .tt-actions .btn-primary:hover { background-color: #0b5a69; border-color: #0b5a69; }
+.tt-panel .btn-link { color: #0f7184; }

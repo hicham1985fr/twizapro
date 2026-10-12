@@ -72,18 +72,22 @@ final class NewProductInput
             $out[] = 'Choose a template.';
         }
 
+        /* Every language looked at, so one round trip shows every problem. */
+        $missing = false;
+        $malformed = false;
+
         foreach ($langIds as $idLang) {
             $name = (string) ($in['names'][(int) $idLang] ?? '');
+            $missing = $missing || $name === '';
+            $malformed = $malformed || mb_strlen($name) > self::NAME_MAX || preg_match('~[<>;=#{}]~u', $name) === 1;
+        }
 
-            if ($name === '') {
-                $out[] = 'Give the product a name in every language.';
-                break;
-            }
+        if ($missing) {
+            $out[] = 'Give the product a name in every language.';
+        }
 
-            if (mb_strlen($name) > self::NAME_MAX || preg_match('~[<>;=#{}]~u', $name) === 1) {
-                $out[] = 'A product name is 128 characters at most, without < > ; = # { }.';
-                break;
-            }
+        if ($malformed) {
+            $out[] = 'A product name is 128 characters at most, without < > ; = # { }.';
         }
 
         if ($in['price'] === null) {

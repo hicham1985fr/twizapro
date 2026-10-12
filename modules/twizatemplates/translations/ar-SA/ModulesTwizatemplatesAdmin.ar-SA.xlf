@@ -693,6 +693,14 @@
         <source>1 feature</source>
         <target>خاصية واحدة</target>
       </trans-unit>
+      <trans-unit id="572cb4907fb0b761bb4f2b14fa4631e3fae49bc5" resname="this file is not a photo.">
+        <source>this file is not a photo.</source>
+        <target>هذا الملف ليس صورة.</target>
+      </trans-unit>
+      <trans-unit id="dc1d278d940f4564b0f69608dba159d1219dc212" resname="That template no longer exists. Choose another one, or none.">
+        <source>That template no longer exists. Choose another one, or none.</source>
+        <target>هذا القالب لم يعد موجودًا. اختر قالبًا آخر، أو لا شيء.</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

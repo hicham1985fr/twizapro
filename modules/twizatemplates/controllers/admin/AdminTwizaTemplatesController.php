@@ -517,6 +517,14 @@ class AdminTwizaTemplatesController extends ModuleAdminController
                 continue;
             }
 
+            /* validateUpload trusts the type the browser sent; a text file
+               named .jpg passes it and is only refused by PrestaShop once the
+               product exists. Read the picture itself, before anything is made. */
+            if (@getimagesize((string) $file['tmp_name']) === false) {
+                $errors[] = $file['name'] . ' : ' . $this->t('this file is not a photo.');
+                continue;
+            }
+
             $tmp = tempnam(_PS_TMP_IMG_DIR_, 'ttp');
 
             if ($tmp === false || !move_uploaded_file($file['tmp_name'], $tmp)) {
@@ -632,7 +640,13 @@ class AdminTwizaTemplatesController extends ModuleAdminController
             $idTemplate = (int) Tools::getValue('id_template');
             $ids = array_map('intval', (array) Tools::getValue('tb_products', []));
 
-            if ($ids === [] || $this->templates->get($idTemplate) === null) {
+            if ($this->templates->get($idTemplate) === null) {
+                $this->errors[] = $this->t('That template no longer exists.');
+
+                return $this->renderList2($idLang);
+            }
+
+            if ($ids === []) {
                 $this->errors[] = $this->t('Choose at least one product.');
 
                 return $this->renderList2($idLang);
@@ -767,17 +781,19 @@ class AdminTwizaTemplatesController extends ModuleAdminController
     private function describe(array $plan, array $n): array
     {
         $out = [];
+        /* from → to, pointing the way the language reads */
+        $arrow = empty($this->context->language->is_rtl) ? ' → ' : ' ← ';
 
         if ($plan['categories_add'] !== []) {
             $out[] = '+ ' . implode(', ', array_map(static function ($id) use ($n) { return $n['categories'][$id] ?? ('#' . $id); }, $plan['categories_add']));
         }
 
         if ($plan['default'] !== null) {
-            $out[] = $this->t('Default category') . ' : ' . ($n['categories'][$plan['default'][0]] ?? '—') . ' → ' . ($n['categories'][$plan['default'][1]] ?? '—');
+            $out[] = $this->t('Default category') . ' : ' . ($n['categories'][$plan['default'][0]] ?? '—') . $arrow . ($n['categories'][$plan['default'][1]] ?? '—');
         }
 
         foreach ($plan['features'] as $fid => [$from, $to]) {
-            $out[] = ($n['features'][$fid] ?? '#' . $fid) . ' : ' . ($from > 0 ? ($n['values'][$from] ?? '#' . $from) : '—') . ' → ' . ($n['values'][$to] ?? '#' . $to);
+            $out[] = ($n['features'][$fid] ?? '#' . $fid) . ' : ' . ($from > 0 ? ($n['values'][$from] ?? '#' . $from) : '—') . $arrow . ($n['values'][$to] ?? '#' . $to);
         }
 
         foreach ($plan['elements'] as $key => $ids) {
@@ -789,7 +805,8 @@ class AdminTwizaTemplatesController extends ModuleAdminController
         }
 
         if ($plan['settings'] !== []) {
-            $out[] = $this->t('settings') . ' : ' . implode(', ', array_keys($plan['settings']));
+            $names = ['tax' => $this->t('Tax rule'), 'visibility' => $this->t('Visibility'), 'condition' => $this->t('Condition'), 'weight' => $this->t('Weight (kg)')];
+            $out[] = $this->t('settings') . ' : ' . implode(', ', array_map(static function ($k) use ($names) { return $names[$k] ?? $k; }, array_keys($plan['settings'])));
         }
 
         return $out;

@@ -39,7 +39,7 @@ use Twiza\Templates\Extension\TemplateElements;
 
 class TwizaTemplates extends Module
 {
-    public const MODULE_VERSION = '1.3.0';
+    public const MODULE_VERSION = '1.3.1';
 
     /** Step 2: « Nouveau produit depuis un modèle » beside « Nouveau produit ». */
     public const HOOKS = [
@@ -273,6 +273,9 @@ class TwizaTemplates extends Module
             'placeholder' => $this->trans('— none —', [], 'Modules.Twizatemplates.Admin'),
             'data' => $linked > 0 ? $linked : null,
             'help' => $help,
+            /* A template deleted while the page was open: the save is refused
+               (nothing is lost, the form stays filled) — say why, in words. */
+            'invalid_message' => $this->trans('That template no longer exists. Choose another one, or none.', [], 'Modules.Twizatemplates.Admin'),
         ]);
         $description->add('twiza_template_apply', \Symfony\Component\Form\Extension\Core\Type\CheckboxType::class, [
             'label' => $this->trans('Apply this template when saving — it adds its categories, collections and badges, sets its features and settings, and writes its texts only where the product has none. Names, price, photos and stock are not touched.', [], 'Modules.Twizatemplates.Admin'),
@@ -295,7 +298,11 @@ class TwizaTemplates extends Module
         $repo = new \Twiza\Templates\Infrastructure\TemplateRepository();
         $spec = $repo->get((int) $data['twiza_template']);
 
+        /* Deleted between opening the page and saving it: say so, rather than
+           leave the person believing it was applied. */
         if ($spec === null) {
+            $this->flash('error', $this->trans('That template no longer exists.', [], 'Modules.Twizatemplates.Admin'));
+
             return;
         }
 

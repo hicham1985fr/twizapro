@@ -419,7 +419,7 @@
           <tbody>
             {foreach from=$tb_rows item=row}
               <tr{if $row.empty} class="tt-muted"{/if}>
-                <td class="text-center"><input type="checkbox" class="tb-pick" name="tb_products[]" value="{$row.id_product|intval}"{if $row.empty} disabled{else} checked{/if}></td>
+                <td class="text-center"><input type="checkbox" class="tb-pick" name="tb_products[]" value="{$row.id_product|intval}" aria-label="{$row.name|escape:'html':'UTF-8'}"{if $row.empty} disabled{else} checked{/if}></td>
                 <td><strong>{$row.name|escape:'html':'UTF-8'}</strong><br><small>#{$row.id_product|intval}{if $row.reference} · {$row.reference|escape:'html':'UTF-8'}{/if}{if !$row.active} · {l s='off' d='Modules.Twizatemplates.Admin'}{/if}</small></td>
                 <td>{if $row.empty}{l s='nothing to change' d='Modules.Twizatemplates.Admin'}{else}<ul class="tt-changes">{foreach from=$row.changes item=ch}<li>{$ch|escape:'html':'UTF-8'}</li>{/foreach}</ul>{/if}</td>
               </tr>

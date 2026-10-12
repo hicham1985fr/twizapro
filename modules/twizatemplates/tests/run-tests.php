@@ -408,4 +408,43 @@ $r->test('1091. Applied in batches, the state BEFORE kept first, and taken back 
     $r->assert(strpos($sql, '`before_json` MEDIUMTEXT NULL') !== false && strpos($sql, 'UNIQUE KEY `run_product`') !== false, 'one row per product per run, with its state before');
 });
 
+$r->test('1092. The review in Arabic and the error paths (step 5): every problem said at once, a fake photo stopped before a product exists, a deleted template named as such, the change read in the language\'s direction, and contrast in the panels', function (TestRunner $r) {
+    require_once tt_dir() . '/src/Domain/NewProductInput.php';
+    $In = \Twiza\Templates\Domain\NewProductInput::class;
+    $p = $In::problems(['template' => 7, 'names' => [2 => '', 3 => 'a<b'], 'price' => 10.0, 'quantity' => 0, 'reference' => ''], [2, 3]);
+    $r->assert(in_array('Give the product a name in every language.', $p, true) && in_array('A product name is 128 characters at most, without < > ; = # { }.', $p, true),
+        'a missing French name AND a malformed Arabic one, in one round trip');
+    $t = TemplateSpec::problems(TemplateSpec::fromPost(['name' => [2 => '', 3 => str_repeat('ب', 129)]], [2, 3], []),
+        ['langs' => [2, 3], 'categories' => [], 'features' => [], 'taxes' => [], 'options' => []]);
+    $r->assert(in_array('Give the template a name in every language.', $t, true) && in_array('A template name is 128 characters at most.', $t, true), 'the same for a template');
+
+    $ctl = tt_code((string) file_get_contents(tt_dir() . '/controllers/admin/AdminTwizaTemplatesController.php'));
+    $valid = strpos($ctl, 'ImageManager::validateUpload(');
+    $real = strpos($ctl, '@getimagesize((string) $file[\'tmp_name\']) === false');
+    $r->assert($valid !== false && $real !== false && $real > $valid, 'a text file named .jpg is read as a picture, and refused, before any product is made');
+    $r->assert(strpos($ctl, "\$arrow = empty(\$this->context->language->is_rtl) ? ' → ' : ' ← ';") !== false && strpos($ctl, ' . $to . ') === false,
+        'from → to points the way the language reads — and is not the loop\'s own $to');
+    $r->assert(strpos($ctl, "'weight' => \$this->t('Weight (kg)')") !== false, 'a setting is named in words, not by its key');
+    $start = substr($ctl, (int) strpos($ctl, "if (Tools::isSubmit('submitTwizaBulkStart'))"), 600);
+    $r->assert(strpos($start, "\$this->templates->get(\$idTemplate) === null") < strpos($start, "Choose at least one product."), 'a template deleted before the run starts is named as such');
+
+    $main = tt_code((string) file_get_contents(tt_dir() . '/twizatemplates.php'));
+    $r->assert(strpos($main, "'invalid_message' => \$this->trans('That template no longer exists. Choose another one, or none.'") !== false, 'in the product page, the refused save says why');
+    $r->assert(preg_match("~if \(\\\$spec === null\) \{\s*\\\$this->flash\('error'~", $main) === 1, 'and a template gone after the check is said, not silently skipped');
+
+    $tpl = (string) file_get_contents(tt_dir() . '/views/templates/admin/templates.tpl');
+    $r->assert(strpos($tpl, 'name="tb_products[]" value="{$row.id_product|intval}" aria-label="{$row.name|escape:\'html\':\'UTF-8\'}"') !== false, 'each product box is named by its product');
+    $css = (string) file_get_contents(tt_dir() . '/views/css/admin.css');
+    foreach (['.tt-panel .help-block' => '#5c6b70', '#content .tt-panel .btn-default' => '#3f4d52', '#content .tt-panel .btn-primary' => '#0f7184'] as $sel => $c) {
+        $r->assert(strpos($css, $sel) !== false && strpos($css, $c) !== false, $sel . ' is dark enough (≥ 4.5:1)');
+    }
+
+    foreach (['fr-FR', 'ar-SA'] as $loc) {
+        $x = (string) file_get_contents(tt_dir() . "/translations/$loc/ModulesTwizatemplatesAdmin.$loc.xlf");
+        foreach (['this file is not a photo.', 'That template no longer exists. Choose another one, or none.'] as $s) {
+            $r->assert(strpos($x, 'id="' . sha1($s) . '"') !== false, "$loc: « $s »");
+        }
+    }
+});
+
 exit($r->summary());
