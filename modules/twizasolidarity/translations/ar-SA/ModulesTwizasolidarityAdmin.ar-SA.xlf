@@ -17948,6 +17948,14 @@
         <source>Inheritance is retired: put products in the collection directly.</source>
         <target>أُلغيت الوراثة: أضف المنتجات إلى المجموعة مباشرةً.</target>
       </trans-unit>
+      <trans-unit id="dd7126f5aa13f7346af2397e42aa37230bac8c6d" resname="Badges marked as issued by an institution that are not claims">
+        <source>Badges marked as issued by an institution that are not claims</source>
+        <target>شارات مؤشَّرة «صادرة عن مؤسسة» وليست ادعاءات</target>
+      </trans-unit>
+      <trans-unit id="8de64caded1011594fd2eeea7994423cae22faf1" resname="Institutional badges with no institution name in a language that names them">
+        <source>Institutional badges with no institution name in a language that names them</source>
+        <target>شارات مؤسساتية بلا اسم مؤسسة في لغة تُسمّيها</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

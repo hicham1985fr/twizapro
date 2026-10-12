@@ -974,6 +974,9 @@ class DiagnosticsService
             /* ADR-327 §2. */
             'badge_attestation_ending' => 'Certificates ending within 30 days, or already ended — renew them on the badges screen',
             'badge_orphan_check_missing' => 'A kind of thing badges can sit on with no orphan check watching it',
+            /* 2026-10-12 — badges issued by an institution, medals on the product's photo. */
+            'badge_institutional_not_claim' => 'Badges marked as issued by an institution that are not claims',
+            'badge_institutional_without_institution' => 'Institutional badges with no institution name in a language that names them',
             /* P9 — reservations and batch allocation. */
             /* P12 — money owed because goods left. */
             'settlement_period_invalid_dates' => 'Settlement periods whose start is not before their end',
