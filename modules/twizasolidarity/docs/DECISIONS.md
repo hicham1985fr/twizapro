@@ -9471,3 +9471,25 @@ What followed, by the owner's choice when asked:
      back (« مع إمكانية العودة لإظهارها »).
   6. The grid: four across, three under 1200px, two under 900px — and two on
      a phone everywhere, home rails included (they dropped to one).
+- **Step 2 — the filter bar and the sort** (accepted and live, 2026-10-12):
+  1. The facet column leaves the page: `custom.4.js ▸ filterDrawer` turns
+     #left-column — the same column ps_facetedsearch fills, so every filter,
+     its ajax and its URL are unchanged — into a drawer from the start side,
+     « Tous les filtres » / « كل عوامل التصفية », a modal dialog (labelled,
+     Escape and the scrim close it, Tab stays inside, focus returns to the
+     opener), with « Voir les résultats (N) » at its foot. Without
+     JavaScript nothing changes: the column stays a column.
+  2. Under the title, quick chips — Catégorie, Univers, Prix, Matière, Type
+     (« Type de tapis » on the rug shelf) — built from the facets the listing
+     actually has, each opening the drawer at its filter and saying how many
+     of its values are ticked. The active-filter chips and « Tout effacer »
+     were already there and stay.
+  3. The listing takes the full width (4 across); closing the drawer after a
+     filter lands the visitor on the results, not on the page head.
+  4. The sort: Pertinence, Prix le plus bas, Prix le plus élevé, Plus
+     récents, Meilleures ventes (the last where the provider offers it — not
+     on search). Name and reference sorts dropped. « Plus récents » is
+     `product.date_add.desc`, which both providers honour though only
+     « new products » lists it.
+  - **Left for step 4:** the search page has no filters (its layout has no
+    column); it gets the same sort.
