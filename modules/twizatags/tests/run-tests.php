@@ -861,6 +861,18 @@ $r->test('1025. The catalogue pages follow the mockup — a trail without the in
         'the price is sent as the slider sends it, and « Voir plus » survives a re-render');
     $r->assert(strpos($drawerCss, 'body:not(.tw-drawer-ready) :is(.tw-facet__find,.tw-facet__more,.tw-price){ display:none; }') !== false,
         'without the script every value shows and the slider stays');
+    /* 2026-10-12 — the home hero goes full frame (owner: option A « after I
+       upload landscape photos »). It must switch on with the photos, never
+       before: the slides were portrait, and stretched they blurred. */
+    $idx = $read(twiza_theme_dir() . '/twiza/templates/index.tpl');
+    $r->assert(strpos($idx, '<section class="hero bg-cream{if !empty($T.hero_full)} hero--full{/if}">') !== false,
+        'the hero takes hero--full only when twizacontent says so');
+    $r->assert(strpos($drawerCss, '.twiza-home .hero--full .hero__media{ position:absolute; inset:0; z-index:0; }') !== false,
+        'and only that class lays the photo under the whole hero');
+    $tc = $read(dirname(twiza_tags_dir()) . '/twizacontent/twizacontent.php');
+    $r->assert(strpos($tc, 'const HERO_FULL_MIN_WIDTH = 1920;') !== false && strpos($tc, '$w >= $h * 1.3') !== false
+        && strpos($tc, "\$data['hero_full'] = \$this->heroFullFrame(\$iso)['on'];") !== false,
+        'full frame needs every slide landscape (≥1.3) and ≥1 920px wide');
     /* 2026-10-12 — Marketplace step 6, measured with axe-core (WCAG 2.2 AA):
        0 violations left in the card, drawer, chips, sort, search box and
        showcase. The two tokens that got there must not drift back. */

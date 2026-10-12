@@ -307,7 +307,10 @@
 <section id="content" class="page-home twiza-home">
 
   {* ============================ 1 · HERO ============================ *}
-  <section class="hero bg-cream">
+  {* hero--full: the photo under the whole hero (owner, 2026-10-12). Set by
+     twizacontent only once all three slides are landscape and ≥1920px wide —
+     see TwizaContent::heroFullFrame(). Until then, the hero as it was. *}
+  <section class="hero bg-cream{if !empty($T.hero_full)} hero--full{/if}">
     <div class="hero__grid">
       <div class="hero__text">
         <span class="eyebrow">{$T.hero_eyebrow}</span>

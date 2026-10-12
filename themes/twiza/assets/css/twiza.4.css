@@ -6494,3 +6494,40 @@ body.tw-drawer-ready #wrapper #left-column #search_filters .facet .facet-label a
   body.tw-drawer-ready #wrapper #left-column #search_filters .facet .facet-label a{ min-height:40px; }
   .tw-price__opt{ min-height:40px; }
 }
+
+/* ============================================================
+   HOME HERO — FULL FRAME (owner, 2026-10-12)
+   ============================================================
+   The photo under the whole hero, a dark veil from the text side, the text
+   in white. `.hero--full` is set only once every slide is a landscape photo
+   at least 1 920px wide (twizacontent ▸ heroFullFrame): portrait slides
+   stretched over a landscape frame blur and lose two thirds of themselves.
+   On a phone the photo is a band above the text instead of a veil under
+   it, which would leave nothing of it visible. */
+.twiza-home .hero--full{ background:#2b251e; }
+.twiza-home .hero--full .hero__media{ position:absolute; inset:0; z-index:0; }
+.twiza-home .hero--full .hero__media::after{ background:linear-gradient(90deg, rgba(30,23,17,.86) 0%, rgba(30,23,17,.70) 34%, rgba(30,23,17,.25) 64%, rgba(30,23,17,.05) 100%); }
+body.lang-rtl .twiza-home .hero--full .hero__media::after{ background:linear-gradient(-90deg, rgba(30,23,17,.86) 0%, rgba(30,23,17,.70) 34%, rgba(30,23,17,.25) 64%, rgba(30,23,17,.05) 100%); }
+.twiza-home .hero--full .hero__text{ z-index:2; }
+.twiza-home .hero--full .hero__text h1{ color:#fff; }
+.twiza-home .hero--full .hero__text h1 em{ color:#F7B866; }
+.twiza-home .hero--full .eyebrow{ color:#F7B866; }
+.twiza-home .hero--full .eyebrow::before{ background:#F7B866; }
+.twiza-home .hero--full .hero__sub{ color:rgba(255,255,255,.9); }
+.twiza-home .hero--full .hero__trust .t{ color:rgba(255,255,255,.85); }
+.twiza-home .hero--full .hero__trust .t b{ color:#fff; }
+.twiza-home .hero--full .hero__trust .sep{ background:rgba(255,255,255,.3); }
+.twiza-home .hero--full .btn--ghost{ background:transparent; color:#fff; border-color:rgba(255,255,255,.7); }
+.twiza-home .hero--full .btn--ghost:hover{ background:#fff; color:var(--ink); border-color:#fff; }
+.twiza-home .hero--full .hero__badge{ left:auto; right:6%; bottom:48px; }
+body.lang-rtl .twiza-home .hero--full .hero__badge{ right:auto; left:6%; }
+@media (max-width:1080px){
+  .twiza-home .hero--full .hero__grid{ min-height:0; }
+  .twiza-home .hero--full .hero__media{ position:relative; inset:auto; order:-1; min-height:0; aspect-ratio:16/10;
+    margin-inline:calc(var(--gutter) * -1); border-radius:0; }
+  .twiza-home .hero--full .hero__media::after,
+  body.lang-rtl .twiza-home .hero--full .hero__media::after{ background:linear-gradient(0deg, #2b251e 0%, rgba(43,37,30,0) 45%); }
+  .twiza-home .hero--full .hero__text{ padding:28px 0 44px; }
+  .twiza-home .hero--full .hero__badge,
+  body.lang-rtl .twiza-home .hero--full .hero__badge{ display:none; }
+}
