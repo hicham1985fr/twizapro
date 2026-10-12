@@ -99,6 +99,14 @@
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20s-7-4.6-7-9.3A3.7 3.7 0 0 1 12 8a3.7 3.7 0 0 1 7-2.3c0 4.7-7 9.3-7 9.3Z"></path></svg>
     </button>
 
+    {* The medals (owner, 2026-10-12, ADR-339 step 4): the product page's
+       partial at card size, hung at the top corner OPPOSITE the heart. Two at
+       most, already chosen by the module; the pill below never repeats one. *}
+    {if $twcIsRTL}{assign var=twcMedalLabel value='شهادات تحقّقت منها تويزا'}{assign var=twcMedalVerified value='تحقّقت منها تويزا'}
+    {else}{assign var=twcMedalLabel value='Certifications vérifiées par TWIZA'}{assign var=twcMedalVerified value='vérifié par TWIZA'}{/if}
+    {include file='module:twizabadges/views/templates/hook/medals.tpl'
+             medals=$product.ts_medals|default:[] label=$twcMedalLabel verified=$twcMedalVerified size='card' uid="c`$product.id_product`"}
+
     {* The card asked for `home_default` — 250×250 — and for nothing else, on every
        screen. Every grid on this site draws it wider than that: 394px on the
        homepage, 351 in search, up to 499 at a 576px viewport. So the browser was

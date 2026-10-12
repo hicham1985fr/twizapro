@@ -5542,6 +5542,49 @@ html[dir="rtl"] .tw-medal__name {
   65% { transform: rotate(-2.5deg); }
 }
 
+/* On a card (step 4): smaller, and at the top corner OPPOSITE the heart,
+   which sits inline-end. At 44px the symbol would crowd the name, so the
+   disc carries the name alone — the symbol stays on the product page. The
+   card's media clips what overflows it, so the sentence opens inline-start,
+   under the medal, and is kept narrower than the narrowest card. */
+.tw-medals--card {
+  --tw-medal-d: 46px;
+  --tw-medal-rw: 16px;
+  --tw-medal-rh: 12px;
+  inset-inline-end: auto;
+  inset-inline-start: 10px;
+  gap: 6px;
+}
+
+.tw-medals--card .tw-medal__icon { display: none; }
+/* A short name breaks only where it has a space: « ONSSA » on one line,
+   never « ONS / SA ». The disc's inner ring leaves it 8px of margin. */
+.tw-medals--card .tw-medal__name {
+  max-inline-size: calc(var(--tw-medal-d) - 8px);
+  font-size: 9.5px;
+  letter-spacing: 0;
+  overflow-wrap: normal;
+}
+/* The sentence hangs from the GROUP's start rather than from its own
+   medal, so the second medal's words do not run past the card's edge. */
+.tw-medals--card .tw-medal { position: static; }
+html[lang^="ar"] .tw-medals--card .tw-medal__name,
+html[dir="rtl"] .tw-medals--card .tw-medal__name { font-size: 11.5px; }
+.tw-medals--card .tw-medal__disc { border-width: 1.5px; box-shadow: inset 0 0 0 2px rgba(255, 250, 235, .7), 0 4px 9px -3px rgba(43, 37, 30, .4); }
+
+.tw-medals--card .tw-medal__tip {
+  inset-inline-end: auto;
+  inset-inline-start: 0;
+  max-inline-size: 150px;
+  font-size: 12px;
+}
+
+@media (max-width: 575.98px) {
+  .tw-medals--card { --tw-medal-d: 42px; inset-inline-start: 8px; }
+  /* the narrowest card measured is 152px (360px screen, two columns) */
+  .tw-medals--card .tw-medal__tip { max-inline-size: 132px; font-size: 11.5px; padding: 6px 9px; }
+}
+
 @media (max-width: 575.98px) {
   .tw-medals--page {
     --tw-medal-d: 54px;
