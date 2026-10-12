@@ -226,6 +226,12 @@ final class TemplateRepository
             VALUES (' . $idProduct . ', ' . $idTemplate . ', \'' . date('Y-m-d H:i:s') . '\', ' . $employee . ')');
     }
 
+    /** The product no longer records a template (an undo of its first one). */
+    public function unlink(int $idProduct): bool
+    {
+        return (bool) $this->db->delete(self::TABLE_PRODUCT, '`id_product` = ' . $idProduct);
+    }
+
     /** @return array<string, mixed>|null */
     public function templateOf(int $idProduct): ?array
     {

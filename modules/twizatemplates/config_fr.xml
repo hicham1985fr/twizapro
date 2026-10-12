@@ -2,7 +2,7 @@
 <module>
     <name>twizatemplates</name>
     <displayName><![CDATA[TWIZA &mdash; Mod&egrave;les de produits]]></displayName>
-    <version><![CDATA[1.2.0]]></version>
+    <version><![CDATA[1.3.0]]></version>
     <description><![CDATA[Des mod&egrave;les qui fixent d&rsquo;un coup les cat&eacute;gories, caract&eacute;ristiques, collections, badges et r&eacute;glages d&rsquo;un produit.]]></description>
     <author><![CDATA[TWIZA]]></author>
     <tab><![CDATA[administration]]></tab>

@@ -51,4 +51,14 @@ interface TemplateElementProvider
      * @return array{ok: bool, changed: int, message: string}
      */
     public function apply(int $idProduct, array $ids, int $idEmployee): array;
+
+    /**
+     * Take back from $idProduct these ids — only ever ones apply() gave it
+     * (the undo of a bulk application, step 4).
+     *
+     * @param int[] $ids
+     *
+     * @return array{ok: bool, changed: int, message: string}
+     */
+    public function revert(int $idProduct, array $ids, int $idEmployee): array;
 }

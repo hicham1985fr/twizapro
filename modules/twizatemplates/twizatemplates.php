@@ -39,7 +39,7 @@ use Twiza\Templates\Extension\TemplateElements;
 
 class TwizaTemplates extends Module
 {
-    public const MODULE_VERSION = '1.2.0';
+    public const MODULE_VERSION = '1.3.0';
 
     /** Step 2: « Nouveau produit depuis un modèle » beside « Nouveau produit ». */
     public const HOOKS = [
@@ -57,7 +57,8 @@ class TwizaTemplates extends Module
     /** Who may manage products may manage templates: the tab copies its rights. */
     public const RIGHTS_FROM = 'AdminProducts';
 
-    public const TABLES = ['ts_product_template', 'ts_product_template_lang', 'ts_product_template_item', 'ts_product_template_product'];
+    public const TABLES = ['ts_product_template', 'ts_product_template_lang', 'ts_product_template_item', 'ts_product_template_product',
+        'ts_product_template_run', 'ts_product_template_run_item'];
 
     public function __construct()
     {

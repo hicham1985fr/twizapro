@@ -60,6 +60,10 @@
                 {/if}
               </td>
               <td class="text-right tt-row-actions">
+                {if $tt_can_bulk}
+                  <a class="btn btn-default" href="{$tt_url|escape:'html':'UTF-8'}&amp;tt_bulk={$row.id_ts_product_template|intval}"><i class="icon-share"></i> {l s='Apply to products' d='Modules.Twizatemplates.Admin'}</a>
+                  {if $row.products > 0}<a class="btn btn-default" href="{$tt_url|escape:'html':'UTF-8'}&amp;tt_bulk={$row.id_ts_product_template|intval}&amp;tb_mine=1"><i class="icon-refresh"></i> {l s='Re-apply (%n%)' sprintf=['%n%' => $row.products] d='Modules.Twizatemplates.Admin'}</a>{/if}
+                {/if}
                 <a class="btn btn-default" href="{$tt_url|escape:'html':'UTF-8'}&amp;tt_edit={$row.id_ts_product_template|intval}"><i class="icon-pencil"></i> {l s='Edit' d='Modules.Twizatemplates.Admin'}</a>
                 {if $tt_can_delete}
                   <form method="post" action="{$tt_url|escape:'html':'UTF-8'}" class="tt-inline"
@@ -77,6 +81,26 @@
       <p class="tt-empty">{l s='No template yet. Start from scratch, or from a product that already looks the way its siblings should.' d='Modules.Twizatemplates.Admin'}</p>
     {/if}
   </div>
+
+  {if $tt_runs}
+    <div class="panel tt-panel">
+      <div class="panel-heading"><i class="icon-tasks"></i> {l s='Latest applications to products' d='Modules.Twizatemplates.Admin'}</div>
+      <table class="table tt-table">
+        <thead><tr><th>{l s='Template' d='Modules.Twizatemplates.Admin'}</th><th>{l s='Date' d='Modules.Twizatemplates.Admin'}</th><th class="text-center">{l s='Products' d='Modules.Twizatemplates.Admin'}</th><th>{l s='State' d='Modules.Twizatemplates.Admin'}</th><th></th></tr></thead>
+        <tbody>
+          {foreach from=$tt_runs item=run}
+            <tr>
+              <td>{$run.template|escape:'html':'UTF-8'}</td>
+              <td>{$run.created_at|escape:'html':'UTF-8'}</td>
+              <td class="text-center">{$run.total|intval}</td>
+              <td>{$run.status_label|escape:'html':'UTF-8'}</td>
+              <td class="text-right"><a class="btn btn-default" href="{$tt_url|escape:'html':'UTF-8'}&amp;tt_run={$run.id_ts_product_template_run|intval}">{l s='Open' d='Modules.Twizatemplates.Admin'}</a></td>
+            </tr>
+          {/foreach}
+        </tbody>
+      </table>
+    </div>
+  {/if}
 {elseif $tt_view == 'form'}
   {assign var=tS value=$tt_spec}
   <form method="post" action="{$tt_url|escape:'html':'UTF-8'}" class="tt-form">
@@ -337,6 +361,123 @@
       <a class="btn btn-primary" href="{$tp_edit_url|escape:'html':'UTF-8'}"><i class="icon-pencil"></i> {l s='Open the product' d='Modules.Twizatemplates.Admin'}</a>
       <a class="btn btn-default" href="{$tt_url|escape:'html':'UTF-8'}&amp;tp_new=1&amp;tp_template={$tp_template_id|intval}"><i class="icon-plus"></i> {l s='Another product from this template' d='Modules.Twizatemplates.Admin'}</a>
       <a class="btn btn-default" href="{$tt_url|escape:'html':'UTF-8'}">{l s='Back to the list' d='Modules.Twizatemplates.Admin'}</a>
+    </div>
+  </div>
+{elseif $tt_view == 'bulk'}
+  {* Step 4 — choose the products; each says what would change. Nothing is written here. *}
+  <form method="get" action="{$tt_url|escape:'html':'UTF-8'}" class="panel tt-panel">
+    {foreach from=$smarty.get key=k item=v}{if $k == 'controller' || $k == 'token'}<input type="hidden" name="{$k|escape:'html':'UTF-8'}" value="{$v|escape:'html':'UTF-8'}">{/if}{/foreach}
+    <input type="hidden" name="tt_bulk" value="{$tb_spec.id|intval}">
+    <div class="panel-heading"><i class="icon-copy"></i> {l s='Apply « %s » to products' sprintf=[$tb_name] d='Modules.Twizatemplates.Admin'}</div>
+    <p class="tt-lead">{l s='This template sets: %s.' sprintf=[$tb_summary] d='Modules.Twizatemplates.Admin'} {l s='It adds and sets; it never removes a category and never touches names, prices, photos or stock. Every product\'s state is kept first, so the whole application can be taken back.' d='Modules.Twizatemplates.Admin'}</p>
+    <div class="tt-grid tt-grid--4">
+      <div class="form-group">
+        <label for="tb-cat">{l s='In the category' d='Modules.Twizatemplates.Admin'}</label>
+        <select id="tb-cat" name="tb_category" class="form-control">
+          <option value="0">{l s='— any —' d='Modules.Twizatemplates.Admin'}</option>
+          {foreach from=$tb_categories item=c}<option value="{$c.id|intval}"{if $tb_filter.category == $c.id} selected{/if}>{$c.path|escape:'html':'UTF-8'}</option>{/foreach}
+        </select>
+      </div>
+      <div class="form-group">
+        <label for="tb-val">{l s='With the value' d='Modules.Twizatemplates.Admin'}</label>
+        <select id="tb-val" name="tb_value" class="form-control">
+          <option value="0">{l s='— any —' d='Modules.Twizatemplates.Admin'}</option>
+          {foreach from=$tb_features key=fname item=vals}
+            <optgroup label="{$fname|escape:'html':'UTF-8'}">
+              {foreach from=$vals key=vid item=vname}<option value="{$vid|intval}"{if $tb_filter.value == $vid} selected{/if}>{$vname|escape:'html':'UTF-8'}</option>{/foreach}
+            </optgroup>
+          {/foreach}
+        </select>
+      </div>
+      <div class="form-group">
+        <label for="tb-q">{l s='Name, reference or ID' d='Modules.Twizatemplates.Admin'}</label>
+        <input type="search" id="tb-q" name="tb_q" class="form-control" value="{$tb_filter.q|escape:'html':'UTF-8'}">
+      </div>
+      <div class="form-group">
+        <label>&nbsp;</label>
+        <div class="checkbox"><label><input type="checkbox" name="tb_mine" value="1"{if $tb_filter.template} checked{/if}> {l s='Only products made from this template (re-apply)' d='Modules.Twizatemplates.Admin'}</label></div>
+      </div>
+    </div>
+    <button type="submit" class="btn btn-default"><i class="icon-search"></i> {l s='Show the products' d='Modules.Twizatemplates.Admin'}</button>
+    <a class="btn btn-link" href="{$tt_url|escape:'html':'UTF-8'}">{l s='Back to the list' d='Modules.Twizatemplates.Admin'}</a>
+  </form>
+
+  {if $tb_narrowed}
+    <form method="post" action="{$tt_url|escape:'html':'UTF-8'}" class="panel tt-panel">
+      <input type="hidden" name="id_template" value="{$tb_spec.id|intval}">
+      {if $tb_filter.template}<input type="hidden" name="tb_mine" value="1">{/if}
+      <div class="panel-heading">{l s='Preview' d='Modules.Twizatemplates.Admin'} <span class="badge">{$tb_rows|count}</span></div>
+      {if $tb_total > $tb_limit}<div class="alert alert-info">{l s='%total% products match; the first %limit% are shown. Narrow the search to reach the others.' sprintf=['%total%' => $tb_total, '%limit%' => $tb_limit] d='Modules.Twizatemplates.Admin'}</div>{/if}
+      {if $tb_rows}
+        <p class="tt-lead">{l s='%n% of them would change. The others already carry everything the template sets.' sprintf=['%n%' => $tb_changing] d='Modules.Twizatemplates.Admin'}</p>
+        <table class="table tt-table">
+          <thead><tr>
+            <th class="text-center"><input type="checkbox" checked onclick="document.querySelectorAll('.tb-pick:not(:disabled)').forEach(function(c){ c.checked = this.checked; }, this)" aria-label="{l s='All' d='Modules.Twizatemplates.Admin'}"></th>
+            <th>{l s='Product' d='Modules.Twizatemplates.Admin'}</th>
+            <th>{l s='What would change' d='Modules.Twizatemplates.Admin'}</th>
+          </tr></thead>
+          <tbody>
+            {foreach from=$tb_rows item=row}
+              <tr{if $row.empty} class="tt-muted"{/if}>
+                <td class="text-center"><input type="checkbox" class="tb-pick" name="tb_products[]" value="{$row.id_product|intval}"{if $row.empty} disabled{else} checked{/if}></td>
+                <td><strong>{$row.name|escape:'html':'UTF-8'}</strong><br><small>#{$row.id_product|intval}{if $row.reference} · {$row.reference|escape:'html':'UTF-8'}{/if}{if !$row.active} · {l s='off' d='Modules.Twizatemplates.Admin'}{/if}</small></td>
+                <td>{if $row.empty}{l s='nothing to change' d='Modules.Twizatemplates.Admin'}{else}<ul class="tt-changes">{foreach from=$row.changes item=ch}<li>{$ch|escape:'html':'UTF-8'}</li>{/foreach}</ul>{/if}</td>
+              </tr>
+            {/foreach}
+          </tbody>
+        </table>
+        {if $tb_changing}
+          <div class="tt-foot">
+            <button type="submit" name="submitTwizaBulkStart" class="btn btn-primary pull-right"
+                    onclick="return confirm('{l s='Apply the template to the ticked products? Their state is kept first, so it can be taken back.' d='Modules.Twizatemplates.Admin' js=1}');">
+              <i class="process-icon-save"></i> {l s='Apply to the ticked products' d='Modules.Twizatemplates.Admin'}
+            </button>
+          </div>
+        {/if}
+      {else}
+        <p class="tt-empty">{l s='No product matches.' d='Modules.Twizatemplates.Admin'}</p>
+      {/if}
+    </form>
+  {else}
+    <p class="tt-empty">{l s='Choose a category, a value, a name — or the products made from this template — to see them.' d='Modules.Twizatemplates.Admin'}</p>
+  {/if}
+{elseif $tt_view == 'run'}
+  <div class="panel tt-panel">
+    <div class="panel-heading"><i class="icon-tasks"></i> {l s='« %s » applied to products' sprintf=[$tr_name] d='Modules.Twizatemplates.Admin'} — {$tr_states[$tr_run.status]|default:$tr_run.status|escape:'html':'UTF-8'}</div>
+    <p class="tt-lead">
+      {l s='%done% of %total% products handled.' sprintf=['%done%' => $tr_done, '%total%' => $tr_run.total] d='Modules.Twizatemplates.Admin'}
+      {if $tr_busy}{l s='Keep this page open: it continues by itself, a few products at a time.' d='Modules.Twizatemplates.Admin'}{/if}
+    </p>
+    <progress class="tt-progress" max="{$tr_run.total|intval}" value="{$tr_done|intval}"></progress>
+    {if $tr_busy}
+      <form method="post" action="{$tt_url|escape:'html':'UTF-8'}" id="tt-run-next">
+        <input type="hidden" name="id_run" value="{$tr_run.id_ts_product_template_run|intval}">
+        <input type="hidden" name="submitTwizaRunStep" value="1">
+        <noscript><button type="submit" class="btn btn-primary">{l s='Continue' d='Modules.Twizatemplates.Admin'}</button></noscript>
+      </form>
+      <script>setTimeout(function () { document.getElementById('tt-run-next').submit(); }, 400);</script>
+    {/if}
+    <table class="table tt-table">
+      <thead><tr><th>{l s='Product' d='Modules.Twizatemplates.Admin'}</th><th>{l s='State' d='Modules.Twizatemplates.Admin'}</th><th></th></tr></thead>
+      <tbody>
+        {foreach from=$tr_items item=it}
+          <tr>
+            <td><a href="{$it.edit|escape:'html':'UTF-8'}">{$it.name|escape:'html':'UTF-8'}</a> <small>#{$it.id_product|intval}</small></td>
+            <td>{$tr_states[$it.state]|default:$it.state|escape:'html':'UTF-8'}</td>
+            <td><small>{$it.message|default:''|escape:'html':'UTF-8'}</small></td>
+          </tr>
+        {/foreach}
+      </tbody>
+    </table>
+    <div class="tt-actions">
+      <a class="btn btn-default" href="{$tt_url|escape:'html':'UTF-8'}">{l s='Back to the list' d='Modules.Twizatemplates.Admin'}</a>
+      {if $tr_run.status == 'done' && $tr_run.counts.applied|default:0 > 0}
+        <form method="post" action="{$tt_url|escape:'html':'UTF-8'}" class="tt-inline"
+              onsubmit="return confirm('{l s='Take this application back? Every product it changed returns to its state before.' d='Modules.Twizatemplates.Admin' js=1}');">
+          <input type="hidden" name="id_run" value="{$tr_run.id_ts_product_template_run|intval}">
+          <button type="submit" name="submitTwizaRunUndo" class="btn btn-default"><i class="icon-undo"></i> {l s='Undo this application' d='Modules.Twizatemplates.Admin'}</button>
+        </form>
+      {/if}
     </div>
   </div>
 {/if}

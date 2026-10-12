@@ -517,6 +517,182 @@
         <source>The template could not be applied: %s</source>
         <target>تعذّر تطبيق القالب: %s</target>
       </trans-unit>
+      <trans-unit id="9d6fb270bdaf877e5280b08901d22a5480017d47" resname="Choose at least one product.">
+        <source>Choose at least one product.</source>
+        <target>اختر منتجًا واحدًا على الأقل.</target>
+      </trans-unit>
+      <trans-unit id="6ff8e4cefed3b56fa98c726546d53039cd416add" resname="That run no longer exists.">
+        <source>That run no longer exists.</source>
+        <target>هذا التطبيق لم يعد موجودًا.</target>
+      </trans-unit>
+      <trans-unit id="12625ba3c14eddfc43fddb76cbc069528cec8b7f" resname="waiting">
+        <source>waiting</source>
+        <target>في الانتظار</target>
+      </trans-unit>
+      <trans-unit id="d6e91b2a4cb15b90ce52305968628db233e9fdf3" resname="in progress">
+        <source>in progress</source>
+        <target>جارٍ</target>
+      </trans-unit>
+      <trans-unit id="c0b885fe691bafc512764046b1a7d793c4bab097" resname="applied">
+        <source>applied</source>
+        <target>طُبّق</target>
+      </trans-unit>
+      <trans-unit id="a6300294f9bbcb3b30a16ce041c14a6b126bd3f7" resname="nothing to change">
+        <source>nothing to change</source>
+        <target>لا شيء يتغيّر</target>
+      </trans-unit>
+      <trans-unit id="5f5f8758f5f22d523e531f58123b6db9161683a4" resname="failed">
+        <source>failed</source>
+        <target>فشل</target>
+      </trans-unit>
+      <trans-unit id="82708f0efc9284ecdd1c96804c861e343a9050eb" resname="taken back">
+        <source>taken back</source>
+        <target>أُلغي</target>
+      </trans-unit>
+      <trans-unit id="f957097d7a22775f6bea41b46cae4d14274dac9f" resname="finished">
+        <source>finished</source>
+        <target>انتهى</target>
+      </trans-unit>
+      <trans-unit id="4967cb4558ead55cf0973cc0319c637e6e472658" resname="being taken back">
+        <source>being taken back</source>
+        <target>الإلغاء جارٍ</target>
+      </trans-unit>
+      <trans-unit id="d4b456125adaed052b8f07e9113b2ad04f8b080e" resname="base texts where the product has none">
+        <source>base texts where the product has none</source>
+        <target>النصوص الأساسية حيث لا نص للمنتج</target>
+      </trans-unit>
+      <trans-unit id="027724becec225777f52c8a9005742fe475033ae" resname="Apply to products">
+        <source>Apply to products</source>
+        <target>تطبيق على منتجات</target>
+      </trans-unit>
+      <trans-unit id="755d74710c78dd7cf2e5f98f57a069e8847d2dea" resname="Re-apply (%n%)">
+        <source>Re-apply (%n%)</source>
+        <target>إعادة التطبيق (%n%)</target>
+      </trans-unit>
+      <trans-unit id="e4969582e4add97dedd5c45549fb3f37fdc56105" resname="Latest applications to products">
+        <source>Latest applications to products</source>
+        <target>آخر عمليات التطبيق على المنتجات</target>
+      </trans-unit>
+      <trans-unit id="eb9a4bc1c0c153e4e4b042a79113b815b7e3021d" resname="Date">
+        <source>Date</source>
+        <target>التاريخ</target>
+      </trans-unit>
+      <trans-unit id="fe0a091fdbfb3e9c31b7a1bd7975974938e702fa" resname="Products">
+        <source>Products</source>
+        <target>المنتجات</target>
+      </trans-unit>
+      <trans-unit id="a72502067518684f9deeec70cf119fd26326cd33" resname="State">
+        <source>State</source>
+        <target>الحالة</target>
+      </trans-unit>
+      <trans-unit id="cf9b77061f7b3126b49d50a6fa68f7ca8c26b7a3" resname="Open">
+        <source>Open</source>
+        <target>فتح</target>
+      </trans-unit>
+      <trans-unit id="f3e4aea7da08a4a927bf0a0968549d6d9cdb8d52" resname="Apply « %s » to products">
+        <source>Apply « %s » to products</source>
+        <target>تطبيق «%s» على منتجات</target>
+      </trans-unit>
+      <trans-unit id="40645585a2f04ce68c6f98df73f04f96d28eb0f3" resname="It adds and sets; it never removes a category and never touches names, prices, photos or stock. Every product&apos;s state is kept first, so the whole application can be taken back.">
+        <source>It adds and sets; it never removes a category and never touches names, prices, photos or stock. Every product&apos;s state is kept first, so the whole application can be taken back.</source>
+        <target>يضيف ويحدّد، ولا يحذف أي فئة، ولا يمسّ الأسماء ولا الأسعار ولا الصور ولا المخزون. تُحفظ حالة كل منتج أولًا، فيمكن إلغاء التطبيق كله.</target>
+      </trans-unit>
+      <trans-unit id="87a2a9d9a7d19b1bf626065aebc0185e805a3882" resname="In the category">
+        <source>In the category</source>
+        <target>في الفئة</target>
+      </trans-unit>
+      <trans-unit id="1ebc57df521e91e09e2c68b6d8dd0dc46c64fe73" resname="— any —">
+        <source>— any —</source>
+        <target>— الكل —</target>
+      </trans-unit>
+      <trans-unit id="aa37f396ebe184510024992c50f12524ae66631e" resname="With the value">
+        <source>With the value</source>
+        <target>بالقيمة</target>
+      </trans-unit>
+      <trans-unit id="44c1e5874a7e06646bf9ac9676e8edea63eb9c99" resname="Name, reference or ID">
+        <source>Name, reference or ID</source>
+        <target>الاسم أو المرجع أو المعرّف</target>
+      </trans-unit>
+      <trans-unit id="ee900fd337fc05727ce2d51c45df974399e371b4" resname="Only products made from this template (re-apply)">
+        <source>Only products made from this template (re-apply)</source>
+        <target>المنتجات التي أُنشئت من هذا القالب فقط (إعادة التطبيق)</target>
+      </trans-unit>
+      <trans-unit id="69b7ec2818e49ee4474d785637863b7e6262dfc9" resname="Show the products">
+        <source>Show the products</source>
+        <target>عرض المنتجات</target>
+      </trans-unit>
+      <trans-unit id="f1fbb2b43dca281d0138f4fcc92543ad143ef0b1" resname="Preview">
+        <source>Preview</source>
+        <target>معاينة</target>
+      </trans-unit>
+      <trans-unit id="dbb724aebc6d028e7cec036d7eaaeefcd51db09c" resname="%total% products match; the first %limit% are shown. Narrow the search to reach the others.">
+        <source>%total% products match; the first %limit% are shown. Narrow the search to reach the others.</source>
+        <target>يطابق البحثَ %total% منتجًا، ويُعرض أول %limit% منها. ضيّق البحث للوصول إلى الباقي.</target>
+      </trans-unit>
+      <trans-unit id="b529fa130a55d4c22899387161c736aa87c0ff7b" resname="%n% of them would change. The others already carry everything the template sets.">
+        <source>%n% of them would change. The others already carry everything the template sets.</source>
+        <target>سيتغيّر منها: %n%. والباقي يحمل أصلًا كل ما يحدّده القالب.</target>
+      </trans-unit>
+      <trans-unit id="6a72085653e4c5be8c7640c868ef787cbcf063d1" resname="All">
+        <source>All</source>
+        <target>الكل</target>
+      </trans-unit>
+      <trans-unit id="dd3b86d1ef21b9fb2e1edc30f524e7afb491b1ad" resname="Product">
+        <source>Product</source>
+        <target>المنتج</target>
+      </trans-unit>
+      <trans-unit id="8cebb8a3a664ab63d8f00936bb6543034cd387a6" resname="What would change">
+        <source>What would change</source>
+        <target>ما سيتغيّر</target>
+      </trans-unit>
+      <trans-unit id="975b598defb8e1e33bca44648312c9f08f7b4cac" resname="Apply the template to the ticked products? Their state is kept first, so it can be taken back.">
+        <source>Apply the template to the ticked products? Their state is kept first, so it can be taken back.</source>
+        <target>تطبيق القالب على المنتجات المؤشّرة؟ تُحفظ حالتها أولًا، فيمكن الإلغاء.</target>
+      </trans-unit>
+      <trans-unit id="98b29e037693f795b57b55052a33bcbd7cbf4357" resname="Apply to the ticked products">
+        <source>Apply to the ticked products</source>
+        <target>تطبيق على المنتجات المؤشّرة</target>
+      </trans-unit>
+      <trans-unit id="394b34e67c77a20fad21301e9f72f1cb08365872" resname="No product matches.">
+        <source>No product matches.</source>
+        <target>لا يوجد منتج مطابق.</target>
+      </trans-unit>
+      <trans-unit id="0a37051d27bfeab785dca65f93244e48de354c75" resname="Choose a category, a value, a name — or the products made from this template — to see them.">
+        <source>Choose a category, a value, a name — or the products made from this template — to see them.</source>
+        <target>اختر فئة أو قيمة أو اسمًا — أو المنتجات التي أُنشئت من هذا القالب — لعرضها.</target>
+      </trans-unit>
+      <trans-unit id="632fe433f73831aa73ae1e1b313f39f7290eb999" resname="« %s » applied to products">
+        <source>« %s » applied to products</source>
+        <target>تطبيق «%s» على منتجات</target>
+      </trans-unit>
+      <trans-unit id="62922db78e685d94f48813d13dbfe936c077e298" resname="%done% of %total% products handled.">
+        <source>%done% of %total% products handled.</source>
+        <target>عولج %done% من أصل %total% منتجًا.</target>
+      </trans-unit>
+      <trans-unit id="9ba646b136d379977ae057815de5c63ee3b19a00" resname="Keep this page open: it continues by itself, a few products at a time.">
+        <source>Keep this page open: it continues by itself, a few products at a time.</source>
+        <target>أبقِ هذه الصفحة مفتوحة: تتابع وحدها، بضعة منتجات في كل مرة.</target>
+      </trans-unit>
+      <trans-unit id="2e02623966f9391facf6eaefc8b079ed5b630bee" resname="Continue">
+        <source>Continue</source>
+        <target>متابعة</target>
+      </trans-unit>
+      <trans-unit id="aceefc282b19649cdb6ae6e8d985dd108c875585" resname="Take this application back? Every product it changed returns to its state before.">
+        <source>Take this application back? Every product it changed returns to its state before.</source>
+        <target>إلغاء هذا التطبيق؟ يعود كل منتج غيّره إلى حالته السابقة.</target>
+      </trans-unit>
+      <trans-unit id="8f985b449071800648ce4539f205cc987e4aaecb" resname="Undo this application">
+        <source>Undo this application</source>
+        <target>إلغاء هذا التطبيق</target>
+      </trans-unit>
+      <trans-unit id="a9461b67885058de795e74c12e30f61362b8b9a3" resname="1 category">
+        <source>1 category</source>
+        <target>فئة واحدة</target>
+      </trans-unit>
+      <trans-unit id="562581f586bab0671a224fb4318822d1630eaab1" resname="1 feature">
+        <source>1 feature</source>
+        <target>خاصية واحدة</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

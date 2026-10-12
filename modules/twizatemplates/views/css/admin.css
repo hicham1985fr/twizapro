@@ -8,7 +8,8 @@
 .tt-summary { color: #555; }
 .tt-state { padding: 0; font-weight: 600; }
 .tt-state.is-on { color: #2e7d32; }
-.tt-row-actions { white-space: nowrap; }
+.tt-row-actions { white-space: normal; }
+.tt-row-actions .btn, .tt-row-actions .tt-inline { display: inline-block; margin: 2px 0; }
 .tt-empty { color: #777; margin: 8px 0; }
 .tt-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 0 20px; }
 .tt-grid--3 { grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
@@ -31,3 +32,8 @@ fieldset.tt-panel > legend.panel-heading { box-sizing: border-box; width: calc(1
 .tt-base { margin: 0 0 8px; padding: 8px 12px; border-inline-start: 3px solid #25b9d7; background: #f4f8fa; color: #444; font-size: 13px; }
 .tt-base span { display: block; font-weight: 600; color: #666; margin-block-end: 2px; }
 .tt-warn { margin: 0; padding-inline-start: 18px; }
+/* Step 4 — bulk */
+.tt-changes { margin: 0; padding-inline-start: 16px; }
+.tt-changes li { margin: 0; }
+.tt-muted td { color: #888; }
+.tt-progress { width: 100%; height: 12px; margin-block: 4px 14px; }

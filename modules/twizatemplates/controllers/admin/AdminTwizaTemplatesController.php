@@ -20,11 +20,15 @@
 
 declare(strict_types=1);
 
+use Twiza\Templates\Application\BulkRunner;
 use Twiza\Templates\Application\ProductFromTemplate;
+use Twiza\Templates\Application\TemplateApplier;
 use Twiza\Templates\Domain\NewProductInput;
 use Twiza\Templates\Domain\TemplateSpec;
 use Twiza\Templates\Extension\TemplateElements;
 use Twiza\Templates\Infrastructure\CatalogueReader;
+use Twiza\Templates\Infrastructure\ProductFinder;
+use Twiza\Templates\Infrastructure\RunRepository;
 use Twiza\Templates\Infrastructure\TemplateRepository;
 
 if (!defined('_PS_VERSION_')) {
@@ -73,6 +77,22 @@ class AdminTwizaTemplatesController extends ModuleAdminController
         /* Step 2 — « Nouveau produit depuis un modèle »: its own view. */
         if (Tools::isSubmit('submitTwizaProductCreate') || Tools::getIsset('tp_new')) {
             $this->content = $this->productCreation($idLang);
+            parent::initContent();
+
+            return;
+        }
+
+        /* Step 4 — a template applied to many products, its progress, its undo. */
+        if (Tools::isSubmit('submitTwizaBulkStart') || Tools::isSubmit('submitTwizaRunStep')
+            || Tools::isSubmit('submitTwizaRunUndo') || Tools::getIsset('tt_run')) {
+            $this->content = $this->runView($idLang);
+            parent::initContent();
+
+            return;
+        }
+
+        if (Tools::getIsset('tt_bulk')) {
+            $this->content = $this->bulkSelection($idLang);
             parent::initContent();
 
             return;
@@ -291,6 +311,8 @@ class AdminTwizaTemplatesController extends ModuleAdminController
             'tt_can_edit' => $this->can('edit'),
             'tt_can_delete' => $this->can('delete'),
             'tt_complete' => TemplateElements::complete(),
+            'tt_can_bulk' => $this->canBulk(),
+            'tt_runs' => $this->runRows($idLang),
         ]);
 
         return $this->module->fetch('module:twizatemplates/views/templates/admin/templates.tpl');
@@ -516,6 +538,270 @@ class AdminTwizaTemplatesController extends ModuleAdminController
         return [$paths, []];
     }
 
+    /**
+     * Step 4 — choose the products, see for each what would change.
+     */
+    private function bulkSelection(int $idLang): string
+    {
+        if (!$this->canBulk()) {
+            $this->errors[] = $this->t('You do not have permission to do that.');
+
+            return $this->renderList2($idLang);
+        }
+
+        $spec = $this->templates->get((int) Tools::getValue('tt_bulk'));
+
+        if ($spec === null) {
+            $this->errors[] = $this->t('That template no longer exists.');
+
+            return $this->renderList2($idLang);
+        }
+
+        $filter = [
+            'category' => (int) Tools::getValue('tb_category'),
+            'value' => (int) Tools::getValue('tb_value'),
+            'q' => trim((string) Tools::getValue('tb_q')),
+            'template' => Tools::getValue('tb_mine') ? (int) $spec['id'] : 0,
+        ];
+        $narrowed = $filter['category'] > 0 || $filter['value'] > 0 || $filter['q'] !== '' || $filter['template'] > 0;
+        $found = $narrowed ? (new ProductFinder())->find($filter, $idLang) : ['rows' => [], 'total' => 0];
+        $applier = new TemplateApplier(null, $this->templates);
+        $names = $this->labels($idLang);
+        $rows = [];
+
+        foreach ($found['rows'] as $row) {
+            $now = $applier->snapshot((int) $row['id_product'], (int) $this->context->shop->id);
+
+            if ($now === null) {
+                continue;
+            }
+
+            $plan = TemplateApplier::plan($spec, $now);
+            $rows[] = $row + ['changes' => $this->describe($plan, $names), 'empty' => TemplateApplier::isEmpty($plan)];
+        }
+
+        $features = [];
+
+        foreach ($this->catalogue->features($idLang) as $fid => $f) {
+            if ($f['values'] !== []) {
+                $features[$f['name']] = $f['values'];
+            }
+        }
+
+        $this->context->smarty->assign([
+            'tt_view' => 'bulk',
+            'tt_url' => $this->context->link->getAdminLink('AdminTwizaTemplates'),
+            'tt_complete' => TemplateElements::complete(),
+            'tb_spec' => $spec,
+            'tb_name' => (string) ($spec['names'][$idLang] ?? ''),
+            'tb_summary' => $this->summary($spec, $idLang),
+            'tb_filter' => $filter,
+            'tb_narrowed' => $narrowed,
+            'tb_rows' => $rows,
+            'tb_total' => (int) $found['total'],
+            'tb_limit' => ProductFinder::LIMIT,
+            'tb_changing' => count(array_filter($rows, static function ($r) { return !$r['empty']; })),
+            'tb_categories' => $this->catalogue->categories($idLang),
+            'tb_features' => $features,
+        ]);
+
+        return $this->module->fetch('module:twizatemplates/views/templates/admin/templates.tpl');
+    }
+
+    /**
+     * Step 4 — start a run, take its next batch, start or continue its undo,
+     * and show where it stands. Every write is a POST; the page re-posts
+     * itself until the run is finished.
+     */
+    private function runView(int $idLang): string
+    {
+        if (!$this->canBulk()) {
+            $this->errors[] = $this->t('You do not have permission to do that.');
+
+            return $this->renderList2($idLang);
+        }
+
+        $runs = new RunRepository();
+        $employee = (int) $this->context->employee->id;
+        $idShop = (int) $this->context->shop->id;
+        $bus = $this->get('prestashop.core.command_bus');
+        $runner = new BulkRunner(new TemplateApplier($bus, $this->templates), $runs, $this->templates);
+        $idRun = (int) Tools::getValue('tt_run', Tools::getValue('id_run'));
+
+        if (Tools::isSubmit('submitTwizaBulkStart')) {
+            $idTemplate = (int) Tools::getValue('id_template');
+            $ids = array_map('intval', (array) Tools::getValue('tb_products', []));
+
+            if ($ids === [] || $this->templates->get($idTemplate) === null) {
+                $this->errors[] = $this->t('Choose at least one product.');
+
+                return $this->renderList2($idLang);
+            }
+
+            $idRun = $runs->create($idTemplate, Tools::getValue('tb_mine') ? 'reapply' : 'apply', $ids, $employee);
+            $runner->step($idRun, $employee, $idShop);
+        } elseif (Tools::isSubmit('submitTwizaRunStep')) {
+            $run = $runs->get($idRun);
+
+            if ($run !== null && (string) $run['status'] === 'undoing') {
+                $runner->undoStep($idRun, $employee, $idShop);
+            } else {
+                $runner->step($idRun, $employee, $idShop);
+            }
+        } elseif (Tools::isSubmit('submitTwizaRunUndo')) {
+            if ($runner->startUndo($idRun)) {
+                $runner->undoStep($idRun, $employee, $idShop);
+            }
+        }
+
+        $run = $runs->get($idRun);
+
+        if ($run === null) {
+            $this->errors[] = $this->t('That run no longer exists.');
+
+            return $this->renderList2($idLang);
+        }
+
+        $spec = $this->templates->get((int) $run['id_ts_product_template']);
+        $items = $runs->allItems($idRun);
+        $names = [];
+
+        if ($items !== []) {
+            foreach ((array) Db::getInstance()->executeS('SELECT `id_product`, `name` FROM `' . _DB_PREFIX_ . 'product_lang`
+                    WHERE `id_lang` = ' . $idLang . ' AND `id_shop` = ' . $idShop . ' AND `id_product` IN ('
+                    . implode(',', array_map('intval', array_column($items, 'id_product'))) . ')') as $p) {
+                $names[(int) $p['id_product']] = (string) $p['name'];
+            }
+        }
+
+        foreach ($items as &$item) {
+            $item['name'] = $names[(int) $item['id_product']] ?? ('#' . (int) $item['id_product']);
+            $item['edit'] = $this->context->link->getAdminLink('AdminProducts', true, ['route' => 'admin_products_edit', 'productId' => (int) $item['id_product']]);
+        }
+        unset($item);
+
+        $c = $run['counts'];
+        $this->context->smarty->assign([
+            'tt_view' => 'run',
+            'tt_url' => $this->context->link->getAdminLink('AdminTwizaTemplates'),
+            'tt_complete' => TemplateElements::complete(),
+            'tr_run' => $run,
+            'tr_name' => $spec === null ? '#' . (int) $run['id_ts_product_template'] : (string) ($spec['names'][$idLang] ?? ''),
+            'tr_items' => $items,
+            'tr_states' => $this->stateLabels(),
+            'tr_busy' => in_array((string) $run['status'], ['running', 'undoing'], true),
+            'tr_done' => (int) ($c['applied'] ?? 0) + (int) ($c['skipped'] ?? 0) + (int) ($c['failed'] ?? 0) + (int) ($c['undone'] ?? 0),
+        ]);
+
+        return $this->module->fetch('module:twizatemplates/views/templates/admin/templates.tpl');
+    }
+
+    /** @return array<string, string> */
+    private function stateLabels(): array
+    {
+        return [
+            'pending' => $this->t('waiting'),
+            'applying' => $this->t('in progress'),
+            'applied' => $this->t('applied'),
+            'skipped' => $this->t('nothing to change'),
+            'failed' => $this->t('failed'),
+            'undone' => $this->t('taken back'),
+            'running' => $this->t('in progress'),
+            'done' => $this->t('finished'),
+            'undoing' => $this->t('being taken back'),
+        ];
+    }
+
+    /** @return array<int, array<string, mixed>> */
+    private function runRows(int $idLang): array
+    {
+        $rows = (new RunRepository())->latest(8);
+        $states = $this->stateLabels();
+
+        foreach ($rows as &$r) {
+            $spec = $this->templates->get((int) $r['id_ts_product_template']);
+            $r['template'] = $spec === null ? '#' . (int) $r['id_ts_product_template'] : (string) ($spec['names'][$idLang] ?? '');
+            $r['status_label'] = $states[(string) $r['status']] ?? (string) $r['status'];
+        }
+        unset($r);
+
+        return $rows;
+    }
+
+    /** Names for a preview: categories, feature values, providers' options. */
+    private function labels(int $idLang): array
+    {
+        $cats = [];
+
+        foreach ($this->catalogue->categories($idLang) as $c) {
+            $cats[(int) $c['id']] = (string) $c['path'];
+        }
+
+        foreach ((array) Db::getInstance()->executeS('SELECT `id_category`, `name` FROM `' . _DB_PREFIX_ . 'category_lang`
+                WHERE `id_lang` = ' . $idLang . ' AND `id_shop` = ' . (int) $this->context->shop->id) as $c) {
+            $cats[(int) $c['id_category']] = $cats[(int) $c['id_category']] ?? (string) $c['name'];
+        }
+
+        $features = [];
+        $values = [];
+
+        foreach ($this->catalogue->features($idLang) as $fid => $f) {
+            $features[$fid] = $f['name'];
+            $values += $f['values'];
+        }
+
+        $options = [];
+
+        foreach (TemplateElements::all() as $key => $provider) {
+            try {
+                $options[$key] = $provider->options($idLang);
+            } catch (\Throwable $e) {
+                $options[$key] = [];
+            }
+        }
+
+        return ['categories' => $cats, 'features' => $features, 'values' => $values, 'options' => $options, 'taxes' => $this->catalogue->taxes()];
+    }
+
+    /** A plan in words, one short line per kind of change. @return string[] */
+    private function describe(array $plan, array $n): array
+    {
+        $out = [];
+
+        if ($plan['categories_add'] !== []) {
+            $out[] = '+ ' . implode(', ', array_map(static function ($id) use ($n) { return $n['categories'][$id] ?? ('#' . $id); }, $plan['categories_add']));
+        }
+
+        if ($plan['default'] !== null) {
+            $out[] = $this->t('Default category') . ' : ' . ($n['categories'][$plan['default'][0]] ?? '—') . ' → ' . ($n['categories'][$plan['default'][1]] ?? '—');
+        }
+
+        foreach ($plan['features'] as $fid => [$from, $to]) {
+            $out[] = ($n['features'][$fid] ?? '#' . $fid) . ' : ' . ($from > 0 ? ($n['values'][$from] ?? '#' . $from) : '—') . ' → ' . ($n['values'][$to] ?? '#' . $to);
+        }
+
+        foreach ($plan['elements'] as $key => $ids) {
+            $out[] = $this->elementLabel((string) $key) . ' + ' . implode(', ', array_map(static function ($id) use ($n, $key) { return $n['options'][$key][$id] ?? ('#' . $id); }, $ids));
+        }
+
+        if ($plan['texts']['description_short'] !== [] || $plan['texts']['description'] !== []) {
+            $out[] = $this->t('base texts where the product has none');
+        }
+
+        if ($plan['settings'] !== []) {
+            $out[] = $this->t('settings') . ' : ' . implode(', ', array_keys($plan['settings']));
+        }
+
+        return $out;
+    }
+
+    /** Applying to many products needs the right to edit templates AND products. */
+    private function canBulk(): bool
+    {
+        return $this->can('edit')
+            && Access::isGranted('ROLE_MOD_TAB_ADMINPRODUCTS_UPDATE', (int) $this->context->employee->id_profile);
+    }
+
     /** Making a product needs the right to make products, not only templates. */
     private function canCreateProducts(): bool
     {
@@ -529,11 +815,11 @@ class AdminTwizaTemplatesController extends ModuleAdminController
         $parts = [];
 
         if ($spec['categories'] !== []) {
-            $parts[] = $this->t('%n% categories', ['%n%' => count($spec['categories'])]);
+            $parts[] = count($spec['categories']) === 1 ? $this->t('1 category') : $this->t('%n% categories', ['%n%' => count($spec['categories'])]);
         }
 
         if ($spec['features'] !== []) {
-            $parts[] = $this->t('%n% features', ['%n%' => count($spec['features'])]);
+            $parts[] = count($spec['features']) === 1 ? $this->t('1 feature') : $this->t('%n% features', ['%n%' => count($spec['features'])]);
         }
 
         foreach ((array) $spec['elements'] as $key => $ids) {

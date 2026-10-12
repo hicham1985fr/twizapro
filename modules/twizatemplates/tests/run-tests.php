@@ -181,7 +181,7 @@ $r->test('1082. The module stands alone: its own four tables, never another modu
     }
 
     $sql = (string) file_get_contents(tt_dir() . '/sql/install.sql');
-    $r->assertSame(4, substr_count($sql, 'CREATE TABLE IF NOT EXISTS `PREFIX_ts_product_template'), 'it creates its four tables');
+    $r->assertSame(6, substr_count($sql, 'CREATE TABLE IF NOT EXISTS `PREFIX_ts_product_template'), 'it creates its six tables (four, and two for bulk runs since 1.3.0)');
     $r->assert(stripos($sql, 'DROP TABLE') === false, 'and never drops one');
 
     $badges = tt_code(tt_read('twizabadges/src/Infrastructure/TemplateBadgeProvider.php'));
@@ -245,7 +245,7 @@ $r->test('1084. The screen: rights per act, every write a POST, nothing touches 
 
     $tpl = (string) file_get_contents(tt_dir() . '/views/templates/admin/templates.tpl');
     $r->assertSame(substr_count($tpl, 'name="submitTwizaTemplate'), substr_count($tpl, 'type="submit" name="submitTwizaTemplate'), 'every write button submits a form');
-    $r->assertSame(4, substr_count($tpl, 'method="post"'), 'and the four forms that write are POST (template, on/off, delete, new product)');
+    $r->assertSame(7, substr_count($tpl, 'method="post"'), 'and the seven forms that write are POST (template, on/off, delete, new product, bulk start, run step, undo)');
 
     foreach (['->update(', '->add(', 'addToCategories', 'category_product`', 'feature_product`'] as $write) {
         $r->assert(strpos($ctl, $write) === false, 'the screen never writes ' . trim($write, '(`>-'));
@@ -318,13 +318,13 @@ $r->test('1087. Made the way PrestaShop\'s product page makes a product — whol
 
 $r->test('1088. A template applied to an existing product sets what it sets and takes nothing away (step 3)', function (TestRunner $r) {
     $ap = tt_code((string) file_get_contents(tt_dir() . '/src/Application/TemplateApplier.php'));
-    $r->assert(strpos($ap, 'array_merge($current, array_map(\'intval\', (array) $spec[\'categories\']))') !== false,
+    $r->assert(strpos($ap, "array_values(array_unique(array_merge(\$now['categories'], \$plan['categories_add'])))") !== false,
         'categories: the template\'s are ADDED to the product\'s own');
     $r->assert(strpos($ap, 'RemoveAllAssociatedProductCategoriesCommand') === false && strpos($ap, 'deleteCategory') === false,
         'no category is ever removed');
-    $r->assert(strpos($ap, '$merged[(int) $idFeature] = (int) $idValue;') !== false && strpos($ap, '\\Product::getFeaturesStatic($idProduct)') !== false,
+    $r->assert(strpos($ap, '$merged[$idFeature] = $to;') !== false && strpos($ap, "\$merged = \$now['features'];") !== false && strpos($ap, '\\Product::getFeaturesStatic($idProduct)') !== false,
         'features: the template\'s value for the features it names, the others kept');
-    $r->assert(strpos($ap, "strip_tags((string) (\$current[(int) \$idLang] ?? ''))") !== false && strpos($ap, 'continue;') !== false,
+    $r->assert(strpos($ap, "trim(strip_tags((string) (\$now[\$field][(int) \$idLang] ?? ''))) === ''") !== false,
         'texts: written only where the product has none');
 
     foreach (['setLocalizedNames', 'setPrice', 'AddProductImageCommand', 'UpdateProductStockAvailableCommand', 'setActive'] as $never) {
@@ -352,6 +352,60 @@ $r->test('1089. The « Modèle » field in PrestaShop\'s product page: on the ed
     $up = (string) file_get_contents(tt_dir() . '/upgrade/upgrade-1.2.0.php');
     $r->assert(strpos($up, "registerHook('actionProductFormBuilderModifier')") !== false && strpos($up, "registerHook('actionAfterUpdateProductFormHandler')") !== false,
         'upgrade 1.2.0 registers them');
+});
+
+$r->test('1090. The preview says exactly what a template would add or set on a product — and that a product already carrying it has nothing to change (step 4)', function (TestRunner $r) {
+    require_once tt_dir() . '/src/Domain/ProductText.php';
+    require_once tt_dir() . '/src/Application/TemplateApplier.php';
+    $A = \Twiza\Templates\Application\TemplateApplier::class;
+    $spec = ['categories' => [134, 203], 'default_category' => 134, 'features' => [7 => 144, 5 => 54],
+        'elements' => ['badges' => [98], 'collections' => [203]], 'tax' => 56, 'visibility' => null, 'condition' => 'new', 'weight' => null,
+        'description_short' => [2 => 'Base', 3 => null], 'description' => []];
+    $now = ['categories' => [2, 203], 'default_category' => 2, 'features' => [7 => 140, 6 => 55], 'tax' => 56, 'visibility' => 'both',
+        'condition' => 'new', 'weight' => 0.0, 'description_short' => [2 => '', 3 => ''], 'description' => [], 'elements' => ['badges' => [], 'collections' => [203]]];
+    $plan = $A::plan($spec, $now);
+    $r->assertSame([134], $plan['categories_add'], 'only the categories the product lacks are added');
+    $r->assertSame([2, 134], $plan['default'], 'the default category changes, from → to');
+    $r->assertSame([7 => [140, 144], 5 => [0, 54]], $plan['features'], 'a feature value changes, a missing one is set; feature 6 is left alone');
+    $r->assertSame([], $plan['settings'], 'a setting already right is not « changed »');
+    $r->assertSame([2], $plan['texts']['description_short'], 'a text only where the product has none, and only where the template has one');
+    $r->assertSame(['badges' => [98]], $plan['elements'], 'a collection the product is already in is not added again');
+    $r->assert(!$A::isEmpty($plan), 'so this product would change');
+
+    $carrying = ['categories' => [2, 134, 203], 'default_category' => 134, 'features' => [7 => 144, 5 => 54], 'tax' => 56, 'visibility' => 'both',
+        'condition' => 'new', 'weight' => 0.0, 'description_short' => [2 => '<p>Mine</p>'], 'description' => [], 'elements' => ['badges' => [98], 'collections' => [203]]];
+    $r->assert($A::isEmpty($A::plan($spec, $carrying)), 'a product already carrying it has nothing to change, and is skipped');
+});
+
+$r->test('1091. Applied in batches, the state BEFORE kept first, and taken back exactly — only by whoever may edit templates and products', function (TestRunner $r) {
+    $run = tt_code((string) file_get_contents(tt_dir() . '/src/Application/BulkRunner.php'));
+    $keep = strpos($run, "'before_json' => json_encode(\$before)");
+    $apply = strpos($run, '$this->applier->apply($spec, $idProduct');
+    $r->assert($keep !== false && $apply !== false && $keep < $apply, 'each product\'s state is on its row BEFORE the template touches it');
+    $r->assert(strpos($run, 'const BATCH = 12;') !== false && strpos($run, "array_slice(\$queue, 0, self::BATCH)") !== false, 'a few products per request');
+    $r->assert(strpos($run, "\$this->runs->items(\$idRun, 'applying', self::BATCH)") !== false && strpos($run, 'if (!$resumed) {') !== false,
+        'a product interrupted mid-way resumes, its BEFORE kept');
+    $r->assert(strpos($run, "'state' => 'skipped'") !== false, 'a product with nothing to change is not even re-saved');
+    $r->assert(strpos($run, '$this->applier->restore(') !== false, 'the undo writes the BEFORE back');
+
+    $ap = tt_code((string) file_get_contents(tt_dir() . '/src/Application/TemplateApplier.php'));
+    $r->assert(strpos($ap, '$provider->revert($idProduct') !== false && strpos($ap, "\$out['added'][\$key] = array_values(array_intersect(\$ids, \$after));") !== false,
+        'only the collections and badges this run added are taken back');
+
+    foreach (['twizabadges/src/Infrastructure/TemplateBadgeProvider.php' => '$service->remove(', 'twizatags/src/Infrastructure/TemplateCollectionProvider.php' => '->tagProducts($idTag, [$idProduct], false)'] as $f => $door) {
+        $r->assert(strpos(tt_code(tt_read($f)), 'public function revert(') !== false && strpos(tt_read($f), $door) !== false, $f . ' takes back through its own door');
+    }
+
+    $ctl = tt_code((string) file_get_contents(tt_dir() . '/controllers/admin/AdminTwizaTemplatesController.php'));
+    $r->assert(strpos($ctl, "Access::isGranted('ROLE_MOD_TAB_ADMINPRODUCTS_UPDATE'") !== false && strpos($ctl, 'private function canBulk(): bool') !== false,
+        'bulk needs the right to edit templates AND products');
+
+    foreach (['submitTwizaBulkStart', 'submitTwizaRunStep', 'submitTwizaRunUndo'] as $act) {
+        $r->assert(strpos($ctl, "Tools::isSubmit('" . $act . "')") !== false, $act . ' is a POST');
+    }
+
+    $sql = (string) file_get_contents(tt_dir() . '/sql/install.sql');
+    $r->assert(strpos($sql, '`before_json` MEDIUMTEXT NULL') !== false && strpos($sql, 'UNIQUE KEY `run_product`') !== false, 'one row per product per run, with its state before');
 });
 
 exit($r->summary());
