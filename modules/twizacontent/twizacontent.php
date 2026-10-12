@@ -1259,51 +1259,13 @@ class Twizacontent extends Module
         $data = $this->getUniversStored($idLang);
         $out = $data;
 
-        /* CHIFFRES MESURÉS — même règle que l'accueil et Territoires. Les trois
-           valeurs de ce bandeau étaient « +8 عوالم · +600 حرفي · +4 مناطق » ;
-           la base en compte sept univers et huit provinces, et ne compte aucune
-           personne. Le compteur « artisans » sort donc, il ne se corrige pas, et
-           les deux autres deviennent exacts — donc sans « + ». */
-        $measured = $this->measuredNumbers();
-
-        if ($measured !== [] && !empty($out['stats']) && is_array($out['stats'])) {
-            $figures = $this->publicFigures();
-            $universes = isset($figures['universes']) ? (string) $figures['universes'] : '';
-
-            /* Position par position, comme le gabarit les lit : univers, puis
-               artisans (écrit à la main), puis territoires. */
-            $rebuilt = [];
-
-            foreach (array_values((array) $out['stats']) as $i => $row) {
-                $label = isset($row['l']) ? $row['l'] : '';
-
-                if ($i === 0 && $universes !== '') {
-                    $rebuilt[] = ['n' => $universes, 'l' => $label];
-
-                    continue;
-                }
-
-                /* « artisans » : revenu le 2026-10-12 à la demande du propriétaire
-                   (« 600+ Artisans », comme sur twiza.ma). Aucune source ne compte une
-                   personne : c'est le nombre ÉCRIT dans l'onglet « Nos univers »
-                   (Chiffres clés), tel quel — la parole du propriétaire. */
-                if ($i === 1) {
-                    $rebuilt[] = $row;
-
-                    continue;
-                }
-
-                if ($i === 2 && isset($measured['n_territoires'])) {
-                    $rebuilt[] = ['n' => $measured['n_territoires'], 'l' => $label];
-
-                    continue;
-                }
-
-                $rebuilt[] = $row;
-            }
-
-            $out['stats'] = $rebuilt;
-        }
+        /* LES TROIS CHIFFRES SONT CEUX ÉCRITS DANS L'ONGLET « Nos univers »
+           (Chiffres clés), tels quels — « 8+ Univers · 600+ Artisans · 4+
+           Territoires », comme sur twiza.ma (propriétaire, 2026-10-12 : « اجعل
+           العوالم والمناطق كما في twiza.ma »). Ils étaient remplacés ici par les
+           nombres mesurés depuis le 2026-09-26 ; c'est désormais la parole du
+           propriétaire, modifiable dans l'onglet, et non une mesure. L'accueil
+           et Territoires gardent leurs nombres mesurés. */
         // `trust` is a flat list of strings in the template → unwrap {v} rows.
         $out['trust'] = [];
         if (!empty($data['trust']) && is_array($data['trust'])) {
