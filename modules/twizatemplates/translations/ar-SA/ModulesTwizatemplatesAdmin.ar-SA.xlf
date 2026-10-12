@@ -493,6 +493,30 @@
         <source>Template created. It can now be used to create a product.</source>
         <target>أُنشئ القالب، ويمكن الآن استعماله لإنشاء منتج.</target>
       </trans-unit>
+      <trans-unit id="c99862867d69b863474422ffc6be9e01c1313d4d" resname="This product was not made from a template.">
+        <source>This product was not made from a template.</source>
+        <target>لم يُنشأ هذا المنتج من قالب.</target>
+      </trans-unit>
+      <trans-unit id="944b0fede0ff69031ab993c389abc21fa44a0dbd" resname="Made from this template on %date%. Tick the box below to apply a template when you save.">
+        <source>Made from this template on %date%. Tick the box below to apply a template when you save.</source>
+        <target>أُنشئ من هذا القالب بتاريخ %date%. أشّر الخانة أدناه لتطبيق قالب عند الحفظ.</target>
+      </trans-unit>
+      <trans-unit id="867f3e8a58d96a2fe2e2d2d17eee64468dc5f376" resname="— none —">
+        <source>— none —</source>
+        <target>— لا شيء —</target>
+      </trans-unit>
+      <trans-unit id="8cce8bd5dc3d484cb1fbd07bc80a652449dea861" resname="Apply this template when saving — it adds its categories, collections and badges, sets its features and settings, and writes its texts only where the product has none. Names, price, photos and stock are not touched.">
+        <source>Apply this template when saving — it adds its categories, collections and badges, sets its features and settings, and writes its texts only where the product has none. Names, price, photos and stock are not touched.</source>
+        <target>تطبيق هذا القالب عند الحفظ — يضيف فئاته ومجموعاته وشاراته، ويحدّد خصائصه وإعداداته، ولا يكتب نصوصه إلا حيث لا نص للمنتج. لا تُمسّ الأسماء ولا السعر ولا الصور ولا المخزون.</target>
+      </trans-unit>
+      <trans-unit id="55b86d340413229ee0baef4ef6c89499e1056f53" resname="Template « %name% » applied.">
+        <source>Template « %name% » applied.</source>
+        <target>طُبّق القالب «%name%».</target>
+      </trans-unit>
+      <trans-unit id="7c15933d7af846775e7cc51f2c34640a6d543922" resname="The template could not be applied: %s">
+        <source>The template could not be applied: %s</source>
+        <target>تعذّر تطبيق القالب: %s</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

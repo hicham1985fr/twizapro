@@ -316,4 +316,42 @@ $r->test('1087. Made the way PrestaShop\'s product page makes a product — whol
     $r->assert(strpos($main, "\$route !== 'admin_products_index'") !== false, 'the « Produits » button shows on the product list only');
 });
 
+$r->test('1088. A template applied to an existing product sets what it sets and takes nothing away (step 3)', function (TestRunner $r) {
+    $ap = tt_code((string) file_get_contents(tt_dir() . '/src/Application/TemplateApplier.php'));
+    $r->assert(strpos($ap, 'array_merge($current, array_map(\'intval\', (array) $spec[\'categories\']))') !== false,
+        'categories: the template\'s are ADDED to the product\'s own');
+    $r->assert(strpos($ap, 'RemoveAllAssociatedProductCategoriesCommand') === false && strpos($ap, 'deleteCategory') === false,
+        'no category is ever removed');
+    $r->assert(strpos($ap, '$merged[(int) $idFeature] = (int) $idValue;') !== false && strpos($ap, '\\Product::getFeaturesStatic($idProduct)') !== false,
+        'features: the template\'s value for the features it names, the others kept');
+    $r->assert(strpos($ap, "strip_tags((string) (\$current[(int) \$idLang] ?? ''))") !== false && strpos($ap, 'continue;') !== false,
+        'texts: written only where the product has none');
+
+    foreach (['setLocalizedNames', 'setPrice', 'AddProductImageCommand', 'UpdateProductStockAvailableCommand', 'setActive'] as $never) {
+        $r->assert(strpos($ap, $never) === false, 'never ' . $never . ': names, price, photos, stock and status stay the product\'s');
+    }
+
+    $r->assert(strpos($ap, '$provider->apply(') !== false && strpos($ap, '$this->templates->link($idProduct') !== false,
+        'collections and badges through their modules, and the product remembers the template');
+});
+
+$r->test('1089. The « Modèle » field in PrestaShop\'s product page: on the edit page only, applied on save only when ticked, once, by whoever may', function (TestRunner $r) {
+    $main = tt_code((string) file_get_contents(tt_dir() . '/twizatemplates.php'));
+    $r->assert(strpos($main, "'actionProductFormBuilderModifier'") !== false && strpos($main, "'actionAfterUpdateProductFormHandler'") !== false,
+        'both hooks are the module\'s');
+    $r->assert(strpos($main, "if (\$idProduct < 1 || !is_object(\$builder) || !\$builder->has('description') || !\$this->mayUse('READ'))") !== false,
+        'the field is added to an existing product\'s « Description » tab, for whoever may see templates');
+    $r->assert(strpos($main, "\$description->add('twiza_template',") !== false && strpos($main, "\$description->add('twiza_template_apply',") !== false
+        && strpos($main, "'data' => false,") !== false,
+        'a choice and a box, the box never ticked by itself');
+    $r->assert(strpos($main, "empty(\$data['twiza_template_apply'])") !== false && strpos($main, "!\$this->mayUse('UPDATE')") !== false,
+        'nothing happens on save unless the box was ticked, by whoever may edit templates');
+    $r->assert(strpos($main, 'self::$applying = true;') !== false && strpos($main, 'self::$applying = false;') !== false
+        && strpos($main, "\\Hook::exec('actionAfterUpdateProductFormHandler'") !== false,
+        'the save hook is fired once more so search words and shelves follow, and the module does not apply twice');
+    $up = (string) file_get_contents(tt_dir() . '/upgrade/upgrade-1.2.0.php');
+    $r->assert(strpos($up, "registerHook('actionProductFormBuilderModifier')") !== false && strpos($up, "registerHook('actionAfterUpdateProductFormHandler')") !== false,
+        'upgrade 1.2.0 registers them');
+});
+
 exit($r->summary());

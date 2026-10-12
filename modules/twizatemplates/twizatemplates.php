@@ -16,6 +16,7 @@
  * │   · it can be applied to existing products, with a preview and undo.  │
  * │  Step 1 (1.0.0): the templates. Step 2 (1.1.0): a new product made    │
  * │  from one, from this screen or the « Produits » page's button.         │
+ * │  Step 3 (1.2.0): the « Modèle » field in the product page.            │
  * └────────────────────────────────────────────────────────────────────────┘
  *
  * It owns its four tables and nothing else. Badges and collections belong
@@ -38,10 +39,18 @@ use Twiza\Templates\Extension\TemplateElements;
 
 class TwizaTemplates extends Module
 {
-    public const MODULE_VERSION = '1.1.0';
+    public const MODULE_VERSION = '1.2.0';
 
     /** Step 2: « Nouveau produit depuis un modèle » beside « Nouveau produit ». */
-    public const HOOKS = ['displayDashboardToolbarTopMenu'];
+    public const HOOKS = [
+        'displayDashboardToolbarTopMenu',
+        /* step 3: the « Modèle » field in PrestaShop's product page, applied on save */
+        'actionProductFormBuilderModifier',
+        'actionAfterUpdateProductFormHandler',
+    ];
+
+    /** One application at a time: the save hook it re-fires does not apply twice. */
+    private static $applying = false;
 
     public const TAB_CLASS = 'AdminTwizaTemplates';
 
@@ -218,6 +227,117 @@ class TwizaTemplates extends Module
 
         return '<a class="btn btn-outline-primary tt-toolbar-link" href="' . htmlspecialchars($href, ENT_QUOTES, 'UTF-8') . '">'
             . '<i class="material-icons">content_copy</i> ' . htmlspecialchars($label, ENT_QUOTES, 'UTF-8') . '</a>';
+    }
+
+    /**
+     * Step 3 — « Modèle » in the product page's « Description » tab, under
+     * the categories: which template the product was made from, and a box
+     * to apply a template when the product is saved. Edit page only, for
+     * whoever may see the templates screen.
+     */
+    public function hookActionProductFormBuilderModifier($params)
+    {
+        $idProduct = (int) ($params['id'] ?? 0);
+        $builder = $params['form_builder'] ?? null;
+
+        if ($idProduct < 1 || !is_object($builder) || !$builder->has('description') || !$this->mayUse('READ')) {
+            return;
+        }
+
+        $idLang = (int) $this->context->language->id;
+        $repo = new \Twiza\Templates\Infrastructure\TemplateRepository();
+        $link = $repo->templateOf($idProduct);
+        $linked = $link === null ? 0 : (int) $link['id_ts_product_template'];
+        $choices = [];
+
+        foreach ($repo->all($idLang) as $t) {
+            if ((int) $t['active'] === 1 || (int) $t['id_ts_product_template'] === $linked) {
+                $choices[(string) $t['name']] = (int) $t['id_ts_product_template'];
+            }
+        }
+
+        if ($choices === []) {
+            return;
+        }
+
+        $help = $link === null
+            ? $this->trans('This product was not made from a template.', [], 'Modules.Twizatemplates.Admin')
+            : $this->trans('Made from this template on %date%. Tick the box below to apply a template when you save.', ['%date%' => \Tools::displayDate((string) $link['applied_at'])], 'Modules.Twizatemplates.Admin');
+
+        $description = $builder->get('description');
+        $description->add('twiza_template', \Symfony\Component\Form\Extension\Core\Type\ChoiceType::class, [
+            'label' => $this->trans('Template', [], 'Modules.Twizatemplates.Admin'),
+            'choices' => $choices,
+            'required' => false,
+            'placeholder' => $this->trans('— none —', [], 'Modules.Twizatemplates.Admin'),
+            'data' => $linked > 0 ? $linked : null,
+            'help' => $help,
+        ]);
+        $description->add('twiza_template_apply', \Symfony\Component\Form\Extension\Core\Type\CheckboxType::class, [
+            'label' => $this->trans('Apply this template when saving — it adds its categories, collections and badges, sets its features and settings, and writes its texts only where the product has none. Names, price, photos and stock are not touched.', [], 'Modules.Twizatemplates.Admin'),
+            'required' => false,
+            'data' => false,
+        ]);
+    }
+
+    /** Step 3 — the box ticked: apply the chosen template, once, after PrestaShop saved the form. */
+    public function hookActionAfterUpdateProductFormHandler($params)
+    {
+        $idProduct = (int) ($params['id'] ?? 0);
+        $data = (array) ($params['form_data']['description'] ?? []);
+
+        if (self::$applying || $idProduct < 1 || empty($data['twiza_template_apply']) || (int) ($data['twiza_template'] ?? 0) < 1
+            || !$this->mayUse('UPDATE')) {
+            return;
+        }
+
+        $repo = new \Twiza\Templates\Infrastructure\TemplateRepository();
+        $spec = $repo->get((int) $data['twiza_template']);
+
+        if ($spec === null) {
+            return;
+        }
+
+        self::$applying = true;
+
+        try {
+            $bus = \PrestaShop\PrestaShop\Adapter\SymfonyContainer::getInstance()->get('prestashop.core.command_bus');
+            $r = (new \Twiza\Templates\Application\TemplateApplier($bus, $repo))
+                ->apply($spec, $idProduct, (int) $this->context->employee->id, (int) $this->context->shop->id);
+
+            /* What the product page's save hook does after a save — search
+               words, shelves — once more, now that the template changed it. */
+            if ($r['ok']) {
+                \Hook::exec('actionAfterUpdateProductFormHandler', ['id' => $idProduct, 'form_data' => []]);
+            }
+
+            $this->flash($r['ok'] ? 'success' : 'error', $r['ok']
+                ? $this->trans('Template « %name% » applied.', ['%name%' => (string) ($spec['names'][(int) $this->context->language->id] ?? '')], 'Modules.Twizatemplates.Admin')
+                : $this->trans('The template could not be applied: %s', ['%s' => implode(' ', $r['errors'])], 'Modules.Twizatemplates.Admin'));
+        } catch (\Throwable $e) {
+            $this->flash('error', $this->trans('The template could not be applied: %s', ['%s' => $e->getMessage()], 'Modules.Twizatemplates.Admin'));
+        } finally {
+            self::$applying = false;
+        }
+    }
+
+    private function mayUse(string $right): bool
+    {
+        return isset($this->context->employee->id_profile)
+            && Access::isGranted('ROLE_MOD_TAB_' . strtoupper(self::TAB_CLASS) . '_' . $right, (int) $this->context->employee->id_profile);
+    }
+
+    private function flash(string $type, string $message): void
+    {
+        try {
+            $request = \PrestaShop\PrestaShop\Adapter\SymfonyContainer::getInstance()->get('request_stack')->getCurrentRequest();
+
+            if ($request !== null && $request->hasSession()) {
+                $request->getSession()->getFlashBag()->add($type, $message);
+            }
+        } catch (\Throwable $e) {
+            /* no message is better than a failed save */
+        }
     }
 
     public function getContent()
