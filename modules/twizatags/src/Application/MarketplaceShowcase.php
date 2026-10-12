@@ -257,7 +257,10 @@ final class MarketplaceShowcase
                 'price' => (string) $p['price'],
                 'regular_price' => (string) $p['regular_price'],
                 'has_discount' => (bool) $p['has_discount'],
-                'image' => (string) ($p['cover']['bySize']['large_default']['url'] ?? $p['cover']['large']['url'] ?? ''),
+                // medium_default (452px): these cards are drawn 160–236px wide, so
+                // the 800px file cost ~130 KB a card for pixels nobody sees
+                // (Marketplace step 6, 2026-10-12: 2.4 MB of images on load).
+                'image' => (string) ($p['cover']['bySize']['medium_default']['url'] ?? $p['cover']['bySize']['large_default']['url'] ?? $p['cover']['large']['url'] ?? ''),
             ];
         }
 
