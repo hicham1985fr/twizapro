@@ -9509,7 +9509,9 @@ What followed, by the owner's choice when asked:
      the Marketplace goes from 76 pages to 19.
   - **Found on the way, not touched:** product 1890 « Parfum Mille Roses »
     is priced 30 000 000 Dh, which stretches the price range to 30 M; the
-    owner decides.
+    owner decides. → Corrected to 300 Dh by the owner the same day (backup
+    in ../twiza-tools/backups/product-1890-price-before-20261012.json); the
+    price filter now runs to 14 500 Dh.
 - **Step 4 — search** (accepted and live, 2026-10-12):
   1. The box: a wider pill (300px, 250 up to 1 366px) with its own button.
      Below 1 240px the header had NO search at all (hidden to keep the menu
