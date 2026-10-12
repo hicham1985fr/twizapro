@@ -20,10 +20,14 @@
  *   label     what a screen reader is told the group IS (« Certifications… »)
  *   verified  the words after the name (« vérifié par TWIZA »)
  *   size      'page' (default) or 'card'
- *   uid       a prefix unique on the page, for the tooltip ids
+ *   uid       a prefix for the tooltip ids (a page-wide counter is added)
  *}
 {if !empty($medals)}
-  {assign var=twMedalUid value=$uid|default:'m'}
+  {* A page-wide counter beside the prefix: the same product can sit in two
+     rows of one page, and two tooltips must never share an id. *}
+  {counter name='twMedalGroup' assign='twMedalSeq' print=false}
+  {assign var=twMedalPrefix value=$uid|default:'m'}
+  {assign var=twMedalUid value="`$twMedalPrefix`-`$twMedalSeq`"}
   <ul class="tw-medals tw-medals--{$size|default:'page'|escape:'html':'UTF-8'}" aria-label="{$label|escape:'html':'UTF-8'}">
     {foreach from=$medals item=tsMedal name=twMedal}
       {assign var=twMedalId value="tw-medal-`$twMedalUid`-`$smarty.foreach.twMedal.iteration`"}

@@ -732,4 +732,38 @@ $r->test('1096. The medal on the product page\'s photo (step 3, ADR-339): one pa
     $r->assert(strpos($block, '.tw-medal:focus .tw-medal__tip') !== false && strpos($block, '.tw-medal:focus-visible .tw-medal__disc') !== false, 'focus shows the words and a ring');
 });
 
+$r->test('1097. The medal on the cards (step 4, ADR-339): the same partial at card size, printed right after the heart and hung at the corner opposite it; the name never split, the sentence kept inside the narrowest card (152px), ids unique even when a product appears twice on a page', function (TestRunner $r) {
+    $theme = dirname(twiza_badges_dir(), 2) . '/themes/twiza';
+    $card = (string) file_get_contents($theme . '/templates/_partials/tw-product-card.tpl');
+    $heart = strpos($card, '<button class="wish"');
+    $medal = strpos($card, "module:twizabadges/views/templates/hook/medals.tpl");
+    $r->assert($heart !== false && $medal !== false && $medal > $heart && $medal < strpos($card, '<a href="{$product.url}" class="product__imglink">'),
+        'printed in the card\'s media, after the heart, before the photo link');
+    $r->assert(strpos($card, "medals=\$product.ts_medals|default:[]") !== false && strpos($card, "size='card'") !== false && strpos($card, 'uid="c`$product.id_product`"') !== false, 'card size, the presenter\'s medals, a per-product prefix');
+
+    /* ONE card on the whole site: every listing, row and slider goes through
+       miniatures/product.tpl → tw-product-card.tpl, so no surface is missed. */
+    $hearts = 0;
+    foreach (array_merge(glob($theme . '/templates/{,*/,*/*/,*/*/*/}*.tpl', GLOB_BRACE) ?: [], glob(dirname(twiza_badges_dir()) . '/*/views/templates/{,*/,*/*/}*.tpl', GLOB_BRACE) ?: []) as $f) {
+        $hearts += substr_count((string) file_get_contents($f), 'data-wish=');
+    }
+    $r->assertSame(1, $hearts, 'a single card template draws every card on the site');
+
+    $tpl = (string) file_get_contents(twiza_badges_dir() . '/views/templates/hook/medals.tpl');
+    $r->assert(strpos($tpl, "{counter name='twMedalGroup' assign='twMedalSeq' print=false}") !== false, 'a page-wide counter keeps the tooltip ids unique');
+
+    $css = (string) file_get_contents($theme . '/assets/css/twiza.4.css');
+    $from = (int) strpos($css, '/* ── MEDALS');
+    $block = substr($css, $from, (int) strpos($css, 'RECHERCHE SANS RÉSULTAT', $from) - $from);
+    foreach ([
+        '.tw-medals--card {' => 'a card size',
+        'inset-inline-start: 10px;' => 'opposite the heart, which sits inline-end',
+        '.tw-medals--card .tw-medal { position: static; }' => 'the sentence hangs from the group, not the second medal',
+        'overflow-wrap: normal;' => 'a short name breaks only at a space (« ONSSA », never « ONS / SA »)',
+        '.tw-medals--card .tw-medal__tip { max-inline-size: 132px;' => 'under 576px the sentence fits the narrowest card (152px)',
+    ] as $needle => $why) {
+        $r->assert(strpos($block, $needle) !== false, $why);
+    }
+});
+
 exit($r->summary());
