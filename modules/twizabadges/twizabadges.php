@@ -34,7 +34,7 @@ use Twiza\Badges\Extension\Providers;
 
 class TwizaBadges extends Module
 {
-    public const MODULE_VERSION = '1.5.0';
+    public const MODULE_VERSION = '1.6.0';
 
     /** The back-office screen. */
     public const TAB_CLASS = 'AdminTwizaBadges';
@@ -56,6 +56,8 @@ class TwizaBadges extends Module
         'displayHeader',
         /* what a product template may give (twizatemplates, 2026-10-12) */
         'actionTwizaTemplateElements',
+        /* a deleted product takes its badges with it (2026-10-12) */
+        'actionProductDelete',
     ];
 
     public function __construct()
@@ -351,6 +353,24 @@ class TwizaBadges extends Module
         }
 
         return new \Twiza\Badges\Infrastructure\TemplateBadgeProvider();
+    }
+
+    /**
+     * PrestaShop fires this once the product is gone from every shop — not
+     * when it only leaves one shop of several. Its badges follow it; a
+     * verified one stays, as `remove()` decides (see forgetEntity).
+     * Never blocks the deletion: a failure here is a row of litter, which
+     * the integrity check already lists.
+     */
+    public function hookActionProductDelete($params)
+    {
+        try {
+            (new \Twiza\Badges\Application\BadgeAssignmentService())
+                ->forgetEntity(\Twiza\Badges\Domain\BadgeEntityType::PRODUCT, (int) ($params['id_product'] ?? 0));
+        } catch (\Throwable $e) {
+            PrestaShopLogger::addLog('twizabadges: badges of deleted product #' . (int) ($params['id_product'] ?? 0)
+                . ' not removed: ' . $e->getMessage(), 2, null, 'Product', (int) ($params['id_product'] ?? 0));
+        }
     }
 
     public function hookDisplayHeader()

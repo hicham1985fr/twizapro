@@ -560,4 +560,45 @@ $r->test('1067. A partner asks for a badge: the list TWIZA keeps, the four commo
     $r->assertSame([], array_values(array_unique($missing)), 'the requests and the request forms speak French and Arabic, every word');
 });
 
+$r->test('1093. A deleted product takes its badges with it — every one through remove(), so a VERIFIED one is refused and stays, the record of who verified it surviving its subject; registered on actionProductDelete, never blocking the deletion (owner, 2026-10-12)', function (TestRunner $r) {
+    /* Executed against a few rows held in memory: product 2220 carries
+       assignments 5 (descriptive) and 6 (verified once). No database. */
+    $db = new class extends Db {
+        public $deleted = [];
+        public function executeS($sql, $array = true, $use_cache = true)
+        {
+            return strpos($sql, "`entity_type` = 'product' AND `entity_id` = 2220") !== false
+                ? [['id_ts_badge_assignment' => '5'], ['id_ts_badge_assignment' => '6']] : [];
+        }
+        public function getRow($sql, $useCache = true)
+        {
+            return preg_match('~`id_ts_badge_assignment` = ([56])\b~', $sql, $m) === 1 ? ['id_ts_badge_assignment' => $m[1]] : false;
+        }
+        public function getValue($sql, $use_cache = true)
+        {
+            return strpos($sql, 'COUNT(*)') !== false && strpos($sql, '`id_ts_badge_assignment` = 6') !== false ? '1' : '0';
+        }
+        public function delete($table, $where = '', $limit = 0, $use_cache = true, $add_prefix = true)
+        {
+            $this->deleted[] = $table . ' WHERE ' . $where;
+
+            return true;
+        }
+    };
+    $service = new \Twiza\Badges\Application\BadgeAssignmentService(new \Twiza\Badges\Infrastructure\BadgeRepository($db));
+
+    $r->assertSame(['removed' => 1, 'kept' => 1], $service->forgetEntity('product', 2220), 'the descriptive one goes, the verified one stays');
+    $r->assertSame(['ts_badge_assignment WHERE `id_ts_badge_assignment` = 5'], $db->deleted, 'exactly one row deleted, and not the verified one');
+    $r->assertSame(['removed' => 0, 'kept' => 0], $service->forgetEntity('product', 0), 'no id, nothing touched');
+    $r->assertSame(['removed' => 0, 'kept' => 0], $service->forgetEntity('category', 2220), 'only the deleted thing\'s own kind');
+
+    $main = strip_php_comments((string) file_get_contents(twiza_badges_dir() . '/twizabadges.php'));
+    $r->assert(strpos($main, "'actionProductDelete',") !== false && strpos($main, 'public function hookActionProductDelete($params)') !== false, 'registered, and answered');
+    $hook = substr($main, (int) strpos($main, 'public function hookActionProductDelete'), 700);
+    $r->assert(strpos($hook, 'try {') !== false && strpos($hook, 'catch (\Throwable $e)') !== false && strpos($hook, 'BadgeEntityType::PRODUCT') !== false,
+        'a failure is logged, never thrown into PrestaShop\'s deletion');
+    $r->assert(is_file(twiza_badges_dir() . '/upgrade/upgrade-1.6.0.php')
+        && strpos((string) file_get_contents(twiza_badges_dir() . '/upgrade/upgrade-1.6.0.php'), "registerHook('actionProductDelete')") !== false, '1.6.0 registers it on a shop already installed');
+});
+
 exit($r->summary());

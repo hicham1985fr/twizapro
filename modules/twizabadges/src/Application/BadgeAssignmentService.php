@@ -147,6 +147,29 @@ final class BadgeAssignmentService
     }
 
     /**
+     * The thing is gone (a product deleted): its badges go with it, each
+     * through `remove()`, so a VERIFIED one is refused there and stays —
+     * the record of who verified what has to survive its subject. What is
+     * kept is what the integrity check lists as an orphan, on purpose.
+     *
+     * @return array{removed: int, kept: int}
+     */
+    public function forgetEntity(string $entityType, int $entityId): array
+    {
+        $out = ['removed' => 0, 'kept' => 0];
+
+        if ($entityId < 1) {
+            return $out;
+        }
+
+        foreach ($this->repository->assignmentIdsFor($entityType, $entityId) as $idAssignment) {
+            $out[$this->remove($idAssignment)['ok'] ? 'removed' : 'kept']++;
+        }
+
+        return $out;
+    }
+
+    /**
      * The badges an employee sees on one thing — published and not — so the
      * admin screen can show a claim that is waiting rather than hiding it.
      *

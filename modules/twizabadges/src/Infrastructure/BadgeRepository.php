@@ -354,6 +354,20 @@ final class BadgeRepository
         return $ok ? (int) $this->db->Insert_ID() : 0;
     }
 
+    /**
+     * Every assignment on one thing, whatever its badge's state — unlike
+     * `forEntity()`, which reads for display.
+     *
+     * @return int[]
+     */
+    public function assignmentIdsFor(string $entityType, int $entityId): array
+    {
+        $rows = $this->db->executeS('SELECT `id_ts_badge_assignment` FROM `' . _DB_PREFIX_ . self::TABLE_ASSIGNMENT . '`
+            WHERE `entity_type` = \'' . pSQL($entityType) . '\' AND `entity_id` = ' . (int) $entityId);
+
+        return array_map('intval', array_column(is_array($rows) ? $rows : [], 'id_ts_badge_assignment'));
+    }
+
     public function removeAssignment(int $id): bool
     {
         if ($id < 1) {
