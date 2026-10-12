@@ -6188,3 +6188,56 @@ body.tw-place-page .tw-uv-hero .tw-uv-hero__title{ margin:0; color:var(--ink); f
 #header .tw-catbar__link{ color:var(--ink); }
 #header .tw-catbar__link:hover, #header .tw-catbar__link:focus-visible{ color:var(--orange-deep); }
 #header .tw-catbar__link.is-current, #header .tw-catbar__link.is-current:hover{ color:#fff; }
+
+/* ============================================================
+   PRODUCT CARD — AS ON ETSY (owner, 2026-10-12, Marketplace step 1)
+   ============================================================
+   One card everywhere (_partials/tw-product-card.tpl): the Marketplace and
+   every category, the search results, the home rails. The photo carries it
+   — square, rounded, no frame around the text — and a second photo turns
+   the card over on hover. Under it: the name on two lines, the price with
+   the saving beside the struck one, one badge. The buttons only come back
+   through BO ▸ Twiza Content ▸ « Cartes produit ».
+
+   Written last on purpose: every selector repeats the weight of the rule it
+   replaces higher up, so position alone decides. */
+:is(.twiza-home,.products) .product{ background:transparent; border:0; border-radius:0; overflow:visible; }
+:is(.twiza-home,.products) .product:hover{ transform:none; box-shadow:none; border-color:transparent; }
+:is(.twiza-home,.products) .product__media{ aspect-ratio:1/1; border-radius:var(--radius-sm); transition:box-shadow .25s var(--ease); }
+:is(.twiza-home,.products) .product:hover .product__media{ box-shadow:0 8px 22px -6px rgba(43,37,30,.28); }
+:is(.twiza-home,.products) .product:hover .product__media img{ transform:none; }
+:is(.twiza-home,.products) .product__alt{ position:absolute; inset:0; display:none; opacity:0; transition:opacity .3s var(--ease); }
+@media (hover:hover) and (pointer:fine){
+  :is(.twiza-home,.products) .product__alt{ display:block; }
+  :is(.twiza-home,.products) .product:hover .product__alt,
+  :is(.twiza-home,.products) .product__imglink:focus-visible .product__alt{ opacity:1; }
+}
+:is(.twiza-home,.products) .wish{ width:34px; height:34px; top:9px; inset-inline-end:9px; }
+:is(.twiza-home,.products) .product__body{ padding:10px 2px 0; }
+:is(.twiza-home,.products) .product__name{ font-family:var(--font-body); font-size:14px; font-weight:400; line-height:1.4; margin:0;
+  display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden; }
+:is(.twiza-home,.products) .product__name a:hover{ text-decoration:underline; }
+:is(.twiza-home,.products) .product__foot{ margin-top:4px; gap:6px; }
+:is(.twiza-home,.products) .product__price{ display:flex; flex-wrap:wrap; align-items:baseline; column-gap:6px; font-size:16px; }
+:is(.twiza-home,.products) .product__price .product__was{ font-size:13px; font-weight:400; color:var(--muted); }
+:is(.twiza-home,.products) .product__price .product__old{ margin-inline-end:2px; }
+:is(.twiza-home,.products) .product__price .product__save{ color:var(--green-deep); font-weight:600; }
+:is(.twiza-home,.products) .product .tw-badges{ margin:0; }
+
+/* The grid: four across wherever a listing has the room, two on a phone —
+   an Etsy listing never drops to one card per row. */
+#js-product-list .products,#products .products,
+#category #js-product-list .products,#category #products .products{ grid-template-columns:repeat(4,minmax(0,1fr)); gap:30px 18px; }
+@media (max-width:1199px){
+  #js-product-list .products,#products .products,
+  #category #js-product-list .products,#category #products .products{ grid-template-columns:repeat(3,minmax(0,1fr)); }
+}
+@media (max-width:900px){
+  #js-product-list .products,#products .products,
+  #category #js-product-list .products,#category #products .products{ grid-template-columns:repeat(2,minmax(0,1fr)); gap:24px 12px; }
+}
+@media (max-width:640px){
+  .twiza-home .products,
+  .twiza-home :is(#selection,#nouveautes,#meilleures-ventes) .products,
+  .twiza-home.tw-ocsug .products{ grid-template-columns:repeat(2,minmax(0,1fr)); gap:24px 12px; }
+}

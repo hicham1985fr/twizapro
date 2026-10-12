@@ -17,6 +17,14 @@
  * required customization (ProductListingLazyArray::getAddToCartUrl). Those
  * fall back to a link to the product page instead of a broken button.
  *
+ * 2026-10-12 — AS ON ETSY (owner, Marketplace step 1). The photo carries the
+ * card: square, with a second photo on hover when the product has one. Under
+ * it, the name on two lines, the price (the old one struck through and the
+ * saving beside it), ONE badge and the heart. No flag on the photo, no stars
+ * (the shop has no reviews: owner, « قم بإخفاءها »), no maker (unchanged).
+ * The two buttons above are kept, NOT deleted: they come back when BO ▸
+ * Twiza Content ▸ « Cartes produit » says Oui ($twiza_card.buttons).
+ *
  * Expects: $product (presented listing product).
  *}
 {assign var=twcIsRTL value=false}
@@ -26,12 +34,10 @@
   {assign var=twcAdd   value='أضف إلى السلة'}
   {assign var=twcOrder value='اطلب الآن'}
   {assign var=twcPick  value='اختر'}
-  {assign var=twcNew   value='جديد'}
 {else}
   {assign var=twcAdd   value='Ajouter au panier'}
   {assign var=twcOrder value='Commander'}
   {assign var=twcPick  value='Choisir'}
-  {assign var=twcNew   value='Nouveau'}
 {/if}
 
 {* ⚠ 500 GUARD — do not remove. Reading `add_to_cart_url` runs core's
@@ -83,14 +89,6 @@
       {/if}
     {/if}
 
-    <div class="product__flags">
-      {if $product.has_discount}
-        <span class="product__flag product__flag--sale">
-          {if $product.discount_type == 'percentage'}{$product.discount_percentage}{else}{$product.discount_amount_to_display}{/if}
-        </span>
-      {/if}
-      {if !empty($product.new)}<span class="product__flag product__flag--new">{$twcNew}</span>{/if}
-    </div>
 
     {* The heart is real: custom.4.js posts to twizacontent's favorites endpoint
        and repaints from the answer. `data-wish` carries the product id so the
@@ -172,49 +170,63 @@
              alt="{if $product.cover && !empty($product.cover.legend)}{$product.cover.legend}{else}{$product.name|escape:'html'}{/if}"
              loading="lazy">
       </picture>
+      {* The second photo, as Etsy turns a card over on hover. Only the first
+         image that is NOT the cover, drawn at medium size (452px covers the
+         square at every width this grid uses); decorative, since the cover's
+         alt already names the product. CSS shows it only where a pointer can
+         hover, so a phone never downloads a photo it cannot see:
+         `loading="lazy"` on an element that stays display:none is never
+         fetched. *}
+      {assign var=twcAlt value=null}
+      {if !empty($product.images) && is_array($product.images)}
+        {foreach from=$product.images item=twcIm}
+          {if !$twcAlt && (!$product.cover || $twcIm.id_image != $product.cover.id_image) && !empty($twcIm.bySize.medium_default.url)}
+            {assign var=twcAlt value=$twcIm}
+          {/if}
+        {/foreach}
+      {/if}
+      {if $twcAlt}
+        <img class="product__alt" src="{if !empty($twcAlt.bySize.medium_default.sources.webp)}{$twcAlt.bySize.medium_default.sources.webp}{else}{$twcAlt.bySize.medium_default.url}{/if}" alt="" loading="lazy" aria-hidden="true">
+      {/if}
     </a>
   </div>
 
   <div class="product__body">
     {* dir="auto" so a Latin product name inside the Arabic page is laid out as
-       its own LTR paragraph. Without it the truncation ellipsis is a neutral
+       its own LTR paragraph. Without it the line-clamp ellipsis is a neutral
        character, takes the paragraph direction, and jumps to the FRONT of the
        name — « …Mug en cuivre élégant » instead of « Mug en cuivre élégant… ». *}
-    <h3 class="product__name"><a href="{$product.url}" dir="auto">{$product.name|truncate:42:'…'}</a></h3>
-
-    {* TWIZA badges: what TWIZA says about THIS PRODUCT.
-     *
-     * Not its category's and not its cooperative's — the card already carries
-     * a LIST of cooperatives ($product.cooperatives), and one « تعاونية
-     * موثَّقة » beside this price would have to pick one of them. The module
-     * hands over only what is published, already named in the page's
-     * language, so this line cannot show an unverified claim by accident. *}
-    {if $twcIsRTL}{assign var=twcBadgeLabel value='ما تقوله تويزا عن هذا المنتج'}
-    {else}{assign var=twcBadgeLabel value='Ce que TWIZA dit de ce produit'}{/if}
-    {include file='module:twizabadges/views/templates/hook/badges.tpl'
-             badges=$product.ts_badges_card|default:$product.ts_badges|default:[] label=$twcBadgeLabel}
+    <h3 class="product__name"><a href="{$product.url}" dir="auto">{$product.name}</a></h3>
 
     <div class="product__foot">
       {if $product.show_price}
         <div class="product__price">
-          {if $product.has_discount}<del class="product__old">{$product.regular_price}</del> {/if}{$product.price}
+          <span class="product__now">{$product.price}</span>
+          {if $product.has_discount}
+            <span class="product__was"><del class="product__old">{$product.regular_price}</del>
+            <span class="product__save">{if $product.discount_type == 'percentage'}({$product.discount_percentage}){else}({$product.discount_amount_to_display}){/if}</span></span>
+          {/if}
         </div>
       {else}
         <div class="product__price"></div>
       {/if}
 
-      {* Rating — « avis » is on the 13 August Marketplace brief's list of what a
-         card must carry, and the mockup puts it under the price. Two modules
-         answer this hook on this shop: landingpagecod renders the stars and the
-         count it holds per product (server-side, nothing to wait for), and
-         productcomments adds an empty container its own script fills later.
-         That script looks its containers up by `.js-product-miniature`, a class
-         this card deliberately does not wear (see the miniature override for
-         why), so productcomments' half stays blank — which costs nothing today:
-         the shop has no product reviews at all. Should real reviews ever be
-         collected, this is the line that has to be revisited. *}
-      <div class="product__rating">{hook h='displayProductListReviews' product=$product}</div>
+      {* TWIZA badges: what TWIZA says about THIS PRODUCT.
+       *
+       * Not its category's and not its cooperative's — the card already carries
+       * a LIST of cooperatives ($product.cooperatives), and one « تعاونية
+       * موثَّقة » beside this price would have to pick one of them. The module
+       * hands over only what is published, already named in the page's
+       * language, so this line cannot show an unverified claim by accident. *}
+      {if $twcIsRTL}{assign var=twcBadgeLabel value='ما تقوله تويزا عن هذا المنتج'}
+      {else}{assign var=twcBadgeLabel value='Ce que TWIZA dit de ce produit'}{/if}
+      {include file='module:twizabadges/views/templates/hook/badges.tpl'
+               badges=$product.ts_badges_card|default:$product.ts_badges|default:[] label=$twcBadgeLabel}
 
+      {* No stars: the shop has no reviews, and the owner asked to hide them
+         (2026-10-12). The displayProductListReviews hook is not called. *}
+
+      {if $twiza_card.buttons|default:false}
       <div class="product__cta">
         {if $twcCanAdd}
           <form action="{$urls.pages.cart}" method="post" class="product__addform">
@@ -237,6 +249,7 @@
         {* The COD form is rendered by quickorder on the product page. *}
         <a class="product__order" href="{$product.url}#qo-box">{$twcOrder}</a>
       </div>
+      {/if}
     </div>
   </div>
 </article>
