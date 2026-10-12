@@ -18,7 +18,8 @@
 
     {if $tt_can_add}
       <div class="tt-actions">
-        <a class="btn btn-primary" href="{$tt_url|escape:'html':'UTF-8'}&amp;tt_new=1"><i class="icon-plus"></i> {l s='New template' d='Modules.Twizatemplates.Admin'}</a>
+        {if $tt_can_create}<a class="btn btn-primary" href="{$tt_url|escape:'html':'UTF-8'}&amp;tp_new=1"><i class="icon-plus-sign"></i> {l s='New product from a template' d='Modules.Twizatemplates.Admin'}</a>{/if}
+        <a class="btn btn-default" href="{$tt_url|escape:'html':'UTF-8'}&amp;tt_new=1"><i class="icon-plus"></i> {l s='New template' d='Modules.Twizatemplates.Admin'}</a>
         <form class="tt-from" method="get" action="{$tt_url|escape:'html':'UTF-8'}">
           {foreach from=$smarty.get key=k item=v}{if $k == 'controller' || $k == 'token'}<input type="hidden" name="{$k|escape:'html':'UTF-8'}" value="{$v|escape:'html':'UTF-8'}">{/if}{/foreach}
           <label for="tt-from-ref">{l s='Create from a product' d='Modules.Twizatemplates.Admin'}</label>
@@ -76,7 +77,7 @@
       <p class="tt-empty">{l s='No template yet. Start from scratch, or from a product that already looks the way its siblings should.' d='Modules.Twizatemplates.Admin'}</p>
     {/if}
   </div>
-{else}
+{elseif $tt_view == 'form'}
   {assign var=tS value=$tt_spec}
   <form method="post" action="{$tt_url|escape:'html':'UTF-8'}" class="tt-form">
     <input type="hidden" name="id_template" value="{$tS.id|default:0|intval}">
@@ -229,4 +230,113 @@
       });
     });
   </script>
+{elseif $tt_view == 'create'}
+  {* Step 2 — a new product from a template: only what is the product's own. *}
+  <form method="get" action="{$tt_url|escape:'html':'UTF-8'}" class="panel tt-panel tt-pick">
+    {foreach from=$smarty.get key=k item=v}{if $k == 'controller' || $k == 'token'}<input type="hidden" name="{$k|escape:'html':'UTF-8'}" value="{$v|escape:'html':'UTF-8'}">{/if}{/foreach}
+    <input type="hidden" name="tp_new" value="1">
+    <div class="panel-heading"><i class="icon-copy"></i> {l s='New product from a template' d='Modules.Twizatemplates.Admin'}</div>
+    {if $tp_templates}
+      <div class="tt-pick__row">
+        <label for="tp-template">{l s='Template' d='Modules.Twizatemplates.Admin'}</label>
+        <select id="tp-template" name="tp_template" class="form-control" onchange="this.form.submit()">
+          <option value="0">{l s='— choose —' d='Modules.Twizatemplates.Admin'}</option>
+          {foreach from=$tp_templates item=t}
+            <option value="{$t.id_ts_product_template|intval}"{if $tp_chosen == $t.id_ts_product_template} selected{/if}>{$t.name|escape:'html':'UTF-8'}</option>
+          {/foreach}
+        </select>
+        <noscript><button type="submit" class="btn btn-default">{l s='Choose' d='Modules.Twizatemplates.Admin'}</button></noscript>
+      </div>
+      {if $tp_summary}<p class="tt-lead">{l s='This template sets: %s.' sprintf=[$tp_summary] d='Modules.Twizatemplates.Admin'}</p>{/if}
+    {else}
+      <p class="tt-empty">{l s='No active template yet. Create one first.' d='Modules.Twizatemplates.Admin'}</p>
+    {/if}
+  </form>
+
+  {if $tp_chosen}
+    <form method="post" action="{$tt_url|escape:'html':'UTF-8'}&amp;tp_new=1" enctype="multipart/form-data" class="tt-form">
+      <input type="hidden" name="tp[template]" value="{$tp_chosen|intval}">
+
+      <div class="panel tt-panel">
+        <div class="panel-heading">{l s='The product\'s own' d='Modules.Twizatemplates.Admin'}</div>
+        <p class="tt-lead">{l s='Everything else comes from the template. The product is created switched off unless you tick « Publish now ».' d='Modules.Twizatemplates.Admin'}</p>
+        <div class="tt-grid">
+          {foreach from=$tt_langs item=lang}
+            <div class="form-group">
+              <label for="tp-name-{$lang.id_lang|intval}">{l s='Product name' d='Modules.Twizatemplates.Admin'} ({$lang.iso_code|upper|escape:'html':'UTF-8'})</label>
+              <input type="text" id="tp-name-{$lang.id_lang|intval}" name="tp[name][{$lang.id_lang|intval}]" class="form-control" maxlength="128" required
+                     value="{$tp_input.names[$lang.id_lang]|default:''|escape:'html':'UTF-8'}"{if $lang.iso_code == 'ar'} dir="rtl"{/if}>
+            </div>
+          {/foreach}
+        </div>
+        <div class="tt-grid tt-grid--3">
+          <div class="form-group">
+            <label for="tp-price">{l s='Selling price, tax included (Dh)' d='Modules.Twizatemplates.Admin'}</label>
+            <input type="text" inputmode="decimal" id="tp-price" name="tp[price]" class="form-control" required value="{if $tp_input.price !== null && $tp_input.price >= 0}{$tp_input.price|floatval}{/if}">
+          </div>
+          <div class="form-group">
+            <label for="tp-qty">{l s='Quantity in stock' d='Modules.Twizatemplates.Admin'}</label>
+            <input type="number" min="0" step="1" id="tp-qty" name="tp[quantity]" class="form-control" value="{if $tp_input.quantity > 0}{$tp_input.quantity|intval}{/if}" placeholder="0">
+          </div>
+          <div class="form-group">
+            <label for="tp-ref">{l s='Reference' d='Modules.Twizatemplates.Admin'}</label>
+            <input type="text" id="tp-ref" name="tp[reference]" class="form-control" maxlength="64" value="{$tp_input.reference|default:''|escape:'html':'UTF-8'}">
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="tp-images">{l s='Photos' d='Modules.Twizatemplates.Admin'}</label>
+          <input type="file" id="tp-images" name="tp_images[]" multiple accept="image/jpeg,image/png,image/webp,image/gif" class="form-control">
+          <p class="help-block">{l s='Up to 10 photos, %n% MB each at most. The first one is the cover. Photos must be chosen again if the form comes back with an error.' sprintf=['%n%' => $tp_max_mb] d='Modules.Twizatemplates.Admin'}</p>
+        </div>
+        <div class="checkbox">
+          <label><input type="checkbox" name="tp[active]" value="1"{if $tp_input.active} checked{/if}> {l s='Publish now' d='Modules.Twizatemplates.Admin'}</label>
+        </div>
+      </div>
+
+      <div class="panel tt-panel">
+        <div class="panel-heading">{l s='Texts' d='Modules.Twizatemplates.Admin'}</div>
+        <p class="help-block">{l s='What you write here comes after the template\'s base text. Plain text; an empty line starts a new paragraph.' d='Modules.Twizatemplates.Admin'}</p>
+        <div class="tt-grid">
+          {foreach from=$tt_langs item=lang}
+            <div>
+              {if $tp_base && $tp_base.short[$lang.id_lang]|default:''}
+                <p class="tt-base"><span>{l s='Template summary' d='Modules.Twizatemplates.Admin'} ({$lang.iso_code|upper|escape:'html':'UTF-8'})</span>{$tp_base.short[$lang.id_lang]|escape:'html':'UTF-8'|nl2br nofilter}</p>
+              {/if}
+              <div class="form-group">
+                <label for="tp-short-{$lang.id_lang|intval}">{l s='Summary' d='Modules.Twizatemplates.Admin'} ({$lang.iso_code|upper|escape:'html':'UTF-8'})</label>
+                <textarea id="tp-short-{$lang.id_lang|intval}" name="tp[description_short][{$lang.id_lang|intval}]" class="form-control" rows="3"{if $lang.iso_code == 'ar'} dir="rtl"{/if}>{$tp_input.description_short[$lang.id_lang]|default:''|escape:'html':'UTF-8'}</textarea>
+              </div>
+              {if $tp_base && $tp_base.long[$lang.id_lang]|default:''}
+                <p class="tt-base"><span>{l s='Template description' d='Modules.Twizatemplates.Admin'} ({$lang.iso_code|upper|escape:'html':'UTF-8'})</span>{$tp_base.long[$lang.id_lang]|escape:'html':'UTF-8'|nl2br nofilter}</p>
+              {/if}
+              <div class="form-group">
+                <label for="tp-long-{$lang.id_lang|intval}">{l s='Description' d='Modules.Twizatemplates.Admin'} ({$lang.iso_code|upper|escape:'html':'UTF-8'})</label>
+                <textarea id="tp-long-{$lang.id_lang|intval}" name="tp[description][{$lang.id_lang|intval}]" class="form-control" rows="6"{if $lang.iso_code == 'ar'} dir="rtl"{/if}>{$tp_input.description[$lang.id_lang]|default:''|escape:'html':'UTF-8'}</textarea>
+              </div>
+            </div>
+          {/foreach}
+        </div>
+      </div>
+
+      <div class="panel tt-panel tt-foot">
+        <a class="btn btn-default" href="{$tt_url|escape:'html':'UTF-8'}">{l s='Back to the list' d='Modules.Twizatemplates.Admin'}</a>
+        <button type="submit" name="submitTwizaProductCreate" class="btn btn-primary pull-right"><i class="process-icon-save"></i> {l s='Create the product' d='Modules.Twizatemplates.Admin'}</button>
+      </div>
+    </form>
+  {/if}
+{elseif $tt_view == 'created'}
+  <div class="panel tt-panel">
+    <div class="panel-heading"><i class="icon-check"></i> {l s='Product created' d='Modules.Twizatemplates.Admin'}</div>
+    <p class="tt-lead"><strong>{$tp_name|escape:'html':'UTF-8'}</strong> (#{$tp_id|intval}) — {l s='made from the template « %s ».' sprintf=[$tp_template_name] d='Modules.Twizatemplates.Admin'}
+      {if $tp_active}{l s='It is published.' d='Modules.Twizatemplates.Admin'}{else}{l s='It is switched off: customers do not see it until you publish it.' d='Modules.Twizatemplates.Admin'}{/if}</p>
+    {if $tp_done}<p>{l s='Set from the template and the form: %s.' sprintf=[$tp_done] d='Modules.Twizatemplates.Admin'}</p>{/if}
+    {if $tp_warnings}
+      <div class="alert alert-warning"><ul class="tt-warn">{foreach from=$tp_warnings item=w}<li>{$w|escape:'html':'UTF-8'}</li>{/foreach}</ul></div>
+    {/if}
+    <div class="tt-actions">
+      <a class="btn btn-primary" href="{$tp_edit_url|escape:'html':'UTF-8'}"><i class="icon-pencil"></i> {l s='Open the product' d='Modules.Twizatemplates.Admin'}</a>
+      <a class="btn btn-default" href="{$tt_url|escape:'html':'UTF-8'}&amp;tp_new=1&amp;tp_template={$tp_template_id|intval}"><i class="icon-plus"></i> {l s='Another product from this template' d='Modules.Twizatemplates.Admin'}</a>
+      <a class="btn btn-default" href="{$tt_url|escape:'html':'UTF-8'}">{l s='Back to the list' d='Modules.Twizatemplates.Admin'}</a>
+    </div>
+  </div>
 {/if}

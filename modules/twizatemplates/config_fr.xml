@@ -1,12 +1,12 @@
 <?xml version="1.0" encoding="UTF-8" ?>
 <module>
     <name>twizatemplates</name>
-    <displayName><![CDATA[TWIZA &mdash; Product templates]]></displayName>
-    <version><![CDATA[1.0.0]]></version>
-    <description><![CDATA[Templates that set a product&#039;s categories, features, collections, badges and settings at once.]]></description>
+    <displayName><![CDATA[TWIZA &mdash; Mod&egrave;les de produits]]></displayName>
+    <version><![CDATA[1.1.0]]></version>
+    <description><![CDATA[Des mod&egrave;les qui fixent d&rsquo;un coup les cat&eacute;gories, caract&eacute;ristiques, collections, badges et r&eacute;glages d&rsquo;un produit.]]></description>
     <author><![CDATA[TWIZA]]></author>
     <tab><![CDATA[administration]]></tab>
-	<confirmUninstall><![CDATA[Uninstalling removes the screen only. Every template is kept. Continue?]]></confirmUninstall>
+	<confirmUninstall><![CDATA[La désinstallation retire seulement l’écran. Tous les modèles sont conservés. Continuer ?]]></confirmUninstall>
     <is_configurable>1</is_configurable>
     <need_instance>0</need_instance>
 </module>

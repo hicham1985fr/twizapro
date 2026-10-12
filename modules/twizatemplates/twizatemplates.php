@@ -14,7 +14,8 @@
  * │     changed template back onto its products after a preview;          │
  * │   · chosen from a screen of its own AND from PrestaShop's product page;│
  * │   · it can be applied to existing products, with a preview and undo.  │
- * │  Step 1 (this version): the templates themselves.                     │
+ * │  Step 1 (1.0.0): the templates. Step 2 (1.1.0): a new product made    │
+ * │  from one, from this screen or the « Produits » page's button.         │
  * └────────────────────────────────────────────────────────────────────────┘
  *
  * It owns its four tables and nothing else. Badges and collections belong
@@ -37,7 +38,10 @@ use Twiza\Templates\Extension\TemplateElements;
 
 class TwizaTemplates extends Module
 {
-    public const MODULE_VERSION = '1.0.0';
+    public const MODULE_VERSION = '1.1.0';
+
+    /** Step 2: « Nouveau produit depuis un modèle » beside « Nouveau produit ». */
+    public const HOOKS = ['displayDashboardToolbarTopMenu'];
 
     public const TAB_CLASS = 'AdminTwizaTemplates';
 
@@ -73,6 +77,7 @@ class TwizaTemplates extends Module
         return parent::install()
             && $this->installTables()
             && $this->installHook()
+            && $this->registerHook(self::HOOKS)
             && $this->installTab();
     }
 
@@ -179,6 +184,40 @@ class TwizaTemplates extends Module
                 SELECT `id_profile`, ' . $to . ' FROM `' . _DB_PREFIX_ . 'access`
                  WHERE `id_authorization_role` = ' . $from);
         }
+    }
+
+    /**
+     * « Nouveau produit depuis un modèle », in the header of the product
+     * LIST only, for whoever may create products, once a template is on.
+     * The page header renders this hook twice (toolbar and the phone's
+     * floating menu); both get the link.
+     */
+    public function hookDisplayDashboardToolbarTopMenu($params)
+    {
+        try {
+            $request = \PrestaShop\PrestaShop\Adapter\SymfonyContainer::getInstance()->get('request_stack')->getCurrentRequest();
+            $route = $request ? (string) $request->attributes->get('_route') : '';
+        } catch (\Throwable $e) {
+            $route = '';
+        }
+
+        if ($route !== 'admin_products_index' || !isset($this->context->employee->id_profile)
+            || !Access::isGranted('ROLE_MOD_TAB_ADMINPRODUCTS_CREATE', (int) $this->context->employee->id_profile)
+            || !Access::isGranted('ROLE_MOD_TAB_' . strtoupper(self::TAB_CLASS) . '_CREATE', (int) $this->context->employee->id_profile)) {
+            return '';
+        }
+
+        $active = (int) Db::getInstance()->getValue('SELECT COUNT(*) FROM `' . _DB_PREFIX_ . 'ts_product_template` WHERE `active` = 1');
+
+        if ($active < 1) {
+            return '';
+        }
+
+        $href = $this->context->link->getAdminLink(self::TAB_CLASS) . '&tp_new=1';
+        $label = $this->trans('New product from a template', [], 'Modules.Twizatemplates.Admin');
+
+        return '<a class="btn btn-outline-primary tt-toolbar-link" href="' . htmlspecialchars($href, ENT_QUOTES, 'UTF-8') . '">'
+            . '<i class="material-icons">content_copy</i> ' . htmlspecialchars($label, ENT_QUOTES, 'UTF-8') . '</a>';
     }
 
     public function getContent()

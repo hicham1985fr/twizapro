@@ -218,6 +218,22 @@ final class TemplateRepository
         return (bool) $ok;
     }
 
+    /** Which template a product was made from — one row per product, the latest wins. */
+    public function link(int $idProduct, int $idTemplate, int $employee): bool
+    {
+        return (bool) $this->db->execute('REPLACE INTO `' . _DB_PREFIX_ . self::TABLE_PRODUCT . '`
+            (`id_product`, `id_ts_product_template`, `applied_at`, `applied_by_employee`)
+            VALUES (' . $idProduct . ', ' . $idTemplate . ', \'' . date('Y-m-d H:i:s') . '\', ' . $employee . ')');
+    }
+
+    /** @return array<string, mixed>|null */
+    public function templateOf(int $idProduct): ?array
+    {
+        $row = $this->db->getRow('SELECT * FROM `' . _DB_PREFIX_ . self::TABLE_PRODUCT . '` WHERE `id_product` = ' . $idProduct);
+
+        return is_array($row) && $row !== [] ? $row : null;
+    }
+
     public function setActive(int $id, bool $active, int $employee): bool
     {
         return (bool) $this->db->update(self::TABLE, [

@@ -17,10 +17,6 @@
         <source>Template saved. Products already made from it are unchanged; they follow it only when you re-apply it.</source>
         <target>حُفظ القالب. المنتجات التي أُنشئت منه سابقًا لا تتغيّر، ولا تتبعه إلا إذا أعدت تطبيقه.</target>
       </trans-unit>
-      <trans-unit id="eb315cfef59b6b20195caaea67c2ff529a9c8dff" resname="Template created. It can be chosen for a new product once step 2 is in place.">
-        <source>Template created. It can be chosen for a new product once step 2 is in place.</source>
-        <target>أُنشئ القالب. سيمكن اختياره لمنتج جديد حين تكتمل الخطوة 2.</target>
-      </trans-unit>
       <trans-unit id="0538a9d8af7b1bb9b02013311557db7b4559f726" resname="Template deleted. The products made from it keep everything it gave them.">
         <source>Template deleted. The products made from it keep everything it gave them.</source>
         <target>حُذف القالب. المنتجات التي أُنشئت منه تحتفظ بكل ما أعطاها.</target>
@@ -324,6 +320,178 @@
       <trans-unit id="94d958b0ad34b1b3f43d2be043c3a08a848fe197" resname="The weight is a number of kilograms, 0 or more.">
         <source>The weight is a number of kilograms, 0 or more.</source>
         <target>الوزن عدد بالكيلوغرام، 0 أو أكثر.</target>
+      </trans-unit>
+      <trans-unit id="66ea4aa16314bbec7c0305940a9d1a210136acda" resname="PrestaShop refused the product; nothing was created: %s">
+        <source>PrestaShop refused the product; nothing was created: %s</source>
+        <target>رفض PrestaShop المنتج، ولم يُنشأ شيء: %s</target>
+      </trans-unit>
+      <trans-unit id="d9082f6b66894b96d43c88bf55e3958db78d0241" resname="names, texts, price and settings">
+        <source>names, texts, price and settings</source>
+        <target>الأسماء والنصوص والسعر والإعدادات</target>
+      </trans-unit>
+      <trans-unit id="50b9e78177f37e3c747f67abcc8af36a44f218f5" resname="categories">
+        <source>categories</source>
+        <target>الفئات</target>
+      </trans-unit>
+      <trans-unit id="4f944542e06cd6f28fa72685120ec1c9e2b84a27" resname="features">
+        <source>features</source>
+        <target>الخصائص</target>
+      </trans-unit>
+      <trans-unit id="6a4060f4d918aedaae3c50700276eefc61720dad" resname="quantity">
+        <source>quantity</source>
+        <target>الكمية</target>
+      </trans-unit>
+      <trans-unit id="2e58e0c1ea673cd22bd3a55a2fc1177945495215" resname="photos">
+        <source>photos</source>
+        <target>الصور</target>
+      </trans-unit>
+      <trans-unit id="4bad94d4e6885b2315c19f60a5c3dc8366d22164" resname="%s were not given: the module that gives them did not answer.">
+        <source>%s were not given: the module that gives them did not answer.</source>
+        <target>لم تُمنح %s: الوحدة المسؤولة عنها لم تُجب.</target>
+      </trans-unit>
+      <trans-unit id="4434814f256a1e2eb0fe8198d0162ba71e288485" resname="At most %n% photos at a time.">
+        <source>At most %n% photos at a time.</source>
+        <target>الحد الأقصى للصور في المرة الواحدة: %n%.</target>
+      </trans-unit>
+      <trans-unit id="c5aef4b06792da97812a914c697f258843689239" resname="the photo could not be read.">
+        <source>the photo could not be read.</source>
+        <target>تعذّرت قراءة الصورة.</target>
+      </trans-unit>
+      <trans-unit id="254543c2237fcc045307badf1307b5b3db97be69" resname="New product from a template">
+        <source>New product from a template</source>
+        <target>منتج جديد من قالب</target>
+      </trans-unit>
+      <trans-unit id="1d8e30e69c9f4892eed3a5bab8a54ec39a914a6a" resname="— choose —">
+        <source>— choose —</source>
+        <target>— اختر —</target>
+      </trans-unit>
+      <trans-unit id="78b7c9f6d6d7dfc01a2bb1d952d2bd0adbdfae98" resname="Choose">
+        <source>Choose</source>
+        <target>اختيار</target>
+      </trans-unit>
+      <trans-unit id="a1c03d1eae72427183d2feb6535cca642c3c8d1a" resname="This template sets: %s.">
+        <source>This template sets: %s.</source>
+        <target>يحدّد هذا القالب: %s.</target>
+      </trans-unit>
+      <trans-unit id="d427e2ddb9389a364fa858a7912bb323fccfbc80" resname="No active template yet. Create one first.">
+        <source>No active template yet. Create one first.</source>
+        <target>لا يوجد قالب مفعّل بعد. أنشئ قالبًا أولًا.</target>
+      </trans-unit>
+      <trans-unit id="5b845a40d71baf780e8b1d0a1f7766ab018681e0" resname="The product&apos;s own">
+        <source>The product&apos;s own</source>
+        <target>ما يخصّ المنتج</target>
+      </trans-unit>
+      <trans-unit id="1ac3d366af87cbcc283f410bdf290a0ffaa88061" resname="Everything else comes from the template. The product is created switched off unless you tick « Publish now ».">
+        <source>Everything else comes from the template. The product is created switched off unless you tick « Publish now ».</source>
+        <target>كل ما عدا ذلك يأتي من القالب. يُنشأ المنتج غير منشور ما لم تؤشّر «نشر الآن».</target>
+      </trans-unit>
+      <trans-unit id="63c0fe8e4bb2402bd0b0308f7bd3f9944fd2fadd" resname="Product name">
+        <source>Product name</source>
+        <target>اسم المنتج</target>
+      </trans-unit>
+      <trans-unit id="ecc12888c97560af3823a87a659cdcd44a197955" resname="Selling price, tax included (Dh)">
+        <source>Selling price, tax included (Dh)</source>
+        <target>سعر البيع شامل الضريبة (درهم)</target>
+      </trans-unit>
+      <trans-unit id="34f1a6ab56ecc15206c9ef2155e9b807cab469ce" resname="Quantity in stock">
+        <source>Quantity in stock</source>
+        <target>الكمية في المخزون</target>
+      </trans-unit>
+      <trans-unit id="db1c784524e1b54011a95823026161f7c8517fe0" resname="Reference">
+        <source>Reference</source>
+        <target>المرجع</target>
+      </trans-unit>
+      <trans-unit id="c8b2e864eccb38901097806819bf6aba2eed7ae1" resname="Photos">
+        <source>Photos</source>
+        <target>الصور</target>
+      </trans-unit>
+      <trans-unit id="0db4295a4d2e92da8c374f1cde7b105b9f3bbb53" resname="Up to 10 photos, %n% MB each at most. The first one is the cover. Photos must be chosen again if the form comes back with an error.">
+        <source>Up to 10 photos, %n% MB each at most. The first one is the cover. Photos must be chosen again if the form comes back with an error.</source>
+        <target>حتى 10 صور، وحجم كل صورة %n% ميغابايت على الأكثر. الأولى هي صورة الغلاف. يجب اختيار الصور من جديد إذا عاد النموذج بخطأ.</target>
+      </trans-unit>
+      <trans-unit id="18addbd67d938dc1d3a111d560ccda697385a20d" resname="Publish now">
+        <source>Publish now</source>
+        <target>نشر الآن</target>
+      </trans-unit>
+      <trans-unit id="045962c8a5575f2adedfd78694ada8bd5f28d226" resname="Texts">
+        <source>Texts</source>
+        <target>النصوص</target>
+      </trans-unit>
+      <trans-unit id="e64d43888a52c0e78f36fbc5540cb2982f04b860" resname="What you write here comes after the template&apos;s base text. Plain text; an empty line starts a new paragraph.">
+        <source>What you write here comes after the template&apos;s base text. Plain text; an empty line starts a new paragraph.</source>
+        <target>ما تكتبه هنا يأتي بعد النص الأساسي للقالب. نص عادي، والسطر الفارغ يبدأ فقرة جديدة.</target>
+      </trans-unit>
+      <trans-unit id="e308d82ec0f686a360a5613c1a4478431dfd02fd" resname="Template summary">
+        <source>Template summary</source>
+        <target>ملخّص القالب</target>
+      </trans-unit>
+      <trans-unit id="8f2169c52089295077afa09f8fa0ad3b3e1e5365" resname="Template description">
+        <source>Template description</source>
+        <target>وصف القالب</target>
+      </trans-unit>
+      <trans-unit id="45c607f771b28c04038249e0e1c8d99c3f89195f" resname="Create the product">
+        <source>Create the product</source>
+        <target>إنشاء المنتج</target>
+      </trans-unit>
+      <trans-unit id="f37fc522dd291dfc4695570586bbc28e7f9786ac" resname="Product created">
+        <source>Product created</source>
+        <target>أُنشئ المنتج</target>
+      </trans-unit>
+      <trans-unit id="41d7edc08c6d0d42876c76949de70ba1b7564f08" resname="made from the template « %s ».">
+        <source>made from the template « %s ».</source>
+        <target>أُنشئ من القالب «%s».</target>
+      </trans-unit>
+      <trans-unit id="9c077691e50fcddae059980cab5ecfcd188b9670" resname="It is published.">
+        <source>It is published.</source>
+        <target>وهو منشور.</target>
+      </trans-unit>
+      <trans-unit id="ce529e01ae33babcf83b60d33fef16a1d4043d34" resname="It is switched off: customers do not see it until you publish it.">
+        <source>It is switched off: customers do not see it until you publish it.</source>
+        <target>وهو غير منشور: لا يراه الزبائن حتى تنشره.</target>
+      </trans-unit>
+      <trans-unit id="87fe1c80b0c669a0a7ad5cff0a9e01537f8eb724" resname="Set from the template and the form: %s.">
+        <source>Set from the template and the form: %s.</source>
+        <target>ما حُدّد من القالب والنموذج: %s.</target>
+      </trans-unit>
+      <trans-unit id="b4b5ac8aa5d26388b5b66b1d73455a9ad727b194" resname="Open the product">
+        <source>Open the product</source>
+        <target>فتح المنتج</target>
+      </trans-unit>
+      <trans-unit id="6e6950d99eb2a37561ebf9dad9b027ed495231f4" resname="Another product from this template">
+        <source>Another product from this template</source>
+        <target>منتج آخر من هذا القالب</target>
+      </trans-unit>
+      <trans-unit id="807036f7c23e2bf396bca40e735ac3d969d638ec" resname="Choose a template.">
+        <source>Choose a template.</source>
+        <target>اختر قالبًا.</target>
+      </trans-unit>
+      <trans-unit id="bb566cd9d5a208d57583bb45a8a58aba533b5d86" resname="Give the product a name in every language.">
+        <source>Give the product a name in every language.</source>
+        <target>أعطِ المنتج اسمًا بكل لغة.</target>
+      </trans-unit>
+      <trans-unit id="db1941409cdab8762102495df8566929946b7729" resname="A product name is 128 characters at most, without &lt; &gt; ; = # { }.">
+        <source>A product name is 128 characters at most, without &lt; &gt; ; = # { }.</source>
+        <target>اسم المنتج 128 حرفًا على الأكثر، دون &lt; &gt; ; = # { }.</target>
+      </trans-unit>
+      <trans-unit id="1d1be3aa8f11fcaa59aba431fde3a91921e0ccca" resname="Give the selling price.">
+        <source>Give the selling price.</source>
+        <target>أدخل سعر البيع.</target>
+      </trans-unit>
+      <trans-unit id="eae40fe06f4a23f44e32299949172a6aefdc50a8" resname="The price is a number of dirhams, 0 or more.">
+        <source>The price is a number of dirhams, 0 or more.</source>
+        <target>السعر عدد بالدرهم، 0 أو أكثر.</target>
+      </trans-unit>
+      <trans-unit id="5af0481527efa3b06f05bea9a866d76cf384b035" resname="The quantity is a whole number, 0 or more.">
+        <source>The quantity is a whole number, 0 or more.</source>
+        <target>الكمية عدد صحيح، 0 أو أكثر.</target>
+      </trans-unit>
+      <trans-unit id="6ef3c94c446cf61b52a3e6371b1efd5554ca2f9b" resname="A reference is 64 characters at most, without &lt; &gt; ; = { }.">
+        <source>A reference is 64 characters at most, without &lt; &gt; ; = { }.</source>
+        <target>المرجع 64 حرفًا على الأكثر، دون &lt; &gt; ; = { }.</target>
+      </trans-unit>
+      <trans-unit id="2c6df20d60c4a0a1516017788e921f3410a5909a" resname="Template created. It can now be used to create a product.">
+        <source>Template created. It can now be used to create a product.</source>
+        <target>أُنشئ القالب، ويمكن الآن استعماله لإنشاء منتج.</target>
       </trans-unit>
     </body>
   </file>

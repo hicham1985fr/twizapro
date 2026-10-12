@@ -245,7 +245,7 @@ $r->test('1084. The screen: rights per act, every write a POST, nothing touches 
 
     $tpl = (string) file_get_contents(tt_dir() . '/views/templates/admin/templates.tpl');
     $r->assertSame(substr_count($tpl, 'name="submitTwizaTemplate'), substr_count($tpl, 'type="submit" name="submitTwizaTemplate'), 'every write button submits a form');
-    $r->assertSame(3, substr_count($tpl, 'method="post"'), 'and the three forms that write are POST');
+    $r->assertSame(4, substr_count($tpl, 'method="post"'), 'and the four forms that write are POST (template, on/off, delete, new product)');
 
     foreach (['->update(', '->add(', 'addToCategories', 'category_product`', 'feature_product`'] as $write) {
         $r->assert(strpos($ctl, $write) === false, 'the screen never writes ' . trim($write, '(`>-'));
@@ -254,6 +254,66 @@ $r->test('1084. The screen: rights per act, every write a POST, nothing touches 
     $main = (string) file_get_contents(tt_dir() . '/twizatemplates.php');
     $r->assert(strpos($main, "const RIGHTS_FROM = 'AdminProducts'") !== false && strpos($main, '$this->inheritAccess(self::RIGHTS_FROM, self::TAB_CLASS)') !== false,
         'whoever may manage products may manage templates');
+});
+
+$r->test('1085. A new product from a template asks only what is its own, and says what is missing in words (step 2)', function (TestRunner $r) {
+    require_once tt_dir() . '/src/Domain/NewProductInput.php';
+    $In = \Twiza\Templates\Domain\NewProductInput::class;
+    $in = $In::fromPost(['template' => '4', 'name' => [2 => ' Tapis ', 3 => 'زربية'], 'price' => '1 250,50', 'quantity' => '3', 'reference' => 'TP-1',
+        'description' => [2 => "  \n ", 3 => 'نص'], 'active' => '1'], [2, 3]);
+    $r->assertSame(1250.5, $in['price'], 'a price typed « 1 250,50 » is 1250.5');
+    $r->assertSame(3, $in['quantity'], 'a quantity');
+    $r->assertSame(null, $in['description'][2], 'an empty text adds nothing');
+    $r->assertSame(true, $in['active'], 'publish now, when ticked');
+    $r->assertSame([], $In::problems($in, [2, 3]), 'a sound product has no problem');
+    $r->assertSame(false, $In::fromPost(['template' => '4'], [2, 3])['active'], 'and switched off when not');
+
+    $cases = [
+        'Choose a template.' => ['name' => [2 => 'A', 3 => 'ب'], 'price' => '1'],
+        'Give the product a name in every language.' => ['template' => 1, 'name' => [2 => 'A'], 'price' => '1'],
+        'A product name is 128 characters at most, without < > ; = # { }.' => ['template' => 1, 'name' => [2 => 'A<b>', 3 => 'ب'], 'price' => '1'],
+        'Give the selling price.' => ['template' => 1, 'name' => [2 => 'A', 3 => 'ب']],
+        'The price is a number of dirhams, 0 or more.' => ['template' => 1, 'name' => [2 => 'A', 3 => 'ب'], 'price' => 'cher'],
+        'The quantity is a whole number, 0 or more.' => ['template' => 1, 'name' => [2 => 'A', 3 => 'ب'], 'price' => '1', 'quantity' => '2.5'],
+        'A reference is 64 characters at most, without < > ; = { }.' => ['template' => 1, 'name' => [2 => 'A', 3 => 'ب'], 'price' => '1', 'reference' => 'a;b'],
+    ];
+
+    foreach ($cases as $expected => $post) {
+        $r->assert(in_array($expected, $In::problems($In::fromPost($post, [2, 3]), [2, 3]), true), '« ' . $expected . ' »');
+    }
+});
+
+$r->test('1086. The template\'s text and the product\'s own become the description: escaped, in paragraphs, the template\'s first', function (TestRunner $r) {
+    require_once tt_dir() . '/src/Domain/ProductText.php';
+    $T = \Twiza\Templates\Domain\ProductText::class;
+    $r->assertSame(null, $T::html(null, '  '), 'nothing to write is NULL: the product\'s field is left alone');
+    $r->assertSame('<p>Base</p>' . "\n" . '<p>Own</p>', $T::html('Base', 'Own'), 'the template\'s text, then the product\'s');
+    $r->assertSame('<p>a<br>' . "\n" . 'b</p>' . "\n" . '<p>c</p>', $T::html("a\nb\n\nc", null), 'an empty line is a paragraph, a single break a line break');
+    $r->assertSame('<p>&lt;script&gt;x&lt;/script&gt; &amp; &quot;y&quot;</p>', $T::html('<script>x</script> & "y"', null), 'nothing typed can become markup');
+});
+
+$r->test('1087. Made the way PrestaShop\'s product page makes a product — whole or not at all, switched off unless asked, never by someone who may not create products', function (TestRunner $r) {
+    $svc = tt_code((string) file_get_contents(tt_dir() . '/src/Application/ProductFromTemplate.php'));
+
+    foreach (['AddProductCommand', 'UpdateProductCommand', 'SetAssociatedProductCategoriesCommand', 'SetProductFeatureValuesCommand', 'UpdateProductStockAvailableCommand', 'AddProductImageCommand'] as $c) {
+        $r->assert(strpos($svc, 'new ' . $c . '(') !== false, 'through PrestaShop\'s ' . $c);
+    }
+
+    $r->assert(strpos($svc, 'new DeleteProductCommand($idProduct, $shop)') !== false, 'a product PrestaShop refused half-way is deleted');
+    $r->assert(strpos($svc, "\$update->setActive(!empty(\$input['active']));") !== false, 'switched off unless « publish now »');
+    $r->assert(strpos($svc, '\\Tools::str2url(\\Tools::replaceAccentedChars(') !== false, 'an ASCII address, as the shop rebuilt them on 2026-10-05');
+    $r->assert(strpos($svc, "\\Hook::exec('actionAfterUpdateProductFormHandler'") !== false, 'the product page\'s save hook: search words and shelves follow');
+    $r->assert(strpos($svc, '$provider->apply(') !== false && strpos($svc, 'category_product') === false && strpos($svc, 'ts_badge') === false,
+        'collections and badges through their modules, never their tables');
+    $r->assert(strpos($svc, 'getTotalRate()') !== false, 'the typed price includes tax; PrestaShop stores it without');
+
+    $ctl = tt_code((string) file_get_contents(tt_dir() . '/controllers/admin/AdminTwizaTemplatesController.php'));
+    $r->assert(strpos($ctl, "Access::isGranted('ROLE_MOD_TAB_ADMINPRODUCTS_CREATE'") !== false, 'creating a product needs the right to create products');
+    $r->assert(strpos($ctl, 'ImageManager::validateUpload(') !== false && strpos($ctl, 'move_uploaded_file(') !== false && strpos($ctl, '@unlink($tmp)') !== false,
+        'photos are checked as PrestaShop checks them, and the temporary files removed');
+
+    $main = tt_code((string) file_get_contents(tt_dir() . '/twizatemplates.php'));
+    $r->assert(strpos($main, "\$route !== 'admin_products_index'") !== false, 'the « Produits » button shows on the product list only');
 });
 
 exit($r->summary());

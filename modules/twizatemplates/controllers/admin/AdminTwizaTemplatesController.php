@@ -20,6 +20,8 @@
 
 declare(strict_types=1);
 
+use Twiza\Templates\Application\ProductFromTemplate;
+use Twiza\Templates\Domain\NewProductInput;
 use Twiza\Templates\Domain\TemplateSpec;
 use Twiza\Templates\Extension\TemplateElements;
 use Twiza\Templates\Infrastructure\CatalogueReader;
@@ -32,6 +34,9 @@ if (!defined('_PS_VERSION_')) {
 class AdminTwizaTemplatesController extends ModuleAdminController
 {
     private const DOMAIN = 'Modules.Twizatemplates.Admin';
+
+    /** Photos sent with one new product. */
+    public const MAX_IMAGES = 10;
 
     /** @var TemplateRepository */
     private $templates;
@@ -55,12 +60,24 @@ class AdminTwizaTemplatesController extends ModuleAdminController
     public function setMedia($isNewTheme = false)
     {
         parent::setMedia($isNewTheme);
-        $this->addCSS(_MODULE_DIR_ . 'twizatemplates/views/css/admin.css');
+        /* The host's CDN keeps a file a week, per encoding: the version in the
+           address is what makes a changed stylesheet reach the browser. */
+        $css = _PS_MODULE_DIR_ . 'twizatemplates/views/css/admin.css';
+        $this->addCSS(_MODULE_DIR_ . 'twizatemplates/views/css/admin.css?v=' . (int) @filemtime($css));
     }
 
     public function initContent()
     {
         $idLang = (int) $this->context->language->id;
+
+        /* Step 2 — « Nouveau produit depuis un modèle »: its own view. */
+        if (Tools::isSubmit('submitTwizaProductCreate') || Tools::getIsset('tp_new')) {
+            $this->content = $this->productCreation($idLang);
+            parent::initContent();
+
+            return;
+        }
+
         $view = $this->handleActions();
 
         if ($view !== null) {
@@ -112,7 +129,7 @@ class AdminTwizaTemplatesController extends ModuleAdminController
 
             $this->confirmations[] = $id > 0
                 ? $this->t('Template saved. Products already made from it are unchanged; they follow it only when you re-apply it.')
-                : $this->t('Template created. It can be chosen for a new product once step 2 is in place.');
+                : $this->t('Template created. It can now be used to create a product.');
 
             return null;
         }
@@ -270,6 +287,7 @@ class AdminTwizaTemplatesController extends ModuleAdminController
             'tt_rows' => $rows,
             'tt_url' => $this->context->link->getAdminLink('AdminTwizaTemplates'),
             'tt_can_add' => $this->can('add'),
+            'tt_can_create' => $this->canCreateProducts() && array_filter($rows, static function ($t) { return (int) $t['active'] === 1; }) !== [],
             'tt_can_edit' => $this->can('edit'),
             'tt_can_delete' => $this->can('delete'),
             'tt_complete' => TemplateElements::complete(),
@@ -323,6 +341,186 @@ class AdminTwizaTemplatesController extends ModuleAdminController
         ]);
 
         return $this->module->fetch('module:twizatemplates/views/templates/admin/templates.tpl');
+    }
+
+    /**
+     * Step 2 — a new product from a template: the form, its submission, and
+     * the account of what was done.
+     */
+    private function productCreation(int $idLang): string
+    {
+        $langIds = $this->langIds();
+        $templates = array_values(array_filter($this->templates->all($idLang), static function ($t) {
+            return (int) $t['active'] === 1;
+        }));
+        $posted = Tools::getValue('tp');
+        $chosen = (int) Tools::getValue('tp_template', is_array($posted) ? ($posted['template'] ?? 0) : 0);
+        $input = NewProductInput::fromPost(['template' => $chosen], $langIds);
+        $result = null;
+        $errors = [];
+
+        if (!$this->canCreateProducts()) {
+            $this->errors[] = $this->t('You do not have permission to do that.');
+
+            return $this->renderList2($idLang);
+        }
+
+        if (Tools::isSubmit('submitTwizaProductCreate')) {
+            $post = Tools::getValue('tp');
+            $input = NewProductInput::fromPost(is_array($post) ? $post : [], $langIds);
+            $chosen = (int) $input['template'];
+            $errors = array_map([$this, 't'], NewProductInput::problems($input, $langIds));
+            $spec = $chosen > 0 ? $this->templates->get($chosen) : null;
+
+            if ($chosen > 0 && ($spec === null || !$spec['active'])) {
+                $errors[] = $this->t('That template no longer exists.');
+            }
+
+            [$images, $imageErrors] = $this->uploadedImages();
+            $errors = array_merge($errors, $imageErrors);
+
+            if ($errors === [] && $spec !== null) {
+                $service = new ProductFromTemplate($this->get('prestashop.core.command_bus'), $this->templates);
+                $result = $service->create($spec, $input, $images, (int) $this->context->employee->id, (int) $this->context->shop->id);
+
+                foreach ($result['errors'] as $e) {
+                    $errors[] = $this->t('PrestaShop refused the product; nothing was created: %s', ['%s' => $e]);
+                }
+            }
+
+            foreach ($images as $tmp) {
+                @unlink($tmp);
+            }
+
+            if ($result !== null && $result['ok']) {
+                return $this->renderCreated($result, $spec, $input, $idLang);
+            }
+        }
+
+        $this->errors = array_merge($this->errors, $errors);
+        $spec = $chosen > 0 ? $this->templates->get($chosen) : null;
+
+        $this->context->smarty->assign([
+            'tt_view' => 'create',
+            'tt_url' => $this->context->link->getAdminLink('AdminTwizaTemplates'),
+            'tt_langs' => Language::getLanguages(true),
+            'tt_complete' => TemplateElements::complete(),
+            'tp_templates' => $templates,
+            'tp_chosen' => $chosen,
+            'tp_summary' => $spec === null ? '' : $this->summary($spec, $idLang),
+            'tp_base' => $spec === null ? null : ['short' => $spec['description_short'], 'long' => $spec['description']],
+            'tp_input' => $input,
+            'tp_max_mb' => (int) Configuration::get('PS_LIMIT_UPLOAD_IMAGE_VALUE') ?: 8,
+        ]);
+
+        return $this->module->fetch('module:twizatemplates/views/templates/admin/templates.tpl');
+    }
+
+    /** The account of a product just made, and the way to it. */
+    private function renderCreated(array $result, array $spec, array $input, int $idLang): string
+    {
+        $labels = [
+            'texts' => $this->t('names, texts, price and settings'),
+            'categories' => $this->t('categories'),
+            'features' => $this->t('features'),
+            'stock' => $this->t('quantity'),
+            'photos' => $this->t('photos'),
+            'badges' => $this->t('Badges'),
+            'collections' => $this->t('Collections'),
+        ];
+        $done = [];
+
+        foreach ($result['done'] as $k) {
+            $done[] = $labels[$k] ?? $k;
+        }
+
+        $warnings = [];
+
+        foreach ($result['warnings'] as $w) {
+            $warnings[] = strpos($w, 'missing:') === 0
+                ? $this->t('%s were not given: the module that gives them did not answer.', ['%s' => $this->elementLabel(substr($w, 8))])
+                : $w;
+        }
+
+        $this->context->smarty->assign([
+            'tt_view' => 'created',
+            'tt_url' => $this->context->link->getAdminLink('AdminTwizaTemplates'),
+            'tt_complete' => true,
+            'tp_id' => (int) $result['id'],
+            'tp_name' => (string) ($input['names'][$idLang] ?? reset($input['names'])),
+            'tp_template_name' => (string) ($spec['names'][$idLang] ?? ''),
+            'tp_template_id' => (int) $spec['id'],
+            'tp_done' => implode(', ', $done),
+            'tp_warnings' => $warnings,
+            'tp_active' => !empty($input['active']),
+            'tp_edit_url' => $this->context->link->getAdminLink('AdminProducts', true, ['route' => 'admin_products_edit', 'productId' => (int) $result['id']]),
+        ]);
+
+        return $this->module->fetch('module:twizatemplates/views/templates/admin/templates.tpl');
+    }
+
+    /**
+     * The photos sent with the form, checked as PrestaShop checks them, moved
+     * to temporary files. At most MAX_IMAGES.
+     *
+     * @return array{0: string[], 1: string[]} paths, errors
+     */
+    private function uploadedImages(): array
+    {
+        $files = $_FILES['tp_images'] ?? null;
+        $paths = [];
+        $errors = [];
+
+        if (!is_array($files) || !is_array($files['name'] ?? null)) {
+            return [[], []];
+        }
+
+        $max = ((int) Configuration::get('PS_LIMIT_UPLOAD_IMAGE_VALUE') ?: 8) * 1024 * 1024;
+
+        foreach (array_keys($files['name']) as $i) {
+            if ((int) $files['error'][$i] === UPLOAD_ERR_NO_FILE || (string) $files['name'][$i] === '') {
+                continue;
+            }
+
+            if (count($paths) >= self::MAX_IMAGES) {
+                $errors[] = $this->t('At most %n% photos at a time.', ['%n%' => self::MAX_IMAGES]);
+                break;
+            }
+
+            $file = ['name' => $files['name'][$i], 'type' => $files['type'][$i], 'tmp_name' => $files['tmp_name'][$i], 'error' => $files['error'][$i], 'size' => $files['size'][$i]];
+            $why = ImageManager::validateUpload($file, $max, ['jpg', 'jpeg', 'png', 'webp', 'gif']);
+
+            if ($why) {
+                $errors[] = $file['name'] . ' : ' . $why;
+                continue;
+            }
+
+            $tmp = tempnam(_PS_TMP_IMG_DIR_, 'ttp');
+
+            if ($tmp === false || !move_uploaded_file($file['tmp_name'], $tmp)) {
+                $errors[] = $file['name'] . ' : ' . $this->t('the photo could not be read.');
+                continue;
+            }
+
+            $paths[] = $tmp;
+        }
+
+        if ($errors !== []) {
+            foreach ($paths as $p) {
+                @unlink($p);
+            }
+
+            return [[], $errors];
+        }
+
+        return [$paths, []];
+    }
+
+    /** Making a product needs the right to make products, not only templates. */
+    private function canCreateProducts(): bool
+    {
+        return $this->can('add')
+            && Access::isGranted('ROLE_MOD_TAB_ADMINPRODUCTS_CREATE', (int) $this->context->employee->id_profile);
     }
 
     /** One line: what a template sets, in words. */
