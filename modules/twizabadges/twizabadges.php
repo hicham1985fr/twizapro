@@ -34,7 +34,7 @@ use Twiza\Badges\Extension\Providers;
 
 class TwizaBadges extends Module
 {
-    public const MODULE_VERSION = '1.4.0';
+    public const MODULE_VERSION = '1.5.0';
 
     /** The back-office screen. */
     public const TAB_CLASS = 'AdminTwizaBadges';
@@ -54,6 +54,8 @@ class TwizaBadges extends Module
         'actionPresentProductListing',
         'actionProductSearchProviderRunQueryAfter',
         'displayHeader',
+        /* what a product template may give (twizatemplates, 2026-10-12) */
+        'actionTwizaTemplateElements',
     ];
 
     public function __construct()
@@ -336,6 +338,21 @@ class TwizaBadges extends Module
      * A category's own badges, for its header. They say something about the
      * CATEGORY and stop there: nothing reads them down onto its products.
      */
+    /**
+     * twizatemplates asks what a product template may give: descriptive
+     * product badges, through the assignment service (see
+     * Infrastructure\TemplateBadgeProvider). Only called when twizatemplates
+     * is installed, which is what loads its interface.
+     */
+    public function hookActionTwizaTemplateElements($params)
+    {
+        if (!interface_exists('Twiza\\Templates\\Extension\\TemplateElementProvider')) {
+            return null;
+        }
+
+        return new \Twiza\Badges\Infrastructure\TemplateBadgeProvider();
+    }
+
     public function hookDisplayHeader()
     {
         try {

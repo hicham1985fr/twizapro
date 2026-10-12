@@ -521,7 +521,7 @@ $r->test('1067. A partner asks for a badge: the list TWIZA keeps, the four commo
         && strpos($sql, 'UNIQUE KEY `uq_ts_badge_request_pending` (`pending_key`)') !== false, 'ONE waiting request per badge and holder, held by the database');
     $r->assert(strpos($sql, '`requestable` TINYINT(1) UNSIGNED NOT NULL DEFAULT 0') !== false, 'nothing is requestable until an employee says so');
     $main = (string) file_get_contents($dir . '/twizabadges.php');
-    $r->assert(strpos($main, "MODULE_VERSION = '1.4.0'") !== false && is_file($dir . '/upgrade/upgrade-1.4.0.php'), '1.4.0, with its upgrade');
+    $r->assert(preg_match("~MODULE_VERSION = '([0-9.]+)'~", $main, $v) === 1 && version_compare($v[1], '1.4.0', '>=') && is_file($dir . '/upgrade/upgrade-1.4.0.php'), '1.4.0 or later, with its upgrade');
 
     /* ── the doors ── */
     $svc = strip_php_comments((string) file_get_contents($dir . '/src/Application/BadgeRequestService.php'));
