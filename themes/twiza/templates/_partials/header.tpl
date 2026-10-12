@@ -13,11 +13,13 @@
   {assign var=twhLogin value='تسجيل الدخول'}
   {assign var=twhWish  value='قائمة الرغبات'}
   {assign var=twhMenu  value='القائمة'}
+  {assign var=twhSearch value='بحث'}
 {else}
   {assign var=twhNav   value={l s='Main menu' d='Shop.Theme.Global'}}
   {assign var=twhLogin value={l s='Sign in' d='Shop.Theme.Actions'}}
   {assign var=twhWish  value={l s='Wishlist' d='Modules.Blockwishlist.Shop'}}
   {assign var=twhMenu  value={l s='Menu' d='Shop.Theme.Global'}}
+  {assign var=twhSearch value='Rechercher'}
 {/if}
 
 {block name='header_banner'}
@@ -56,7 +58,14 @@
           <div class="tw-lang">{widget name='ps_languageselector'}</div>
         {/block}
 
-        <div class="tw-search">{widget name='ps_searchbar'}</div>
+        <div class="tw-search" id="tw-search">{widget name='ps_searchbar'}</div>
+
+        {* Below 1 240px the box has no room in the bar (it was simply hidden
+           before 2026-10-12): this button opens it as a row under the header,
+           the way Etsy keeps search one tap away on a phone. *}
+        <button class="tw-iconbtn tw-search-open" id="tw-search-open" type="button" aria-label="{$twhSearch}" aria-controls="tw-search" aria-expanded="false">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg>
+        </button>
 
         <a class="tw-iconbtn" href="{if isset($customer.is_logged) && $customer.is_logged}{$urls.pages.my_account}{else}{$urls.pages.authentication}{/if}" aria-label="{$twhLogin}">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"></circle><path d="M4 20c0-3.6 3.6-6 8-6s8 2.4 8 6"></path></svg>

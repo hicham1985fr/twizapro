@@ -929,6 +929,197 @@
   }
 
   /* ---------------------------------------------------------------
+     Search as on Etsy (owner, 2026-10-12, Marketplace step 4).
+
+     Suggestions while typing, from twizakeywords' `suggest` endpoint: the
+     shop's search words, its categories, its first products, and « Voir les
+     N résultats ». An ARIA 1.2 combobox: the input owns the listbox,
+     ↑/↓ move through the options (aria-activedescendant), Enter opens the
+     active one or searches, Escape closes, a click outside closes. Every
+     string is built with textContent — nothing the server sends is parsed
+     as HTML. A request still in flight is cancelled by the next keystroke.
+
+     Below 1 240px the box is hidden from the bar; the magnifier button opens
+     it as a row under the header (body.tw-search-shown) and focuses it.
+     --------------------------------------------------------------- */
+  function searchSuggest() {
+    var widget = document.getElementById('search_widget');
+    if (!widget || !widget.getAttribute('data-suggest-url')) return;
+    var form = widget.querySelector('form');
+    var input = widget.querySelector('input[name="s"]');
+    if (!form || !input) return;
+
+    var t = function (k) { return widget.getAttribute('data-t-' + k) || ''; };
+    var box = document.createElement('div');
+    box.className = 'tw-sugg';
+    box.id = 'tw-sugg';
+    box.setAttribute('role', 'listbox');
+    box.setAttribute('aria-label', input.getAttribute('aria-label') || '');
+    box.hidden = true;
+    // Beside the form, not inside it: the pill clips what overflows it, and
+    // an option scrolled into view used to scroll the pill instead.
+    widget.appendChild(box);
+
+    input.setAttribute('role', 'combobox');
+    input.setAttribute('aria-autocomplete', 'list');
+    input.setAttribute('aria-controls', 'tw-sugg');
+    input.setAttribute('aria-expanded', 'false');
+
+    var timer = null, ctrl = null, active = -1, seq = 0;
+
+    function options() { return [].slice.call(box.querySelectorAll('[role="option"]')); }
+
+    function close() {
+      box.hidden = true;
+      input.setAttribute('aria-expanded', 'false');
+      input.removeAttribute('aria-activedescendant');
+      active = -1;
+    }
+
+    function setActive(i) {
+      var opts = options();
+      opts.forEach(function (o) { o.classList.remove('is-active'); o.setAttribute('aria-selected', 'false'); });
+      if (!opts.length) { active = -1; return; }
+      active = (i + opts.length) % opts.length;
+      var o = opts[active];
+      o.classList.add('is-active');
+      o.setAttribute('aria-selected', 'true');
+      input.setAttribute('aria-activedescendant', o.id);
+      // scroll the list only — scrollIntoView would move every ancestor too
+      if (o.offsetTop < box.scrollTop) box.scrollTop = o.offsetTop;
+      else if (o.offsetTop + o.offsetHeight > box.scrollTop + box.clientHeight) box.scrollTop = o.offsetTop + o.offsetHeight - box.clientHeight;
+    }
+
+    function el(tag, cls, text) {
+      var e = document.createElement(tag);
+      if (cls) e.className = cls;
+      if (text != null) e.textContent = text;
+      // a French name in the Arabic page keeps its own direction, so its
+      // ellipsis falls at its end, not at its start
+      if (cls === 'tw-sugg__txt') e.dir = 'auto';
+      return e;
+    }
+
+    var n = 0;
+    function option(url, cls) {
+      var a = el('a', 'tw-sugg__opt ' + (cls || ''));
+      a.href = url;
+      a.id = 'tw-sugg-o' + (n++);
+      a.setAttribute('role', 'option');
+      a.setAttribute('aria-selected', 'false');
+      a.tabIndex = -1;
+      return a;
+    }
+
+    function group(title, items) {
+      if (!items.length) return;
+      var g = el('div', 'tw-sugg__group');
+      g.setAttribute('role', 'group');
+      var h = el('div', 'tw-sugg__h', title);
+      h.id = 'tw-sugg-h' + (n++);
+      g.setAttribute('aria-labelledby', h.id);
+      g.appendChild(h);
+      items.forEach(function (i) { g.appendChild(i); });
+      box.appendChild(g);
+    }
+
+    function render(d, q) {
+      box.textContent = '';
+      n = 0;
+      group(t('words'), (d.words || []).map(function (w) {
+        var a = option(w.url, 'tw-sugg__opt--word');
+        a.appendChild(el('span', 'tw-sugg__ico', ''));
+        a.appendChild(el('span', 'tw-sugg__txt', w.label));
+        return a;
+      }));
+      group(t('categories'), (d.categories || []).map(function (c) {
+        var a = option(c.url, 'tw-sugg__opt--cat');
+        a.appendChild(el('span', 'tw-sugg__txt', c.name));
+        a.appendChild(el('span', 'tw-sugg__n', String(c.count)));
+        return a;
+      }));
+      group(t('products'), (d.products || []).map(function (p) {
+        var a = option(p.url, 'tw-sugg__opt--prod');
+        var im = el('span', 'tw-sugg__img');
+        if (p.image) { var i = document.createElement('img'); i.src = p.image; i.alt = ''; i.loading = 'lazy'; im.appendChild(i); }
+        a.appendChild(im);
+        var tx = el('span', 'tw-sugg__ptxt');
+        tx.appendChild(el('span', 'tw-sugg__txt', p.name));
+        tx.appendChild(el('span', 'tw-sugg__price', p.price));
+        a.appendChild(tx);
+        return a;
+      }));
+      if (d.total > 0) {
+        var url = form.getAttribute('action') + (form.getAttribute('action').indexOf('?') === -1 ? '?' : '&') + 's=' + encodeURIComponent(q);
+        var all = option(url, 'tw-sugg__opt--all');
+        all.textContent = t('all').replace('%n%', String(d.total)).replace('%q%', q);
+        box.appendChild(all);
+      } else if (!box.children.length) {
+        box.appendChild(el('p', 'tw-sugg__none', t('none').replace('%q%', q)));
+      }
+      box.hidden = false;
+      input.setAttribute('aria-expanded', 'true');
+      active = -1;
+      input.removeAttribute('aria-activedescendant');
+    }
+
+    function ask() {
+      var q = input.value.trim();
+      if (q.length < 2) { close(); return; }
+      if (ctrl && ctrl.abort) ctrl.abort();
+      ctrl = window.AbortController ? new AbortController() : null;
+      var mine = ++seq;
+      var url = widget.getAttribute('data-suggest-url');
+      url += (url.indexOf('?') === -1 ? '?' : '&') + 'q=' + encodeURIComponent(q);
+      fetch(url, { credentials: 'same-origin', signal: ctrl ? ctrl.signal : undefined, headers: { 'Accept': 'application/json' } })
+        .then(function (r) { return r.ok ? r.json() : null; })
+        .then(function (d) { if (d && mine === seq && input.value.trim() === q) render(d, q); })
+        .catch(function () {});
+    }
+
+    input.addEventListener('input', function () {
+      clearTimeout(timer);
+      timer = setTimeout(ask, 180);
+    });
+    input.addEventListener('focus', function () {
+      if (input.value.trim().length >= 2 && box.children.length) { box.hidden = false; input.setAttribute('aria-expanded', 'true'); }
+    });
+    input.addEventListener('keydown', function (e) {
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+        if (box.hidden) { if (box.children.length) { box.hidden = false; input.setAttribute('aria-expanded', 'true'); } else return; }
+        e.preventDefault();
+        setActive(active + (e.key === 'ArrowDown' ? 1 : -1));
+      } else if (e.key === 'Enter' && active > -1 && !box.hidden) {
+        var o = options()[active];
+        if (o) { e.preventDefault(); window.location.href = o.href; }
+      } else if (e.key === 'Escape') {
+        if (!box.hidden) { e.preventDefault(); close(); }
+        else if (document.body.classList.contains('tw-search-shown')) { hideRow(); }
+      }
+    });
+    document.addEventListener('click', function (e) {
+      if (!widget.contains(e.target)) close();
+    });
+
+    /* the row under the header, below 1 240px */
+    var opener = document.getElementById('tw-search-open');
+    function hideRow() {
+      document.body.classList.remove('tw-search-shown');
+      if (opener) { opener.setAttribute('aria-expanded', 'false'); opener.focus({ preventScroll: true }); }
+      close();
+    }
+    if (opener) {
+      opener.addEventListener('click', function () {
+        var show = !document.body.classList.contains('tw-search-shown');
+        if (!show) { hideRow(); return; }
+        document.body.classList.add('tw-search-shown');
+        opener.setAttribute('aria-expanded', 'true');
+        setTimeout(function () { input.focus(); }, 30);
+      });
+    }
+  }
+
+  /* ---------------------------------------------------------------
      Facet accordions — mockup ex_twiza.jpeg (2026-10-02).
      The template (themes/twiza/modules/ps_facetedsearch/…/facets.tpl) renders
      each facet title as a <button aria-expanded aria-controls> and the list
@@ -1033,6 +1224,7 @@
     filterDrawer();
     facetAccordion();
     facetLogic();
+    searchSuggest();
     badgeFit();
   });
 })();
