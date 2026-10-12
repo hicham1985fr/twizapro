@@ -9798,3 +9798,30 @@ What followed, by the owner's choice when asked:
   6. Deleting the TEST product left 1 `ts_badge_assignment` orphan, removed
      by hand. This is the known twizabadges gap, and its proposal card is
      still with the owner.
+
+### ADR-327 addendum — a deleted product takes its badges with it (2026-10-12, twizabadges 1.6.0)
+
+Owner, 2026-10-12: « أصلح سطور الشارات اليتيمة عند حذف منتج ».
+
+- **The gap.** An assignment is deliberately a loose link, with no foreign
+  key onto PrestaShop's `product`. So deleting a product left its
+  `ts_badge_assignment` rows behind. The integrity check listed them as a
+  WARNING, and they were removed by hand twice during the twizatemplates
+  trials.
+- **The fix.** twizabadges answers `actionProductDelete`. PrestaShop fires
+  it once the product is gone from every shop, not when it only leaves one
+  shop of several. `BadgeAssignmentService::forgetEntity()` takes every
+  assignment of the product through `remove()`.
+- **A VERIFIED badge is refused there and stays.** This is the rule the
+  module already had: the record of who verified what has to survive its
+  subject. Such a row is what the integrity check lists as an orphan, on
+  purpose. Today 235 product assignments carry an attestation.
+- **The hook never blocks the deletion.** A failure is logged
+  (PrestaShopLogger, severity 2) and leaves a row the check already
+  reports.
+- **Scope.** Products only, as asked. A deleted category (14 category
+  assignments today) would leave the same litter; not done here.
+- **Measured.** Test 1093 runs against rows held in memory: a descriptive
+  badge removed, a verified one kept, exactly one DELETE. On the shop, a
+  TEST product with a descriptive badge was deleted: 1 row → 0, and every
+  orphan check is at 0. All 7 module suites pass.
