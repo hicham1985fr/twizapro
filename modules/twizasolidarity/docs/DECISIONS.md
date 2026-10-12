@@ -8973,6 +8973,21 @@ business tree — it counts the categories directly under 186.
 Test 1047 holds all of it; 59, 87, 571, 589, 637, 1018, 1040, 1041, 1043 and
 the hook lists were restated, not loosened.
 
+- **ADR-331 addendum — « Nos univers » back as the category page; the new pages kept, unpublished — 2026-10-12 (owner: « أعيد صفحة عوالم كما كانت سابقا مع الحفاظ على ما وصلنا إليه في الصفحة الجديدة في صفحة غير منشورة »).**
+  Owner's choices: the old page is the category « Nos Univers » (194) with
+  its five rug univers; /univers stays open without a menu link; « Territoire »
+  goes back to the CMS page « Territoires » (14); the univers, region and city
+  pages are hidden from visitors. Done by the two scripts' own ledgers
+  (`univers-redirects.php --rollback`, `menu-territoire.php --rollback`):
+  194–199 active again (groups untouched: `groupBox` null leaves them), the
+  301s removed, the menu links restored. New switch
+  `TS_UNIVERSE_PAGES_PUBLIC` (`PageVisibility`, on the univers screen), set
+  to 0: /univers/{code}, /region/…, /ville/… answer 404 to a visitor and show
+  to an employee logged into the back office (psAdmin cookie), noindex. While
+  unpublished, the Marketplace's univers cards are 194's children again. Each
+  of the five has 1 product today. Nothing deleted: publishing again is one
+  button plus re-running the two scripts with `--apply`. Test 1074.
+
 ### ADR-332 — Keywords become their own module: a word is written once on its source, every word knows its sources, and the engine runs by itself once the owner switches it on
 
 **Context — 2026-10-06 (owner: « حسنا قم بالخطوات الثلاث »).** The third of
