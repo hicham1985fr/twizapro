@@ -485,6 +485,14 @@ $r->test('1034. A collection opens like an Etsy category, and a search narrows b
         && strpos((string) file_get_contents($tags . '/upgrade/upgrade-1.5.0.php'), 'return $module->searchProviderFirst();') !== false
         && strpos($main, 'SET `position` = 1 WHERE `id_hook` = ') !== false,
         'this module answers the search before ps_facetedsearch, on install and from 1.5.0');
+    $faceted = strip_php_comments((string) file_get_contents($tags . '/src/Infrastructure/FacetedCollectionSearchProvider.php'));
+    $r->assert(strpos($faceted, 'implements ProductSearchProviderInterface, FacetsRendererInterface') !== false
+        && strpos($faceted, 'return $this->search->runQuery($context, $query);') !== false
+        && strpos($faceted, '$this->renderer->renderFacets($context, $result)') !== false
+        && strpos($faceted, '$this->renderer->renderActiveFilters($context, $result)') !== false,
+        'with filters, the search is the collection search and the filters are drawn by ps_facetedsearch (the theme\'s facets.tpl), not the core fallback');
+    $r->assert(strpos($main, '? new FacetedCollectionSearchProvider($search, $filters)') !== false
+        && strpos($main, ': $search;') !== false, 'without filters, the collection search alone, as before');
 
     /* ── the theme draws both, outside what the filters rewrite ── */
     $category = (string) file_get_contents($theme . '/templates/catalog/listing/category.tpl');
