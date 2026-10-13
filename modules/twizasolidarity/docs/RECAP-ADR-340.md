@@ -4,6 +4,8 @@ Brief du propriétaire du 2026-10-13, « Refonte UX du Header + Filtres de la pa
 
 **Mis à jour le 2026-10-13, après la revue.** À la demande du propriétaire, les filtres ne sont plus un tiroir par-dessus la page. Ils font partie de la page, restent masqués jusqu'à « Tous les filtres », et s'ouvrent sous la barre, comme sur la page de recherche d'Etsy. La section 4 et les tests ci-dessous décrivent ce comportement final.
 
+**Ajouté le 2026-10-13 :** à la demande du propriétaire, les mêmes filtres sur la **page de résultats de recherche** (section 6).
+
 ## Ce qui a changé, étape par étape
 
 1. **Header** (sur toutes les pages)
@@ -41,6 +43,16 @@ Brief du propriétaire du 2026-10-13, « Refonte UX du Header + Filtres de la pa
    - Parcours entier au clavier.
    - Deux défauts trouvés et corrigés, voir plus bas.
 
+6. **Les filtres dans la recherche** (ajout du 2026-10-13)
+   - Les mêmes filtres que le Marketplace (Type, Style, Matière, Technique, Origine, Catégorie, Prix, Options), masqués jusqu'à « Tous les filtres », avec les chips.
+   - **« Le plus pertinent » reste l'ordre de la recherche de la boutique.** Le module de filtres trie une recherche par position dans le catalogue ; twizatags 1.5.0 remet les résultats dans l'ordre de la recherche PrestaShop.
+   - Mesuré sur 22 recherches (fautes de frappe, formes arabes, aucun résultat) : mêmes nombres et même ordre qu'avant.
+   - « Catégorie » y est une case à cocher qui limite les résultats à un métier, pas un arbre de liens : une recherche n'a pas de catégorie d'où partir.
+   - **Deux défauts trouvés en chemin, présents aussi sur les catégories, corrigés partout :**
+     - « Précédent » après un filtre ramène maintenant la liste telle qu'elle était à l'arrivée ;
+     - au clavier, le focus reste sur la valeur cochée quand les filtres sont redessinés.
+   - **Cinq produits** (1248, 1250, 1256, 1257, 1260) n'étaient pas dans l'index des prix du module : tout tri ou filtre par prix les faisait disparaître. Ils y sont.
+
 ## Fichiers modifiés
 
 | Fichier | Rôle |
@@ -56,6 +68,9 @@ Brief du propriétaire du 2026-10-13, « Refonte UX du Header + Filtres de la pa
 | `themes/twiza/assets/js/custom.4.js` | `catMenu`, `searchClear`, `quickChips`, `filterDrawer` (la colonne des filtres dans la page ; ils remplacent `mobileMenu`, `facetAccordion`, `facetLogic` et l'ancien tiroir) |
 | `modules/twizacontent/` 1.6.0 | `classes/TwizaCatMenu.php` (l'arbre, en cache, vidé par les hooks de catégorie), clés `univers_cat` / `families_cat` |
 | `modules/twizasupertags/` 1.6.0 | `TagPages::menuByTop` + `TagProductsQuery::headerByTop` (les tags par métier, 10 min de cache) |
+| `modules/twizatags/` 1.5.0 | `CollectionSearchProvider` (la recherche passe par les filtres, ordre de pertinence gardé), `FacetedCollectionSearchProvider` (les filtres dessinés par le thème), répond avant ps_facetedsearch |
+| `themes/twiza/config/theme.yml`, `config/themes/twiza/shop1.json` | la page de recherche prend la mise en page à colonne |
+| `../twiza-tools/search-facets.php` | `up` / `down` / `status` : attache ou retire les filtres de la recherche (hors dépôt) |
 | `modules/twizatags/tests`, `modules/twizasupertags/tests` | assertions mises à jour |
 
 ## Points à tester à la main
@@ -82,12 +97,19 @@ Brief du propriétaire du 2026-10-13, « Refonte UX du Header + Filtres de la pa
    - le prix au curseur (appliqué au relâchement) et en saisie, puis « Appliquer » ;
    - « Réinitialiser » ;
    - « Masquer les filtres » referme la colonne et la grille reprend toute la largeur ;
-   - une nouvelle page repart avec les filtres masqués.
-6. **Au lecteur d'écran (VoiceOver / TalkBack) :**
+   - une nouvelle page repart avec les filtres masqués ;
+   - « Précédent » du navigateur après un filtre : la liste redevient celle de l'arrivée ;
+   - au clavier, Espace sur une case : le focus reste sur la case.
+6. **La recherche** (« argan », « tapis », « زيت », un mot mal écrit, un mot sans résultat) :
+   - les résultats et leur ordre sont ceux d'avant ;
+   - « Tous les filtres » ouvre la colonne, une valeur filtre tout de suite et garde les mots tapés ;
+   - les chips (« Moins de 200 DH »…) et « Affiner par collection » fonctionnent ensemble ;
+   - sans résultat : le message habituel, sans bouton de filtres.
+7. **Au lecteur d'écran (VoiceOver / TalkBack) :**
    - le menu Catégories s'annonce comme un dialogue, et la colonne des filtres comme une région nommée « Filtres » ;
    - le bouton « Tous les filtres » annonce s'il est ouvert ou fermé ;
    - les chips actives disent « Retirer le filtre : … ».
-7. **Le back-office :** vérifier que modifier, déplacer ou masquer une catégorie se reflète tout de suite dans le menu Catégories.
+8. **Le back-office :** vérifier que modifier, déplacer ou masquer une catégorie se reflète tout de suite dans le menu Catégories.
 
 ## Limites et choix à connaître
 
@@ -102,7 +124,8 @@ Brief du propriétaire du 2026-10-13, « Refonte UX du Header + Filtres de la pa
 - **Bouton des filtres :** sur Etsy, il s'appelle « Show filters » / « Hide filters ». Ici, « Tous les filtres » / « Masquer les filtres », le nom choisi par le propriétaire.
 - **Ouvert ou fermé :** l'état n'est pas retenu d'une page à l'autre ; chaque page repart masquée, comme demandé.
 - **Troisième niveau du menu :** construit, mais vide dans les données d'aujourd'hui.
-- **La page de recherche** n'a pas de facettes dans PrestaShop : on n'y voit que le nombre et le tri.
+- **La page de recherche** a ses filtres depuis le 2026-10-13. Ils viennent du mode « expérimental » de ps_facetedsearch pour la recherche : `php ../twiza-tools/search-facets.php down` les retire et rend la recherche d'origine, sans rien d'autre à défaire. Elle répond en 0,47–0,78 s, environ 0,1 s de plus pour compter les filtres.
+- **Avec une collection choisie** (« Affiner par collection »), les nombres affichés à côté des filtres comptent toutes les correspondances de la recherche, pas seulement celles de la collection.
 - **À exactement 1 024 px,** la recherche fait 229 px en français : la ligne 1 porte toutes les actions.
 - **Performance :**
   - CSS +2,0 Ko et JS +2,5 Ko compressés ;
