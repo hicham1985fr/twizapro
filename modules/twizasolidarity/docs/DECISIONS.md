@@ -10081,3 +10081,47 @@ search suggestions, but that drawer applies each filter on click.
      keep hiding the header, as designed.
   6. At exactly 1 024px the search pill is 229px wide in FR (305px in AR),
      because row 1 carries every action there. It grows with the window.
+- **Step 2 — the categories menu** (accepted and live, 2026-10-13):
+  1. **The tree** comes from `twizacontent` 1.6.0, `TwizaCatMenu`, as
+     `twiza_catmenu`.
+     - It holds the active children of the Marketplace root, in the back
+       office's order, and two levels below them.
+     - « Nos univers » and the « Familles commerciales » are kept out by two
+       new id-map keys, `univers_cat` / `families_cat`, shown in the « Pages
+       & catégories » tab. No id is written in code.
+     - One query (33 ms), cached in `var/cache/<env>/twizacontent/`. Four
+       category hooks empty the cache (add, update, delete,
+       `actionCategoryUpdate` for a move); a day is the safety net.
+     - Measured: 12 trades, 28 sub-categories, no third level in today's
+       data. The third level is built and tested by hand only.
+  2. **The tags.** `twizasupertags` 1.6.0 counts, in one query, which
+     header tags each top category's products carry (`st_menu_tags`). It is
+     kept ten minutes.
+     - Only 3 of the 11 header tags reach a trade (Art du Textile, Art de la
+       Terre, Art du Métal, Artisanat & Objets).
+     - So all eleven are also the featured first entry, « Sélections » /
+       « مختارات ». The type's own name, « Type A », is a placeholder and
+       could not be a title.
+     - The row under the header is gone, and the header is two rows again.
+  3. **The menu** is `_partials/tw-categories.tpl`, ONE markup, opened by
+     `custom.4.js` ▸ `catMenu` (which replaces `mobileMenu`):
+     - **from 1 024px:** a panel under row 1. The trades are in a 300px
+       column; the one under the pointer or the focus shows its
+       sub-categories in columns beside it, « Voir tout » first, then its
+       tags. ↑/↓/Home/End move through the trades, → (← in Arabic) or Tab
+       enters the panel. It closes on Escape and on a click outside;
+     - **below 1 024px:** a 320px drawer from the start side (the right in
+       Arabic) over a 40% scrim, under a logo + « × » head. « Parcourir les
+       catégories » pushes each level in, and « ‹ » slides it back, the
+       focus following. The main menu's links are copied to its foot (a
+       second ps_mainmenu would repeat its ids), with « Vendre sur Twiza »
+       and the language. The page behind is locked;
+     - **both:** role="dialog" + aria-modal, a focus trap, the focus back on
+       the opener; no motion under `prefers-reduced-motion`.
+  4. **Measured** in FR and AR at 1440 and 375px:
+     - every open, hover, key, back, Escape and outside-click path behaves;
+     - no horizontal scroll;
+     - axe-core: no violation, on desktop and on the phone.
+
+     Two tests (twizatags, twizasupertags) followed the bar from its row
+     into the menu; all 7 module suites pass.
