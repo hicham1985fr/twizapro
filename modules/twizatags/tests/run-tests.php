@@ -456,8 +456,16 @@ $r->test('1034. A collection opens like an Etsy category, and a search narrows b
     $provider = strip_php_comments((string) file_get_contents($tags . '/src/Infrastructure/CollectionSearchProvider.php'));
     $r->assert((bool) preg_match('~try \{\s*return \$this->narrowed\(\$context, \$query\);\s*\} catch \(\\\\Throwable \$e\) \{\s*return \$this->core->runQuery\(\$context, \$query\);~', $provider),
         'on any failure the search answers exactly as the shop would');
-    $r->assert(strpos($provider, '$this->core->runQuery($context, $all)') !== false,
-        'the matches and their order are the shop\'s own search');
+    $r->assert(strpos($provider, '$full = $this->inner->runQuery($context, $all);') !== false
+        && strpos($provider, '$this->inner = $inner ?: $core;') !== false,
+        'the matches are the shop\'s own search, through the filters\' provider when the search page has filters (ADR-340)');
+    $r->assert(strpos($provider, "\$this->inner !== \$this->core && \$query->getSortOrder()->getField() === 'position'") !== false
+        && strpos($provider, "new SortOrder('product', 'position', 'desc')") !== false
+        && strpos($provider, '$this->core->runQuery($context, $ranking)') !== false,
+        '« Le plus pertinent » under the filters is the shop\'s own ranking, not the catalogue position');
+    $r->assert(strpos($provider, '$result->setFacetCollection($full->getFacetCollection());') !== false
+        && strpos($provider, '$result->setEncodedFacets($full->getEncodedFacets());') !== false,
+        'the filters\' facets and their state are handed on');
     $r->assert(strpos($provider, "public const PARAM = 'tw_c';") !== false && strpos($provider, '$params + [self::PARAM => $idCollection]') !== false,
         'a chip keeps the words typed and names its collection');
     $r->assert(strpos($provider, 'array_slice($products, ($page - 1) * $perPage, $perPage)') !== false
@@ -469,6 +477,14 @@ $r->test('1034. A collection opens like an Etsy category, and a search narrows b
     $r->assert(strpos($main, "'productSearchProvider',") !== false
         && strpos((string) file_get_contents($tags . '/upgrade/upgrade-1.3.0.php'), "registerHook('productSearchProvider')") !== false,
         'twizatags 1.3.0 registers it');
+    $r->assert(strpos($hook, '$this->filtersProvider($query)') !== false
+        && strpos($main, "Module::isEnabled('ps_facetedsearch')") !== false
+        && strpos($main, '->hookProductSearchProvider([\'query\' => $query])') !== false,
+        'the filters\' provider is asked for this search, and nothing when the module is off or the search page has no filter set');
+    $r->assert(strpos($main, '&& $this->searchProviderFirst()') !== false
+        && strpos((string) file_get_contents($tags . '/upgrade/upgrade-1.5.0.php'), 'return $module->searchProviderFirst();') !== false
+        && strpos($main, 'SET `position` = 1 WHERE `id_hook` = ') !== false,
+        'this module answers the search before ps_facetedsearch, on install and from 1.5.0');
 
     /* ── the theme draws both, outside what the filters rewrite ── */
     $category = (string) file_get_contents($theme . '/templates/catalog/listing/category.tpl');
