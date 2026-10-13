@@ -46,7 +46,7 @@ use Twiza\Tags\Infrastructure\TagRepository;
 
 class TwizaTags extends Module
 {
-    public const MODULE_VERSION = '1.4.0';
+    public const MODULE_VERSION = '1.5.0';
 
     /** The back-office screen. */
     public const TAB_CLASS = 'AdminTwizaTags';
@@ -108,6 +108,7 @@ class TwizaTags extends Module
         return parent::install()
             && $this->installTables()
             && $this->registerHook(self::HOOKS)
+            && $this->searchProviderFirst()
             && $this->installTab();
     }
 
@@ -292,9 +293,15 @@ class TwizaTags extends Module
 
     /**
      * ADR-328 §6 — the search page, refined by collection. Only a SEARCH
-     * query is taken (a category's stays ps_facetedsearch's, which answers
-     * first); the provider wraps the shop's own search, so the matches and
-     * their order are unchanged, and falls back to it on any failure.
+     * query is taken (a category's stays ps_facetedsearch's); the provider
+     * wraps the shop's own search, so the matches and their order are
+     * unchanged, and falls back to it on any failure.
+     *
+     * ADR-340 (owner, 2026-10-13): when ps_facetedsearch has filters for the
+     * search page, its provider is the one wrapped, so the page gets its
+     * filters; « Le plus pertinent » stays the shop's own ranking. This hook
+     * therefore answers BEFORE ps_facetedsearch (position 1, upgrade 1.5.0):
+     * the first provider returned is the one used.
      */
     public function hookProductSearchProvider($params)
     {
@@ -308,8 +315,51 @@ class TwizaTags extends Module
         return new CollectionSearchProvider(
             new \PrestaShop\PrestaShop\Adapter\Search\SearchProductSearchProvider($this->context->getTranslator()),
             new TagRepository(),
-            max(0, (int) Tools::getValue(CollectionSearchProvider::PARAM))
+            max(0, (int) Tools::getValue(CollectionSearchProvider::PARAM)),
+            $this->filtersProvider($query)
         );
+    }
+
+    /**
+     * ps_facetedsearch's provider for this search, or null: the module is off,
+     * or no filter set is attached to the search page (it then answers null
+     * itself), or it failed.
+     */
+    private function filtersProvider(\PrestaShop\PrestaShop\Core\Product\Search\ProductSearchQuery $query)
+    {
+        try {
+            if (!Module::isEnabled('ps_facetedsearch')) {
+                return null;
+            }
+
+            $filters = Module::getInstanceByName('ps_facetedsearch');
+            $provider = $filters ? $filters->hookProductSearchProvider(['query' => $query]) : null;
+
+            return $provider instanceof \PrestaShop\PrestaShop\Core\Product\Search\ProductSearchProviderInterface ? $provider : null;
+        } catch (\Throwable $e) {
+            return null;
+        }
+    }
+
+    /**
+     * This module's search provider answers before ps_facetedsearch's: first
+     * on the hook in every shop, the others keep their order behind it.
+     */
+    public function searchProviderFirst(): bool
+    {
+        $idHook = (int) Hook::getIdByName('productSearchProvider');
+
+        if ($idHook < 1 || (int) $this->id < 1) {
+            return true;
+        }
+
+        $db = Db::getInstance();
+        $t = _DB_PREFIX_ . 'hook_module';
+
+        return $db->execute('UPDATE `' . $t . '` SET `position` = `position` + 1 WHERE `id_hook` = ' . $idHook
+                . ' AND `id_module` <> ' . (int) $this->id)
+            && $db->execute('UPDATE `' . $t . '` SET `position` = 1 WHERE `id_hook` = ' . $idHook
+                . ' AND `id_module` = ' . (int) $this->id);
     }
 
     /**

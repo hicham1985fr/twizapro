@@ -5,8 +5,12 @@
  *
  * ┌────────────────────────────────────────────────────────────────────────┐
  * │  THE SEARCH IS THE SHOP'S OWN. This wraps PrestaShop's                │
- * │  SearchProductSearchProvider: it asks it for every match, in the       │
- * │  order the visitor chose, then                                        │
+ * │  SearchProductSearchProvider — or, when the search page has filters,  │
+ * │  ps_facetedsearch's provider (ADR-340, owner 2026-10-13) — and asks   │
+ * │  it for every match, in the order the visitor chose, then             │
+ * │    · keeps « Le plus pertinent » the shop's own: the filters module   │
+ * │      sorts a search by catalogue position, so the matches are put     │
+ * │      back in the order PrestaShop's search ranks them;                │
  * │    · counts the matches per collection — the row of chips above the   │
  * │      results (`ts_search_collections`), each keeping the words typed; │
  * │    · keeps, when one is chosen (`tw_c`), only that collection's;      │
@@ -14,7 +18,8 @@
  * │  On any failure it answers exactly as the shop would have.            │
  * └────────────────────────────────────────────────────────────────────────┘
  *
- * No price is read here: the core provider sorts, this one only filters.
+ * No price is read here: the providers sort, this one only filters. The
+ * filters' facets and their encoded state are handed on untouched.
  *
  * @license Proprietary
  */
@@ -28,6 +33,7 @@ use PrestaShop\PrestaShop\Core\Product\Search\ProductSearchContext;
 use PrestaShop\PrestaShop\Core\Product\Search\ProductSearchProviderInterface;
 use PrestaShop\PrestaShop\Core\Product\Search\ProductSearchQuery;
 use PrestaShop\PrestaShop\Core\Product\Search\ProductSearchResult;
+use PrestaShop\PrestaShop\Core\Product\Search\SortOrder;
 
 if (!defined('_PS_VERSION_')) {
     exit;
@@ -44,15 +50,19 @@ final class CollectionSearchProvider implements ProductSearchProviderInterface
     /** @var SearchProductSearchProvider */
     private $core;
 
+    /** @var ProductSearchProviderInterface the filters' provider, or the core one */
+    private $inner;
+
     /** @var TagRepository */
     private $tags;
 
     /** @var int */
     private $chosen;
 
-    public function __construct(SearchProductSearchProvider $core, TagRepository $tags, int $chosen)
+    public function __construct(SearchProductSearchProvider $core, TagRepository $tags, int $chosen, ?ProductSearchProviderInterface $inner = null)
     {
         $this->core = $core;
+        $this->inner = $inner ?: $core;
         $this->tags = $tags;
         $this->chosen = $chosen;
     }
@@ -73,8 +83,12 @@ final class CollectionSearchProvider implements ProductSearchProviderInterface
 
         $all = clone $query;
         $all->setPage(1)->setResultsPerPage(self::ALL);
-        $full = $this->core->runQuery($context, $all);
+        $full = $this->inner->runQuery($context, $all);
         $products = array_values((array) $full->getProducts());
+
+        if ($this->inner !== $this->core && $query->getSortOrder()->getField() === 'position') {
+            $products = $this->byRelevance($context, $all, $products);
+        }
 
         $idLang = (int) $context->getIdLang();
         $collections = [];
@@ -111,7 +125,44 @@ final class CollectionSearchProvider implements ProductSearchProviderInterface
         $result->setTotalProductsCount(count($products));
         $result->setAvailableSortOrders($full->getAvailableSortOrders());
 
+        if ($full->getFacetCollection() !== null) {
+            $result->setFacetCollection($full->getFacetCollection());
+            $result->setEncodedFacets($full->getEncodedFacets());
+        }
+
         return $result;
+    }
+
+    /**
+     * The filtered matches, in the order the shop's own search ranks them
+     * (its « relevance »: position desc). A match it does not rank keeps its
+     * place after the ranked ones.
+     *
+     * @param array<int, array> $products
+     *
+     * @return array<int, array>
+     */
+    private function byRelevance(ProductSearchContext $context, ProductSearchQuery $all, array $products): array
+    {
+        $ranking = clone $all;
+        $ranking->setSortOrder(new SortOrder('product', 'position', 'desc'));
+        $rank = [];
+
+        foreach ((array) $this->core->runQuery($context, $ranking)->getProducts() as $i => $row) {
+            $rank[(int) (is_array($row) ? ($row['id_product'] ?? 0) : 0)] = $i;
+        }
+
+        $order = [];
+
+        foreach ($products as $i => $row) {
+            $order[$i] = $rank[(int) ($row['id_product'] ?? 0)] ?? (count($rank) + $i);
+        }
+
+        asort($order);
+
+        return array_values(array_map(static function ($i) use ($products) {
+            return $products[$i];
+        }, array_keys($order)));
     }
 
     /**
