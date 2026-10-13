@@ -855,19 +855,7 @@
       if (b) b.setAttribute('aria-expanded', v ? 'true' : 'false');
     }
 
-    function openFacet(name) {
-      if (!name) return;
-      var target = null;
-      col.querySelectorAll('#search_filters .tw-facet').forEach(function (s) {
-        if (!target && s.getAttribute('data-tw-qf') === name) target = s;
-      });
-      if (!target) return;
-      var btn = target.querySelector('.tw-facet__toggle');
-      if (btn && btn.getAttribute('aria-expanded') !== 'true') btn.click();
-      setTimeout(function () { target.scrollIntoView({ block: 'start' }); }, 30);
-    }
-
-    function open(from, facet) {
+    function open(from) {
       opener = from || document.getElementById('tw_filters_open');
       changed = false;
       paintFoot();
@@ -876,7 +864,6 @@
       setTimeout(function () {
         var c = col.querySelector('.tw-drawer__close');
         if (c) c.focus({ preventScroll: true });
-        if (facet) openFacet(facet);
       }, 40);
     }
 
@@ -886,9 +873,6 @@
       setExpanded(false);
       // the opener may have been replaced by a filter click: find its twin
       var back = opener && document.body.contains(opener) ? opener : null;
-      if (!back && opener && opener.getAttribute('data-facet')) {
-        back = document.querySelector('.tw-qf__chip[data-facet="' + opener.getAttribute('data-facet') + '"]');
-      }
       (back || document.getElementById('tw_filters_open') || document.body).focus({ preventScroll: true });
       // The module re-renders the page head on every filter, and the page has
       // jumped to its top meanwhile: land the visitor on the results instead.
@@ -898,54 +882,10 @@
       }
     }
 
-    /* The chips: one per facet the owner named, in that order, when the
-       listing has it. Matched on the title the facets template prints (in
-       the page's language), the price facet on its type. A chip with ticked
-       values says how many. */
-    function chips() {
-      var box = document.querySelector('#js-product-list-top .tw-qf__chips');
-      if (!box) return;
-      var names = (box.getAttribute('data-names') || '').split('|');
-      var found = {};
-      var activeAll = 0;
-      col.querySelectorAll('#search_filters .tw-facet').forEach(function (s) {
-        var t = s.querySelector('.facet-title');
-        var label = t ? t.textContent.trim() : '';
-        var key = s.getAttribute('data-type') === 'price' ? names[2] : label;
-        var n = s.querySelectorAll('input:checked').length;
-        if (s.getAttribute('data-type') === 'tw-shelves') n = 0;
-        activeAll += n;
-        if (names.indexOf(key) !== -1 && !found[key]) {
-          s.setAttribute('data-tw-qf', key);
-          found[key] = { label: label || key, n: n };
-        }
-      });
-      box.innerHTML = '';
-      names.forEach(function (key) {
-        if (!found[key]) return;
-        var b = document.createElement('button');
-        b.type = 'button';
-        b.className = 'tw-qf__chip' + (found[key].n ? ' is-active' : '');
-        b.setAttribute('data-facet', key);
-        b.setAttribute('aria-haspopup', 'dialog');
-        b.innerHTML = '<span></span><svg class="tw-qf__chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M6 9l6 6 6-6"/></svg>';
-        b.firstChild.textContent = found[key].label + (found[key].n ? ' · ' + found[key].n : '');
-        box.appendChild(b);
-      });
-      var nb = document.querySelector('#tw_filters_open .tw-qf__n');
-      if (nb) {
-        nb.textContent = activeAll ? String(activeAll) : '';
-        if (activeAll) nb.removeAttribute('hidden'); else nb.setAttribute('hidden', '');
-      }
-      setExpanded(isOpen());
-    }
-
     document.addEventListener('click', function (e) {
       if (!e.target.closest) return;
       var all = e.target.closest('#tw_filters_open');
       if (all) { open(all); return; }
-      var chip = e.target.closest('.tw-qf__chip');
-      if (chip) { open(chip, chip.getAttribute('data-facet')); return; }
       if (e.target.closest('.tw-drawer__close') || e.target.closest('.tw-drawer__done') || e.target === scrim) close();
     });
 
@@ -965,12 +905,159 @@
     if (window.prestashop && window.prestashop.on) {
       window.prestashop.on('updateProductList', function () {
         if (isOpen()) changed = true;
-        setTimeout(function () { chips(); paintFoot(); }, 0);
+        setTimeout(function () { setExpanded(isOpen()); paintFoot(); }, 0);
       });
     }
 
-    chips();
     paintFoot();
+  }
+
+  /* ---------------------------------------------------------------
+     Quick chips, as on Etsy (owner, 2026-10-13, ADR-340 step 3).
+     REAL filters, applied at once: under 200 DH, « En promotion » when
+     something is discounted, then the most frequent values of the
+     listing's own facets (two per facet). Every filter already on comes
+     first, dark, with « × » to take it off. Built from #search_filters —
+     the only place the facets exist on the page — and sent through the
+     module's own `updateFacets` with the value's own address, so the
+     grid, the URL and the history are ps_facetedsearch's. Rebuilt after
+     every update (the module replaces the bar); clicks are delegated.
+     The row scrolls sideways; a fade and an arrow show there is more.
+     --------------------------------------------------------------- */
+  function quickChips() {
+    var UNDER = 200;
+    var PER_FACET = 2;
+    var MAX_OFF = 10;
+    var MIN_N = 3;           // a value held by fewer products is not a quick filter
+    var SKIP = { category: 1, price: 1, 'tw-shelves': 1, extras: 1 };
+    var rtl = document.body.classList.contains('lang-rtl');
+
+    function priceUrl(slider, min, max) {
+      var parts = String(slider.getAttribute('data-slider-encoded-url') || '').split('?');
+      var params = new URLSearchParams(parts[1] || '');
+      var q = params.get('q') || '';
+      if (min !== '' && max !== '') {
+        q += (q ? '/' : '') + [slider.getAttribute('data-slider-label'), slider.getAttribute('data-slider-unit'), min, max].join('-');
+      }
+      if (q) params.set('q', q); else params.delete('q');
+      var qs = params.toString();
+      return parts[0] + (qs ? '?' + qs : '');
+    }
+
+    function values(section) {
+      return [].slice.call(section.querySelectorAll('input[data-search-url]')).map(function (input) {
+        var label = input.closest('label') || section.querySelector('label[for="' + input.id + '"]');
+        var text = label ? label.textContent.replace(/[\u200B-\u200F\u2066-\u2069\uE000-\uF8FF]/g, '').replace(/\(\s*\d+\s*\)/, '').replace(/\s+/g, ' ').trim() : '';
+        var mag = label ? label.querySelector('.magnitude') : null;
+        var n = mag ? parseInt(mag.textContent.replace(/\D/g, ''), 10) || 0 : 0;
+        return { text: text, n: n, url: input.getAttribute('data-search-url'), on: input.checked };
+      }).filter(function (v) { return v.text && v.url; });
+    }
+
+    function build() {
+      var box = document.querySelector('#js-product-list-top .tw-tb__chips');
+      var track = box && box.querySelector('.tw-tb__track');
+      var facets = document.getElementById('search_filters');
+      if (!track) return;
+      var total = parseInt((document.getElementById('js-product-list-top') || {}).getAttribute ? document.getElementById('js-product-list-top').getAttribute('data-total') : '0', 10) || 0;
+      var on = [], off = [];
+
+      if (facets) {
+        facets.querySelectorAll('section.tw-facet').forEach(function (s) {
+          var type = s.getAttribute('data-type') || '';
+          if (type === 'price') {
+            var slider = s.querySelector('[data-slider-encoded-url]');
+            if (!slider) return;
+            var cur = null;
+            try { cur = JSON.parse(slider.getAttribute('data-slider-values') || 'null'); } catch (e) { cur = null; }
+            var lo = parseFloat(slider.getAttribute('data-slider-min')) || 0;
+            if (cur && cur.length === 2) {
+              on.push({ text: box.getAttribute('data-t-under') && cur[1] <= UNDER ? box.getAttribute('data-t-under') : Math.round(cur[0]) + '–' + Math.round(cur[1]) + ' ' + (slider.getAttribute('data-slider-unit') || ''), url: priceUrl(slider, '', '') });
+            } else if (lo < UNDER) {
+              off.unshift({ text: box.getAttribute('data-t-under'), url: priceUrl(slider, String(Math.floor(lo)), String(UNDER)) });
+            }
+            return;
+          }
+          var vals = values(s);
+          vals.filter(function (v) { return v.on; }).forEach(function (v) { on.push(v); });
+          if (type === 'extras') {
+            var sale = vals.filter(function (v) { return !v.on && v.n > 0; })[0];
+            if (sale && !vals.some(function (v) { return v.on; })) off.splice(1, 0, { text: box.getAttribute('data-t-sale'), url: sale.url });
+            return;
+          }
+          if (SKIP[type]) return;
+          vals.filter(function (v) { return !v.on && v.n >= MIN_N && (!total || v.n < total); })
+            .sort(function (a, b) { return b.n - a.n; })
+            .slice(0, PER_FACET)
+            .forEach(function (v) { v.facet = true; off.push(v); });
+        });
+      }
+
+      /* price and promotion first, then the facets' values, the most held first */
+      var fixed = off.filter(function (v) { return !v.facet; });
+      var ranked = off.filter(function (v) { return v.facet; }).sort(function (a, b) { return b.n - a.n; });
+      off = fixed.concat(ranked);
+      track.innerHTML = '';
+      on.concat(off.slice(0, MAX_OFF)).forEach(function (c, i) {
+        var active = i < on.length;
+        var b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'tw-chip' + (active ? ' is-on' : '');
+        b.setAttribute('data-url', c.url);
+        b.setAttribute('aria-pressed', active ? 'true' : 'false');
+        var t = document.createElement('span');
+        t.textContent = c.text;
+        b.appendChild(t);
+        if (active) {
+          b.setAttribute('aria-label', (box.getAttribute('data-t-remove') || '%s').replace('%s', c.text));
+          b.insertAdjacentHTML('beforeend', '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M7 7l10 10M17 7 7 17"/></svg>');
+        }
+        track.appendChild(b);
+      });
+      box.hidden = !track.children.length;
+
+      var n = document.querySelector('#tw_filters_open .tw-tb__n');
+      if (n) { n.textContent = on.length ? String(on.length) : ''; n.hidden = !on.length; }
+      edges();
+    }
+
+    /* the fade and the arrows: which ends still hide chips */
+    function edges() {
+      var box = document.querySelector('#js-product-list-top .tw-tb__chips');
+      var track = box && box.querySelector('.tw-tb__track');
+      if (!track) return;
+      var max = track.scrollWidth - track.clientWidth;
+      var pos = Math.abs(track.scrollLeft);          // negative in an RTL box
+      var atStart = pos <= 2, atEnd = pos >= max - 2;
+      box.classList.toggle('has-start', max > 2 && !atStart);
+      box.classList.toggle('has-end', max > 2 && !atEnd);
+      box.querySelector('.tw-tb__arrow--start').hidden = max <= 2 || atStart;
+      box.querySelector('.tw-tb__arrow--end').hidden = max <= 2 || atEnd;
+    }
+
+    document.addEventListener('click', function (e) {
+      if (!e.target.closest) return;
+      var chip = e.target.closest('#js-product-list-top .tw-chip');
+      if (chip) {
+        if (window.prestashop && window.prestashop.emit) window.prestashop.emit('updateFacets', chip.getAttribute('data-url'));
+        return;
+      }
+      var arrow = e.target.closest('#js-product-list-top .tw-tb__arrow');
+      if (arrow) {
+        var track = arrow.parentNode.querySelector('.tw-tb__track');
+        var step = track.clientWidth * 0.8 * (arrow.classList.contains('tw-tb__arrow--end') ? 1 : -1) * (rtl ? -1 : 1);
+        track.scrollBy({ left: step, behavior: 'smooth' });
+      }
+    });
+    document.addEventListener('scroll', function (e) {
+      if (e.target && e.target.classList && e.target.classList.contains('tw-tb__track')) edges();
+    }, true);
+    window.addEventListener('resize', edges);
+
+    if (window.prestashop && window.prestashop.on) {
+      window.prestashop.on('updateProductList', function () { setTimeout(build, 0); });
+    }
+    build();
   }
 
   /* ---------------------------------------------------------------
@@ -1453,6 +1540,7 @@
     filterDrawer();
     facetAccordion();
     facetLogic();
+    quickChips();
     searchSuggest();
     searchClear();
     recentlyViewed();

@@ -1253,6 +1253,113 @@ body.lang-rtl .tw-cats__back .tw-cats__chev{ transform:none; }
   .tw-cats__dialog,.tw-cats__level,.tw-cats__scrim{ transition:none !important; }
 }
 
+/* ── THE BAR ABOVE THE PRODUCTS, AS ON ETSY (owner, 2026-10-13, ADR-340
+   step 3) ──────────────────────────────────────────────────────────────
+   catalog/_partials/products-top.tpl: the category's name, then one row —
+   « ⚙ Tous les filtres », quick chips scrolled sideways, the count with its
+   « i », the sort as words. Below 768px the chips take a row of their own
+   and the count and sort share the next. Logical properties only. */
+#js-product-list-top.tw-ctrlbar{ display:block; margin:0 0 1.1rem; padding:0; border:0; }
+#main .tw-ctrlbar__title{ margin:0 0 12px; font-family:var(--font-head); font-weight:600;
+  font-size:clamp(24px,2.3vw,32px); line-height:1.1; color:var(--tw-x-text); text-transform:none; letter-spacing:-.005em; }
+.tw-tb{ display:flex; align-items:center; gap:10px 14px; min-width:0; }
+
+.tw-tb__all{
+  flex:none; display:inline-flex; align-items:center; gap:8px; height:40px; padding-inline:16px;
+  border:0; border-radius:var(--tw-x-r); background:var(--tw-x-pill); color:var(--tw-x-text);
+  font:600 14px/1 var(--font-body); white-space:nowrap; cursor:pointer; transition:background .2s var(--ease);
+}
+.tw-tb__all:hover{ background:var(--tw-x-pill-hover); }
+.tw-tb__all svg{ width:18px; height:18px; flex:none; }
+.tw-tb__n{ min-width:20px; height:20px; padding:0 6px; border-radius:10px; background:var(--tw-x-text); color:#fff;
+  font-size:12px; font-weight:700; line-height:20px; text-align:center; }
+.tw-tb__n[hidden]{ display:none; }
+
+/* the chips: a scrolled row, a fade and an arrow at an edge that hides more */
+.tw-tb__chips{ position:relative; flex:1 1 auto; min-width:0; display:flex; align-items:center; }
+.tw-tb__chips[hidden]{ display:none; }
+.tw-tb__track{ display:flex; gap:8px; min-width:0; overflow-x:auto; scrollbar-width:none; padding:2px; scroll-behavior:smooth; }
+.tw-tb__track::-webkit-scrollbar{ display:none; }
+.tw-tb__chips.has-end .tw-tb__track{ -webkit-mask-image:linear-gradient(to right, #000 calc(100% - 56px), transparent); mask-image:linear-gradient(to right, #000 calc(100% - 56px), transparent); }
+.tw-tb__chips.has-start .tw-tb__track{ -webkit-mask-image:linear-gradient(to left, #000 calc(100% - 56px), transparent); mask-image:linear-gradient(to left, #000 calc(100% - 56px), transparent); }
+.tw-tb__chips.has-start.has-end .tw-tb__track{ -webkit-mask-image:linear-gradient(to right, transparent, #000 56px, #000 calc(100% - 56px), transparent); mask-image:linear-gradient(to right, transparent, #000 56px, #000 calc(100% - 56px), transparent); }
+.tw-tb__arrow{
+  position:absolute; inset-block:0; margin-block:auto; z-index:1; width:32px; height:32px;
+  display:inline-flex; align-items:center; justify-content:center; padding:0;
+  border:1px solid var(--tw-x-border); border-radius:50%; background:#fff; color:var(--tw-x-text);
+  box-shadow:0 2px 8px rgba(0,0,0,.12); cursor:pointer;
+}
+.tw-tb__arrow[hidden]{ display:none; }
+.tw-tb__arrow--start{ inset-inline-start:0; }
+.tw-tb__arrow--end{ inset-inline-end:0; }
+.tw-tb__arrow svg{ width:16px; height:16px; }
+body.lang-rtl .tw-tb__arrow svg{ transform:scaleX(-1); }
+body.lang-rtl .tw-tb__chips.has-end .tw-tb__track{ -webkit-mask-image:linear-gradient(to left, #000 calc(100% - 56px), transparent); mask-image:linear-gradient(to left, #000 calc(100% - 56px), transparent); }
+body.lang-rtl .tw-tb__chips.has-start .tw-tb__track{ -webkit-mask-image:linear-gradient(to right, #000 calc(100% - 56px), transparent); mask-image:linear-gradient(to right, #000 calc(100% - 56px), transparent); }
+
+.tw-chip{
+  flex:none; display:inline-flex; align-items:center; gap:6px; height:36px; padding-inline:14px;
+  border:1px solid var(--tw-x-border); border-radius:var(--tw-x-r); background:#fff; color:var(--tw-x-text);
+  font:500 14px/1 var(--font-body); white-space:nowrap; cursor:pointer;
+  transition:background .2s var(--ease), border-color .2s var(--ease);
+}
+.tw-chip:hover{ background:var(--tw-x-pill); border-color:#BDBDBD; }
+.tw-chip.is-on{ background:var(--tw-x-text); border-color:var(--tw-x-text); color:#fff; padding-inline-end:10px; }
+.tw-chip.is-on:hover{ background:#000; }
+.tw-chip svg{ width:16px; height:16px; flex:none; }
+:is(.tw-tb__all,.tw-chip,.tw-tb__infobtn):focus-visible{ outline:2px solid var(--tw-x-text); outline-offset:2px; }
+
+/* the count and its « i » */
+.tw-tb__count{ flex:none; display:inline-flex; align-items:center; gap:4px; margin:0; color:#595959; font-size:14px; white-space:nowrap; }
+.tw-tb__info{ position:relative; display:inline-flex; }
+.tw-tb__infobtn{ display:inline-flex; align-items:center; justify-content:center; width:28px; height:28px; padding:0;
+  border:0; border-radius:50%; background:transparent; color:#595959; cursor:pointer; }
+.tw-tb__infobtn:hover{ background:var(--tw-x-pill); color:var(--tw-x-text); }
+.tw-tb__infobtn svg{ width:18px; height:18px; }
+.tw-tb__tip{
+  position:absolute; inset-block-start:calc(100% + 8px); inset-inline-end:-8px; z-index:20;
+  inline-size:max-content; max-inline-size:min(280px, 80vw); padding:9px 12px; border-radius:10px;
+  background:var(--tw-x-text); color:#fff; font-size:13px; line-height:1.45; white-space:normal; text-align:start;
+  opacity:0; visibility:hidden; transition:opacity .15s, visibility 0s .15s;
+}
+.tw-tb__info:hover .tw-tb__tip,.tw-tb__infobtn:focus + .tw-tb__tip{ opacity:1; visibility:visible; transition-delay:0s; }
+
+/* the sort, as words: « Trier par : Le plus pertinent ▾ » */
+.tw-tb__sort{ flex:none; display:flex; align-items:center; gap:4px; margin-inline-start:auto; }
+.tw-tb__sort .sort-by{ float:none; width:auto; max-width:none; flex:none; padding:0; margin:0; color:#595959; font-size:14px; white-space:nowrap; }
+.tw-tb__sort .products-sort-order{ float:none; padding:0; margin:0; width:auto; max-width:none; flex:none; }
+.tw-tb__sort .products-sort-order .select-title{
+  display:inline-flex; align-items:center; gap:2px; height:40px; padding-inline:10px 6px; min-width:0;
+  border:0; border-radius:var(--tw-x-r); background:transparent; box-shadow:none;
+  color:var(--tw-x-text); font:600 14px/1 var(--font-body); white-space:nowrap;
+}
+.tw-tb__sort .products-sort-order .select-title:hover,
+.tw-tb__sort .products-sort-order .select-title[aria-expanded="true"]{ background:var(--tw-x-pill); }
+.tw-tb__sort .products-sort-order .select-title .material-icons{ float:none; font-size:20px; }
+.tw-tb__sort .products-sort-order .dropdown-menu{ inset-inline-end:0; inset-inline-start:auto; }
+
+/* Without the script there is no drawer to open and no chip to build: the
+   button and the empty row are not drawn, and the filters stay a column. */
+body:not(.tw-drawer-ready) .tw-tb__all,
+body:not(.tw-drawer-ready) .tw-tb__chips{ display:none; }
+
+/* The « active filters » row above the grid (ADR-336) said the same thing
+   twice once the bar above holds every active filter as a dark chip with
+   « × »: it is not drawn. It stays in the page, where ps_facetedsearch swaps
+   it by id. */
+#js-active-search-filters{ display:none !important; }
+
+/* below 768px: the count and the sort move to a second line */
+@media (max-width:767.98px){
+  /* « Tous les filtres » and the chips share the first line, as on Etsy;
+     the count and the sort take the next */
+  .tw-tb{ flex-wrap:wrap; }
+  .tw-tb__chips{ order:1; flex:1 1 calc(100% - 200px); }
+  .tw-tb__count{ order:2; }
+  .tw-tb__sort{ order:3; }
+  .tw-tb__sort .sort-by{ display:none; }
+}
+
 /* ============================================================
    FOOTER (light)
    ============================================================ */
@@ -4310,21 +4417,6 @@ body.lang-rtl .tw-fav.is-open .tw-fav__panel{ transform:translateX(0); }
    ps_categorytree override) and pt.5 (product control bar).
    ============================================================ */
 
-/* ---- pt.5 · control bar: count · sort · Afficher les filtres ---- */
-#js-product-list-top.tw-ctrlbar{ display:flex; align-items:center; justify-content:space-between;
-  flex-wrap:wrap; gap:12px 18px; margin:0 0 1.15rem; padding:0 0 .95rem;
-  border-bottom:1px solid var(--line); }
-.tw-ctrlbar__count{ display:flex; align-items:center; gap:9px; color:var(--ink);
-  font-size:14.5px; font-weight:600; }
-.tw-ctrlbar__ico{ width:17px; height:17px; flex:none; color:var(--muted); }
-.tw-ctrlbar__tools{ display:flex; align-items:center; gap:12px; flex-wrap:wrap; margin-inline-start:auto; }
-/* classic prints the sort control inside .products-sort-order wrapped in bootstrap
-   columns — unwrap it so it sits on our flex row without a stray 100% width */
-.tw-ctrlbar .products-sort-order{ padding:0; margin:0; width:auto; max-width:none; flex:0 0 auto; }
-.tw-ctrlbar .products-sort-order .select-title{ display:inline-flex; align-items:center; gap:8px;
-  background:#fff; border:1px solid var(--line); border-radius:100px; padding:9px 14px;
-  color:var(--ink); font-size:14px; box-shadow:none; min-width:0; }
-.tw-ctrlbar .products-sort-order .select-title:hover{ border-color:var(--accent); }
 /* THE OPEN STATE was never dressed. Only the closed pill had been: click it and
    bootstrap's own panel came up on classic's #f6f6f6 ground with #232323 text,
    16px rows, no hover, and — worst of the four — nothing at all to say which
@@ -4347,14 +4439,6 @@ body.lang-rtl .tw-fav.is-open .tw-fav__panel{ transform:translateX(0); }
   background:var(--orange-tint); color:var(--accent-deep); text-decoration:none; }
 .products-sort-order.dropdown .dropdown-menu .select-list.current{
   background:var(--line-2); color:var(--ink); font-weight:600; }
-.tw-ctrlbar__filters{ display:inline-flex; align-items:center; gap:8px;
-  background:#fff; border:1px solid var(--line); border-radius:100px; padding:9px 16px;
-  color:var(--ink); font-size:14px; font-weight:600; line-height:1; cursor:pointer;
-  box-shadow:none; text-transform:none; letter-spacing:0;
-  transition:border-color .25s var(--ease), background .25s var(--ease), color .25s var(--ease); }
-.tw-ctrlbar__filters:hover,.tw-ctrlbar__filters:focus{ border-color:var(--accent); background:var(--orange-tint); color:var(--accent-deep); }
-.tw-ctrlbar__filters .tw-ctrlbar__ico{ color:currentColor; }
-.tw-ctrlbar__showing{ flex:1 0 100%; color:var(--muted); font-size:13px; text-align:center; }
 
 /* From 768px up — classic's own drawer owns everything below, so this is
    exactly where our collapse takes over. The button hides the sidebar and the
@@ -6046,37 +6130,6 @@ html[dir="rtl"] .tw-medals--card .tw-medal__name { font-size: 11.5px; }
   #js-product-list-header .tw-cat-hero--card .tw-cat-hero__desc p{ font-size:14.5px; }
 }
 
-/* ---- 4 · one header row above the products ----
-   Start side: the category's name in the heading face, the count under it.
-   End side: « Trier par » + its pill, then « Masquer les filtres ». The same
-   flex row as before (#js-product-list-top.tw-ctrlbar), so its border and its
-   spacing hold; what changes is what each half carries. */
-#js-product-list-top.tw-ctrlbar{ align-items:flex-end; }
-.tw-ctrlbar__head{ display:flex; flex-direction:column; gap:.2rem; min-width:0; }
-#main .tw-ctrlbar__title{ margin:0; font-family:var(--font-head); font-weight:600;
-  font-size:clamp(24px,2.3vw,32px); line-height:1.1; color:var(--ink);
-  text-transform:none; letter-spacing:-.005em; }
-.tw-ctrlbar__head .tw-ctrlbar__count{ margin:0; color:var(--muted); font-size:14px; font-weight:500; }
-/* classic's sort-orders.tpl prints a label and a dropdown as two bootstrap
-   columns; side by side in a flex pair they read « Trier par : [Pertinence] ». */
-.tw-ctrlbar__sort{ display:flex; align-items:center; gap:10px; }
-.tw-ctrlbar__sort .sort-by{ float:none; width:auto; max-width:none; flex:none; padding:0; margin:0;
-  color:var(--muted); font-size:14px; white-space:nowrap; }
-.tw-ctrlbar__tools{ flex-wrap:nowrap; }
-
-/* Phone: name and count first, the two controls under them sharing one line. */
-@media (max-width:767px){
-  #js-product-list-top.tw-ctrlbar{ flex-direction:column; align-items:stretch; gap:12px; }
-  .tw-ctrlbar__tools{ margin-inline-start:0; justify-content:space-between; gap:10px; }
-  .tw-ctrlbar__sort{ min-width:0; flex:1 1 auto; }
-  .tw-ctrlbar__sort .products-sort-order{ flex:1 1 auto; min-width:0; float:none; }
-  .tw-ctrlbar .products-sort-order .select-title{ width:100%; justify-content:space-between;
-    white-space:nowrap; }
-  /* classic gives the mobile filter button the full row (width:100%); here it
-     shares the row with the sort pill */
-  #js-product-list-top #search_filter_toggler.tw-ctrlbar__filters{ flex:none; width:auto; }
-}
-
 /* ---- 4 · facets as accordions ----
    The title is a <button> now (facets.tpl); the list carries `hidden` when
    closed, and that attribute must win over every display rule written for the
@@ -6138,11 +6191,11 @@ html[dir="rtl"] .tw-medals--card .tw-medal__name { font-size: 11.5px; }
 #js-active-search-filters.hide{ display:none; }
 .tw-chips__list{ display:flex; flex-wrap:wrap; gap:8px; margin:0; padding:0; list-style:none; flex:1 1 auto; min-width:0; }
 .active_filters .tw-chips__item.filter-block{ margin:0; padding:0; background:none; border-radius:0; box-shadow:none; }
-#main .tw-chip{ display:inline-flex; align-items:center; gap:8px; padding:7px 12px 7px 14px;
+#js-active-search-filters .tw-chip{ display:inline-flex; align-items:center; gap:8px; padding:7px 12px 7px 14px;
   background:var(--cream); border:1px solid var(--line); border-radius:100px;
   color:var(--ink); font-size:13.5px; line-height:1.2; text-decoration:none;
   transition:border-color .2s var(--ease), background .2s var(--ease); }
-#main .tw-chip:hover,#main .tw-chip:focus{ border-color:var(--accent); background:var(--orange-tint); color:var(--ink); }
+#js-active-search-filters .tw-chip:hover,#js-active-search-filters .tw-chip:focus{ border-color:var(--accent); background:var(--orange-tint); color:var(--ink); }
 .tw-chip__x{ width:13px; height:13px; flex:none; color:var(--ink); }
 #main .tw-chips__clear{ margin-inline-start:auto; padding:0; background:none; border:0; cursor:pointer;
   color:var(--accent-deep); font-size:14px; font-weight:600; text-decoration:underline; text-underline-offset:3px; }
@@ -6623,31 +6676,6 @@ body.tw-drawer-ready #wrapper #left-column .tw-facet{ scroll-margin-top:8px; }
 /* The breadcrumb no longer captions a column: back to a plain line. */
 body#category.tw-drawer-ready .breadcrumb{ width:auto; margin-inline-start:0; padding-inline:0; text-align:start; }
 
-/* ---- the quick row: « Tous les filtres » then one chip per filter ---- */
-.tw-qf{ flex:1 0 100%; order:5; display:flex; align-items:center; gap:8px; min-width:0; }
-.tw-qf__chips{ display:flex; gap:8px; min-width:0; overflow-x:auto; scrollbar-width:none; padding:2px; }
-.tw-qf__chips::-webkit-scrollbar{ display:none; }
-.tw-qf__all,.tw-qf__chip{ flex:none; display:inline-flex; align-items:center; gap:7px; min-height:40px;
-  padding:0 16px; border:1px solid var(--field, #958a7f); border-radius:100px; background:#fff; color:var(--ink);
-  font-size:14px; font-weight:600; line-height:1; white-space:nowrap; cursor:pointer;
-  transition:border-color .2s var(--ease), background .2s var(--ease); }
-.tw-qf__all:hover,.tw-qf__chip:hover{ border-color:var(--ink); background:var(--line-2); }
-:is(.tw-qf__all,.tw-qf__chip):focus-visible{ outline:2px solid var(--accent-ink); outline-offset:2px; }
-.tw-qf__chip.is-active{ border-color:var(--ink); background:var(--orange-tint); }
-.tw-qf__ico{ width:18px; height:18px; flex:none; }
-.tw-qf__chev{ width:15px; height:15px; flex:none; color:var(--muted); }
-.tw-qf__n{ min-width:20px; height:20px; padding:0 6px; border-radius:100px; background:var(--ink); color:#fff;
-  font-size:12px; line-height:20px; text-align:center; }
-.tw-qf__n[hidden]{ display:none; }
-/* Before the script runs (or without it) the chips are empty and the button
-   has no drawer to open: neither is drawn. */
-body:not(.tw-drawer-ready) .tw-qf{ display:none; }
-
-@media (max-width:767px){
-  .tw-ctrlbar__sort .sort-by{ display:none; }
-  .tw-qf{ order:0; }
-  .tw-qf__all,.tw-qf__chip{ padding:0 13px; }
-}
 /* One look at every width: below 768px classic still styles the facets for
    its own full-screen mode (capitals, 20px rows, hairlines). In the drawer the
    panel is the same at every width, and facets are parted by one line.
