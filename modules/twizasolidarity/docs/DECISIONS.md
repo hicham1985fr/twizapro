@@ -10174,3 +10174,60 @@ search suggestions, but that drawer applies each filter on click.
      The search page, which has no facets, keeps the count and the sort
      without a button or chips. Three twizatags assertions follow the new
      words; all 7 module suites pass.
+- **Step 4 — « Tous les filtres »** (accepted and live, 2026-10-13):
+  1. **The dialog.** #left-column, which ps_facetedsearch fills and swaps
+     by id, is still the container. Moving the facets elsewhere would fight
+     the module. It is a role="dialog" + aria-modal:
+     - 480px from the start side (the right in Arabic), the whole width
+       under 640px, 250ms ease-out;
+     - a 40% scrim, the page locked;
+     - the « × » is white on the scrim beside the drawer from 640px, and in
+       the head below;
+     - head: « Filtres » (24px) + « Réinitialiser » (a grey pill); foot: a
+       black pill, « Afficher les résultats (N créations) » / « عرض النتائج
+       (N) », number-neutral in Arabic;
+     - Escape, a focus trap, and the focus back on the opener.
+  2. **Every section open:** the 2026-10-02 accordion is gone. Long lists
+     show six values and « Voir plus », remembered across swaps; the find
+     box stays. The module's « extras » facet reads « Options », since
+     « Sélections » is the categories menu's entry now.
+  3. **« Catégories » is a tree of links:** « Toutes les catégories » (the
+     Marketplace), the way up, this category in bold, its children.
+     - It is read from a JSON island `#tw-catnav` that products-top.tpl
+       prints from `$breadcrumb` and `$subcategories`, with the root's
+       address and a `root` flag. The breadcrumb skips the Marketplace
+       level, so the address and flag are needed.
+     - The module's category checkboxes and a shelf's sibling block
+       (ADR-326) are not drawn beside it in the drawer.
+     - **Behaviour change:** on a collection, its shelves are now opened as
+       pages rather than ticked as filters, as the brief asks.
+  4. **The price:** « En dirhams, livraison gratuite » (delivery is free, so
+     « hors livraison » would say nothing), a two-handle slider (two range
+     inputs over one painted track), min and max boxes prefixed DH,
+     « Appliquer ». The jQuery UI slider and the 2026-10-12 ranges are gone.
+  5. **A change is pending.**
+     - A ticked value, a link, a price, or « Réinitialiser » makes the
+       drawer fetch that state the way the module's own ajax does (the
+       address + `from-xhr`).
+     - It swaps in the facets it answers, so the next choice composes with
+       this one, and counts it. Dragging the slider waits 300ms.
+     - Capture-phase listeners keep the module's own change and link
+       handlers from ever seeing a change made in the drawer.
+     - Only « Afficher les résultats » applies it, through `updateFacets`,
+       so the grid, the URL and the history are the module's, and the chips
+       follow. Closing otherwise puts the facets back as they were.
+  6. **Removed:** `filterDrawer` (2026-10-12), `facetAccordion` and
+     `facetLogic`, with their CSS (the « FILTERS AS ON ETSY » and « FILTERS'
+     LOGIC » blocks).
+  7. **Measured** on Terroir in FR and AR at 1440 and 375px:
+     - Couscous pending → 38, + Dattes → 44, the grid still at 216;
+     - Escape → nothing ticked, grid 216, focus on « Tous les filtres »;
+     - Couscous applied → `?q=Type-Couscous`, grid 38, chip « Couscous »;
+     - 50–150 DH → 3 pending, then `…/Prix-Dh-50-80` (the maximum caps at
+       the highest price), grid 3;
+     - « Réinitialiser » → 216 pending, applied → clean URL.
+
+     Each checkbox is level with its label (measured to the pixel), the
+     phone has the drawer full width with « × » in its head, and axe-core
+     finds no violation. Ten twizatags assertions now describe this drawer;
+     all 7 module suites pass.
