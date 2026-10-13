@@ -870,6 +870,13 @@ $r->test('1025. The catalogue pages follow the mockup — a trail without the in
     $r->assert(strpos($fd, "col.setAttribute('role', 'region')") !== false && strpos($fd, "'aria-modal'") === false
         && strpos($fd, "body.classList.toggle('tw-filters-open', open)") !== false && strpos($fd, "var open = false;") !== false,
         'the filters are part of the page — a region under the bar, hidden until « Tous les filtres », never a modal window');
+    /* the search page review (2026-10-13): three faults found on category pages too */
+    $r->assert(strpos($fd, "history.replaceState({ current_url: location.href }, '', location.href)") !== false && strpos($fd, '!history.state') !== false,
+        '« Précédent » after a filter comes back to the page as it first came (classic reloads a state\'s current_url; the first entry had none)');
+    $r->assert(strpos($fd, "document.addEventListener('focusin'") !== false && strpos($fd, 'function refocus()') !== false
+        && strpos($fd, 'paintPrices(); place(); refocus(); }') !== false && strpos($fd, 'target.focus({ preventScroll: true })') !== false,
+        'the keyboard focus stays on the value just ticked when the module redraws the filters');
+    $r->assert(strpos($fd, 'cats.hidden = !nav;') !== false, 'no empty « Catégories » region where there is no tree (the search page)');
     $drawerCss = $read(twiza_theme_dir() . '/twiza/assets/css/twiza.4.css');
     $r->assert(strpos($js, "body.classList.add('tw-drawer-ready')") !== false
         && strpos($drawerCss, "body:not(.tw-drawer-ready) .tw-tb__all,\nbody:not(.tw-drawer-ready) .tw-tb__chips{ display:none; }") !== false,   /* ADR-340 step 3 */
