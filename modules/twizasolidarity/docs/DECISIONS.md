@@ -10125,3 +10125,52 @@ search suggestions, but that drawer applies each filter on click.
 
      Two tests (twizatags, twizasupertags) followed the bar from its row
      into the menu; all 7 module suites pass.
+- **Step 3 — the bar above the products** (accepted and live, 2026-10-13):
+  1. `products-top.tpl` shows the category's name, then ONE row:
+     - « ⚙ Tous les filtres », a #F1F1F1 pill with the number of active
+       filters;
+     - the quick chips;
+     - « N créations » with an « i » whose tooltip says delivery is free
+       across Morocco, cash on delivery (the owner's decision: a fact, not
+       a filter);
+     - « Trier par : Le plus pertinent ▾ » as words.
+
+     Below 768px the count and the sort take a second line.
+  2. **The chips are real filters, applied at once** (`custom.4.js` ▸
+     `quickChips`).
+     - **Which ones:** under 200 DH (592 of 906 on the Marketplace);
+       « En promotion » when the module's extras facet has a discounted
+       product (3 today); then the listing's own facet values (Type,
+       Matière, Technique, Style, Origine…). For these, two per facet, at
+       least 3 products each, the most held first, 10 at most.
+     - **Active filters:** every one comes first, as a dark chip with « × »
+       that takes it off.
+     - **How:** they are built from #search_filters, the only place the
+       facets exist on the page. Each sends the value's own address through
+       ps_facetedsearch's `updateFacets`, so the ajax, the URL and the
+       history are the module's.
+     - **The row** scrolls sideways, with a mask fade and arrows at the end
+       that hides more (mirrored in Arabic).
+     - The private-use glyph of the checkbox icon (U+E5CA) is stripped from
+       the labels.
+  3. **Removed or not drawn:**
+     - the 2026-10-12 chips that opened the drawer at a facet, with their
+       code (`chips()`, `openFacet`);
+     - the « active filters » row above the grid, which said the same thing
+       twice;
+     - the old bar's CSS in three places.
+     - Without the script, the button and the empty row are not drawn.
+  4. **The sort** uses the spec's words, « Le plus pertinent », « Prix
+     croissant / décroissant », « Plus récents ». « Meilleures ventes » is
+     kept because it rests on real sales; « Meilleures notes » does not
+     exist (no reviews).
+  5. **Measured** in FR and AR at 1440, 768 and 375px:
+     - apply « Traditionnel » → 217 creations, URL `?q=Style-Traditionnel`,
+       badge 1;
+     - « × » → 906, URL clean;
+     - « Moins de 200 DH » → 592, every price shown ≤ 200;
+     - no horizontal scroll; axe-core: no violation.
+
+     The search page, which has no facets, keeps the count and the sort
+     without a button or chips. Three twizatags assertions follow the new
+     words; all 7 module suites pass.
