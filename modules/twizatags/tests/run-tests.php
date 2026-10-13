@@ -836,7 +836,7 @@ $r->test('1025. The catalogue pages follow the mockup — a trail without the in
         'the drawer is a modal dialog: labelled, Escape closes it, Tab stays inside');
     $drawerCss = $read(twiza_theme_dir() . '/twiza/assets/css/twiza.4.css');
     $r->assert(strpos($js, "body.classList.add('tw-drawer-ready')") !== false
-        && strpos($drawerCss, 'body:not(.tw-drawer-ready) .tw-qf{ display:none; }') !== false,
+        && strpos($drawerCss, "body:not(.tw-drawer-ready) .tw-tb__all,\nbody:not(.tw-drawer-ready) .tw-tb__chips{ display:none; }") !== false,   /* ADR-340 step 3 */
         'without the script the column stays a column and no dead chip is drawn');
     $top = $read(twiza_theme_dir() . '/twiza/templates/catalog/_partials/products-top.tpl');
     $r->assert(strpos($top, 'id="tw_filters_open"') !== false && strpos($top, 'id="search_filter_toggler"') === false,
@@ -845,8 +845,9 @@ $r->test('1025. The catalogue pages follow the mockup — a trail without the in
         $r->assert(strpos($top, $label) !== false, 'the drawer says « ' . $label . ' »');
     }
     $sort = $read(twiza_theme_dir() . '/twiza/templates/catalog/_partials/sort-orders.tpl');
-    foreach (['Pertinence', 'Prix le plus bas', 'Prix le plus élevé', 'Plus récents', 'Meilleures ventes',
-              'الأكثر صلة', 'السعر: من الأقل', 'السعر: من الأعلى', 'الأحدث', 'الأكثر مبيعاً'] as $label) {
+    /* the spec's words since ADR-340 step 3 (2026-10-13) */
+    foreach (['Le plus pertinent', 'Prix croissant', 'Prix décroissant', 'Plus récents', 'Meilleures ventes',
+              'الأكثر صلة', 'السعر تصاعديًا', 'السعر تنازليًا', 'الأحدث', 'الأكثر مبيعاً'] as $label) {
         $r->assert(strpos($sort, $label) !== false, 'the sort offers « ' . $label . ' »');
     }
     $r->assert(strpos($sort, 'product.date_add.desc') !== false && strpos($sort, "'reference") === false,
