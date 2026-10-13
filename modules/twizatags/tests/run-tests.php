@@ -782,13 +782,15 @@ $r->test('1025. The catalogue pages follow the mockup — a trail without the in
 
     $facets = $read(twiza_theme_dir() . '/twiza/modules/ps_facetedsearch/views/templates/front/catalog/facets.tpl');
     $js = (string) file_get_contents(twiza_theme_dir() . '/twiza/assets/js/custom.4.js');
-    $r->assert(strpos($facets, '<button type="button" class="tw-facet__toggle"') !== false
-        && strpos($facets, 'aria-expanded="{if $twFacetOpen}true{else}false{/if}"') !== false
-        && strpos($facets, 'aria-controls="facet_{$_expand_id}"') !== false,
-        'each facet title is a button with aria-expanded and aria-controls');
+    /* ADR-340 step 4: every section open, as on Etsy — a title the list is
+       labelled by, never a list hidden behind a button */
+    $r->assert(strpos($facets, '<h3 class="tw-facet__title" id="facet_h_{$_expand_id}">') !== false
+        && substr_count($facets, 'aria-labelledby="facet_h_{$_expand_id}"') === 3
+        && strpos($facets, '{if !$twFacetOpen} hidden{/if}') === false,
+        'each facet is always open, its list labelled by its title');
     $r->assert(strpos($noComments($facets), 'data-toggle="collapse"') === false, 'bootstrap\'s collapse no longer fights the theme for it');
-    $r->assert(strpos($facets, '(!$_collapse || ($smarty.foreach.twFacets.index + $twOpenOffset) < 3)') !== false,
-        'open at rest: the first three, and any facet holding an active value');
+    $r->assert(strpos($facets, '<section class="facet clearfix tw-facet is-open{if !$_collapse} has-active{/if}"') !== false,
+        'every facet is open (ADR-340), and one holding an active value is still marked so');
 
     /* The owner, the same day: « لا أنسى أني أريد نفس الفلتر الذي جاء في الصورة ». */
     $r->assert(strpos($facets, '{foreach from=[0,1,2,3,4,5,6,7,8,9] item=twRank}') !== false,
@@ -811,8 +813,11 @@ $r->test('1025. The catalogue pages follow the mockup — a trail without the in
         'only the visible title is renamed: data-name keeps the label the filter URLs are built from');
     $r->assert(strpos($facets, '$ts_shelf_strip') !== false && strpos($facets, 'tw-facet--shelves') !== false,
         'a shelf ticks itself among its siblings, from the strip\'s own list');
-    $r->assert(strpos($js, 'function keepShelves()') !== false,
-        'and the block is put back after a re-render, which has no module variable');
+    /* ADR-340 step 4 (2026-10-13): in the drawer, « Catégories » is a tree of
+       links (the way up, this one, its children) — the shelf block and the
+       category boxes are not drawn beside it */
+    $r->assert(strpos($js, "col.classList.toggle('has-dcat', !!nav)") !== false && strpos($js, "document.getElementById('tw-catnav')") !== false,
+        'and in the drawer a tree of links takes its place, read from the bar\'s own JSON');
     $r->assert(strpos($facets, '{if $displayedFacets|count || $activeFilters|count}') !== false,
         'the panel and its reset stay while a filter is active, even with no facet left to offer');
 
@@ -823,8 +828,9 @@ $r->test('1025. The catalogue pages follow the mockup — a trail without the in
     $r->assert(strpos($chips, 'Tout effacer') !== false && strpos($chips, 'مسح الكل') !== false,
         '« Tout effacer » / « مسح الكل »');
 
-    $r->assert(preg_match('~function facetAccordion\(\).*?document\.addEventListener\(\'click\'.*?prestashop\.on\(\'updateProductList\'~s', $js) === 1,
-        'the accordion clicks by delegation and restores the visitor\'s choices after each re-render');
+    $r->assert(preg_match('~function filterDrawer\(\).*?addEventListener\(\'change\'.*?stopPropagation\(\);\s*go\(~s', $js) === 1
+        && strpos($js, "window.prestashop.emit('updateFacets', url);") !== false,
+        'a change in the drawer is PENDING: the module never sees it until « Afficher les résultats » sends it');
     /* 2026-10-12 — the filters as on Etsy (owner, Marketplace step 2): the
        column became a drawer opened from « Tous les filtres » and from quick
        chips. Its button and chips are replaced with #js-product-list-top at
@@ -841,7 +847,7 @@ $r->test('1025. The catalogue pages follow the mockup — a trail without the in
     $top = $read(twiza_theme_dir() . '/twiza/templates/catalog/_partials/products-top.tpl');
     $r->assert(strpos($top, 'id="tw_filters_open"') !== false && strpos($top, 'id="search_filter_toggler"') === false,
         'the drawer button is not classic\'s toggler, whose script would hide the listing on a phone');
-    foreach (['Tous les filtres', 'كل عوامل التصفية', 'Voir les résultats (%n%)', 'عرض النتائج (%n%)'] as $label) {
+    foreach (['Tous les filtres', 'كل عوامل التصفية', 'Afficher les résultats (%n% créations)', 'عرض النتائج (%n%)', 'Réinitialiser', 'Toutes les catégories'] as $label) {
         $r->assert(strpos($top, $label) !== false, 'the drawer says « ' . $label . ' »');
     }
     $sort = $read(twiza_theme_dir() . '/twiza/templates/catalog/_partials/sort-orders.tpl');
@@ -857,12 +863,12 @@ $r->test('1025. The catalogue pages follow the mockup — a trail without the in
        ranges and a typed min / max — sent the way the module's slider sends
        it, so its ajax and its URL stay the module's. */
     foreach (['Voir plus (', 'عرض المزيد (', 'Voir moins', 'عرض أقل', 'Chercher dans', 'ابحث في',
-              'Tous les prix', 'كل الأسعار', 'Moins de 100 Dh', 'أقل من 100 د.م.', 'Plus de 1 000 Dh', 'أكثر من 1000 د.م.'] as $label) {
+              'Prix minimum', 'أدنى سعر', 'Appliquer', 'تطبيق', 'En dirhams, livraison gratuite', 'بالدرهم، والتوصيل مجاني'] as $label) {
         $r->assert(strpos($facets, $label) !== false, 'the panel says « ' . $label . ' »');
     }
     $r->assert(strpos($facets, '{if $twIdx > 6 && !$filter.active} class="tw-facet__extra"{/if}') !== false,
         'a ticked value is never folded behind « Voir plus »');
-    $r->assert(preg_match('~function facetLogic\(\).*?data-slider-encoded-url.*?updateFacets.*?prestashop\.on\(\'updateProductList\'~s', $js) === 1,
+    $r->assert(preg_match('~function filterDrawer\(\).*?data-slider-encoded-url.*?updateFacets.*?prestashop\.on\(\'updateProductList\'.*?restoreMore\(\)~s', $js) === 1,
         'the price is sent as the slider sends it, and « Voir plus » survives a re-render');
     $r->assert(strpos($drawerCss, 'body:not(.tw-drawer-ready) :is(.tw-facet__find,.tw-facet__more,.tw-price){ display:none; }') !== false,
         'without the script every value shows and the slider stays');
