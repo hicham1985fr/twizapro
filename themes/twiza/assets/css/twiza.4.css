@@ -1587,6 +1587,10 @@ label,.form-control-label{ color:var(--ink); }
 #product .product-add-to-cart{ border-top:1px solid var(--line); border-bottom:1px solid var(--line); padding:22px 0; margin:22px 0; }
 #product .product-add-to-cart .add-to-cart{ padding:14px 32px; font-size:15px; border-radius:100px; }
 #product .product-add-to-cart .add-to-cart .material-icons{ vertical-align:middle; }
+/* 2026-10-13 (ADR-340 review): the quantity, « Ajouter au panier » and the
+   favourites heart share one row; in a 322px column (a 768px window) the
+   heart ran 9px past the screen. The row wraps instead. */
+#product .product-add-to-cart .product-quantity{ flex-wrap:wrap; row-gap:12px; }
 #product .product-quantity .qty .bootstrap-touchspin,#product .product-quantity #quantity_wanted,#product .product-quantity .input-group{ border-radius:10px; }
 #product .product-quantity .input-group-btn-vertical .btn{ border:1px solid var(--line); background:#fff; }
 
