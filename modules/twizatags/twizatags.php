@@ -40,6 +40,7 @@ use Twiza\Tags\Domain\FacetQuery;
 use Twiza\Tags\Domain\ShelfMap;
 use Twiza\Tags\Infrastructure\CollectionSearchProvider;
 use Twiza\Tags\Infrastructure\CollectionTypesRepository;
+use Twiza\Tags\Infrastructure\FacetedCollectionSearchProvider;
 use Twiza\Tags\Infrastructure\FacetCache;
 use Twiza\Tags\Infrastructure\MergedCollections;
 use Twiza\Tags\Infrastructure\TagRepository;
@@ -312,12 +313,19 @@ class TwizaTags extends Module
             return null;
         }
 
-        return new CollectionSearchProvider(
+        $filters = $this->filtersProvider($query);
+        $search = new CollectionSearchProvider(
             new \PrestaShop\PrestaShop\Adapter\Search\SearchProductSearchProvider($this->context->getTranslator()),
             new TagRepository(),
             max(0, (int) Tools::getValue(CollectionSearchProvider::PARAM)),
-            $this->filtersProvider($query)
+            $filters
         );
+
+        /* With filters, ps_facetedsearch draws them (the theme's facets.tpl),
+           not the core's fallback markup. */
+        return $filters instanceof \PrestaShop\PrestaShop\Core\Product\Search\FacetsRendererInterface
+            ? new FacetedCollectionSearchProvider($search, $filters)
+            : $search;
     }
 
     /**
