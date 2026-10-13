@@ -10264,3 +10264,9 @@ search suggestions, but that drawer applies each filter on click.
   4. **The brief's final recap** (files, manual test list, limits) is
      `modules/twizasolidarity/docs/RECAP-ADR-340.md`. All 7 module suites
      pass. Nothing went to twiza.ma.
+- **Owner decision, 2026-10-13:** « أبقِ الرفوف روابط كما هي ». A
+  collection's shelves (ADR-326) stay LINKS in the filters drawer's
+  « Catégories » tree, opening each shelf as a page. They are not to be
+  brought back as boxes ticked inside the collection. ADR-326's ShelfMap and
+  its « Catégories » facet are unchanged on the server; only the drawer
+  draws the tree instead of the boxes.
