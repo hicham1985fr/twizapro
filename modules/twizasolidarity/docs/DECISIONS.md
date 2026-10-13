@@ -10343,3 +10343,57 @@ search suggestions, but that drawer applies each filter on click.
      - a value applies at once (216 → 38 / 6), and the column stays open;
      - no horizontal scroll; axe-core: no violation; all 7 module suites
        pass.
+- **Owner, 2026-10-13 — the filters on the search results page too**
+  (« يجب أن يظهر الفلتر في صفحة نتائج البحث أيضا »). Done in four approved
+  steps.
+  1. **A filter set for the search page.** ps_facetedsearch 4.0.0 filters a
+     search (« experimental ») only when a set is attached to its `search`
+     controller (layered_category, id_category 0); none was.
+     - `../twiza-tools/search-facets.php up` copies the Marketplace's set
+       (Type, Style, Matière, Technique, Origine, Catégorie, Options,
+       Prix); `down` removes it, and the search is the core's again.
+     - **Relevance would have been lost:** the module finds the same
+       matches but sorts them by catalogue position, so « Le plus
+       pertinent » meant nothing. The owner chose to fix it.
+     - **twizatags 1.5.0.** Its collection search (ADR-328 §6), which
+       already wrapped the core search:
+       - now wraps ps_facetedsearch's provider when the search page has a
+         set;
+       - puts the matches back in the order PrestaShop's own search ranks
+         them when the sort is « position »;
+       - hands on the facets.
+     - **Hook order:** twizatags answers `productSearchProvider` first
+       (position 1), because the first provider returned is the one used.
+     - **Measured on 9 words** in FR and AR, for every sort and page, with
+       the collection chips: the same counts and the same order as before.
+     - **Five products that never were in the module's price index**
+       (1248, 1250, 1256, 1257, 1260) were indexed with
+       `indexProductPrices`. Every price sort and price filter had been
+       dropping them, on the category pages too.
+  2. **The search page takes the left-column layout**
+     (`theme.yml` and `config/themes/twiza/shop1.json`). The filters
+     behave as on a category: hidden until « Tous les filtres », then
+     opening under the bar.
+     - **Theme markup:** PrestaShop draws filters with the provider's own
+       templates only when the provider is a `FacetsRendererInterface`;
+       otherwise it draws classic's markup.
+       `FacetedCollectionSearchProvider` therefore hands the drawing to
+       ps_facetedsearch, and so to the theme's facets.tpl.
+     - **Catégorie is a ticked filter here, not a tree of links:** a
+       search has no category to branch from.
+     - **No empty region:** the « Catégories » region is hidden where there
+       is no tree (axe: aria-prohibited-attr).
+  3. **Review.** 22 searches (misspellings, Arabic forms, nothing found,
+     empty) gave the same results with the filters on and off. Chips, page
+     2 and a filter chosen from page 2 work. Two faults were found that
+     category pages had too, and both are fixed in custom.4.js:
+     - **« Précédent » after a filter** changed the address but not the
+       products. Classic reloads a history entry's `current_url`, and the
+       first entry had no state; it now gets one.
+     - **The keyboard focus fell to the page** when the module redrew the
+       filters. It now returns to the same value, found by its section and
+       its words, since the ids are drawn at random.
+  4. **Checks:** FR and AR at 1440, 1024, 768 and 375px, with no
+     horizontal scroll, no JS error and no axe violation. The search page
+     responds in 0.47–0.78 s (about +0.1 s to count the filters). All 7
+     module suites pass (twizatags 350).
