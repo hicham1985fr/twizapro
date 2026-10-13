@@ -46,7 +46,7 @@
    is active. *}
 {if $displayedFacets|count || $activeFilters|count}
   {assign var=twFsIsRTL value=($language.iso_code == 'ar')}
-  <div id="search_filters" class="tw-facets"{if $twFsIsRTL} dir="rtl"{/if}>
+  <div id="search_filters" class="tw-facets" data-clear-all="{$clear_all_link}"{if $twFsIsRTL} dir="rtl"{/if}>
 
     {block name='facets_title'}
       <div class="tw-facets__head">
@@ -106,6 +106,11 @@
           {if $twFsIsRTL}{assign var=twL value='التصنيف'}{else}{assign var=twL value='Catégorie'}{/if}
         {elseif $twFc.type == 'price'}
           {assign var=twR value=9}
+        {* the module's « extras » (on sale…): « Options », as the brief names it
+           (ADR-340) — « Sélections » is the categories menu's own entry now *}
+        {elseif $twFc.type == 'extras'}
+          {assign var=twR value=8}
+          {if $twFsIsRTL}{assign var=twL value='خيارات'}{else}{assign var=twL value='Options'}{/if}
         {elseif $twFc.type == 'feature' && in_array($twFc.label, ['Origine', 'المنشأ'])}
           {assign var=twR value=1}
           {if $twFsIsRTL}{assign var=twL value='العوالم'}{else}{assign var=twL value='Univers'}{/if}
@@ -174,21 +179,15 @@
       {foreach from=$facet.filters item="filter"}
         {if $filter.active}{assign var=_collapse value=false}{/if}
       {/foreach}
-      {* OPEN AT REST: the first three (on a family that is Catégories, Type,
-         Style), and any facet holding an active value — a ticked box must never
-         hide inside a closed panel. The visitor's own openings and closings are
-         remembered by custom.4.js ▸ facetAccordion and put back after every
-         ajax re-render, which comes through this same file. *}
-      {assign var=twFacetOpen value=(!$_collapse || ($smarty.foreach.twFacets.index + $twOpenOffset) < 3)}
-      <section class="facet clearfix tw-facet{if $twFacetOpen} is-open{/if}{if !$_collapse} has-active{/if}" data-type="{$facet.type}" data-name="{$facet.label}">
+      {* Every facet is open (ADR-340 step 4, 2026-10-13): the accordion of
+         2026-10-02 is gone, and with it the memory of what was opened. A long
+         list still shows six values and « Voir plus », and a ticked value is
+         never folded behind it. *}
+      {* ALWAYS OPEN (ADR-340 step 4, as on Etsy): no accordion — a title, then
+         the values; a long list shows six and « Voir plus ». *}
+      <section class="facet clearfix tw-facet is-open{if !$_collapse} has-active{/if}" data-type="{$facet.type}" data-name="{$facet.label}">
 
-        <h3 class="tw-facet__title">
-          <button type="button" class="tw-facet__toggle" id="facet_btn_{$_expand_id}"
-                  aria-expanded="{if $twFacetOpen}true{else}false{/if}" aria-controls="facet_{$_expand_id}">
-            <span class="h6 facet-title">{$twF.label}</span>
-            <svg class="tw-facet__chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M6 9l6 6 6-6"/></svg>
-          </button>
-        </h3>
+        <h3 class="tw-facet__title" id="facet_h_{$_expand_id}"><span class="h6 facet-title">{$twF.label}</span></h3>
 
         {if in_array($facet.widgetType, ['radio', 'checkbox'])}
           {block name='facet_item_other'}
@@ -202,7 +201,7 @@
               </div>
             {/if}
             {assign var=twIdx value=0}
-            <ul id="facet_{$_expand_id}" class="tw-facet__list{if $twShown > 6} tw-facet__list--long{/if}" aria-labelledby="facet_btn_{$_expand_id}"{if !$twFacetOpen} hidden{/if}>
+            <ul id="facet_{$_expand_id}" class="tw-facet__list{if $twShown > 6} tw-facet__list--long{/if}" aria-labelledby="facet_h_{$_expand_id}">
               {foreach from=$facet.filters key=filter_key item="filter"}
                 {if !$filter.displayed}
                   {continue}
@@ -247,7 +246,7 @@
 
         {elseif $facet.widgetType == 'dropdown'}
           {block name='facet_item_dropdown'}
-            <ul id="facet_{$_expand_id}" class="tw-facet__list" aria-labelledby="facet_btn_{$_expand_id}"{if !$twFacetOpen} hidden{/if}>
+            <ul id="facet_{$_expand_id}" class="tw-facet__list" aria-labelledby="facet_h_{$_expand_id}">
               <li>
                 <div class="col-sm-12 col-xs-12 col-md-12 facet-dropdown dropdown">
                   <a class="select-title" rel="nofollow" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
@@ -283,7 +282,7 @@
           {block name='facet_item_slider'}
             {foreach from=$facet.filters item="filter"}
               <ul id="facet_{$_expand_id}"
-                class="faceted-slider tw-facet__list" aria-labelledby="facet_btn_{$_expand_id}"{if !$twFacetOpen} hidden{/if}
+                class="faceted-slider tw-facet__list" aria-labelledby="facet_h_{$_expand_id}"
                 data-slider-min="{$facet.properties.min}"
                 data-slider-max="{$facet.properties.max}"
                 data-slider-id="{$_expand_id}"
@@ -293,42 +292,29 @@
                 data-slider-specifications="{$facet.properties.specifications|@json_encode}"
                 data-slider-encoded-url="{$filter.nextEncodedFacetsURL}"
               >
-                <li class="tw-price__slider">
-                  <p id="facet_label_{$_expand_id}">{$filter.label}</p>
-                  <div id="slider-range_{$_expand_id}"></div>
-                </li>
-                {* Etsy's price: ranges, then « Personnalisé ». custom.4.js ▸
-                   priceRanges builds the URL exactly as the module's slider
-                   does (its encoded URL + « label-unit-min-max ») and hands it
-                   to the same `updateFacets` event. The bounds follow the catalogue (2026-10-12, 906 active):
-                   389 under 100 Dh, 246 from 100 to 300, 168 from 300 to
-                   1 000, 103 above. *}
+                {* The price as on Etsy (ADR-340 step 4): a slider with two handles,
+                   a minimum and a maximum in dirhams, and « Appliquer ». In the
+                   drawer a change is PENDING until « Afficher les résultats »;
+                   custom.4.js ▸ filterDrawer builds the address exactly as the
+                   module's slider does (its encoded URL + « label-unit-min-max »). *}
                 {assign var=twPv value=$filter.value}
-                {assign var=twPmax value=$facet.properties.max|intval}
-                {if $twFsIsRTL}
-                  {assign var=twPr value=[['', '', 'كل الأسعار'], [0, 100, 'أقل من 100 د.م.'], [100, 300, 'من 100 إلى 300 د.م.'], [300, 1000, 'من 300 إلى 1000 د.م.'], [1000, $twPmax, 'أكثر من 1000 د.م.']]}
-                {else}
-                  {assign var=twPr value=[['', '', 'Tous les prix'], [0, 100, 'Moins de 100 Dh'], [100, 300, '100 à 300 Dh'], [300, 1000, '300 à 1 000 Dh'], [1000, $twPmax, 'Plus de 1 000 Dh']]}
-                {/if}
+                {assign var=twPmin value=$facet.properties.min|floor}
+                {assign var=twPmax value=$facet.properties.max|ceil}
+                {if !empty($twPv)}{assign var=twPlo value=$twPv[0]|floor}{assign var=twPhi value=$twPv[1]|ceil}{else}{assign var=twPlo value=$twPmin}{assign var=twPhi value=$twPmax}{/if}
                 <li class="tw-price">
-                  <ul class="tw-price__opts">
-                    {foreach from=$twPr item=twP}
-                      {if $twP[0] === ''}
-                        {assign var=twPon value=empty($twPv)}
-                      {else}
-                        {assign var=twPon value=(!empty($twPv) && $twPv[0]|intval == $twP[0] && $twPv[1]|intval == $twP[1])}
-                      {/if}
-                      <li><button type="button" class="tw-price__opt{if $twPon} is-on{/if}" aria-pressed="{if $twPon}true{else}false{/if}" data-min="{$twP[0]}" data-max="{$twP[1]}">{$twP[2]}</button></li>
-                    {/foreach}
-                  </ul>
+                  <p class="tw-price__note">{if $twFsIsRTL}بالدرهم، والتوصيل مجاني{else}En dirhams, livraison gratuite{/if}</p>
+                  <div class="tw-range">
+                    <input type="range" class="tw-range__lo" min="{$twPmin}" max="{$twPmax}" step="1" value="{$twPlo}" aria-label="{if $twFsIsRTL}أدنى سعر{else}Prix minimum{/if}">
+                    <input type="range" class="tw-range__hi" min="{$twPmin}" max="{$twPmax}" step="1" value="{$twPhi}" aria-label="{if $twFsIsRTL}أعلى سعر{else}Prix maximum{/if}">
+                  </div>
                   <div class="tw-price__custom">
                     <label class="tw-price__field"><span>{if $twFsIsRTL}من{else}Min{/if}</span>
-                      <input type="number" inputmode="numeric" min="0" step="1" class="tw-price__min" value="{if !empty($twPv)}{$twPv[0]|intval}{/if}"></label>
+                      <span class="tw-price__box"><span class="tw-price__cur" aria-hidden="true">{if $twFsIsRTL}د.م.{else}DH{/if}</span><input type="number" inputmode="numeric" min="{$twPmin}" max="{$twPmax}" step="1" class="tw-price__min" value="{$twPlo}"></span></label>
                     <span class="tw-price__dash" aria-hidden="true">–</span>
                     <label class="tw-price__field"><span>{if $twFsIsRTL}إلى{else}Max{/if}</span>
-                      <input type="number" inputmode="numeric" min="0" step="1" class="tw-price__max" value="{if !empty($twPv) && $twPv[1]|intval < $twPmax}{$twPv[1]|intval}{/if}"></label>
-                    <button type="button" class="tw-price__go">{if $twFsIsRTL}تطبيق{else}OK{/if}</button>
+                      <span class="tw-price__box"><span class="tw-price__cur" aria-hidden="true">{if $twFsIsRTL}د.م.{else}DH{/if}</span><input type="number" inputmode="numeric" min="{$twPmin}" max="{$twPmax}" step="1" class="tw-price__max" value="{$twPhi}"></span></label>
                   </div>
+                  <button type="button" class="tw-price__go">{if $twFsIsRTL}تطبيق{else}Appliquer{/if}</button>
                 </li>
               </ul>
             {/foreach}

@@ -26,6 +26,22 @@
 <div id="js-product-list-top" class="row products-selection tw-ctrlbar" data-total="{$twPtCount|intval}"{if $twPtIsRTL} dir="rtl"{/if}>
   {if $page.page_name == 'category' && !empty($category.name)}
     <h2 class="tw-ctrlbar__title">{$category.name}</h2>
+    {* The filters drawer's « Catégories » (ADR-340 step 4): the way up
+       (the breadcrumb, without the home page and without this category),
+       this category, and its children — as links. Read by custom.4.js ▸
+       filterDrawer; json_encode escapes « / », so no name closes the tag. *}
+    {assign var=twNavUp value=[]}
+    {if !empty($breadcrumb.links)}
+      {foreach from=$breadcrumb.links item=twBc name=twBcs}
+        {if !$smarty.foreach.twBcs.first && !$smarty.foreach.twBcs.last}{append var=twNavUp value=['name' => $twBc.title, 'url' => $twBc.url]}{/if}
+      {/foreach}
+    {/if}
+    {assign var=twNavDown value=[]}
+    {if !empty($subcategories)}
+      {foreach from=$subcategories item=twSub}{append var=twNavDown value=['name' => $twSub.name, 'url' => $twSub.url]}{/foreach}
+    {/if}
+    {assign var=twNavRoot value=$twiza_map.marketplace|default:2}
+    <script type="application/json" id="tw-catnav">{['all' => $link->getCategoryLink($twNavRoot), 'root' => ($category.id|intval == $twNavRoot|intval), 'up' => $twNavUp, 'current' => $category.name, 'down' => $twNavDown]|json_encode nofilter}</script>
   {/if}
 
   <div class="tw-tb">
@@ -33,7 +49,10 @@
       <button id="tw_filters_open" class="tw-tb__all" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="left-column"
               data-title="{if $twPtIsRTL}عوامل التصفية{else}Filtres{/if}"
               data-close="{if $twPtIsRTL}إغلاق{else}Fermer{/if}"
-              data-done="{if $twPtIsRTL}عرض النتائج (%n%){else}Voir les résultats (%n%){/if}">
+              data-done="{if $twPtIsRTL}عرض النتائج (%n%){else}Afficher les résultats (%n% créations){/if}"
+              data-reset="{if $twPtIsRTL}إعادة تعيين{else}Réinitialiser{/if}"
+              data-cats="{if $twPtIsRTL}التصنيفات{else}Catégories{/if}"
+              data-allcats="{if $twPtIsRTL}كل التصنيفات{else}Toutes les catégories{/if}">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>
         <span>{if $twPtIsRTL}كل عوامل التصفية{else}Tous les filtres{/if}</span>
         <span class="tw-tb__n" hidden></span>

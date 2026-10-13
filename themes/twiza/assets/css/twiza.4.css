@@ -6620,120 +6620,147 @@ body.tw-place-page .tw-uv-hero .tw-uv-hero__title{ margin:0; color:var(--ink); f
 }
 
 /* ============================================================
-   FILTERS AS ON ETSY (owner, 2026-10-12, Marketplace step 2)
+   « TOUS LES FILTRES » AS ON ETSY (owner, 2026-10-13, ADR-340 step 4)
    ============================================================
-   custom.4.js ▸ filterDrawer turns #left-column — the column ps_facetedsearch
-   fills — into a drawer and sets body.tw-drawer-ready. Every rule here hangs
-   off that class: without the script the column stays a column. The listing
-   takes the whole width; the drawer comes from the start side (the left in
-   French, the right in Arabic) over a scrim, above the sticky header (1000).
-   Every selector carries #wrapper: classic writes its mobile panel rules as
-   #category #left-column …, and they must lose at every width. */
+   custom.4.js ▸ filterDrawer makes #left-column — the column
+   ps_facetedsearch fills — a dialog and sets body.tw-drawer-ready; every
+   rule hangs off that class, so without the script the column stays a
+   column. 480px from the start side (the right in Arabic), the whole
+   width under 640px, 250ms ease-out, over a scrim, the page locked. Every
+   section open; the foot's black pill applies what is pending. #wrapper
+   outweighs classic's own #category #left-column rules. */
 body.tw-drawer-ready #content-wrapper{ flex:0 0 100%; max-width:100%; width:100%; }
 body.tw-drawer-ready #wrapper #left-column{
-  position:fixed; top:0; bottom:0; inset-inline-start:0; z-index:1101;
-  width:min(420px,92vw); max-width:none; flex:none; float:none; margin:0; padding:0;
-  display:flex; flex-direction:column; background:#fff;
-  box-shadow:0 0 40px -10px rgba(43,37,30,.35);
-  transform:translateX(-100%); visibility:hidden;
-  transition:transform .3s var(--ease), visibility 0s linear .3s; }
-body.tw-drawer-ready.lang-rtl #wrapper #left-column,
-html[dir="rtl"] body.tw-drawer-ready #wrapper #left-column{ transform:translateX(100%); }
-body.tw-drawer-ready.tw-drawer-open #wrapper #left-column{ transform:none; visibility:visible; transition:transform .3s var(--ease); }
+  position:fixed; inset-block:0; inset-inline-start:0; z-index:1101;
+  width:480px; max-width:100%; flex:none; float:none; margin:0; padding:0;
+  display:flex; flex-direction:column; background:#fff; color:var(--tw-x-text);
+  box-shadow:0 0 40px -10px rgba(0,0,0,.35);
+  transform:translateX(calc(-100% * var(--tw-x-dir))); visibility:hidden;
+  transition:transform .25s ease-out, visibility 0s linear .25s; }
+body.tw-drawer-ready.tw-drawer-open #wrapper #left-column{ transform:none; visibility:visible; transition:transform .25s ease-out; }
 body.tw-drawer-ready #wrapper #left-column:focus{ outline:none; }
-body.tw-drawer-open{ overflow:hidden; }
+@media (max-width:639.98px){ body.tw-drawer-ready #wrapper #left-column{ width:100%; } }
 
-.tw-drawer__scrim{ position:fixed; inset:0; z-index:1100; background:rgba(43,37,30,.45);
-  opacity:0; visibility:hidden; transition:opacity .3s var(--ease), visibility 0s linear .3s; }
-body.tw-drawer-open .tw-drawer__scrim{ opacity:1; visibility:visible; transition:opacity .3s var(--ease); }
+.tw-fd__scrim{ position:fixed; inset:0; z-index:1100; background:rgba(0,0,0,.4);
+  opacity:0; visibility:hidden; transition:opacity .25s ease-out, visibility 0s linear .25s; }
+body.tw-drawer-open .tw-fd__scrim{ opacity:1; visibility:visible; transition:opacity .25s ease-out; }
 
-.tw-drawer__head{ flex:none; display:flex; align-items:center; justify-content:space-between; gap:12px;
-  padding:16px 20px; border-bottom:1px solid var(--line); }
-.tw-drawer__title{ margin:0; font-family:var(--font-body); font-size:18px; font-weight:700; color:var(--ink); }
-.tw-drawer__close{ flex:none; width:40px; height:40px; display:inline-flex; align-items:center; justify-content:center;
-  border:0; border-radius:50%; background:transparent; color:var(--ink); cursor:pointer; }
-.tw-drawer__close:hover{ background:var(--line-2); }
-.tw-drawer__close svg{ width:20px; height:20px; }
-.tw-drawer__foot{ flex:none; padding:14px 20px; border-top:1px solid var(--line); background:#fff; }
-.tw-drawer__done{ width:100%; min-height:46px; border:0; border-radius:100px; background:var(--ink); color:#fff;
-  font-size:15px; font-weight:600; cursor:pointer; }
-.tw-drawer__done:hover{ background:#000; }
-:is(.tw-drawer__close,.tw-drawer__done):focus-visible{ outline:2px solid var(--accent-ink); outline-offset:2px; }
+/* « × »: white, on the scrim beside the drawer from 640px; in the head below */
+.tw-fd__close{ flex:none; width:44px; height:44px; display:inline-flex; align-items:center; justify-content:center;
+  border:0; border-radius:50%; background:transparent; color:var(--tw-x-text); cursor:pointer; }
+.tw-fd__close svg{ width:24px; height:24px; }
+.tw-fd__close--out{ position:fixed; top:16px; inset-inline-start:calc(480px + 16px); z-index:1102; color:#fff;
+  opacity:0; visibility:hidden; transition:opacity .25s ease-out, visibility 0s linear .25s; }
+.tw-fd__close--out:hover{ background:rgba(255,255,255,.15); }
+body.tw-drawer-open .tw-fd__close--out{ opacity:1; visibility:visible; transition:opacity .25s ease-out; }
+.tw-fd__close--in{ display:none; }
+.tw-fd__close--in:hover{ background:var(--tw-x-pill); }
+@media (max-width:639.98px){
+  .tw-fd__close--out{ display:none; }
+  .tw-fd__close--in{ display:inline-flex; }
+}
+.tw-fd__close:focus-visible{ outline:2px solid currentColor; outline-offset:2px; }
 
-/* The panel inside: no card around it any more, it scrolls between head and
-   foot, and it shows at every width (classic hides it below 768px for its
-   own full-screen mode, whose OK / clear bar is not needed here). */
+/* the head: « Filtres » and « Réinitialiser » */
+.tw-fd__head{ flex:none; display:flex; align-items:center; gap:12px; padding:20px 24px 12px; }
+.tw-fd__title{ margin:0; margin-inline-end:auto; font:700 24px/1.2 var(--font-body); color:var(--tw-x-text); }
+.tw-fd__reset{ flex:none; height:36px; padding-inline:16px; border:0; border-radius:var(--tw-x-r); background:var(--tw-x-pill);
+  color:var(--tw-x-text); font:600 14px/1 var(--font-body); cursor:pointer; }
+.tw-fd__reset:hover{ background:var(--tw-x-pill-hover); }
+
+/* the body scrolls between head and foot */
 body.tw-drawer-ready #wrapper #left-column #search_filters_wrapper,
 body.tw-drawer-ready #wrapper #left-column #search_filters_wrapper.hidden-sm-down,
 body.tw-drawer-ready #wrapper #left-column #search_filters_wrapper:has(.facet){
   display:block !important; flex:1 1 auto; min-height:0; overflow-y:auto; overscroll-behavior:contain;
-  margin:0; padding:4px 20px 20px; border:0 !important; border-radius:0; background:#fff; }
+  margin:0; padding:0 24px 24px; border:0 !important; border-radius:0; background:#fff; }
 body.tw-drawer-ready #wrapper #left-column #search_filters.tw-facets{ padding:0; }
-body.tw-drawer-ready #wrapper #left-column #search_filter_controls{ display:none !important; }
-body.tw-drawer-ready #wrapper #left-column .tw-facets .tw-facets__title{ visibility:hidden; }
-body.tw-drawer-ready #wrapper #left-column .tw-facet{ scroll-margin-top:8px; }
+body.tw-drawer-ready #wrapper #left-column #search_filters.is-busy{ opacity:.55; pointer-events:none; transition:opacity .15s; }
+body.tw-drawer-ready #wrapper #left-column #search_filter_controls,
+body.tw-drawer-ready #wrapper #left-column .tw-facets__head{ display:none !important; }
+/* « Catégories » is the tree of links above: the module's category
+   checkboxes and a shelf's sibling block are not drawn beside it */
+body.tw-drawer-ready #wrapper #left-column.has-dcat #search_filters .tw-facet[data-type="category"],
+body.tw-drawer-ready #wrapper #left-column.has-dcat #search_filters .tw-facet--shelves{ display:none; }
 
-/* The breadcrumb no longer captions a column: back to a plain line. */
-body#category.tw-drawer-ready .breadcrumb{ width:auto; margin-inline-start:0; padding-inline:0; text-align:start; }
-
-/* One look at every width: below 768px classic still styles the facets for
-   its own full-screen mode (capitals, 20px rows, hairlines). In the drawer the
-   panel is the same at every width, and facets are parted by one line.
-   #wrapper outweighs classic’s own #category #left-column #search_filters. */
-body.tw-drawer-ready #wrapper #left-column #search_filters .facet{ margin:0; padding:12px 0; border:0; border-bottom:1px solid var(--line); }
+/* sections: always open, a bold 16px title, parted by a line */
+body.tw-drawer-ready #wrapper #left-column :is(.tw-dcat, #search_filters .facet){ margin:0; padding:20px 0; border:0; border-bottom:1px solid var(--tw-x-border); }
 body.tw-drawer-ready #wrapper #left-column #search_filters .facet:last-child{ border-bottom:0; }
-body.tw-drawer-ready #wrapper #left-column #search_filters .facet .facet-title{ text-transform:none; letter-spacing:0; padding:0; }
+body.tw-drawer-ready #wrapper #left-column :is(.tw-dcat, #search_filters .facet) .tw-facet__title{ margin:0 0 10px; padding:0; }
+body.tw-drawer-ready #wrapper #left-column :is(.tw-dcat, #search_filters .facet) .facet-title{
+  display:block; margin:0; padding:0; font:700 16px/1.3 var(--font-body); color:var(--tw-x-text); text-transform:none; letter-spacing:0; }
+body.tw-drawer-ready #wrapper #left-column #search_filters .facet .tw-facet__list{ display:block; margin:0; padding:0; }
 body.tw-drawer-ready #wrapper #left-column #search_filters .facet .tw-facet__list > li{ padding:0; border:0; }
-body.tw-drawer-ready #wrapper #left-column #search_filters .facet .facet-label{ padding:5px 0; }
-#js-product-list-top{ scroll-margin-top:150px; }
+body.tw-drawer-ready #wrapper #left-column #search_filters .facet .facet-label{ display:flex; align-items:center; gap:10px; padding:5px 0; min-height:36px; }
+body.tw-drawer-ready #wrapper #left-column #search_filters .facet .facet-label a{ color:var(--tw-x-text); font-size:15px; text-decoration:none; }
+body.tw-drawer-ready #wrapper #left-column #search_filters .facet .magnitude{ color:#595959; }
 
-/* ============================================================
-   FILTERS' LOGIC AS ON ETSY (owner, 2026-10-12, Marketplace step 3)
-   ============================================================
-   Hung off body.tw-drawer-ready like the drawer: without JavaScript every
-   value shows, no button promises what nothing would do, and the price
-   slider stays. The find box and « Voir plus » sit beside the list the
-   accordion folds, so they fold with their facet (.is-open). */
+/* the box and its words on one line, the count apart from the name */
+body.tw-drawer-ready #wrapper #left-column #search_filters .facet .facet-label .custom-checkbox,
+body.tw-drawer-ready #wrapper #left-column #search_filters .facet .facet-label .custom-radio{ position:relative; top:auto; margin:0; flex:none; align-self:center; }
+body.tw-drawer-ready #wrapper #left-column #search_filters .facet .facet-label a{ display:flex; align-items:center; flex:1 1 auto; min-height:36px; padding:0; margin:0; }
+body.tw-drawer-ready #wrapper #left-column #search_filters .facet .magnitude{ margin-inline-start:6px; font-size:13px; }
+@media (max-width:639.98px){ .tw-fd__title{ flex:1 1 auto; min-width:0; font-size:21px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; } }
+
+/* « Catégories »: the way up, this one in bold, its children, indented */
+.tw-dcat__list{ list-style:none; margin:0; padding:0; }
+.tw-dcat__list > li{ padding-inline-start:calc(var(--d, 0) * 16px); }
+.tw-dcat__link{ display:block; padding:6px 0; color:var(--tw-x-text); font-size:15px; text-decoration:none; }
+a.tw-dcat__link:hover{ text-decoration:underline; color:var(--tw-x-text); }
+.tw-dcat__link.is-current{ font-weight:700; }
+
+/* « Voir plus » and the find box */
 body:not(.tw-drawer-ready) :is(.tw-facet__find,.tw-facet__more,.tw-price){ display:none; }
-.tw-facet:not(.is-open) :is(.tw-facet__find,.tw-facet__more){ display:none; }
-
 body.tw-drawer-ready .tw-facet__list--long:not(.is-more):not(.is-finding) > li.tw-facet__extra{ display:none; }
 body.tw-drawer-ready .tw-facet__list > li.tw-nomatch{ display:none; }
 body.tw-drawer-ready .tw-facet__list.is-finding ~ .tw-facet__more{ display:none; }
-
-.tw-facet__more{ margin:6px 0 2px; padding:4px 0; border:0; background:none; color:var(--ink);
+.tw-facet__more{ margin:8px 0 0; padding:4px 0; border:0; background:none; color:var(--tw-x-text);
   font-size:14px; font-weight:600; text-decoration:underline; text-underline-offset:3px; cursor:pointer; }
-.tw-facet__more:hover{ color:var(--accent-ink); }
-.tw-facet__more:focus-visible{ outline:2px solid var(--accent-ink); outline-offset:2px; }
+.tw-facet__find{ margin:0 0 8px; }
+.tw-facet__findinput{ width:100%; min-height:40px; padding:0 14px; border:1px solid #8C8C8C; border-radius:var(--tw-x-r);
+  background:#fff; color:var(--tw-x-text); font-size:14px; }
+:is(.tw-facet__more,.tw-facet__findinput,.tw-fd__reset,.tw-fd__done,.tw-price__go,.tw-dcat__link):focus-visible{ outline:2px solid var(--tw-x-text); outline-offset:2px; }
 
-.tw-facet__find{ margin:2px 0 8px; }
-.tw-facet__findinput{ width:100%; min-height:40px; padding:0 14px; border:1px solid #958a7f; border-radius:100px;
-  background:#fff; color:var(--ink); font-size:14px; }
-.tw-facet__findinput:focus{ outline:2px solid var(--accent-ink); outline-offset:1px; border-color:var(--ink); }
-
-/* Price: the slider gives way to ranges and a typed min / max. */
-body.tw-drawer-ready .faceted-slider > li.tw-price__slider{ display:none; }
-.tw-price__opts{ list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:2px; }
-.tw-price__opt{ display:flex; align-items:center; gap:10px; width:100%; padding:6px 0; border:0; background:none;
-  color:var(--muted); font-size:13.5px; text-align:start; cursor:pointer; }
-.tw-price__opt::before{ content:""; flex:none; width:18px; height:18px; border:1.5px solid #958a7f; border-radius:50%; background:#fff; }
-.tw-price__opt.is-on{ color:var(--ink); font-weight:600; }
-.tw-price__opt.is-on::before{ border-color:var(--ink); box-shadow:inset 0 0 0 4px #fff; background:var(--ink); }
-.tw-price__opt:hover{ color:var(--accent-ink); }
-.tw-price__opt:focus-visible{ outline:2px solid var(--accent-ink); outline-offset:2px; }
-.tw-price__custom{ display:flex; align-items:flex-end; gap:8px; margin-top:10px; }
-.tw-price__field{ flex:1 1 0; min-width:0; display:flex; flex-direction:column; gap:3px; margin:0; font-size:12.5px; color:var(--muted); }
-.tw-price__field input{ width:100%; min-height:40px; padding:0 10px; border:1px solid #958a7f; border-radius:10px; font-size:14px; color:var(--ink); }
-.tw-price__dash{ padding-bottom:10px; color:var(--muted); }
-.tw-price__go{ flex:none; min-height:40px; padding:0 16px; border:1px solid var(--ink); border-radius:100px; background:#fff;
-  color:var(--ink); font-size:14px; font-weight:600; cursor:pointer; }
-.tw-price__go:hover{ background:var(--ink); color:#fff; }
-/* classic's phone rules reach every <li> of the panel (#category #left-column
-   #search_filters .facet ul li: 20px rows, hairlines, centred text); the
-   price list inside the slider's <ul> is one of them. */
-body.tw-drawer-ready #wrapper #left-column #search_filters .facet .tw-price__opts > li,
+/* the price: « En dirhams », two handles, min / max, « Appliquer » */
 body.tw-drawer-ready #wrapper #left-column #search_filters .facet .faceted-slider > li{ padding:0; border:0; text-align:start; }
-.tw-price, .tw-price__field{ text-align:start; }
+.tw-price{ text-align:start; }
+.tw-price__note{ margin:-4px 0 14px; color:#595959; font-size:13.5px; }
+.tw-range{ --lo:0%; --hi:100%; position:relative; height:28px; margin:0 10px 12px; }
+.tw-range::before{ content:""; position:absolute; inset-inline:0; top:50%; height:4px; margin-top:-2px; border-radius:2px;
+  background:linear-gradient(to right, var(--tw-x-border) var(--lo), var(--tw-x-text) var(--lo), var(--tw-x-text) var(--hi), var(--tw-x-border) var(--hi)); }
+body.lang-rtl .tw-range::before{ transform:scaleX(-1); }
+.tw-range input[type="range"]{ position:absolute; inset:0; width:100%; height:28px; margin:0; background:none;
+  -webkit-appearance:none; appearance:none; pointer-events:none; }
+.tw-range input[type="range"]::-webkit-slider-runnable-track{ background:none; height:28px; }
+.tw-range input[type="range"]::-moz-range-track{ background:none; }
+.tw-range input[type="range"]::-webkit-slider-thumb{ -webkit-appearance:none; pointer-events:auto; width:24px; height:24px; margin-top:2px;
+  border:2px solid var(--tw-x-text); border-radius:50%; background:#fff; box-shadow:0 1px 4px rgba(0,0,0,.25); cursor:pointer; }
+.tw-range input[type="range"]::-moz-range-thumb{ pointer-events:auto; width:20px; height:20px; border:2px solid var(--tw-x-text);
+  border-radius:50%; background:#fff; cursor:pointer; }
+.tw-range input[type="range"]:focus-visible::-webkit-slider-thumb{ outline:2px solid var(--tw-x-text); outline-offset:2px; }
+.tw-price__custom{ display:flex; align-items:flex-end; gap:10px; }
+.tw-price__field{ flex:1 1 0; min-width:0; display:flex; flex-direction:column; gap:4px; margin:0; font-size:13px; color:#595959; }
+.tw-price__box{ display:flex; align-items:center; gap:6px; height:44px; padding-inline:12px; border:1px solid #8C8C8C; border-radius:12px; background:#fff; }
+.tw-price__box:focus-within{ border-color:var(--tw-x-text); box-shadow:0 0 0 1px var(--tw-x-text); }
+.tw-price__cur{ flex:none; color:#595959; font-size:14px; }
+.tw-price__box input{ flex:1 1 auto; min-width:0; width:100%; height:100%; padding:0; border:0; outline:0; background:transparent; color:var(--tw-x-text); font-size:15px; }
+.tw-price__dash{ padding-bottom:12px; color:#595959; }
+.tw-price__go{ margin-top:12px; height:40px; padding-inline:20px; border:0; border-radius:var(--tw-x-r); background:var(--tw-x-pill);
+  color:var(--tw-x-text); font:600 14px/1 var(--font-body); cursor:pointer; }
+.tw-price__go:hover{ background:var(--tw-x-pill-hover); }
+
+/* the foot: one black pill, « Afficher les résultats (N) » */
+.tw-fd__foot{ flex:none; padding:16px 24px; border-top:1px solid var(--tw-x-border); background:#fff; }
+.tw-fd__done{ width:100%; min-height:48px; border:0; border-radius:var(--tw-x-r); background:var(--tw-x-text); color:#fff;
+  font:600 16px/1.2 var(--font-body); cursor:pointer; }
+.tw-fd__done:hover{ background:#000; }
+
+/* The breadcrumb no longer captions a column: back to a plain line. */
+body#category.tw-drawer-ready .breadcrumb{ width:auto; margin-inline-start:0; padding-inline:0; text-align:start; }
+#js-product-list-top{ scroll-margin-top:150px; }
+@media (prefers-reduced-motion:reduce){
+  body.tw-drawer-ready #wrapper #left-column, .tw-fd__scrim, .tw-fd__close--out{ transition:none !important; }
+}
 
 /* ============================================================
    SEARCH AS ON ETSY (owner, 2026-10-12, Marketplace step 4)
@@ -6810,7 +6837,6 @@ body.tw-drawer-ready #wrapper #left-column #search_filters .facet .facet-label a
 @media (pointer:coarse){
   body.tw-drawer-ready #wrapper #left-column #search_filters .facet .facet-label,
   body.tw-drawer-ready #wrapper #left-column #search_filters .facet .facet-label a{ min-height:40px; }
-  .tw-price__opt{ min-height:40px; }
 }
 
 /* ============================================================
