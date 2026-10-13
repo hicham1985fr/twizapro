@@ -580,7 +580,7 @@ $r->test('1036. The collections stand under the header, as Etsy\'s sections — 
 
     $css = (string) file_get_contents($theme . '/assets/css/twiza.4.css');
     $r->assert(strpos($css, ':root:has(#tw-catbar){ --tw-top:calc(var(--tw-header-h) + var(--tw-catbar-h)); }') !== false
-        && strpos($css, 'body{ padding-top:var(--tw-top); }') !== false,
+        && strpos($css, 'body{ padding-top:calc(var(--tw-top) + 1px); }') !== false,   /* + the header's 1px border, 2026-10-13 */
         'the page moves down by the bar only when the bar is there');
     $r->assert(strpos($css, 'body{ padding-top:var(--tw-header-h); }') === false, 'no offset still reads the one-row height');
     $r->assert(strpos($css, '.tw-catbar__list{') !== false && strpos($css, 'overflow-x:auto') !== false, 'names that do not fit scroll sideways');
