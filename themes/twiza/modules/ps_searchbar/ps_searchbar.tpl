@@ -37,6 +37,11 @@
     <svg class="tw-search-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg>
     <input type="search" name="s" value="{$search_string}" placeholder="{$twsPlaceholder}" aria-label="{$twsLabel}"
            autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search">
+    {* 2026-10-13 — « × » empties the box, shown only while it holds text
+       (custom.4.js ▸ searchClear). *}
+    <button type="button" class="tw-search-clear" aria-label="{if $twsIsRTL}مسح البحث{else}Effacer la recherche{/if}"{if !$search_string} hidden{/if}>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M7 7l10 10M17 7 7 17"></path></svg>
+    </button>
     <button type="submit" class="tw-search-go" aria-label="{$twsLabel}">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="6.5"></circle><path d="m20 20-4-4"></path></svg>
     </button>

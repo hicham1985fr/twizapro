@@ -276,7 +276,7 @@
     /* Widening past the breakpoint hides the burger and shows the nav inline,
        so a lock left over from a narrow window would freeze a desktop page. */
     window.addEventListener('resize', function () {
-      if (window.innerWidth > 1080 && header.classList.contains('menu-open')) {
+      if (window.innerWidth >= 1024 && header.classList.contains('menu-open')) {
         header.classList.remove('menu-open');
         sync();
       }
@@ -939,8 +939,8 @@
      string is built with textContent — nothing the server sends is parsed
      as HTML. A request still in flight is cancelled by the next keystroke.
 
-     Below 1 240px the box is hidden from the bar; the magnifier button opens
-     it as a row under the header (body.tw-search-shown) and focuses it.
+     Since 2026-10-13 the box is in the header at every width (row 2 on a
+     phone), so there is no « open the search » button any more.
      --------------------------------------------------------------- */
   function searchSuggest() {
     var widget = document.getElementById('search_widget');
@@ -1094,29 +1094,34 @@
         if (o) { e.preventDefault(); window.location.href = o.href; }
       } else if (e.key === 'Escape') {
         if (!box.hidden) { e.preventDefault(); close(); }
-        else if (document.body.classList.contains('tw-search-shown')) { hideRow(); }
       }
     });
     document.addEventListener('click', function (e) {
       if (!widget.contains(e.target)) close();
     });
+  }
 
-    /* the row under the header, below 1 240px */
-    var opener = document.getElementById('tw-search-open');
-    function hideRow() {
-      document.body.classList.remove('tw-search-shown');
-      if (opener) { opener.setAttribute('aria-expanded', 'false'); opener.focus({ preventScroll: true }); }
-      close();
-    }
-    if (opener) {
-      opener.addEventListener('click', function () {
-        var show = !document.body.classList.contains('tw-search-shown');
-        if (!show) { hideRow(); return; }
-        document.body.classList.add('tw-search-shown');
-        opener.setAttribute('aria-expanded', 'true');
-        setTimeout(function () { input.focus(); }, 30);
+  /* ---------------------------------------------------------------
+     The search box's « × » (owner, 2026-10-13, header step 1): shown only
+     while the box holds text; it empties the box, says so to the
+     suggestions (an `input` event, so their list closes), and gives the
+     focus back to the box. Independent of the suggestions: it works on a
+     page where they are absent.
+     --------------------------------------------------------------- */
+  function searchClear() {
+    document.querySelectorAll('.tw-searchbar').forEach(function (w) {
+      var input = w.querySelector('input[name="s"]');
+      var clear = w.querySelector('.tw-search-clear');
+      if (!input || !clear) return;
+      function sync() { clear.hidden = input.value === ''; }
+      input.addEventListener('input', sync);
+      clear.addEventListener('click', function () {
+        input.value = '';
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+        input.focus();
       });
-    }
+      sync();
+    });
   }
 
   /* ---------------------------------------------------------------
@@ -1296,6 +1301,7 @@
     facetAccordion();
     facetLogic();
     searchSuggest();
+    searchClear();
     recentlyViewed();
     badgeFit();
   });
