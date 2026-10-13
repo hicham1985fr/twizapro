@@ -10009,3 +10009,75 @@ nothing will appear on the shop until one is verified.
   5. **Still true.** No product carries a verified ONSSA or BIO badge, so
      the shop shows no medal until one is verified. Nothing went to
      twiza.ma.
+
+### ADR-340 — The header, the categories menu and the filters as on Etsy, in approved steps
+
+Owner, 2026-10-13: a French brief, « Refonte UX du Header + Filtres de la
+page Marketplace Twiza (référence : Etsy) ». It covers:
+- a two-row header;
+- a categories menu (a push drawer on phones, a mega-menu on desktop);
+- a toolbar with quick chips;
+- a « Tous les filtres » drawer with pending changes and a live count.
+
+It is Etsy's pattern, kept in TWIZA's identity. A Step 0 audit came first.
+Already there from ADR-336 were the drawer, the chips, the sort and the
+search suggestions, but that drawer applies each filter on click.
+
+**Owner decisions (2026-10-13):**
+1. **Filters with no data, or against the model, are replaced by real
+   ones.**
+   - Personnalisable: 0 products.
+   - Meilleures notes: no reviews, stars hidden.
+   - Livraison gratuite: every carrier is free, so it is said as text.
+   - Coopérative, Top artisan, Ville d'expédition: the maker is never shown
+     and the allocator decides who supplies.
+2. **The Super Tags row** moves inside the categories menu, and the main
+   menu takes row 2.
+3. **The categories menu** shows the 12 trades and their sub-categories
+   only.
+4. **The new header** goes on every page.
+
+**Steps:**
+1. the header;
+2. the categories menu;
+3. the toolbar and chips;
+4. the filters drawer;
+5. the review.
+
+- **Step 1 — the header** (accepted and live, 2026-10-13):
+  1. `_partials/header.tpl`:
+     - **row 1:** logo; « ☰ Catégories » (a link to the Marketplace until
+       step 2); the search pill; « Se connecter » (« Mon compte » once
+       logged in); « Vendre sur Twiza » → /devenir-partenaire; a round
+       button to the other language; favourites; cart;
+     - **row 2:** ps_mainmenu, every item kept, centred, 14px, underlined
+       on hover.
+  2. **Under 1 024px:** logo + icons, then the burger beside a full-width
+     search. The burger opens the main menu as before, now with « Vendre
+     sur Twiza » and the language at its foot. The Super Tags row stays
+     under the header until step 2.
+  3. **The search pill:** 48px, a 2px #222 border, a 40px round accent
+     button, a « × » shown only while the box holds text. The suggestions
+     are unchanged. The 2026-10-12 « open search » button and its row are
+     removed with their code.
+  4. **One CSS block, « THE HEADER AS ON ETSY »,** replaces the old header
+     rules (the cart's rules kept).
+     - Tokens: `--tw-x-text` #222, `--tw-x-pill` #F1F1F1 / `-hover`
+       #E5E5E5, `--tw-x-border` #E1E1E1, `--tw-x-r` 24px.
+     - `--tw-header-h` = row 1 + row 2: 72 + 44 on desktop, 56 + 58 below
+       1 024px.
+     - Hovers are a light grey ground, not the soft orange.
+     - Logical properties only.
+  5. **Measured** in FR and AR at 375, 768, 1024 and 1440px, on the home
+     page, the Marketplace and a product page:
+     - no horizontal scroll;
+     - no two header parts overlapping;
+     - the content starting exactly under the header (body offset + the
+       1px border);
+     - axe-core: no violation.
+
+     The phone menu opens with its five items, locks the page and closes;
+     the « × » empties the box and keeps the focus. Landing-page products
+     keep hiding the header, as designed.
+  6. At exactly 1 024px the search pill is 229px wide in FR (305px in AR),
+     because row 1 carries every action there. It grows with the window.
