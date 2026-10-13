@@ -21,9 +21,9 @@
  *}
 {assign var=twSoRTL value=($language.iso_code == 'ar')}
 {if $twSoRTL}
-  {assign var=twSoNames value=['position' => 'الأكثر صلة', 'price.asc' => 'السعر: من الأقل', 'price.desc' => 'السعر: من الأعلى', 'date_add.desc' => 'الأحدث', 'sales.desc' => 'الأكثر مبيعاً']}
+  {assign var=twSoNames value=['position' => 'الأكثر صلة', 'price.asc' => 'السعر تصاعديًا', 'price.desc' => 'السعر تنازليًا', 'date_add.desc' => 'الأحدث', 'sales.desc' => 'الأكثر مبيعاً']}
 {else}
-  {assign var=twSoNames value=['position' => 'Pertinence', 'price.asc' => 'Prix le plus bas', 'price.desc' => 'Prix le plus élevé', 'date_add.desc' => 'Plus récents', 'sales.desc' => 'Meilleures ventes']}
+  {assign var=twSoNames value=['position' => 'Le plus pertinent', 'price.asc' => 'Prix croissant', 'price.desc' => 'Prix décroissant', 'date_add.desc' => 'Plus récents', 'sales.desc' => 'Meilleures ventes']}
 {/if}
 
 {assign var=twSoBy value=[]}
