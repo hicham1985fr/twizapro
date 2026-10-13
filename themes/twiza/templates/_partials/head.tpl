@@ -1,7 +1,7 @@
 {**
  * TWIZA Clair — head
  *
- * Classic's head, plus ONE inline script. It exists for a single reason: the
+ * Classic's head, plus ONE inline script. It exists for two reasons. The first: the
  * full-bleed sections break out of their container with
  * `calc(50% - 50vw + var(--sbw)/2)`, and --sbw has to hold the width of the
  * vertical scrollbar BEFORE the first paint. custom.4.js loads at the bottom of
@@ -14,6 +14,9 @@
  * though <body> is still empty when this runs.
  *
  * Keep the logic identical to sbw() in custom.4.js.
+ *
+ * The second (2026-10-13): it marks <html class="tw-js">, so the filters
+ * column — hidden until « Tous les filtres » — never flashes on load.
  *}
 {extends file='parent:_partials/head.tpl'}
 
@@ -23,6 +26,10 @@
       var d = document.documentElement;
       var w = window.innerWidth - d.clientWidth;
       d.style.setProperty('--sbw', (w > 0 && w < 40 ? w : 0) + 'px');
+      /* 2026-10-13: the filters are hidden until « Tous les filtres » (owner);
+         with a script on, they must not flash before custom.4.js runs —
+         twiza.4.css hides the column under html.tw-js until it is ready */
+      d.classList.add('tw-js');
     })();
   </script>
 {/block}
