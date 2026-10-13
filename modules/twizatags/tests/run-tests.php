@@ -844,8 +844,8 @@ $r->test('1025. The catalogue pages follow the mockup — a trail without the in
        the bar on a phone), shown and hidden by « Tous les filtres » */
     $fd = substr($js, (int) strpos($js, 'function filterDrawer()'), (int) strpos($js, 'function quickChips()') - (int) strpos($js, 'function filterDrawer()'));
     $r->assert(strpos($fd, "col.setAttribute('role', 'region')") !== false && strpos($fd, "'aria-modal'") === false
-        && strpos($fd, "body.classList.toggle('tw-filters-hidden'") !== false && strpos($fd, "body.classList.toggle('tw-filters-open')") !== false,
-        'the filters are part of the page: a region beside the products, never a modal window');
+        && strpos($fd, "body.classList.toggle('tw-filters-open', open)") !== false && strpos($fd, "var open = false;") !== false,
+        'the filters are part of the page — a region under the bar, hidden until « Tous les filtres », never a modal window');
     $drawerCss = $read(twiza_theme_dir() . '/twiza/assets/css/twiza.4.css');
     $r->assert(strpos($js, "body.classList.add('tw-drawer-ready')") !== false
         && strpos($drawerCss, "body:not(.tw-drawer-ready) .tw-tb__all,\nbody:not(.tw-drawer-ready) .tw-tb__chips{ display:none; }") !== false,   /* ADR-340 step 3 */
