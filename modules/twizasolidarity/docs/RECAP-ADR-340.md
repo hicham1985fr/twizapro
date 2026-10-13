@@ -2,6 +2,8 @@
 
 Brief du propriétaire du 2026-10-13, « Refonte UX du Header + Filtres de la page Marketplace Twiza (référence : Etsy) ». Livré en cinq étapes, chacune approuvée avant d'être lancée. C'est le motif d'Etsy appliqué à l'identité TWIZA : le logo, les couleurs et les mots restent ceux de TWIZA.
 
+**Mis à jour le 2026-10-13, après la revue.** À la demande du propriétaire, les filtres ne sont plus un tiroir par-dessus la page. Ils font partie de la page, restent masqués jusqu'à « Tous les filtres », et s'ouvrent sous la barre, comme sur la page de recherche d'Etsy. La section 4 et les tests ci-dessous décrivent ce comportement final.
+
 ## Ce qui a changé, étape par étape
 
 1. **Header** (sur toutes les pages)
@@ -18,18 +20,22 @@ Brief du propriétaire du 2026-10-13, « Refonte UX du Header + Filtres de la pa
    - **Mobile :** un tiroir de 320 px qui pousse niveau par niveau, avec le menu principal en pied.
    - **Super Tags :** ils étaient une ligne sous le header ; ils deviennent l'entrée « Sélections », et apparaissent aussi sous chaque métier qui en a.
 3. **Barre au-dessus de la grille**
-   - « ⚙ Tous les filtres », avec le nombre de filtres actifs.
+   - « ⚙ Tous les filtres », avec le nombre de filtres actifs ; il devient « Masquer les filtres » quand ils sont ouverts.
    - Des chips qui sont de **vrais filtres** appliqués tout de suite : moins de 200 DH, « En promotion », et les valeurs les plus fréquentes du listing.
    - Le nombre de créations, avec un « i » qui précise que la livraison est gratuite.
    - Le tri en mots : « Le plus pertinent ▾ ».
-4. **Tiroir « Tous les filtres »**
-   - 480 px depuis le côté de début (la droite en arabe), « × » blanc sur le voile.
+4. **Les filtres, dans la page** (comme la page de recherche d'Etsy)
+   - **Masqués à chaque chargement de page**, à toutes les largeurs, jusqu'à « Tous les filtres ». Ils ne clignotent pas au chargement.
+   - **Ils s'ouvrent sous la barre,** qui garde toute sa largeur :
+     - **à partir de 1 024 px :** une colonne de 300 px, collante, à côté de la grille (à gauche en français, à droite en arabe) ;
+     - **en dessous :** un panneau au-dessus de la grille, qui la pousse vers le bas.
+   - **Chaque choix s'applique tout de suite**, et la colonne reste ouverte pendant qu'on filtre.
+   - En tête, « Filtres » et « Réinitialiser » (visible seulement quand un filtre est actif).
    - Toutes les sections sont ouvertes :
-     - Catégories en arbre de liens ;
-     - Prix avec deux poignées, min/max et « Appliquer » ;
+     - Catégories en arbre de liens (les rayons d'une collection restent des liens, décision du propriétaire) ;
+     - Prix avec deux poignées et min/max, appliqué au relâchement, avec « Appliquer » ou avec Entrée ;
      - Options ;
-     - attributs d'artisanat avec « Voir plus ».
-   - **Les changements sont en attente :** le nombre se met à jour en direct, et seul « Afficher les résultats (N créations) » les applique. Fermer sans appliquer remet tout comme avant.
+     - attributs d'artisanat avec « Voir plus » et une recherche dans les longues listes.
 5. **Revue**
    - 5 pages × 4 largeurs × 2 langues : aucun défilement horizontal, aucun chevauchement, aucune violation axe-core.
    - Parcours entier au clavier.
@@ -40,13 +46,14 @@ Brief du propriétaire du 2026-10-13, « Refonte UX du Header + Filtres de la pa
 | Fichier | Rôle |
 |---|---|
 | `themes/twiza/templates/_partials/header.tpl` | le header à deux lignes |
+| `themes/twiza/templates/_partials/head.tpl` | marque `<html class="tw-js">`, pour que la colonne des filtres ne clignote pas au chargement |
 | `themes/twiza/templates/_partials/tw-categories.tpl` | **nouveau** — le menu Catégories (méga-menu et tiroir) |
 | `themes/twiza/modules/ps_searchbar/ps_searchbar.tpl` | le « × » de la recherche |
 | `themes/twiza/templates/catalog/_partials/products-top.tpl` | la barre au-dessus de la grille, le JSON `#tw-catnav` |
 | `themes/twiza/templates/catalog/_partials/sort-orders.tpl` | les mots du tri |
 | `themes/twiza/modules/ps_facetedsearch/…/facets.tpl` | sections toujours ouvertes, prix à deux poignées, « Options » |
-| `themes/twiza/assets/css/twiza.4.css` | blocs « HEADER / CATEGORIES MENU / BAR / TOUS LES FILTRES AS ON ETSY », jetons `--tw-x-*` |
-| `themes/twiza/assets/js/custom.4.js` | `catMenu`, `searchClear`, `quickChips`, `filterDrawer` (remplacent `mobileMenu`, `facetAccordion`, `facetLogic` et l'ancien `filterDrawer`) |
+| `themes/twiza/assets/css/twiza.4.css` | blocs « HEADER / CATEGORIES MENU / BAR AS ON ETSY » et « THE FILTERS, PART OF THE PAGE », jetons `--tw-x-*` |
+| `themes/twiza/assets/js/custom.4.js` | `catMenu`, `searchClear`, `quickChips`, `filterDrawer` (la colonne des filtres dans la page ; ils remplacent `mobileMenu`, `facetAccordion`, `facetLogic` et l'ancien tiroir) |
 | `modules/twizacontent/` 1.6.0 | `classes/TwizaCatMenu.php` (l'arbre, en cache, vidé par les hooks de catégorie), clés `univers_cat` / `families_cat` |
 | `modules/twizasupertags/` 1.6.0 | `TagPages::menuByTop` + `TagProductsQuery::headerByTop` (les tags par métier, 10 min de cache) |
 | `modules/twizatags/tests`, `modules/twizasupertags/tests` | assertions mises à jour |
@@ -69,13 +76,16 @@ Brief du propriétaire du 2026-10-13, « Refonte UX du Header + Filtres de la pa
    - la grille et l'adresse changent sans recharger ;
    - la chip devient noire avec « × », et « × » l'enlève.
 5. **« Tous les filtres » :**
-   - cocher deux valeurs : le nombre change, la grille ne bouge pas ;
-   - Échap : rien n'est appliqué ;
-   - recommencer, puis « Afficher les résultats » : la grille, l'adresse et les chips suivent ;
-   - le prix au curseur et en saisie, puis « Appliquer » ;
-   - « Réinitialiser ».
+   - à l'arrivée sur une catégorie, aucun filtre n'est visible, pas même un instant ;
+   - un clic : la colonne s'ouvre sous la barre, à côté de la grille sur ordinateur et au-dessus sur téléphone, sans que la barre bouge ;
+   - cocher une valeur : la grille, l'adresse et les chips changent tout de suite, et la colonne reste ouverte ;
+   - le prix au curseur (appliqué au relâchement) et en saisie, puis « Appliquer » ;
+   - « Réinitialiser » ;
+   - « Masquer les filtres » referme la colonne et la grille reprend toute la largeur ;
+   - une nouvelle page repart avec les filtres masqués.
 6. **Au lecteur d'écran (VoiceOver / TalkBack) :**
-   - le menu et le tiroir s'annoncent comme des dialogues ;
+   - le menu Catégories s'annonce comme un dialogue, et la colonne des filtres comme une région nommée « Filtres » ;
+   - le bouton « Tous les filtres » annonce s'il est ouvert ou fermé ;
    - les chips actives disent « Retirer le filtre : … ».
 7. **Le back-office :** vérifier que modifier, déplacer ou masquer une catégorie se reflète tout de suite dans le menu Catégories.
 
@@ -87,17 +97,19 @@ Brief du propriétaire du 2026-10-13, « Refonte UX du Header + Filtres de la pa
   - Meilleures notes : pas d'avis ;
   - Coopérative / Top artisan / Ville d'expédition : le fabricant n'est jamais montré, et l'allocateur choisit le fournisseur.
 - **Couleur** n'apparaît que si la facette « Couleur principale » est configurée pour la catégorie : 24 produits la portent aujourd'hui.
-- **Catégories du tiroir :** des liens, pas des cases. Sur une collection (ADR-326), ses rayons s'ouvrent maintenant comme des pages au lieu d'être cochés comme filtres. C'est réversible si le propriétaire préfère l'ancien comportement.
-- **Super Tags :** seuls 3 des 11 tags du header touchent un métier par leurs produits ; d'où l'entrée « Sélections » qui les montre tous. Le nom du type, « Type A », est provisoire et n'est pas affiché.
+- **Catégories dans les filtres :** des liens, pas des cases. Sur une collection (ADR-326), ses rayons s'ouvrent comme des pages au lieu d'être cochés comme filtres. Le propriétaire a confirmé ce choix le 2026-10-13.
+- **Super Tags :** seuls 3 des 11 tags du header touchent un métier par leurs produits ; d'où l'entrée « Sélections » qui les montre tous. Le type a été renommé « مختارات » / « Sélections » par le propriétaire le 2026-10-13 (il s'appelait « Type A »).
+- **Bouton des filtres :** sur Etsy, il s'appelle « Show filters » / « Hide filters ». Ici, « Tous les filtres » / « Masquer les filtres », le nom choisi par le propriétaire.
+- **Ouvert ou fermé :** l'état n'est pas retenu d'une page à l'autre ; chaque page repart masquée, comme demandé.
 - **Troisième niveau du menu :** construit, mais vide dans les données d'aujourd'hui.
 - **La page de recherche** n'a pas de facettes dans PrestaShop : on n'y voit que le nombre et le tri.
 - **À exactement 1 024 px,** la recherche fait 229 px en français : la ligne 1 porte toutes les actions.
 - **Performance :**
-  - CSS +2,0 Ko et JS +3,4 Ko compressés ;
+  - CSS +2,0 Ko et JS +2,5 Ko compressés ;
   - côté serveur, l'arbre et les tags coûtent moins de 0,5 ms par page (en cache) ;
   - les temps de réponse mesurés le 2026-10-13 (Marketplace ≈ 0,75 s, fiche produit ≈ 0,33 s) suivent la charge de l'hébergement mutualisé (load average ≈ 10 au moment de la mesure), pas ce travail.
 
 ## Défauts trouvés pendant la revue, corrigés
 
-- Dans le tiroir, après le « × » blanc (le dernier élément de la page), Tab rendait le focus à la page sous le tiroir. Le tiroir gère désormais chaque Tab lui-même : 0 sortie en 160 Tab/Maj+Tab, dans 4 combinaisons.
+- Dans le tiroir de la première version, Tab rendait le focus à la page sous le tiroir après le « × » blanc. C'est corrigé, puis devenu sans objet : les filtres font maintenant partie de la page, sans fenêtre ni piège à focus. Le menu Catégories, lui, reste un dialogue : 0 sortie en 110 Tab/Maj+Tab.
 - Sur la fiche produit à 768 px, le cœur des favoris dépassait l'écran de 9 px : la ligne quantité / « Ajouter au panier » / cœur passe maintenant à la ligne.
