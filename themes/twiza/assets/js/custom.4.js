@@ -842,6 +842,8 @@
       try { nav = island ? JSON.parse(island.textContent) : null; } catch (e) { nav = null; }
       cats.innerHTML = '';
       col.classList.toggle('has-dcat', !!nav);
+      /* no tree (the search page): no empty, named region */
+      cats.hidden = !nav;
       if (!nav) return;
       var h = document.createElement('h3');
       h.className = 'tw-facet__title';
