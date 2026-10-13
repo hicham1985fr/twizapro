@@ -9,10 +9,10 @@
  * burger beside a full-width search; the main menu opens from the burger.
  * The pattern is Etsy's; the logo, the colours and the words are TWIZA's.
  *
- * « Catégories » is a link to the Marketplace until step 2 turns it into the
- * categories menu; the Super Tags row stays under the header until step 2
- * moves it inside that menu (owner's choice, 2026-10-13). Composed from real
- * PrestaShop modules via {widget}, as before.
+ * « Catégories » (desktop) and the burger (below 1 024px) open the categories
+ * menu, _partials/tw-categories.tpl (step 2), which also holds the Super
+ * Tags that used to be a row under the header (owner's choice, 2026-10-13).
+ * Composed from real PrestaShop modules via {widget}, as before.
  *}
 {* The header's own labels: the core catalogue has no Arabic for them, so the
    same inline dictionary the footer and the custom pages use. *}
@@ -49,8 +49,8 @@
 <header class="tw-header" id="tw-header">
   <div class="tw-header__inner">
 
-    {* Under 1 024px only: opens the main menu (row 2 of the phone header). *}
-    <button class="tw-burger" id="tw-burger" type="button" aria-label="{$twhMenu}" aria-expanded="false" aria-controls="tw-nav">
+    {* Under 1 024px only: opens the categories drawer, the main menu at its foot. *}
+    <button class="tw-burger" id="tw-burger" type="button" aria-label="{$twhMenu}" aria-expanded="false" aria-controls="tw-cats" aria-haspopup="dialog">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M4 7h16M4 12h16M4 17h16"></path></svg>
     </button>
 
@@ -65,9 +65,9 @@
       </div>
     {/block}
 
-    {* Desktop only. A link to the Marketplace today; step 2 makes it open the
-       categories menu and keeps this href as the no-JavaScript path. *}
-    <a class="tw-catbtn" id="tw-catbtn" href="{$link->getCategoryLink($twiza_map.marketplace|default:2)}">
+    {* Desktop only: opens the categories menu; the href is the no-JavaScript
+       path, to the Marketplace. *}
+    <a class="tw-catbtn" id="tw-catbtn" role="button" aria-expanded="false" aria-controls="tw-cats" aria-haspopup="dialog" href="{$link->getCategoryLink($twiza_map.marketplace|default:2)}">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M4 7h16M4 12h16M4 17h16"></path></svg>
       <span>{$twhCats}</span>
     </a>
@@ -103,24 +103,17 @@
 
   {block name='header_nav'}
     {* Row 2: the main menu, every item kept (owner, 2026-10-13). Under
-       1 024px the same element is the drawer the burger opens, with the
-       language and « Vendre sur Twiza » at its foot. *}
+       1 024px it is not drawn here: its links are copied to the foot of the
+       categories drawer. *}
     <nav class="tw-nav" id="tw-nav" aria-label="{$twhNav}">
       {widget name='ps_mainmenu'}
-      <div class="tw-nav__foot">
-        <a class="tw-sell tw-sell--drawer" href="{$twhSellUrl}">{$twhSell}</a>
-        <div class="tw-nav__lang">{widget name='ps_languageselector'}</div>
-      </div>
     </nav>
   {/block}
 
-  {* ADR-330 / ADR-333 — the collections, or the Super Tags of a type, as a
-     row under the header. Step 2 moves the Super Tags inside the categories
-     menu (owner, 2026-10-13); until then the row stays where it was. *}
-  {include file='module:twizatags/views/templates/hook/collection_bar.tpl' collections=$ts_collection_bar|default:[]}
-  {if empty($ts_collection_bar)}
-    {include file='module:twizasupertags/views/templates/hook/header_bar.tpl' bar=$st_header_bar|default:[]}
-  {/if}
+  {* The categories menu (step 2). ADR-330 / ADR-333's row under the header
+     — the collections, or the Super Tags of a type — is now its
+     « Sélections » entry (owner, 2026-10-13). *}
+  {include file='_partials/tw-categories.tpl'}
 </header>
 
 {include file='_partials/tw-favorites.tpl'}

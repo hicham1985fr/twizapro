@@ -242,45 +242,198 @@
     onScroll();
   }
 
-  /* ---------- Mobile menu toggle ---------- */
-  function mobileMenu() {
+  /* ---------------------------------------------------------------
+     The categories menu as on Etsy (owner, 2026-10-13, header step 2).
+     _partials/tw-categories.tpl, opened by « ☰ Catégories » (from 1 024px)
+     or the burger (below):
+       · from 1 024px, a panel under row 1: the trades in a column; the one
+         under the pointer or the focus shows its sub-categories beside it.
+         ↑/↓ move through the trades, → (← in Arabic) or Tab enters the
+         shown panel;
+       · below, a drawer that pushes level by level: a trade slides its
+         panel in, « ‹ » slides it back, the focus following each move.
+     A dialog by the book either way: aria-modal, Escape / the scrim / « × »
+     close it, Tab stays inside, the focus goes back to the opener. The
+     main menu of row 2 is copied, as plain links, to the drawer's foot —
+     a second ps_mainmenu would repeat its ids.
+     --------------------------------------------------------------- */
+  function catMenu() {
+    var root = document.getElementById('tw-cats');
     var header = document.getElementById('tw-header');
+    if (!root || !header) return;
+    var dialog = root.querySelector('.tw-cats__dialog');
+    var home = root.querySelector('.tw-cats__root');
+    var catbtn = document.getElementById('tw-catbtn');
     var burger = document.getElementById('tw-burger');
-    if (!header || !burger) return;
+    var wide = window.matchMedia('(min-width: 1024px)');
+    var rtl = document.body.classList.contains('lang-rtl');
+    var opener = null;
+    var stack = [];          // the drawer's open panels, deepest last
+    var timer = null;
 
-    /* The drawer scrolls internally (max-height + overflow:auto), but the page
-       behind it scrolled too — so a swipe over the open menu moved the site
-       under it. `tw-menu-lock` on <html> is what stops that; it is set here
-       rather than in CSS because the open state is a class on the header and
-       `overflow` has to be applied to the scrolling element itself.
-       Every path that changes menu-open goes through sync(), so the lock can
-       never be left on with the drawer shut. */
-    function sync() {
-      var open = header.classList.contains('menu-open');
-      burger.setAttribute('aria-expanded', open ? 'true' : 'false');
-      document.documentElement.classList.toggle('tw-menu-lock', open);
+    /* the main menu, as plain links, at the drawer's foot */
+    var menuList = root.querySelector('[data-cats-menu]');
+    if (menuList) {
+      header.querySelectorAll('.tw-nav .top-menu > li > a').forEach(function (a) {
+        var li = document.createElement('li');
+        var copy = document.createElement('a');
+        copy.className = 'tw-cats__item';
+        copy.href = a.href;
+        copy.textContent = a.textContent.trim();
+        li.appendChild(copy);
+        menuList.appendChild(li);
+      });
+      if (!menuList.children.length) {
+        var foot = menuList.closest('.tw-cats__foot');
+        if (foot) foot.querySelector('.tw-cats__h').hidden = true;
+      }
     }
 
-    burger.addEventListener('click', function (e) {
-      e.preventDefault();
-      header.classList.toggle('menu-open');
-      sync();
-    });
-    // Close the menu when a link inside it is tapped.
-    var nav = header.querySelector('.tw-nav');
-    if (nav) {
-      nav.addEventListener('click', function (e) {
-        if (e.target.closest('a')) { header.classList.remove('menu-open'); sync(); }
+    function triggers() { return [].slice.call(home.querySelectorAll('.tw-cats__list > li > .tw-cats__item')); }
+    function panel(btn) { return document.getElementById(btn.getAttribute('aria-controls')); }
+    function visible(el) { return !!(el.offsetWidth || el.offsetHeight || el.getClientRects().length); }
+    function focusables() {
+      return [].slice.call(dialog.querySelectorAll('a[href], button:not([disabled])')).filter(visible);
+    }
+
+    /* desktop: show one trade's panel */
+    function activate(btn) {
+      triggers().forEach(function (b) {
+        if (!b.hasAttribute('aria-controls')) return;
+        var on = b === btn;
+        b.setAttribute('aria-expanded', on ? 'true' : 'false');
+        var p = panel(b);
+        if (p) p.hidden = !on;
       });
     }
-    /* Widening past the breakpoint hides the burger and shows the nav inline,
-       so a lock left over from a narrow window would freeze a desktop page. */
-    window.addEventListener('resize', function () {
-      if (window.innerWidth >= 1024 && header.classList.contains('menu-open')) {
-        header.classList.remove('menu-open');
-        sync();
+
+    /* the drawer: push a level in, pop it back out */
+    function push(btn) {
+      var p = panel(btn);
+      if (!p) return;
+      var from = stack.length ? stack[stack.length - 1].panel : home;
+      p.hidden = false;
+      btn.setAttribute('aria-expanded', 'true');
+      stack.push({ panel: p, btn: btn });
+      requestAnimationFrame(function () {
+        p.classList.add('is-in');
+        from.classList.add('is-out');
+      });
+      var back = p.querySelector('[data-cats-back]');
+      setTimeout(function () { (back || p).focus({ preventScroll: true }); }, 260);
+    }
+    function pop() {
+      var top = stack.pop();
+      if (!top) return;
+      var to = stack.length ? stack[stack.length - 1].panel : home;
+      top.panel.classList.remove('is-in');
+      to.classList.remove('is-out');
+      top.btn.setAttribute('aria-expanded', 'false');
+      setTimeout(function () { if (!top.panel.classList.contains('is-in')) top.panel.hidden = true; }, 260);
+      top.btn.focus({ preventScroll: true });
+    }
+    function reset() {
+      stack = [];
+      root.querySelectorAll('.tw-cats__panel').forEach(function (p) { p.hidden = true; p.classList.remove('is-in', 'is-out'); });
+      home.classList.remove('is-out');
+      root.querySelectorAll('[aria-controls^="tw-cats-p-"]').forEach(function (b) { b.setAttribute('aria-expanded', 'false'); });
+    }
+
+    function open(from) {
+      clearTimeout(timer);
+      opener = from;
+      reset();
+      root.hidden = false;
+      void root.offsetWidth;
+      root.classList.add('is-open');
+      [catbtn, burger].forEach(function (b) { if (b) b.setAttribute('aria-expanded', b === from ? 'true' : 'false'); });
+      if (!wide.matches) document.documentElement.classList.add('tw-menu-lock');
+      var first = triggers()[0];
+      if (wide.matches) {
+        var firstPanel = triggers().filter(function (b) { return b.hasAttribute('aria-controls'); })[0];
+        if (firstPanel) activate(firstPanel);
+      }
+      if (first) setTimeout(function () { first.focus({ preventScroll: true }); }, 30);
+    }
+    function close(restore) {
+      if (root.hidden) return;
+      root.classList.remove('is-open');
+      document.documentElement.classList.remove('tw-menu-lock');
+      [catbtn, burger].forEach(function (b) { if (b) b.setAttribute('aria-expanded', 'false'); });
+      timer = setTimeout(function () { root.hidden = true; reset(); }, 260);
+      if (restore !== false && opener) opener.focus({ preventScroll: true });
+    }
+    function isOpen() { return !root.hidden && root.classList.contains('is-open'); }
+
+    [catbtn, burger].forEach(function (b) {
+      if (!b) return;
+      b.addEventListener('click', function (e) {
+        e.preventDefault();
+        if (isOpen() && opener === b) close(); else open(b);
+      });
+    });
+    root.addEventListener('click', function (e) {
+      if (e.target.closest('[data-cats-close]')) { close(); return; }
+      if (e.target.closest('[data-cats-back]')) { pop(); return; }
+      var btn = e.target.closest('[aria-controls^="tw-cats-p-"]');
+      if (btn) {
+        e.preventDefault();
+        if (wide.matches) activate(btn); else push(btn);
       }
     });
+    /* desktop: the pointer or the focus chooses the trade */
+    home.addEventListener('mouseover', function (e) {
+      var btn = e.target.closest('.tw-cats__item[aria-controls]');
+      if (btn && wide.matches) activate(btn);
+    });
+    home.addEventListener('focusin', function (e) {
+      var btn = e.target.closest('.tw-cats__item[aria-controls]');
+      if (btn && wide.matches) activate(btn);
+    });
+
+    document.addEventListener('keydown', function (e) {
+      if (!isOpen()) return;
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        if (!wide.matches && stack.length) pop(); else close();
+        return;
+      }
+      if (e.key === 'Tab') {
+        var f = focusables();
+        if (!f.length) return;
+        var i = f.indexOf(document.activeElement);
+        /* desktop: Tab from a trade enters the panel it shows */
+        if (wide.matches && !e.shiftKey && document.activeElement && document.activeElement.matches('.tw-cats__item[aria-expanded="true"]')) {
+          var p = panel(document.activeElement);
+          var inP = p ? [].slice.call(p.querySelectorAll('a[href]')).filter(visible) : [];
+          if (inP.length) { e.preventDefault(); inP[0].focus(); return; }
+        }
+        if (e.shiftKey && (i <= 0)) { e.preventDefault(); f[f.length - 1].focus(); }
+        else if (!e.shiftKey && i === f.length - 1) { e.preventDefault(); f[0].focus(); }
+        return;
+      }
+      var list = triggers();
+      var at = list.indexOf(document.activeElement);
+      if (at > -1 && (e.key === 'ArrowDown' || e.key === 'ArrowUp' || e.key === 'Home' || e.key === 'End')) {
+        e.preventDefault();
+        var n = e.key === 'Home' ? 0 : e.key === 'End' ? list.length - 1
+          : (at + (e.key === 'ArrowDown' ? 1 : -1) + list.length) % list.length;
+        list[n].focus();
+        return;
+      }
+      if (at > -1 && wide.matches && e.key === (rtl ? 'ArrowLeft' : 'ArrowRight')) {
+        var pp = list[at].hasAttribute('aria-controls') ? panel(list[at]) : null;
+        var first = pp ? [].slice.call(pp.querySelectorAll('a[href]')).filter(visible)[0] : null;
+        if (first) { e.preventDefault(); first.focus(); }
+      }
+    });
+    /* desktop: a click anywhere outside the panel closes it */
+    document.addEventListener('click', function (e) {
+      if (isOpen() && wide.matches && !dialog.contains(e.target) && !(catbtn && catbtn.contains(e.target))) close(false);
+    });
+    /* crossing the breakpoint changes what the menu is: close it */
+    var onChange = function () { if (isOpen()) close(false); };
+    if (wide.addEventListener) wide.addEventListener('change', onChange); else if (wide.addListener) wide.addListener(onChange);
   }
 
   /* ---------- Hero slider (3 crossfading photos, auto + dots) ---------- */
@@ -1291,7 +1444,7 @@
     favorites();
     cartToast();
     stickyHeader();
-    mobileMenu();
+    catMenu();
     heroSlider();
     smoothAnchors();
     scrollReveal();
