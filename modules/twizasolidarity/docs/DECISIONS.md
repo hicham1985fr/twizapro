@@ -10314,3 +10314,32 @@ search suggestions, but that drawer applies each filter on click.
      - no horizontal scroll; axe-core: no violation.
 
      Five twizatags assertions now describe this; all 7 module suites pass.
+- **Owner, 2026-10-13 — hidden until asked, as on Etsy's search page.**
+  The owner said « أريد أن تكون الفلاتر غير ظاهرة إلى أن تضغط "Tous les
+  filtres" », then « كما هو الحل في موقع Etsy في صفحة البحث ». Etsy's
+  search page was checked on 2026-10-13 (screenshot of
+  /search?q=moroccan rug): « Show filters » leads a full-width bar of chips
+  and sort above the grid, and the filters are hidden until it is pressed.
+  1. **Every page load starts with the filters hidden,** at every width.
+     The 2026-10-13 « remember the choice » (localStorage) is gone. Open,
+     the column stays open while filtering (the module's updates keep the
+     state).
+  2. **The column now lives in #products, just after the bar,** at every
+     width. The bar keeps its whole width when the filters open.
+     - From 1 024px, #products becomes a grid: the bar on row 1, the
+       column (300px, sticky) on rows 3–4 beside #js-product-list. The rows
+       are named outright, because auto-placement put the grid under a tall
+       column.
+     - Below 1 024px it is a panel above the grid.
+     - One class, `body.tw-filters-open`, for both.
+  3. **No flash:** the head's inline script marks `<html class="tw-js">`,
+     and twiza.4.css hides the column until custom.4.js is ready. Checked
+     with the script blocked: the column is not drawn.
+  4. **Measured** in FR and AR at 1440, 1024, 768 and 375px:
+     - closed: no column, the grid as wide as the bar (1 313px at 1440);
+     - open: the bar unchanged, the column 35px under it beside a 981px
+       grid (595px at 1024, on the right in Arabic), or above the grid on
+       a phone;
+     - a value applies at once (216 → 38 / 6), and the column stays open;
+     - no horizontal scroll; axe-core: no violation; all 7 module suites
+       pass.
