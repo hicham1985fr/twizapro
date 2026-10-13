@@ -18,6 +18,7 @@ if (!defined('_PS_VERSION_')) {
 require_once __DIR__ . '/classes/TwizaBuilder.php';
 require_once __DIR__ . '/classes/TwizaPartner.php';
 require_once __DIR__ . '/classes/TwizaBidi.php';
+require_once __DIR__ . '/classes/TwizaCatMenu.php';
 
 class Twizacontent extends Module
 {
@@ -181,7 +182,7 @@ class Twizacontent extends Module
     {
         $this->name = 'twizacontent';
         $this->tab = 'front_office_features';
-        $this->version = '1.5.0';
+        $this->version = '1.6.0';
         $this->author = 'Twiza';
         $this->need_instance = 0;
         $this->ps_versions_compliancy = ['min' => '1.7.0.0', 'max' => _PS_VERSION_];
@@ -201,6 +202,7 @@ class Twizacontent extends Module
             && $this->registerHook('moduleRoutes')
             && $this->registerHook('filterCmsContent')
             && $this->registerHook('filterProductContent')
+            && $this->registerHook(self::CATMENU_HOOKS)
             && $this->installFiguresHook()
             && $this->ensureUploadDir()
             && $this->ensureUploadDir(TwizaBuilder::UPLOAD_SUB)
@@ -631,6 +633,10 @@ class Twizacontent extends Module
             'marketplace'   => $home > 0 ? $home : 2,
             'collection'    => 134,
             'creations_cat' => 186,
+            // Kept OUT of the header's categories menu, which lists the trades
+            // only (owner, 2026-10-13)
+            'univers_cat'   => 194,
+            'families_cat'  => 202,
         ];
     }
 
@@ -1003,6 +1009,8 @@ class Twizacontent extends Module
                     ['marketplace', 'cat', $this->l('Marketplace — la racine boutique'), $this->l('Par défaut : la catégorie d’accueil de PrestaShop. Il n’y a normalement rien à changer ici.')],
                     ['collection', 'cat', $this->l('Collection mise en avant par les pages Territoire'), $this->l('Le bouton boutique des pages territoire quand aucune URL n’est saisie dans leur onglet.')],
                     ['creations_cat', 'cat', $this->l('Catégorie des « créations TWIZA »'), $this->l('Ses sous-catégories deviennent les familles de savoir-faire.')],
+                    ['univers_cat', 'cat', $this->l('« Nos univers » — hors du menu Catégories'), $this->l('Le menu « Catégories » de l’en-tête liste les métiers : cette catégorie n’y figure pas.')],
+                    ['families_cat', 'cat', $this->l('Familles commerciales — hors du menu Catégories'), $this->l('Idem : ses collections ont leurs propres accès, elles ne figurent pas dans le menu.')],
                 ],
             ],
         ];
@@ -1206,6 +1214,18 @@ class Twizacontent extends Module
     /* =====================================================================
        FRONT — expose resolved content to the template
        ===================================================================== */
+    /** Any change to a category empties the categories menu's cache. */
+    const CATMENU_HOOKS = ['actionObjectCategoryAddAfter', 'actionObjectCategoryUpdateAfter', 'actionObjectCategoryDeleteAfter', 'actionCategoryUpdate'];
+
+    public function hookActionObjectCategoryAddAfter($params) { TwizaCatMenu::clear(); }
+
+    public function hookActionObjectCategoryUpdateAfter($params) { TwizaCatMenu::clear(); }
+
+    public function hookActionObjectCategoryDeleteAfter($params) { TwizaCatMenu::clear(); }
+
+    /** Fired by a change of position too, which writes no ObjectModel. */
+    public function hookActionCategoryUpdate($params) { TwizaCatMenu::clear(); }
+
     public function hookActionFrontControllerSetMedia()
     {
         $controller = isset($this->context->controller) ? $this->context->controller : null;
@@ -1261,6 +1281,21 @@ class Twizacontent extends Module
         // are needed by the footer and the breadcrumb, which render on every
         // controller, not only on the branches handled above.
         $this->context->smarty->assign('twiza_map', $this->twizaMap());
+
+        // The header's categories menu (owner, 2026-10-13, step 2): the trades
+        // under the Marketplace root, two levels below them, the univers and
+        // the commercial families left out. One query, cached until a
+        // category changes (see hookActionObjectCategory*).
+        try {
+            $this->context->smarty->assign('twiza_catmenu', TwizaCatMenu::tree(
+                $this->mapId('marketplace'),
+                [$this->mapId('univers_cat'), $this->mapId('families_cat')],
+                $idLang,
+                (int) $this->context->shop->id
+            ));
+        } catch (\Throwable $e) {
+            $this->context->smarty->assign('twiza_catmenu', []);
+        }
 
         // The product card (every listing, every rail) asks one question of the
         // back office: are its two buttons wanted? See renderCardsForm().
