@@ -10231,3 +10231,36 @@ search suggestions, but that drawer applies each filter on click.
      phone has the drawer full width with « × » in its head, and axe-core
      finds no violation. Ten twizatags assertions now describe this drawer;
      all 7 module suites pass.
+- **Step 5 — the review** (accepted and done, 2026-10-13). ADR-340 is
+  complete.
+  1. **Sweep:** home, Marketplace, a category, a product and search; 375,
+     768, 1024 and 1440px; FR and AR (40 combinations). Each time:
+     horizontal scroll, header parts overlapping, page errors, and axe-core
+     on #tw-header, #js-product-list-top and #left-column.
+     - 39 were clean.
+     - The French product page at 768px scrolled sideways by 9px. The
+       blockwishlist heart in the quantity / « Ajouter au panier » row did
+       not wrap in a 322px column; the row wraps now.
+  2. **Keyboard only:** « Catégories » is the 2nd Tab stop. Enter → the
+     first entry, ↓↓, Tab into the panel, Escape → back on the button. Then
+     « Tous les filtres », Enter, Space on a value (pending count), Escape
+     (grid untouched, focus back).
+     - The drawer's trap leaked once in 60 Tabs: after the white « × », the
+       last element of <body>, the browser handed the focus to the page.
+       The drawer now moves every Tab itself.
+     - Result: 0 escapes in 160 Tab/Shift+Tab, desktop and phone, FR and
+       AR. All 28 stops are reachable, « × », « Réinitialiser » and the
+       done button included.
+     - The categories menu: 0 escapes in 110, in all four combinations.
+  3. **Weight and speed:**
+     - twiza.4.css 102.9 → 104.8 KB gzip (+2.0);
+     - custom.4.js 16.9 → 20.4 KB gzip (+3.4);
+     - server side, the tree costs 0.06 ms and the tags 0.43 ms per page
+       (cached).
+     - Medians during the review: Marketplace ≈ 0.75 s, category ≈ 0.57 s,
+       product ≈ 0.33 s. They track the shared host's load (load average
+       ≈ 10 at the time; the product page rose in the same proportion), not
+       this work.
+  4. **The brief's final recap** (files, manual test list, limits) is
+     `modules/twizasolidarity/docs/RECAP-ADR-340.md`. All 7 module suites
+     pass. Nothing went to twiza.ma.
