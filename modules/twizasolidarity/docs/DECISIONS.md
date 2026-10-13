@@ -10270,3 +10270,11 @@ search suggestions, but that drawer applies each filter on click.
   brought back as boxes ticked inside the collection. ADR-326's ShelfMap and
   its « Catégories » facet are unchanged on the server; only the drawer
   draws the tree instead of the boxes.
+- **Owner decision, 2026-10-13:** « سمِّ نوع الوسوم «مختارات» ». The Super
+  Tags type `type_1` (placed in the header, the Marketplace and the chips),
+  which was named « Type A » / « النوع أ », is now named « مختارات » (AR),
+  « Sélections » (FR) and « Selections » (EN, inactive). The rename went
+  through `SuperTagRepository::saveType()`: the code, the active state and
+  the three placements are unchanged, as read back after the write. The
+  name now matches the categories menu's « Sélections » entry. The menu's
+  tag cache was emptied.
