@@ -46,15 +46,15 @@
 
   <div class="tw-tb">
     {if !empty($listing.rendered_facets)}
-      <button id="tw_filters_open" class="tw-tb__all" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="left-column"
+      <button id="tw_filters_open" class="tw-tb__all" type="button" aria-expanded="false" aria-controls="left-column"
               data-title="{if $twPtIsRTL}عوامل التصفية{else}Filtres{/if}"
-              data-close="{if $twPtIsRTL}إغلاق{else}Fermer{/if}"
-              data-done="{if $twPtIsRTL}عرض النتائج (%n%){else}Afficher les résultats (%n% créations){/if}"
               data-reset="{if $twPtIsRTL}إعادة تعيين{else}Réinitialiser{/if}"
               data-cats="{if $twPtIsRTL}التصنيفات{else}Catégories{/if}"
-              data-allcats="{if $twPtIsRTL}كل التصنيفات{else}Toutes les catégories{/if}">
+              data-allcats="{if $twPtIsRTL}كل التصنيفات{else}Toutes les catégories{/if}"
+              data-show="{if $twPtIsRTL}كل عوامل التصفية{else}Tous les filtres{/if}"
+              data-hide="{if $twPtIsRTL}إخفاء عوامل التصفية{else}Masquer les filtres{/if}">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>
-        <span>{if $twPtIsRTL}كل عوامل التصفية{else}Tous les filtres{/if}</span>
+        <span class="tw-tb__label">{if $twPtIsRTL}كل عوامل التصفية{else}Tous les filtres{/if}</span>
         <span class="tw-tb__n" hidden></span>
       </button>
 

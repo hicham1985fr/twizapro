@@ -6624,62 +6624,52 @@ body.tw-place-page .tw-uv-hero .tw-uv-hero__title{ margin:0; color:var(--ink); f
 }
 
 /* ============================================================
-   « TOUS LES FILTRES » AS ON ETSY (owner, 2026-10-13, ADR-340 step 4)
+   THE FILTERS, PART OF THE PAGE (owner, 2026-10-13, ADR-340)
    ============================================================
-   custom.4.js ▸ filterDrawer makes #left-column — the column
-   ps_facetedsearch fills — a dialog and sets body.tw-drawer-ready; every
-   rule hangs off that class, so without the script the column stays a
-   column. 480px from the start side (the right in Arabic), the whole
-   width under 640px, 250ms ease-out, over a scrim, the page locked. Every
-   section open; the foot's black pill applies what is pending. #wrapper
-   outweighs classic's own #category #left-column rules. */
-body.tw-drawer-ready #content-wrapper{ flex:0 0 100%; max-width:100%; width:100%; }
-body.tw-drawer-ready #wrapper #left-column{
-  position:fixed; inset-block:0; inset-inline-start:0; z-index:1101;
-  width:480px; max-width:100%; flex:none; float:none; margin:0; padding:0;
-  display:flex; flex-direction:column; background:#fff; color:var(--tw-x-text);
-  box-shadow:0 0 40px -10px rgba(0,0,0,.35);
-  transform:translateX(calc(-100% * var(--tw-x-dir))); visibility:hidden;
-  transition:transform .25s ease-out, visibility 0s linear .25s; }
-body.tw-drawer-ready.tw-drawer-open #wrapper #left-column{ transform:none; visibility:visible; transition:transform .25s ease-out; }
-body.tw-drawer-ready #wrapper #left-column:focus{ outline:none; }
-@media (max-width:639.98px){ body.tw-drawer-ready #wrapper #left-column{ width:100%; } }
-
-.tw-fd__scrim{ position:fixed; inset:0; z-index:1100; background:rgba(0,0,0,.4);
-  opacity:0; visibility:hidden; transition:opacity .25s ease-out, visibility 0s linear .25s; }
-body.tw-drawer-open .tw-fd__scrim{ opacity:1; visibility:visible; transition:opacity .25s ease-out; }
-
-/* « × »: white, on the scrim beside the drawer from 640px; in the head below */
-.tw-fd__close{ flex:none; width:44px; height:44px; display:inline-flex; align-items:center; justify-content:center;
-  border:0; border-radius:50%; background:transparent; color:var(--tw-x-text); cursor:pointer; }
-.tw-fd__close svg{ width:24px; height:24px; }
-.tw-fd__close--out{ position:fixed; top:16px; inset-inline-start:calc(480px + 16px); z-index:1102; color:#fff;
-  opacity:0; visibility:hidden; transition:opacity .25s ease-out, visibility 0s linear .25s; }
-.tw-fd__close--out:hover{ background:rgba(255,255,255,.15); }
-body.tw-drawer-open .tw-fd__close--out{ opacity:1; visibility:visible; transition:opacity .25s ease-out; }
-.tw-fd__close--in{ display:none; }
-.tw-fd__close--in:hover{ background:var(--tw-x-pill); }
-@media (max-width:639.98px){
-  .tw-fd__close--out{ display:none; }
-  .tw-fd__close--in{ display:inline-flex; }
+   « يجب ان يظهر جزء من الصفحة و ليس بوب آب »: no window over the page.
+   custom.4.js ▸ filterDrawer sets body.tw-drawer-ready; every rule hangs
+   off it, so without the script classic's column stays as it was.
+   From 1 024px: a 280px sticky column beside the products (the start side
+   — the left in French, the right in Arabic: the row is a flex row and
+   follows the page's direction); body.tw-filters-hidden takes it away and
+   the grid widens. Below: the script moves the same column under the bar
+   above the products, where body.tw-filters-open shows it as a panel that
+   pushes the products down. A choice applies at once (the module's own
+   handlers). #wrapper outweighs classic's #category #left-column rules. */
+@media (min-width:1024px){
+  body.tw-drawer-ready #wrapper .row:has(> #left-column){ display:flex; flex-wrap:nowrap; align-items:flex-start; }
+  body.tw-drawer-ready #wrapper #left-column{
+    flex:0 0 300px; width:300px; max-width:300px; float:none; display:block;
+    position:sticky; top:calc(var(--tw-top) + 16px); max-height:calc(100vh - var(--tw-top) - 32px);
+    overflow-y:auto; overscroll-behavior:contain; margin:0; padding-block:0 16px; background:#fff; }
+  body.tw-drawer-ready #wrapper #content-wrapper{ flex:1 1 auto; width:auto; max-width:none; min-width:0; float:none; }
+  body.tw-drawer-ready.tw-filters-hidden #wrapper #left-column{ display:none; }
 }
-.tw-fd__close:focus-visible{ outline:2px solid currentColor; outline-offset:2px; }
+@media (max-width:1023.98px){
+  body.tw-drawer-ready #wrapper #content-wrapper{ flex:0 0 100%; max-width:100%; width:100%; }
+  body.tw-drawer-ready #wrapper #left-column{
+    display:none; float:none; width:100%; max-width:100%; margin:0 0 20px; padding:0 16px 8px;
+    border:1px solid var(--tw-x-border); border-radius:16px; background:#fff; }
+  body.tw-drawer-ready.tw-filters-open #wrapper #left-column{ display:block; }
+  /* opened, it is scrolled into view below the fixed header, not under it */
+  body.tw-drawer-ready #wrapper #left-column{ scroll-margin-top:calc(var(--tw-top) + 12px); }
+}
+body.tw-drawer-ready #wrapper #left-column:focus{ outline:none; }
 
-/* the head: « Filtres » and « Réinitialiser » */
-.tw-fd__head{ flex:none; display:flex; align-items:center; gap:12px; padding:20px 24px 12px; }
-.tw-fd__title{ margin:0; margin-inline-end:auto; font:700 24px/1.2 var(--font-body); color:var(--tw-x-text); }
-.tw-fd__reset{ flex:none; height:36px; padding-inline:16px; border:0; border-radius:var(--tw-x-r); background:var(--tw-x-pill);
-  color:var(--tw-x-text); font:600 14px/1 var(--font-body); cursor:pointer; }
+/* the head: « Filtres » and « Réinitialiser » (only when something is on) */
+.tw-fd__head{ display:flex; align-items:center; gap:12px; padding:16px 0 4px; }
+.tw-fd__title{ margin:0; margin-inline-end:auto; font:700 20px/1.2 var(--font-body); color:var(--tw-x-text); }
+.tw-fd__reset{ flex:none; height:34px; padding-inline:14px; border:0; border-radius:var(--tw-x-r); background:var(--tw-x-pill);
+  color:var(--tw-x-text); font:600 13.5px/1 var(--font-body); cursor:pointer; }
+.tw-fd__reset[hidden]{ display:none; }
 .tw-fd__reset:hover{ background:var(--tw-x-pill-hover); }
 
-/* the body scrolls between head and foot */
+/* the facets themselves, no card around them */
 body.tw-drawer-ready #wrapper #left-column #search_filters_wrapper,
 body.tw-drawer-ready #wrapper #left-column #search_filters_wrapper.hidden-sm-down,
 body.tw-drawer-ready #wrapper #left-column #search_filters_wrapper:has(.facet){
-  display:block !important; flex:1 1 auto; min-height:0; overflow-y:auto; overscroll-behavior:contain;
-  margin:0; padding:0 24px 24px; border:0 !important; border-radius:0; background:#fff; }
+  display:block !important; margin:0; padding:0; border:0 !important; border-radius:0; background:transparent; }
 body.tw-drawer-ready #wrapper #left-column #search_filters.tw-facets{ padding:0; }
-body.tw-drawer-ready #wrapper #left-column #search_filters.is-busy{ opacity:.55; pointer-events:none; transition:opacity .15s; }
 body.tw-drawer-ready #wrapper #left-column #search_filter_controls,
 body.tw-drawer-ready #wrapper #left-column .tw-facets__head{ display:none !important; }
 /* « Catégories » is the tree of links above: the module's category
@@ -6704,7 +6694,6 @@ body.tw-drawer-ready #wrapper #left-column #search_filters .facet .facet-label .
 body.tw-drawer-ready #wrapper #left-column #search_filters .facet .facet-label .custom-radio{ position:relative; top:auto; margin:0; flex:none; align-self:center; }
 body.tw-drawer-ready #wrapper #left-column #search_filters .facet .facet-label a{ display:flex; align-items:center; flex:1 1 auto; min-height:36px; padding:0; margin:0; }
 body.tw-drawer-ready #wrapper #left-column #search_filters .facet .magnitude{ margin-inline-start:6px; font-size:13px; }
-@media (max-width:639.98px){ .tw-fd__title{ flex:1 1 auto; min-width:0; font-size:21px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; } }
 
 /* « Catégories »: the way up, this one in bold, its children, indented */
 .tw-dcat__list{ list-style:none; margin:0; padding:0; }
@@ -6723,7 +6712,7 @@ body.tw-drawer-ready .tw-facet__list.is-finding ~ .tw-facet__more{ display:none;
 .tw-facet__find{ margin:0 0 8px; }
 .tw-facet__findinput{ width:100%; min-height:40px; padding:0 14px; border:1px solid #8C8C8C; border-radius:var(--tw-x-r);
   background:#fff; color:var(--tw-x-text); font-size:14px; }
-:is(.tw-facet__more,.tw-facet__findinput,.tw-fd__reset,.tw-fd__done,.tw-price__go,.tw-dcat__link):focus-visible{ outline:2px solid var(--tw-x-text); outline-offset:2px; }
+:is(.tw-facet__more,.tw-facet__findinput,.tw-fd__reset,.tw-price__go,.tw-dcat__link):focus-visible{ outline:2px solid var(--tw-x-text); outline-offset:2px; }
 
 /* the price: « En dirhams », two handles, min / max, « Appliquer » */
 body.tw-drawer-ready #wrapper #left-column #search_filters .facet .faceted-slider > li{ padding:0; border:0; text-align:start; }
@@ -6753,18 +6742,9 @@ body.lang-rtl .tw-range::before{ transform:scaleX(-1); }
   color:var(--tw-x-text); font:600 14px/1 var(--font-body); cursor:pointer; }
 .tw-price__go:hover{ background:var(--tw-x-pill-hover); }
 
-/* the foot: one black pill, « Afficher les résultats (N) » */
-.tw-fd__foot{ flex:none; padding:16px 24px; border-top:1px solid var(--tw-x-border); background:#fff; }
-.tw-fd__done{ width:100%; min-height:48px; border:0; border-radius:var(--tw-x-r); background:var(--tw-x-text); color:#fff;
-  font:600 16px/1.2 var(--font-body); cursor:pointer; }
-.tw-fd__done:hover{ background:#000; }
-
 /* The breadcrumb no longer captions a column: back to a plain line. */
 body#category.tw-drawer-ready .breadcrumb{ width:auto; margin-inline-start:0; padding-inline:0; text-align:start; }
 #js-product-list-top{ scroll-margin-top:150px; }
-@media (prefers-reduced-motion:reduce){
-  body.tw-drawer-ready #wrapper #left-column, .tw-fd__scrim, .tw-fd__close--out{ transition:none !important; }
-}
 
 /* ============================================================
    SEARCH AS ON ETSY (owner, 2026-10-12, Marketplace step 4)

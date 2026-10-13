@@ -776,93 +776,60 @@
   }
 
   /* ---------------------------------------------------------------
-     « Tous les filtres » as on Etsy (owner, 2026-10-13, ADR-340 step 4).
-     #left-column — the column ps_facetedsearch fills — becomes a dialog
-     sliding in from the start side (the right in Arabic), over a scrim,
-     the page locked behind it. Every section is open; « Catégories » is
-     a tree of links (the way up, this category, its children), read from
-     the JSON products-top.tpl prints.
-
-     A CHANGE HERE IS PENDING. A ticked value, a link, a price, « Réinitialiser »
-     do not touch the grid: the drawer asks the module for that state the way
-     its own ajax does (the same address + `from-xhr`), swaps in the facets it
-     answers — so the next choice composes with this one — and shows how many
-     creations it would give on « Afficher les résultats (N) ». Only that
-     button applies it, through the module's `updateFacets`, so the grid,
-     the URL and the history are the module's. Closing otherwise puts the
-     facets back as they were. The module's own handlers never see a change
-     made in here: capture-phase listeners stop it first.
-
-     A dialog by the book: role="dialog" + aria-modal, labelled by its
-     title, Escape / the scrim / « × » close it, Tab stays inside, the focus
-     goes back to the button that opened it.
+     The filters, PART OF THE PAGE (owner, 2026-10-13: « يجب ان يظهر جزء من
+     الصفحة و ليس بوب آب »). #left-column — the column ps_facetedsearch
+     fills and swaps by id — stays where the page puts it:
+       · from 1 024px, a sticky column beside the products (the left in
+         French, the right in Arabic); « Tous les filtres » hides it and
+         shows it again, and the choice is remembered in this browser;
+       · below, the same column moves under the bar above the products and
+         opens there, pushing the products down — never over the page.
+     A choice applies AT ONCE (owner's choice), through the module's own
+     handlers: its ajax, its URL, its history. What this adds: the head
+     (« Filtres », « Réinitialiser »), « Catégories » as a tree of links
+     read from the JSON products-top.tpl prints, « Voir plus » and the find
+     box remembered across the module's swaps, and the price's two handles
+     — sent on release, or with « Appliquer » / Enter.
      --------------------------------------------------------------- */
   function filterDrawer() {
     var col = document.getElementById('left-column');
     if (!col || !col.querySelector('#search_filters .tw-facet')) return;
     var body = document.body;
-    var rtl = body.classList.contains('lang-rtl');
-    var opener = null;
-    var candidate = null;     // the address of the pending state, or null
-    var snapshot = '';        // #search_filters as it was on opening
-    var total = 0;
-    var ctrl = null;          // the request in flight
-    var timer = null;
-    var more = {};            // facet name → « Voir plus » open
+    var wide = window.matchMedia('(min-width: 1024px)');
+    var KEY = 'tw-filters-hidden';
+    var more = {};
+    var home = { parent: col.parentNode, next: col.nextSibling };   // the column's own place
 
     function w(k, fallback) {
       var b = document.getElementById('tw_filters_open');
       return (b && b.getAttribute('data-' + k)) || fallback || '';
     }
+    function emit(url) { if (url && window.prestashop && window.prestashop.emit) window.prestashop.emit('updateFacets', url); }
 
-    /* the drawer's own head and foot: in #left-column, outside what the
-       module swaps, so they survive every re-render */
+    /* the head, and « Catégories »: in #left-column, outside what the module swaps */
     var head = document.createElement('div');
     head.className = 'tw-fd__head';
-    head.innerHTML = '<h2 class="tw-fd__title" id="tw-fd-title"></h2>'
-      + '<button type="button" class="tw-fd__reset"></button>'
-      + '<button type="button" class="tw-fd__close tw-fd__close--in" data-fd-close><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6 6 18"/></svg></button>';
-    var foot = document.createElement('div');
-    foot.className = 'tw-fd__foot';
-    foot.innerHTML = '<button type="button" class="tw-fd__done"></button>';
-    var scrim = document.createElement('div');
-    scrim.className = 'tw-fd__scrim';
-    scrim.setAttribute('data-fd-close', '');
-    var outClose = document.createElement('button');
-    outClose.type = 'button';
-    outClose.className = 'tw-fd__close tw-fd__close--out';
-    outClose.setAttribute('data-fd-close', '');
-    outClose.innerHTML = head.querySelector('.tw-fd__close').innerHTML;
+    head.innerHTML = '<h2 class="tw-fd__title" id="tw-fd-title"></h2><button type="button" class="tw-fd__reset"></button>';
     var cats = document.createElement('section');
     cats.className = 'tw-dcat';
     cats.setAttribute('aria-labelledby', 'tw-dcat-h');
     var wrap = col.querySelector('#search_filters_wrapper') || col;
     col.insertBefore(head, col.firstChild);
-    col.appendChild(foot);
     wrap.insertBefore(cats, wrap.firstChild);
-    body.appendChild(scrim);
-    body.appendChild(outClose);
-    col.setAttribute('role', 'dialog');
-    col.setAttribute('aria-modal', 'true');
+    col.setAttribute('role', 'region');
     col.setAttribute('aria-labelledby', 'tw-fd-title');
-    col.setAttribute('tabindex', '-1');
     body.classList.add('tw-drawer-ready');
 
     function facets() { return col.querySelector('#search_filters'); }
-    function isOpen() { return body.classList.contains('tw-drawer-open'); }
-    function setExpanded(v) { var b = document.getElementById('tw_filters_open'); if (b) b.setAttribute('aria-expanded', v ? 'true' : 'false'); }
 
     function words() {
       head.querySelector('.tw-fd__title').textContent = w('title', 'Filtres');
-      head.querySelector('.tw-fd__reset').textContent = w('reset', 'Réinitialiser');
-      head.querySelector('.tw-fd__close').setAttribute('aria-label', w('close', 'Fermer'));
-      outClose.setAttribute('aria-label', w('close', 'Fermer'));
-    }
-    function paintFoot() {
-      foot.querySelector('.tw-fd__done').textContent = w('done', '%n%').replace('%n%', String(total));
+      var reset = head.querySelector('.tw-fd__reset');
+      reset.textContent = w('reset', 'Réinitialiser');
+      var f = facets();
+      reset.hidden = !(f && f.querySelector('input:checked, .has-active'));
     }
 
-    /* « Catégories »: the way up, this category in bold, its children */
     function buildCats() {
       var island = document.getElementById('tw-catnav');
       var nav = null;
@@ -920,7 +887,7 @@
     }
     function fold(s) { return String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').trim(); }
 
-    /* the price: the encoded URL of the facet as it stands + label-unit-min-max */
+    /* the price: the encoded URL of the facet + label-unit-min-max */
     function priceUrl(slider, min, max) {
       var parts = String(slider.getAttribute('data-slider-encoded-url') || '').split('?');
       var params = new URLSearchParams(parts[1] || '');
@@ -945,10 +912,11 @@
     function syncPrice(slider, from) {
       var rlo = slider.querySelector('.tw-range__lo'), rhi = slider.querySelector('.tw-range__hi');
       var nlo = slider.querySelector('.tw-price__min'), nhi = slider.querySelector('.tw-price__max');
+      if (!rlo || !rhi) return;
       if (from === rlo || from === rhi) {
         if (+rlo.value > +rhi.value) { if (from === rlo) rlo.value = rhi.value; else rhi.value = rlo.value; }
         nlo.value = rlo.value; nhi.value = rhi.value;
-      } else {
+      } else if (from) {
         if (nlo.value !== '') rlo.value = nlo.value;
         if (nhi.value !== '') rhi.value = nhi.value;
       }
@@ -956,113 +924,49 @@
       slider.querySelector('.tw-range').style.setProperty('--lo', ((+rlo.value - +rlo.min) / span * 100) + '%');
       slider.querySelector('.tw-range').style.setProperty('--hi', ((+rhi.value - +rlo.min) / span * 100) + '%');
     }
-    function paintPrices() { col.querySelectorAll('#search_filters .faceted-slider').forEach(function (s) { if (s.querySelector('.tw-range')) syncPrice(s, null); }); }
+    function paintPrices() { col.querySelectorAll('#search_filters .faceted-slider').forEach(function (s) { syncPrice(s, null); }); }
 
-    /* PENDING: ask the module for that state, show it, count it */
-    function go(url) {
-      if (!url) return;
-      candidate = url;
-      clearTimeout(timer);
-      if (ctrl) ctrl.abort();
-      ctrl = window.AbortController ? new AbortController() : null;
-      col.setAttribute('aria-busy', 'true');
-      var f = facets();
-      if (f) f.classList.add('is-busy');
-      fetch(url + (url.indexOf('?') === -1 ? '?' : '&') + 'from-xhr', {
-        headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
-        credentials: 'same-origin', signal: ctrl ? ctrl.signal : undefined
-      }).then(function (r) { return r.json(); }).then(function (data) {
-        var tmp = document.createElement('div');
-        tmp.innerHTML = data.rendered_facets || '';
-        var fresh = tmp.querySelector('#search_filters');
-        var cur = facets();
-        if (fresh && cur) cur.replaceWith(fresh);
-        total = (data.pagination && data.pagination.total_items) || 0;
-        paintFoot();
-        restoreMore();
-        paintPrices();
-      }).catch(function () { /* aborted, or offline: the count simply stays */ })
-        .then(function () {
-          col.removeAttribute('aria-busy');
-          var f2 = facets();
-          if (f2) f2.classList.remove('is-busy');
-        });
-    }
-    function later(url) { clearTimeout(timer); timer = setTimeout(function () { go(url); }, 300); }
-
-    function open(from) {
-      opener = from || document.getElementById('tw_filters_open');
-      var f = facets();
-      snapshot = f ? f.outerHTML : '';
-      candidate = null;
-      total = parseInt((document.getElementById('js-product-list-top') || { getAttribute: function () { return '0'; } }).getAttribute('data-total'), 10) || 0;
-      words(); buildCats(); paintFoot(); restoreMore(); paintPrices();
-      body.classList.add('tw-drawer-open');
-      document.documentElement.classList.add('tw-menu-lock');
-      setExpanded(true);
-      setTimeout(function () {
-        var c = window.matchMedia('(min-width: 640px)').matches ? outClose : head.querySelector('.tw-fd__close');
-        (c || col).focus({ preventScroll: true });
-      }, 40);
-    }
-    function close(applied) {
-      if (!isOpen()) return;
-      clearTimeout(timer);
-      if (ctrl) ctrl.abort();
-      if (!applied && candidate && snapshot) {
-        var tmp = document.createElement('div');
-        tmp.innerHTML = snapshot;
-        var cur = facets();
-        if (cur && tmp.firstChild) cur.replaceWith(tmp.firstChild);
-      }
-      candidate = null;
-      body.classList.remove('tw-drawer-open');
-      document.documentElement.classList.remove('tw-menu-lock');
-      setExpanded(false);
-      var back = opener && document.body.contains(opener) ? opener : document.getElementById('tw_filters_open');
-      if (back) back.focus({ preventScroll: true });
-    }
-    function apply() {
-      var url = candidate;
-      close(true);
-      if (url && window.prestashop && window.prestashop.emit) {
-        window.prestashop.emit('updateFacets', url);
+    /* where the column sits, and whether it is shown */
+    function hiddenOnWide() { try { return window.localStorage.getItem(KEY) === '1'; } catch (e) { return false; } }
+    function place() {
+      if (wide.matches) {
+        if (col.parentNode !== home.parent) home.parent.insertBefore(col, home.next && home.next.parentNode === home.parent ? home.next : null);
+        body.classList.remove('tw-filters-open');
+        body.classList.toggle('tw-filters-hidden', hiddenOnWide());
+      } else {
         var top = document.getElementById('js-product-list-top');
-        if (top) top.scrollIntoView({ block: 'start' });
+        if (top && col.previousElementSibling !== top) top.parentNode.insertBefore(col, top.nextSibling);
+        body.classList.remove('tw-filters-hidden');
       }
+      paintButton();
+    }
+    function isShown() { return wide.matches ? !body.classList.contains('tw-filters-hidden') : body.classList.contains('tw-filters-open'); }
+    function paintButton() {
+      var b = document.getElementById('tw_filters_open');
+      if (!b) return;
+      var shown = isShown();
+      b.setAttribute('aria-expanded', shown ? 'true' : 'false');
+      var label = b.querySelector('.tw-tb__label');
+      if (label) label.textContent = shown ? w('hide', 'Masquer les filtres') : w('show', 'Tous les filtres');
+    }
+    function toggle() {
+      if (wide.matches) {
+        var hide = !body.classList.contains('tw-filters-hidden');
+        body.classList.toggle('tw-filters-hidden', hide);
+        try { window.localStorage.setItem(KEY, hide ? '1' : '0'); } catch (e) {}
+      } else {
+        body.classList.toggle('tw-filters-open');
+        if (body.classList.contains('tw-filters-open')) col.scrollIntoView({ block: 'start', behavior: 'smooth' });
+      }
+      paintButton();
     }
 
-    /* the module's own handlers never see a change made in the drawer */
-    document.addEventListener('change', function (e) {
-      var input = e.target;
-      if (!input.closest || !input.closest('#left-column #search_filters')) return;
-      if (input.matches('input[data-search-url]')) {
-        e.stopPropagation();
-        go(input.getAttribute('data-search-url'));
-      } else if (input.matches('.tw-price__min, .tw-price__max, .tw-range__lo, .tw-range__hi')) {
-        e.stopPropagation();
-      }
-    }, true);
     document.addEventListener('click', function (e) {
       var t = e.target;
       if (!t.closest) return;
-      var link = t.closest('#left-column #search_filters .js-search-link, #left-column #search_filters .js-search-filters-clear-all');
-      if (link) {
-        e.preventDefault();
-        e.stopPropagation();
-        go(link.getAttribute('href') || link.getAttribute('data-search-url'));
-      }
-    }, true);
-
-    document.addEventListener('click', function (e) {
-      var t = e.target;
-      if (!t.closest) return;
-      if (t.closest('#tw_filters_open')) { open(t.closest('#tw_filters_open')); return; }
-      if (!isOpen()) return;
-      if (t.closest('[data-fd-close]')) { close(false); return; }
-      if (t.closest('.tw-fd__done')) { apply(); return; }
-      if (t.closest('.tw-fd__reset')) { var f = facets(); go(f && f.getAttribute('data-clear-all')); return; }
-      var btn = t.closest('#search_filters .tw-facet__more');
+      if (t.closest('#tw_filters_open')) { toggle(); return; }
+      if (t.closest('#left-column .tw-fd__reset')) { var f = facets(); emit(f && f.getAttribute('data-clear-all')); return; }
+      var btn = t.closest('#left-column #search_filters .tw-facet__more');
       if (btn) {
         var opened = btn.getAttribute('aria-expanded') !== 'true';
         var s = btn.closest('.tw-facet');
@@ -1070,18 +974,13 @@
         setMore(btn, opened);
         return;
       }
-      var goBtn = t.closest('#search_filters .tw-price__go');
-      if (goBtn) { go(priceOf(goBtn.closest('.faceted-slider'))); }
+      var go = t.closest('#left-column #search_filters .tw-price__go');
+      if (go) emit(priceOf(go.closest('.faceted-slider')));
     });
     document.addEventListener('input', function (e) {
       var t = e.target;
       if (!t.closest || !t.closest('#left-column #search_filters')) return;
-      if (t.matches('.tw-range__lo, .tw-range__hi, .tw-price__min, .tw-price__max')) {
-        var slider = t.closest('.faceted-slider');
-        syncPrice(slider, t);
-        if (t.matches('.tw-range__lo, .tw-range__hi')) later(priceOf(slider));
-        return;
-      }
+      if (t.matches('.tw-range__lo, .tw-range__hi, .tw-price__min, .tw-price__max')) { syncPrice(t.closest('.faceted-slider'), t); return; }
       if (t.classList.contains('tw-facet__findinput')) {
         var find = t.closest('.tw-facet__find');
         var list = find && document.getElementById(find.getAttribute('data-for'));
@@ -1091,36 +990,24 @@
         list.querySelectorAll(':scope > li').forEach(function (li) { li.classList.toggle('tw-nomatch', q !== '' && fold(li.textContent).indexOf(q) === -1); });
       }
     });
+    /* a handle let go applies the price */
+    document.addEventListener('change', function (e) {
+      var t = e.target;
+      if (t.matches && t.matches('#left-column .tw-range__lo, #left-column .tw-range__hi')) emit(priceOf(t.closest('.faceted-slider')));
+    });
     document.addEventListener('keydown', function (e) {
-      if (!isOpen()) return;
-      if (e.key === 'Escape') { e.preventDefault(); close(false); return; }
-      if (e.key === 'Enter' && e.target.matches && e.target.matches('.tw-price__min, .tw-price__max')) {
+      if (e.key === 'Enter' && e.target.matches && e.target.matches('#left-column .tw-price__min, #left-column .tw-price__max')) {
         e.preventDefault();
-        go(priceOf(e.target.closest('.faceted-slider')));
-        return;
+        emit(priceOf(e.target.closest('.faceted-slider')));
       }
-      if (e.key !== 'Tab') return;
-      /* the white « × » lives at the end of <body>, outside the column: it is
-         put FIRST, so the loop is « × » → the drawer → « × » in that order */
-      var f = [outClose].concat([].slice.call(col.querySelectorAll('a[href], button:not([disabled]), input:not([disabled])')))
-        .filter(function (el) { return el.offsetParent !== null || (el.getClientRects().length && getComputedStyle(el).visibility !== 'hidden'); });
-      if (!f.length) return;
-      /* every Tab is moved here, not left to the browser: the white « × » is
-         the last thing in the page, and after it the browser would hand the
-         focus to the page under the drawer */
-      e.preventDefault();
-      var i = f.indexOf(document.activeElement);
-      var next = i === -1 ? 0 : (i + (e.shiftKey ? -1 : 1) + f.length) % f.length;
-      f[next].focus();
     });
 
+    function refresh() { words(); buildCats(); restoreMore(); paintPrices(); place(); }
     if (window.prestashop && window.prestashop.on) {
-      window.prestashop.on('updateProductList', function () {
-        setTimeout(function () { setExpanded(isOpen()); restoreMore(); paintPrices(); }, 0);
-      });
+      window.prestashop.on('updateProductList', function () { setTimeout(refresh, 0); });
     }
-    words();
-    paintPrices();
+    if (wide.addEventListener) wide.addEventListener('change', place); else if (wide.addListener) wide.addListener(place);
+    refresh();
   }
 
   /* ---------------------------------------------------------------
