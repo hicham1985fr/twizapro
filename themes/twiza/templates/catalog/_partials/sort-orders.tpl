@@ -13,8 +13,9 @@
  * sort's with the order swapped — the same page, the same filters, the same
  * `js-search-link` the faceted script follows by ajax.
  *
- * A listing that does not offer a sort keeps it out: the search page has no
- * « Ventes », so it shows four choices.
+ * A listing that does not offer a sort keeps it out. The search page offers
+ * all five since it has filters (ps_facetedsearch's list, 2026-10-13); the
+ * core search alone had no « Ventes ».
  *
  * Kept from classic for ps_facetedsearch and theme.js: .products-sort-order,
  * .select-title (data-toggle="dropdown"), .select-list.js-search-link.
