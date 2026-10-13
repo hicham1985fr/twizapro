@@ -10278,3 +10278,39 @@ search suggestions, but that drawer applies each filter on click.
   the three placements are unchanged, as read back after the write. The
   name now matches the categories menu's « Sélections » entry. The menu's
   tag cache was emptied.
+- **Owner decision, 2026-10-13 — the filters are PART OF THE PAGE:**
+  « tous les filtres يجب ان يظهر جزء من الصفحة و ليس بوب آب ». The owner's
+  answers: a column beside the products; a choice applies at once; on a
+  phone, a panel that opens inside the page. This replaces step 4's window.
+  1. **From 1 024px:** #left-column is a 300px sticky column beside the
+     grid. The row is a flex row and follows the page's direction, so the
+     column is on the left in French and the right in Arabic.
+     « Masquer les filtres » / « Tous les filtres » hides and shows it,
+     aria-expanded follows, and the choice is remembered in this browser
+     (localStorage, try/catch).
+  2. **Below 1 024px:** the script moves the same node under the bar above
+     the products. There it opens as a bordered panel that pushes the
+     products down and stays open while filtering. It scrolls into view
+     below the fixed header (scroll-margin-top).
+  3. **A choice applies at once,** through ps_facetedsearch's own
+     handlers.
+     - Gone: the pending fetch, the snapshot, the capture-phase
+       interception, the scrim, the white « × », the focus trap and
+       « Afficher les résultats ».
+     - Kept: the head (« Filtres », « Réinitialiser » shown only when
+       something is on), « Catégories » as a tree of links, every section
+       open, « Voir plus », the find box, and the two-handle price. The
+       price is sent when a handle is let go, or with « Appliquer » /
+       Enter.
+     - The column is a labelled region, not a dialog.
+  4. **Measured** in FR and AR at 1440, 1024, 768 and 375px:
+     - the column at 300px beside a 1 013px grid at 1440 (627px at 1024);
+     - a value applies at once (216 → 38 / 6), the URL follows, the column
+       stays;
+     - hidden → the grid widens to 1 313px, still hidden after a reload,
+       shown again;
+     - on the phone, the panel opens 18px under the bar, its title below
+       the header;
+     - no horizontal scroll; axe-core: no violation.
+
+     Five twizatags assertions now describe this; all 7 module suites pass.
