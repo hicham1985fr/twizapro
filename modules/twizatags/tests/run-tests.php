@@ -828,18 +828,24 @@ $r->test('1025. The catalogue pages follow the mockup — a trail without the in
     $r->assert(strpos($chips, 'Tout effacer') !== false && strpos($chips, 'مسح الكل') !== false,
         '« Tout effacer » / « مسح الكل »');
 
-    $r->assert(preg_match('~function filterDrawer\(\).*?addEventListener\(\'change\'.*?stopPropagation\(\);\s*go\(~s', $js) === 1
-        && strpos($js, "window.prestashop.emit('updateFacets', url);") !== false,
-        'a change in the drawer is PENDING: the module never sees it until « Afficher les résultats » sends it');
+    /* owner, 2026-10-13: a choice applies AT ONCE — the module's own
+       handlers do it; nothing intercepts them, nothing is held pending */
+    $fd2 = substr($js, (int) strpos($js, 'function filterDrawer()'), (int) strpos($js, 'function quickChips()') - (int) strpos($js, 'function filterDrawer()'));
+    $r->assert(strpos($fd2, 'stopPropagation') === false && strpos($fd2, 'from-xhr') === false && strpos($fd2, 'candidate') === false,
+        'a choice in the filters applies at once, through the module\'s own handlers');
     /* 2026-10-12 — the filters as on Etsy (owner, Marketplace step 2): the
        column became a drawer opened from « Tous les filtres » and from quick
        chips. Its button and chips are replaced with #js-product-list-top at
        every click, so they are delegated and rebuilt, like the accordion. */
     $r->assert(preg_match('~function filterDrawer\(\).*?document\.addEventListener\(\'click\'.*?prestashop\.on\(\'updateProductList\'~s', $js) === 1,
         'the filter drawer too — its button is replaced with #js-product-list-top at every click');
-    $r->assert(strpos($js, "setAttribute('role', 'dialog')") !== false && strpos($js, "setAttribute('aria-modal', 'true')") !== false
-        && strpos($js, "e.key === 'Escape'") !== false && strpos($js, "e.key !== 'Tab'") !== false,
-        'the drawer is a modal dialog: labelled, Escape closes it, Tab stays inside');
+    /* owner, 2026-10-13: « يجب ان يظهر جزء من الصفحة و ليس بوب آب » — no
+       window over the page: a labelled region beside the products (under
+       the bar on a phone), shown and hidden by « Tous les filtres » */
+    $fd = substr($js, (int) strpos($js, 'function filterDrawer()'), (int) strpos($js, 'function quickChips()') - (int) strpos($js, 'function filterDrawer()'));
+    $r->assert(strpos($fd, "col.setAttribute('role', 'region')") !== false && strpos($fd, "'aria-modal'") === false
+        && strpos($fd, "body.classList.toggle('tw-filters-hidden'") !== false && strpos($fd, "body.classList.toggle('tw-filters-open')") !== false,
+        'the filters are part of the page: a region beside the products, never a modal window');
     $drawerCss = $read(twiza_theme_dir() . '/twiza/assets/css/twiza.4.css');
     $r->assert(strpos($js, "body.classList.add('tw-drawer-ready')") !== false
         && strpos($drawerCss, "body:not(.tw-drawer-ready) .tw-tb__all,\nbody:not(.tw-drawer-ready) .tw-tb__chips{ display:none; }") !== false,   /* ADR-340 step 3 */
@@ -847,7 +853,7 @@ $r->test('1025. The catalogue pages follow the mockup — a trail without the in
     $top = $read(twiza_theme_dir() . '/twiza/templates/catalog/_partials/products-top.tpl');
     $r->assert(strpos($top, 'id="tw_filters_open"') !== false && strpos($top, 'id="search_filter_toggler"') === false,
         'the drawer button is not classic\'s toggler, whose script would hide the listing on a phone');
-    foreach (['Tous les filtres', 'كل عوامل التصفية', 'Afficher les résultats (%n% créations)', 'عرض النتائج (%n%)', 'Réinitialiser', 'Toutes les catégories'] as $label) {
+    foreach (['Tous les filtres', 'كل عوامل التصفية', 'Masquer les filtres', 'إخفاء عوامل التصفية', 'Réinitialiser', 'Toutes les catégories'] as $label) {
         $r->assert(strpos($top, $label) !== false, 'the drawer says « ' . $label . ' »');
     }
     $sort = $read(twiza_theme_dir() . '/twiza/templates/catalog/_partials/sort-orders.tpl');
@@ -868,7 +874,8 @@ $r->test('1025. The catalogue pages follow the mockup — a trail without the in
     }
     $r->assert(strpos($facets, '{if $twIdx > 6 && !$filter.active} class="tw-facet__extra"{/if}') !== false,
         'a ticked value is never folded behind « Voir plus »');
-    $r->assert(preg_match('~function filterDrawer\(\).*?data-slider-encoded-url.*?updateFacets.*?prestashop\.on\(\'updateProductList\'.*?restoreMore\(\)~s', $js) === 1,
+    $r->assert(strpos($fd2, 'data-slider-encoded-url') !== false && strpos($fd2, "window.prestashop.emit('updateFacets', url)") !== false
+        && strpos($fd2, 'function refresh() { words(); buildCats(); restoreMore();') !== false && strpos($fd2, "prestashop.on('updateProductList', function () { setTimeout(refresh, 0); })") !== false,
         'the price is sent as the slider sends it, and « Voir plus » survives a re-render');
     $r->assert(strpos($drawerCss, 'body:not(.tw-drawer-ready) :is(.tw-facet__find,.tw-facet__more,.tw-price){ display:none; }') !== false,
         'without the script every value shows and the slider stays');
