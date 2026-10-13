@@ -37,7 +37,7 @@ use Twiza\SuperTags\Infrastructure\ThemeSupport;
 
 class TwizaSuperTags extends Module
 {
-    public const MODULE_VERSION = '1.5.0';
+    public const MODULE_VERSION = '1.6.0';
 
     public const TAB_CLASS = 'AdminTwizaSuperTags';
 
@@ -203,6 +203,15 @@ class TwizaSuperTags extends Module
                 (new TagPages())->headerBar((int) $this->context->language->id, $current));
         } catch (\Throwable $e) {
             $this->context->smarty->assign('st_header_bar', []);
+        }
+
+        /* 1.6.0 (2026-10-13) — the same tags, inside the theme's categories
+           menu: per top category of the shop, the ones its products carry */
+        try {
+            $this->context->smarty->assign('st_menu_tags',
+                (new TagPages())->menuByTop((int) $this->context->language->id, (int) Configuration::get('PS_HOME_CATEGORY')));
+        } catch (\Throwable $e) {
+            $this->context->smarty->assign('st_menu_tags', []);
         }
 
         /* phase 5 — the Marketplace (the shop's root category): the tags of a

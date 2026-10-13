@@ -251,4 +251,39 @@ final class TagProductsQuery
 
         return $out;
     }
+
+    /**
+     * 2026-10-13 — the header's tags, per top category of the shop: for each
+     * active child of `$idRoot`, the tags of a type « placed in the header »
+     * that hold a product filed anywhere under it. ONE query for the whole
+     * menu, in the type's then the tag's order.
+     *
+     * @return array<int, array<int, int>> id_category (top) => [id_tag => products]
+     */
+    public function headerByTop(int $idRoot): array
+    {
+        if ($idRoot < 1) {
+            return [];
+        }
+
+        $rows = $this->db->executeS('SELECT tr.`id_category` AS top, s.`id_ts_stag` AS id, COUNT(DISTINCT p.`id_product`) AS n
+              FROM `' . _DB_PREFIX_ . 'category` tr
+              JOIN `' . _DB_PREFIX_ . 'category` sub ON sub.`nleft` >= tr.`nleft` AND sub.`nright` <= tr.`nright`
+              JOIN `' . _DB_PREFIX_ . 'category_product` cp ON cp.`id_category` = sub.`id_category`
+              JOIN `' . _DB_PREFIX_ . 'product` p ON p.`id_product` = cp.`id_product`
+                   AND p.`active` = 1 AND p.`visibility` IN (\'both\', \'catalog\')
+              JOIN `' . _DB_PREFIX_ . 'ts_stag_category` sc ON sc.`id_category` = p.`id_category_default`
+              JOIN `' . _DB_PREFIX_ . 'ts_stag` s ON s.`id_ts_stag` = sc.`id_ts_stag` AND s.`active` = 1
+              JOIN `' . _DB_PREFIX_ . 'ts_stag_type` t ON t.`id_ts_stag_type` = s.`id_ts_stag_type` AND t.`active` = 1 AND t.`place_header` = 1
+             WHERE tr.`id_parent` = ' . $idRoot . ' AND tr.`active` = 1
+             GROUP BY tr.`id_category`, s.`id_ts_stag`, t.`position`, s.`position`
+             ORDER BY tr.`id_category`, t.`position`, s.`position`, s.`id_ts_stag`');
+        $out = [];
+
+        foreach (is_array($rows) ? $rows : [] as $r) {
+            $out[(int) $r['top']][(int) $r['id']] = (int) $r['n'];
+        }
+
+        return $out;
+    }
 }

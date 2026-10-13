@@ -69,6 +69,52 @@ final class TagPages
         ];
     }
 
+    /** How long the menu's tags are kept before they are counted again. */
+    public const MENU_TTL = 600;
+
+    /**
+     * 2026-10-13 (header step 2) — the header's tags inside the categories
+     * menu: for each top category of the shop, the tags its products carry,
+     * each opening its page. Kept MENU_TTL seconds in var/cache, because the
+     * menu is on every page and the count behind it is not free; a tag that
+     * gains or loses a product shows within ten minutes.
+     *
+     * @return array<int, array<int, array{name: string, url: string}>> id_category => tags
+     */
+    public function menuByTop(int $idLang, int $idRoot): array
+    {
+        $file = _PS_CACHE_DIR_ . 'twizasupertags/menu-' . (int) \Context::getContext()->shop->id . '-' . $idLang . '-' . $idRoot . '.json';
+
+        if (is_file($file) && filemtime($file) > time() - self::MENU_TTL) {
+            $cached = json_decode((string) file_get_contents($file), true);
+
+            if (is_array($cached)) {
+                return $cached;
+            }
+        }
+
+        $this->load();
+        $out = [];
+
+        foreach ($this->products->headerByTop($idRoot) as $top => $tags) {
+            foreach (array_keys($tags) as $id) {
+                $name = (string) ($this->tags[$id]['names'][$idLang] ?? '');
+
+                if ($name !== '') {
+                    $out[(int) $top][] = ['name' => $name, 'url' => $this->link((int) $id, $idLang)];
+                }
+            }
+        }
+
+        if (!is_dir(dirname($file))) {
+            @mkdir(dirname($file), 0755, true);
+        }
+
+        @file_put_contents($file, json_encode($out), LOCK_EX);
+
+        return $out;
+    }
+
     public function link(int $idTag, int $idLang, int $idChip = 0): string
     {
         $this->load();

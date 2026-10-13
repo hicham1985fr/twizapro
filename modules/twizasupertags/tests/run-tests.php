@@ -279,8 +279,15 @@ $r->test('1059. Phase 3 — a tag\'s page: products by their default category, c
     $r->assert(strpos($main, "\$this->context->smarty->assign('st_header_bar', []);") !== false, 'the bar never breaks a page');
 
     $theme = (string) @file_get_contents(dirname($dir, 2) . '/themes/twiza/templates/_partials/header.tpl');
-    $r->assert(strpos($theme, "{if empty(\$ts_collection_bar)}") !== false && strpos($theme, 'module:twizasupertags/views/templates/hook/header_bar.tpl') !== false,
-        'the theme draws the bar, never beside the old collection bar');
+    /* 2026-10-13 (ADR-340 step 2): the theme draws the header's tags inside
+       its categories menu — « Sélections », and per trade — instead of a row */
+    $menu = (string) @file_get_contents(dirname($dir, 2) . '/themes/twiza/templates/_partials/tw-categories.tpl');
+    $r->assert(strpos($theme, "{include file='_partials/tw-categories.tpl'}") !== false
+        && strpos($menu, '$ts_collection_bar|default:$st_header_bar|default:[]') !== false && strpos($menu, '$st_menu_tags|default:[]') !== false,
+        'the theme draws the tags in its categories menu, never beside the old collection bar');
+    $r->assert(strpos($main, '$this->context->smarty->assign(\'st_menu_tags\', []);') !== false
+        && strpos((string) file_get_contents($dir . '/src/Application/TagPages.php'), 'public const MENU_TTL = 600;') !== false,
+        'the menu\'s tags never break a page, and are counted again every ten minutes at most');
     foreach (['front/tag.tpl', 'hook/header_bar.tpl'] as $t) {
         $tpl = (string) file_get_contents($dir . '/views/templates/' . $t);
         $r->assert(substr_count($tpl, '{if') === substr_count($tpl, '{/if}'), $t . ' is balanced');
