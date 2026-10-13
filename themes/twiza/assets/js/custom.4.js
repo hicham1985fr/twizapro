@@ -1100,13 +1100,18 @@
         return;
       }
       if (e.key !== 'Tab') return;
-      var f = [].filter.call(document.querySelectorAll('#left-column a[href], #left-column button:not([disabled]), #left-column input:not([disabled]), .tw-fd__close--out'),
-        function (el) { return el.offsetParent !== null || el.getClientRects().length; });
+      /* the white « × » lives at the end of <body>, outside the column: it is
+         put FIRST, so the loop is « × » → the drawer → « × » in that order */
+      var f = [outClose].concat([].slice.call(col.querySelectorAll('a[href], button:not([disabled]), input:not([disabled])')))
+        .filter(function (el) { return el.offsetParent !== null || (el.getClientRects().length && getComputedStyle(el).visibility !== 'hidden'); });
       if (!f.length) return;
-      var first = f[0], last = f[f.length - 1];
-      if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
-      else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
-      else if (f.indexOf(document.activeElement) === -1) { e.preventDefault(); first.focus(); }
+      /* every Tab is moved here, not left to the browser: the white « × » is
+         the last thing in the page, and after it the browser would hand the
+         focus to the page under the drawer */
+      e.preventDefault();
+      var i = f.indexOf(document.activeElement);
+      var next = i === -1 ? 0 : (i + (e.shiftKey ? -1 : 1) + f.length) % f.length;
+      f[next].focus();
     });
 
     if (window.prestashop && window.prestashop.on) {
