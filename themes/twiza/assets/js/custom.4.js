@@ -779,11 +779,18 @@
      The filters, PART OF THE PAGE (owner, 2026-10-13: « يجب ان يظهر جزء من
      الصفحة و ليس بوب آب »). #left-column — the column ps_facetedsearch
      fills and swaps by id — stays where the page puts it:
-       · from 1 024px, a sticky column beside the products (the left in
-         French, the right in Arabic); « Tous les filtres » hides it and
-         shows it again, and the choice is remembered in this browser;
-       · below, the same column moves under the bar above the products and
-         opens there, pushing the products down — never over the page.
+     As on Etsy's search page (owner, 2026-10-13): the bar above the
+     products stays where it is, the whole width, and the column opens
+     UNDER it —
+       · from 1 024px, a sticky column beside the grid (the left in
+         French, the right in Arabic);
+       · below, a panel above the grid, pushing it down — never over the
+         page.
+     The node is moved, once, to just after the bar (#products); the
+     module swaps the bar and the facets by id, never the column.
+     HIDDEN until « Tous les filtres » is pressed (owner, 2026-10-13: « أريد
+     أن تكون الفلاتر غير ظاهرة إلى أن تضغط Tous les filtres »), on every
+     width, at every page load; open, it stays open while filtering.
      A choice applies AT ONCE (owner's choice), through the module's own
      handlers: its ajax, its URL, its history. What this adds: the head
      (« Filtres », « Réinitialiser »), « Catégories » as a tree of links
@@ -796,9 +803,8 @@
     if (!col || !col.querySelector('#search_filters .tw-facet')) return;
     var body = document.body;
     var wide = window.matchMedia('(min-width: 1024px)');
-    var KEY = 'tw-filters-hidden';
+    var open = false;         // every page starts with the filters hidden
     var more = {};
-    var home = { parent: col.parentNode, next: col.nextSibling };   // the column's own place
 
     function w(k, fallback) {
       var b = document.getElementById('tw_filters_open');
@@ -927,20 +933,13 @@
     function paintPrices() { col.querySelectorAll('#search_filters .faceted-slider').forEach(function (s) { syncPrice(s, null); }); }
 
     /* where the column sits, and whether it is shown */
-    function hiddenOnWide() { try { return window.localStorage.getItem(KEY) === '1'; } catch (e) { return false; } }
     function place() {
-      if (wide.matches) {
-        if (col.parentNode !== home.parent) home.parent.insertBefore(col, home.next && home.next.parentNode === home.parent ? home.next : null);
-        body.classList.remove('tw-filters-open');
-        body.classList.toggle('tw-filters-hidden', hiddenOnWide());
-      } else {
-        var top = document.getElementById('js-product-list-top');
-        if (top && col.previousElementSibling !== top) top.parentNode.insertBefore(col, top.nextSibling);
-        body.classList.remove('tw-filters-hidden');
-      }
+      var top = document.getElementById('js-product-list-top');
+      if (top && col.previousElementSibling !== top) top.parentNode.insertBefore(col, top.nextSibling);
+      body.classList.toggle('tw-filters-open', open);
       paintButton();
     }
-    function isShown() { return wide.matches ? !body.classList.contains('tw-filters-hidden') : body.classList.contains('tw-filters-open'); }
+    function isShown() { return open; }
     function paintButton() {
       var b = document.getElementById('tw_filters_open');
       if (!b) return;
@@ -949,16 +948,11 @@
       var label = b.querySelector('.tw-tb__label');
       if (label) label.textContent = shown ? w('hide', 'Masquer les filtres') : w('show', 'Tous les filtres');
     }
+    /* open or closed for this page view; the module's updates keep it */
     function toggle() {
-      if (wide.matches) {
-        var hide = !body.classList.contains('tw-filters-hidden');
-        body.classList.toggle('tw-filters-hidden', hide);
-        try { window.localStorage.setItem(KEY, hide ? '1' : '0'); } catch (e) {}
-      } else {
-        body.classList.toggle('tw-filters-open');
-        if (body.classList.contains('tw-filters-open')) col.scrollIntoView({ block: 'start', behavior: 'smooth' });
-      }
-      paintButton();
+      open = !open;
+      place();
+      if (open && !wide.matches) col.scrollIntoView({ block: 'start', behavior: 'smooth' });
     }
 
     document.addEventListener('click', function (e) {

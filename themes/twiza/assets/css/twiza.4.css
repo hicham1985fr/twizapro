@@ -6629,32 +6629,43 @@ body.tw-place-page .tw-uv-hero .tw-uv-hero__title{ margin:0; color:var(--ink); f
    « يجب ان يظهر جزء من الصفحة و ليس بوب آب »: no window over the page.
    custom.4.js ▸ filterDrawer sets body.tw-drawer-ready; every rule hangs
    off it, so without the script classic's column stays as it was.
-   From 1 024px: a 280px sticky column beside the products (the start side
-   — the left in French, the right in Arabic: the row is a flex row and
-   follows the page's direction); body.tw-filters-hidden takes it away and
-   the grid widens. Below: the script moves the same column under the bar
-   above the products, where body.tw-filters-open shows it as a panel that
-   pushes the products down. A choice applies at once (the module's own
+   HIDDEN until « Tous les filtres » (owner, 2026-10-13), which sets
+   body.tw-filters-open. A choice applies at once (the module's own
    handlers). #wrapper outweighs classic's #category #left-column rules. */
+/* As on Etsy's search page: the column lives in #products, just after the
+   bar (custom.4.js moves it there), and the listing takes the whole width
+   of the page. Closed, it is not drawn; open — */
+body.tw-drawer-ready #wrapper #content-wrapper{ flex:0 0 100%; max-width:100%; width:100%; }
+body.tw-drawer-ready #wrapper #left-column{ display:none; float:none; margin:0; }
+body.tw-drawer-ready.tw-filters-open #wrapper #left-column{ display:block; }
+/* — from 1 024px, the bar across the top, the column under it beside the
+   grid (a grid row follows the page's direction: the right in Arabic) */
 @media (min-width:1024px){
-  body.tw-drawer-ready #wrapper .row:has(> #left-column){ display:flex; flex-wrap:nowrap; align-items:flex-start; }
-  body.tw-drawer-ready #wrapper #left-column{
-    flex:0 0 300px; width:300px; max-width:300px; float:none; display:block;
+  body.tw-drawer-ready.tw-filters-open #wrapper #products{
+    display:grid; grid-template-columns:300px minmax(0,1fr); column-gap:32px; align-items:start; }
+  body.tw-drawer-ready.tw-filters-open #wrapper #products > *{ grid-column:1 / -1; }
+  /* rows named outright: auto-placement put the grid under a tall column */
+  body.tw-drawer-ready.tw-filters-open #wrapper #products > #js-product-list-top{ grid-row:1; }
+  body.tw-drawer-ready.tw-filters-open #wrapper #products > .tw-chips-wrap{ grid-row:2; }
+  body.tw-drawer-ready.tw-filters-open #wrapper #products > #left-column{
+    grid-column:1; grid-row:3 / span 2; width:auto; max-width:none;
     position:sticky; top:calc(var(--tw-top) + 16px); max-height:calc(100vh - var(--tw-top) - 32px);
-    overflow-y:auto; overscroll-behavior:contain; margin:0; padding-block:0 16px; background:#fff; }
-  body.tw-drawer-ready #wrapper #content-wrapper{ flex:1 1 auto; width:auto; max-width:none; min-width:0; float:none; }
-  body.tw-drawer-ready.tw-filters-hidden #wrapper #left-column{ display:none; }
+    overflow-y:auto; overscroll-behavior:contain; padding:0 4px 16px 0; background:#fff; }
+  body.tw-drawer-ready.tw-filters-open #wrapper #products > #js-product-list{ grid-column:2; grid-row:3; min-width:0; }
+  body.tw-drawer-ready.tw-filters-open #wrapper #products > #js-product-list-bottom{ grid-column:2; grid-row:4; min-width:0; }
 }
+/* — below, a panel above the grid that pushes it down */
 @media (max-width:1023.98px){
-  body.tw-drawer-ready #wrapper #content-wrapper{ flex:0 0 100%; max-width:100%; width:100%; }
   body.tw-drawer-ready #wrapper #left-column{
-    display:none; float:none; width:100%; max-width:100%; margin:0 0 20px; padding:0 16px 8px;
-    border:1px solid var(--tw-x-border); border-radius:16px; background:#fff; }
-  body.tw-drawer-ready.tw-filters-open #wrapper #left-column{ display:block; }
-  /* opened, it is scrolled into view below the fixed header, not under it */
-  body.tw-drawer-ready #wrapper #left-column{ scroll-margin-top:calc(var(--tw-top) + 12px); }
+    width:100%; max-width:100%; margin:0 0 20px; padding:0 16px 8px;
+    border:1px solid var(--tw-x-border); border-radius:16px; background:#fff;
+    scroll-margin-top:calc(var(--tw-top) + 12px); }
 }
 body.tw-drawer-ready #wrapper #left-column:focus{ outline:none; }
+/* before the script has placed it, a page with a script on shows no column:
+   it would flash, then hide (the filters start hidden — owner, 2026-10-13) */
+html.tw-js body:not(.tw-drawer-ready) #wrapper #left-column{ display:none; }
+html.tw-js body:not(.tw-drawer-ready) #wrapper #content-wrapper{ flex:0 0 100%; max-width:100%; width:100%; }
 
 /* the head: « Filtres » and « Réinitialiser » (only when something is on) */
 .tw-fd__head{ display:flex; align-items:center; gap:12px; padding:16px 0 4px; }
