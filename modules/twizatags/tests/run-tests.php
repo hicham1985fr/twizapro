@@ -574,9 +574,13 @@ $r->test('1036. The collections stand under the header, as Etsy\'s sections — 
 
     $header = (string) file_get_contents($theme . '/templates/_partials/header.tpl');
     $r->assert(strpos($header, "{widget name='ps_mainmenu'}") !== false, 'PrestaShop\'s main menu is still drawn');
-    $r->assert(strpos($header, "{include file='module:twizatags/views/templates/hook/collection_bar.tpl' collections=\$ts_collection_bar|default:[]}") !== false
-        && strpos($header, 'collection_bar.tpl') > strpos($header, "{widget name='ps_mainmenu'}") && strpos($header, 'collection_bar.tpl') < strpos($header, '</header>'),
-        'and the collection bar is a second row inside the fixed header, under it');
+    /* 2026-10-13 (ADR-340 step 2): the bar left its row; the collections are
+       the « Sélections » entry of the categories menu, inside the header. */
+    $menu = (string) file_get_contents($theme . '/templates/_partials/tw-categories.tpl');
+    $r->assert(strpos($header, "{include file='_partials/tw-categories.tpl'}") !== false
+        && strpos($header, '_partials/tw-categories.tpl') < strpos($header, '</header>')
+        && strpos($menu, '$ts_collection_bar|default:$st_header_bar|default:[]') !== false,
+        'and the collections are the categories menu\'s « Sélections », inside the fixed header');
 
     $css = (string) file_get_contents($theme . '/assets/css/twiza.4.css');
     $r->assert(strpos($css, ':root:has(#tw-catbar){ --tw-top:calc(var(--tw-header-h) + var(--tw-catbar-h)); }') !== false
