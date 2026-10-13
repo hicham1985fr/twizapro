@@ -805,6 +805,13 @@
     var wide = window.matchMedia('(min-width: 1024px)');
     var open = false;         // every page starts with the filters hidden
     var more = {};
+    var lastFocus = null;     // the filter control the visitor was on, by name
+
+    /* « Précédent » back to the page as it first came: classic's popstate
+       reloads a history entry's current_url, and the first entry has none */
+    if (history.replaceState && !history.state) {
+      try { history.replaceState({ current_url: location.href }, '', location.href); } catch (e) { /* ignore */ }
+    }
 
     function w(k, fallback) {
       var b = document.getElementById('tw_filters_open');
@@ -998,7 +1005,32 @@
       }
     });
 
-    function refresh() { words(); buildCats(); restoreMore(); paintPrices(); place(); }
+    /* Focus survives the module's swap of #search_filters: the same value,
+       found again by its section and its words (ids are drawn at random) */
+    function labelOf(el) { var l = el.closest('label'); return l ? fold(l.textContent.replace(/\(\d+\)/g, '')) : ''; }
+    document.addEventListener('focusin', function (e) {
+      var t = e.target;
+      var s = t.closest && t.closest('#left-column #search_filters .tw-facet');
+      lastFocus = s ? { name: s.getAttribute('data-name'), label: labelOf(t), cls: (t.classList && t.classList[0]) || '' } : null;
+    });
+    function refocus() {
+      var a = document.activeElement;
+      if (!lastFocus || (a && a !== body && col.contains(a))) return;
+      if (a && a !== body && !col.contains(a)) return;
+      var f = facets();
+      if (!f) return;
+      var s = null, target = null;
+      f.querySelectorAll('.tw-facet').forEach(function (x) { if (!s && x.getAttribute('data-name') === lastFocus.name) s = x; });
+      if (!s) return;
+      if (lastFocus.label) {
+        s.querySelectorAll('input[type="checkbox"], input[type="radio"]').forEach(function (i) { if (!target && labelOf(i) === lastFocus.label) target = i; });
+      }
+      if (!target && lastFocus.cls) target = s.querySelector('.' + lastFocus.cls);
+      if (!target) target = s.querySelector('input, button, a[href]');
+      if (target) target.focus({ preventScroll: true });
+    }
+
+    function refresh() { words(); buildCats(); restoreMore(); paintPrices(); place(); refocus(); }
     if (window.prestashop && window.prestashop.on) {
       window.prestashop.on('updateProductList', function () { setTimeout(refresh, 0); });
     }
