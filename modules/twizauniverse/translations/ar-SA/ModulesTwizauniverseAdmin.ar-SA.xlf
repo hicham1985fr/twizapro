@@ -1531,7 +1531,7 @@
       </trans-unit>
       <trans-unit id="faed6719877ff5807b7b6b268591058099f63e68" resname="Its categories and its product types. Each is saved as soon as you add or remove it.">
         <source>Its categories and its product types. Each is saved as soon as you add or remove it.</source>
-        <target>تصنيفاته وأنواع منتجاته. يُحفَظ كلٌّ منها بمجرّد إضافته أو حذفه.</target>
+        <target>فئاته وأنواع منتجاته. يُحفَظ كلٌّ منها بمجرّد إضافته أو حذفه.</target>
       </trans-unit>
       <trans-unit id="e3f0bc24ce78b9c00c86a5b67f3aa0372bf16725" resname="Product types">
         <source>Product types</source>
@@ -1563,7 +1563,7 @@
       </trans-unit>
       <trans-unit id="e3fddb10ae32c073d0de2577106812ce19700656" resname="A product enters a univers by itself when a partner located in one of its places offers it, and the univers takes it in (by its category or its type). Products you add by hand always stay; those you exclude never enter. Demonstration partners never count.">
         <source>A product enters a univers by itself when a partner located in one of its places offers it, and the univers takes it in (by its category or its type). Products you add by hand always stay; those you exclude never enter. Demonstration partners never count.</source>
-        <target>يدخل المنتج العالم وحده حين يعرضه شريك يقع في أحد أماكنه، ويكون العالم يضمّه (بتصنيفه أو نوعه). المنتجات المضافة يدويًا تبقى دائمًا، والمنتجات التي تستبعدها لا تدخل أبدًا. ولا يُحتسب الشركاء التجريبيون أبدًا.</target>
+        <target>يدخل المنتج العالم وحده حين يعرضه شريك يقع في أحد أماكنه، ويكون العالم يضمّه (بفئته أو نوعه). المنتجات المضافة يدويًا تبقى دائمًا، والمنتجات التي تستبعدها لا تدخل أبدًا. ولا يُحتسب الشركاء التجريبيون أبدًا.</target>
       </trans-unit>
       <trans-unit id="e5e148d82ef7a3e48819afe36dc599f3646b8c26" resname="The automatic update is on.">
         <source>The automatic update is on.</source>
