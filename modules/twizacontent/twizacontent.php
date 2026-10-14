@@ -633,6 +633,9 @@ class Twizacontent extends Module
             'marketplace'   => $home > 0 ? $home : 2,
             'collection'    => 134,
             'creations_cat' => 186,
+            // First card of the Univers page's « Choisissez votre univers »,
+            // as on twiza.ma (owner, 2026-10-14)
+            'metal_cat'     => 133,
             // Kept OUT of the header's categories menu, which lists the trades
             // only (owner, 2026-10-13)
             'univers_cat'   => 194,
@@ -1009,6 +1012,7 @@ class Twizacontent extends Module
                     ['marketplace', 'cat', $this->l('Marketplace — la racine boutique'), $this->l('Par défaut : la catégorie d’accueil de PrestaShop. Il n’y a normalement rien à changer ici.')],
                     ['collection', 'cat', $this->l('Collection mise en avant par les pages Territoire'), $this->l('Le bouton boutique des pages territoire quand aucune URL n’est saisie dans leur onglet.')],
                     ['creations_cat', 'cat', $this->l('Catégorie des « créations TWIZA »'), $this->l('Ses sous-catégories deviennent les familles de savoir-faire.')],
+                    ['metal_cat', 'cat', $this->l('Univers « métal » de la page Nos univers'), $this->l('Première des trois cartes « Choisissez votre univers », comme sur twiza.ma ; viennent ensuite la collection et les créations TWIZA ci-dessus.')],
                     ['univers_cat', 'cat', $this->l('« Nos univers » — hors du menu Catégories'), $this->l('Le menu « Catégories » de l’en-tête liste les métiers : cette catégorie n’y figure pas.')],
                     ['families_cat', 'cat', $this->l('Familles commerciales — hors du menu Catégories'), $this->l('Idem : ses collections ont leurs propres accès, elles ne figurent pas dans le menu.')],
                 ],
@@ -1359,8 +1363,7 @@ class Twizacontent extends Module
         $explorer = [];
         $selection = [];
 
-        foreach ($cats as $cat) {
-            $desc = $this->plainExcerpt($cat['description'], 60);
+        foreach ($this->explorerCategories($idLang) as $cat) {
             // « Univers du Maroc » is not an univers like the others: it is the
             // pre-territorial catalogue, and it has a page of its own that tells
             // that story (CMS 16). Its card goes there rather than to a bare
@@ -1373,9 +1376,12 @@ class Twizacontent extends Module
                     ? $link->getCMSLink($this->mapId('creations'), null, null, $idLang)
                     : $link->getCategoryLink((int) $cat['id_category'], $cat['link_rewrite'], $idLang),
                 'img'  => $this->universCatImage((int) $cat['id_category'], $cat['link_rewrite']),
-                'desc' => $desc,
+                'desc' => $this->plainExcerpt($cat['description'], 60),
             ];
+        }
 
+        foreach ($cats as $cat) {
+            $desc = $this->plainExcerpt($cat['description'], 60);
             $products = $this->universBestSellers((int) $cat['id_category'], $idLang);
             if ($products) {
                 $selection[] = [
@@ -3281,6 +3287,58 @@ class Twizacontent extends Module
         $rows = Db::getInstance()->executeS($sql);
 
         return is_array($rows) ? $rows : [];
+    }
+
+    /**
+     * The cards of « Choisissez votre univers » (Univers page, #explorer), as
+     * on twiza.ma (owner, 2026-10-14): métal, the collection, the créations
+     * TWIZA — in that order, all three from the id map. A category card shows
+     * only while its category is on and holds an active product in its tree.
+     * The créations card shows while its CMS page is on, even with its
+     * category switched off: it opens the page, not the category.
+     * The « Sélection » rows below keep the one Marketplace row (2026-10-06).
+     */
+    private function explorerCategories($idLang)
+    {
+        $idShop = (int) $this->context->shop->id;
+        $creations = $this->mapId('creations_cat');
+        $ids = array_values(array_unique(array_filter([
+            $this->mapId('metal_cat'), $this->mapId('collection'), $creations,
+        ])));
+        $rows = Db::getInstance()->executeS('SELECT c.id_category, c.active, c.nleft, c.nright, cl.name, cl.link_rewrite, cl.description
+            FROM ' . _DB_PREFIX_ . 'category c
+            INNER JOIN ' . _DB_PREFIX_ . 'category_lang cl
+                ON cl.id_category = c.id_category AND cl.id_lang = ' . (int) $idLang . ' AND cl.id_shop = ' . $idShop . '
+            WHERE c.id_category IN (' . implode(',', array_map('intval', $ids)) . ')');
+        $by = [];
+        foreach (is_array($rows) ? $rows : [] as $row) {
+            $by[(int) $row['id_category']] = $row;
+        }
+
+        $out = [];
+        foreach ($ids as $id) {
+            if (!isset($by[$id])) {
+                continue;
+            }
+            $row = $by[$id];
+            if ($id === $creations) {
+                $cms = new CMS($this->mapId('creations'));
+                if (!Validate::isLoadedObject($cms) || !$cms->active) {
+                    continue;
+                }
+            } elseif (!(int) $row['active'] || !Db::getInstance()->getValue('SELECT 1
+                    FROM ' . _DB_PREFIX_ . 'category_product cp
+                    INNER JOIN ' . _DB_PREFIX_ . 'category c3
+                        ON c3.id_category = cp.id_category AND c3.active = 1
+                       AND c3.nleft >= ' . (int) $row['nleft'] . ' AND c3.nright <= ' . (int) $row['nright'] . '
+                    INNER JOIN ' . _DB_PREFIX_ . 'product_shop ps
+                        ON ps.id_product = cp.id_product AND ps.id_shop = ' . $idShop . ' AND ps.active = 1')) {
+                continue;
+            }
+            $out[] = $row;
+        }
+
+        return $out;
     }
 
     /** Widest edge of the generated cover, in px. 16:9, ~1.5× the widest card. */
