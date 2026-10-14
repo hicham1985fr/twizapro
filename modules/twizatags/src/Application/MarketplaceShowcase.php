@@ -107,13 +107,26 @@ final class MarketplaceShowcase
      */
     private function universes(int $idLang): array
     {
+        /* The univers entities only while their pages are published: unpublished
+           (owner, 2026-10-12) they answer 404 to a visitor, so the cards are the
+           « Nos univers » categories again — as twizasolidarity already does. */
         if (class_exists('\\Twiza\\Universe\\Universe\\Application\\UniverseDirectory')
-            && \Twiza\Universe\Universe\Application\UniverseDirectory::available()) {
-            return (new \Twiza\Universe\Universe\Application\UniverseDirectory())->cards($idLang);
+            && \Twiza\Universe\Universe\Application\UniverseDirectory::available()
+            && (!class_exists('\\Twiza\\Universe\\Universe\\Front\\PageVisibility')
+                || \Twiza\Universe\Universe\Front\PageVisibility::isPublic())) {
+            return array_map(static function (array $card): array {
+                return $card + ['desc' => (string) ($card['tagline'] ?? '')];
+            }, (new \Twiza\Universe\Universe\Application\UniverseDirectory())->cards($idLang));
         }
 
+        /* The card's second line, as on twiza.ma: the univers' own description
+           (BO ▸ Catalogue ▸ Catégories), as plain text; the template falls
+           back to the count when it is empty (owner, 2026-10-14). */
         return array_map(function (array $c) use ($idLang): array {
-            return $this->card($c, $idLang);
+            $category = new \Category($c['id'], $idLang);
+            $desc = trim(preg_replace('/\s+/u', ' ', html_entity_decode(strip_tags((string) $category->description), ENT_QUOTES, 'UTF-8')));
+
+            return $this->card($c, $idLang) + ['desc' => $desc];
         }, $this->showcase->branch(TagRepository::universeRoot(), $idLang));
     }
 
