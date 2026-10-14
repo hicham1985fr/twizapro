@@ -69,16 +69,29 @@
     </section>
   {/if}
 
-  {* ── 3 · the univers of the territories ── *}
+  {* ── 3 · the univers of the territories — twiza.ma's world cards (white,
+     a thin line, name, a second line, the arrow in a cream disc that turns
+     orange), made SQUARE to sit with the square photos of the other sections
+     (owner, 2026-10-14). The second line is the count of creations: the
+     univers categories carry no description. Arabic counts take their own
+     forms (1, 2, 3–10, 11+). ── *}
   {if $tsM.universes}
     <section class="tw-mk-sec">
       <h2 class="tw-mk-h2">{l s='The univers of our territories' d='Modules.Twizatags.Shop'}</h2>
-      <ul class="tw-mk-grid tw-mk-grid--5">
+      <ul class="tw-mk-unis">
         {foreach from=$tsM.universes item=tsU}
           <li>
-            <a class="tw-mk-tile" href="{$tsU.url|escape:'html':'UTF-8'}">
-              <span class="tw-mk-tile__photo">{if $tsU.image}<img src="{$tsU.image|escape:'html':'UTF-8'}" alt="" loading="lazy">{/if}</span>
-              <span class="tw-mk-tile__name tw-mk-tile__name--start">{$tsU.name|escape:'html':'UTF-8'}</span>
+            <a class="tw-mk-uni" href="{$tsU.url|escape:'html':'UTF-8'}">
+              <span class="tw-mk-uni__media">{if $tsU.image}<img src="{$tsU.image|escape:'html':'UTF-8'}" alt="" loading="lazy">{/if}</span>
+              <span class="tw-mk-uni__foot">
+                <span class="tw-mk-uni__body">
+                  <span class="tw-mk-uni__name">{$tsU.name|escape:'html':'UTF-8'}</span>
+                  {if !empty($tsU.count)}
+                    <span class="tw-mk-uni__count">{if $tsU.count == 1}{l s='One creation' d='Modules.Twizatags.Shop'}{elseif $tsU.count == 2}{l s='Two creations' d='Modules.Twizatags.Shop'}{elseif $tsU.count <= 10}{l s='%count% creations' sprintf=['%count%' => $tsU.count] d='Modules.Twizatags.Shop'}{else}{l s='%count% creations, eleven or more' sprintf=['%count%' => $tsU.count] d='Modules.Twizatags.Shop'}{/if}</span>
+                  {/if}
+                </span>
+                <span class="tw-mk-uni__go" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+              </span>
             </a>
           </li>
         {/foreach}
