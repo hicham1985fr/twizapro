@@ -1092,8 +1092,16 @@ $r->test('1063. The row under the header, drawn: on the category pages and the s
         'outside the fixed header: it scrolls away with the page');
     $css = (string) file_get_contents($theme . '/assets/css/twiza.4.css');
     $r->assert(strpos($css, 'justify-content:safe center') !== false && strpos($css, '#header .tw-toprow__list{') !== false
-        && strpos($css, 'overflow-x:auto; scrollbar-width:none;') !== false && strpos($css, 'min-height:44px') !== false,
-        'centred, scrolling sideways on a phone with the first link reachable, 44px targets');
+        && strpos($css, 'overflow-x:auto; scrollbar-width:none;') !== false && strpos($css, 'display:inline-flex; align-items:center; min-height:40px; padding:0 14px;') !== false,
+        'centred, scrolling sideways on a phone with the first link reachable, 40px targets');
+    /* owner, 2026-10-14: each link a small card — a pale orange ground under the pointer, a frame when pressed and on the current one */
+    $r->assert(strpos($css, 'border:2px solid transparent; border-radius:10px;') !== false
+        && strpos($css, '#header .tw-toprow__link:hover{ color:var(--tw-x-text); background:var(--orange-soft); text-decoration:none; }') !== false
+        && strpos($css, "#header .tw-toprow__link:active,\n#header .tw-toprow__link[aria-current=\"page\"]{ border-color:var(--accent-deep); background:var(--orange-tint); }") !== false,
+        'hover: pale orange; pressed and current: an orange frame, its room kept so nothing moves');
+    $r->assert(strpos($css, '#header .tw-toprow__link:focus:not(:focus-visible){ outline:none; }') !== false
+        && strpos($css, '#header .tw-toprow__link:focus-visible{ outline:2px solid var(--tw-x-text); outline-offset:2px; }') !== false,
+        'a click shows the frame only; the keyboard keeps its ring');
     $r->assert(strpos($css, 'body:has(#header .tw-toprow) #wrapper{ padding-top:12px; }') !== false, 'it takes the gap that stood under the header');
     /* step 3: wider than the screen, the side with more fades, as on Etsy */
     $js = (string) file_get_contents($theme . '/assets/js/custom.4.js');
