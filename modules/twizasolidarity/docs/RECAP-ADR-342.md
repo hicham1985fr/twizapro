@@ -2,14 +2,16 @@
 
 Demande du propriétaire du 2026-10-14 : revoir l'écran Univers du back-office pour le rendre plus clair et plus simple. Livré en quatre étapes, chacune approuvée. Seul l'écran change : aucune donnée, aucune action, aucune page de la boutique.
 
+**Mis à jour le 2026-10-14, après la revue :** une section « Revue » dit ce qui a été vérifié et comment, et les mots cités sont ceux de l'écran.
+
 ## Ce qui a changé
 
 1. **La liste des univers**
-   - **En haut, un bandeau** dit si les pages des univers sont publiées, avec le bouton « Publier les pages ».
+   - **En haut, un bandeau** dit si les pages des univers sont publiées, avec le bouton « Publier les pages » (« Dépublier » une fois publiées).
    - **Un seul état, en mots :**
      - « En ligne » seulement quand un visiteur peut ouvrir la page ;
      - sinon « Prêt — pages non publiées » (gris-bleu, plus en vert) ;
-     - ou ce qui manque (« Aucun périmètre », « N'admet rien »…) avec « Corriger ».
+     - ou ce qui manque, avec le lien « Corriger » vers la section concernée : « Sans périmètre : ajoutez un lieu », « N’admet rien : ajoutez une catégorie ou un type de produit »…
    - **Les colonnes :** Univers (nom et accroche) · Où · Ce qu'il accueille (en noms : « Type : Zerbia », « Art du Métal, Matière : Cuivre ») · Produits en vente · État · Actions.
    - « Maroc » accueille « Tout le catalogue ».
    - **Retirés de la liste :** le code technique, la position et la colonne « Actif » en double. « Désactiver » / « Activer » est dans les actions.
@@ -34,6 +36,21 @@ Demande du propriétaire du 2026-10-14 : revoir l'écran Univers du back-office 
    - Chaque champ a son libellé et chaque liste son nom.
    - Les couleurs trop pâles de PrestaShop sont foncées sur cet écran seulement.
    - axe-core ne trouve aucune violation, en français et en arabe.
+
+## Revue
+
+- **En arabe**, avec un employé temporaire dont la langue est l'arabe, supprimé ensuite (0 restant) :
+  - tout l'écran est en arabe et de droite à gauche ; les seuls mots latins sont des noms de lieux et de produits, donc des données ;
+  - un seul mot, « الفئات », pour une catégorie ;
+  - la règle maison « jamais le nombre avant le nom qu'il compte » (un test de twizasolidarity) a corrigé « كل %min% دقيقة » en « المدة بالدقائق: %min% ».
+- **En français :** le texte des deux pages a été relu en entier ; les titres disent partout « Ce qu'il accueille ».
+- **axe-core :** aucune violation sur la liste et sur la page d'un univers, en FR et en AR, y compris avec un bouton qui a le focus.
+- **Clavier :** la barre 1 à 5 montre le focus ; Entrée mène à la section, qui s'affiche sous la barre restée en haut.
+- **Enregistrement :** les deux boutons essayés sans rien changer → « Univers enregistré », et la ligne de l'univers identique en base.
+- **Annulation :** « Annuler cette mise à jour » affiche sa question avec ses chiffres ; la refuser n'envoie rien, la mise à jour reste ouverte.
+- **Fausses alertes écartées :** les carrés vides et les accents manquants des premières captures venaient des polices du serveur de test ; le texte de la page était juste.
+- **Le guide arabe** cite les mots exacts de l'écran (« معروض في المتجر »، « معطّلة »، « بلا نطاق »، « أصلِح ») : quatre expressions ont été corrigées pour cela.
+- **Tests :** 1110 à 1112 dans twizauniverse (904 assertions) ; les 7 suites passent.
 
 ## Fichiers
 
