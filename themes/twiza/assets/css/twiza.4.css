@@ -6949,7 +6949,7 @@ body.lang-rtl .twiza-home .hero--full .hero__badge{ right:auto; left:6%; }
   overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
 .tw-mk-uni__count{ font-size:13px; line-height:1.5; color:var(--muted); }
 .tw-mk-uni__go{ flex:0 0 auto; width:34px; height:34px; display:grid; place-items:center; border-radius:50%;
-  background:var(--cream); color:var(--accent-deep); transition:background .3s var(--ease), color .3s var(--ease); }
+  background:var(--cream); color:var(--accent-ink); transition:background .3s var(--ease), color .3s var(--ease); }
 .tw-mk-uni__go svg{ width:15px; height:15px; }
 .tw-mk-uni:hover .tw-mk-uni__go{ background:var(--accent); color:#fff; }
 [dir="rtl"] .tw-mk-uni__go svg{ transform:scaleX(-1); }
