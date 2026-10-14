@@ -10010,6 +10010,22 @@ nothing will appear on the shop until one is verified.
      the shop shows no medal until one is verified. Nothing went to
      twiza.ma.
 
+- **Preview copies, 2026-10-12 → 2026-10-14.**
+  - **Created:** the owner asked for examples (« احتاج أمثلة لمنتجات لها شارة
+    مؤسساتية ») and chose « for preview only ».
+    `../twiza-tools/demo-medals.php up` made five HIDDEN copies of real
+    products, #2227–2231, reference `DEMO-MD-<source>`. They carried ONSSA
+    and/or BIO, verified with the evidence « EXEMPLE — démonstration … aucun
+    certificat », and were seen through PrestaShop's preview link only.
+    None was ever active: activating one would have published a false
+    certification.
+  - **Deleted:** on 2026-10-14 (owner: « احذف النسخ التجريبية »),
+    `demo-medals.php down` deleted the five products, their assignments and
+    their attestations.
+  - **Checked after:** 0 left; the five source products intact; no order
+    involved.
+  - **Again:** no product carries ONSSA or BIO.
+
 ### ADR-340 — The header, the categories menu and the filters as on Etsy, in approved steps
 
 Owner, 2026-10-13: a French brief, « Refonte UX du Header + Filtres de la
