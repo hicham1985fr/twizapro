@@ -1153,20 +1153,32 @@ body.lang-rtl .tw-search-go svg{ transform:scaleX(-1); }
    first link reachable when the row overflows. */
 #header .tw-toprow{ background:#FAF9F6; border-bottom:1px solid var(--tw-x-border); }
 #header .tw-toprow__list{
-  display:flex; justify-content:safe center; gap:0 28px;
-  max-width:1440px; margin:0 auto; padding:0 16px; list-style:none;
+  display:flex; justify-content:safe center; gap:0 6px;
+  max-width:1440px; margin:0 auto; padding:6px 16px; list-style:none;
   overflow-x:auto; scrollbar-width:none; -webkit-overflow-scrolling:touch;
 }
 #header .tw-toprow__list::-webkit-scrollbar{ display:none; }
 #header .tw-toprow__list > li{ flex:0 0 auto; margin:0; }
+/* Each link is a small card, as on Etsy (owner, 2026-10-14): a pale orange
+   ground under the pointer, a frame while it is pressed and on the
+   collection being read. The frame's room is kept (transparent) so nothing
+   moves when it appears. */
 #header .tw-toprow__link{
-  display:inline-flex; align-items:center; min-height:44px; padding:0 2px;
+  display:inline-flex; align-items:center; min-height:40px; padding:0 14px;
+  border:2px solid transparent; border-radius:10px; background:transparent;
   color:var(--tw-x-text); font-size:14px; font-weight:400; white-space:nowrap;
-  text-decoration:none; text-underline-offset:5px;
+  text-decoration:none; transition:background-color .15s ease, border-color .15s ease;
 }
-#header .tw-toprow__link:hover{ color:var(--tw-x-text); text-decoration:underline; }
-#header .tw-toprow__link:focus-visible{ outline:2px solid var(--tw-x-text); outline-offset:2px; border-radius:4px; }
-#header .tw-toprow__link[aria-current="page"]{ font-weight:600; text-decoration:underline; text-decoration-thickness:2px; }
+#header .tw-toprow__link:hover{ color:var(--tw-x-text); background:var(--orange-soft); text-decoration:none; }
+#header .tw-toprow__link:active,
+#header .tw-toprow__link[aria-current="page"]{ border-color:var(--accent-deep); background:var(--orange-tint); }
+#header .tw-toprow__link[aria-current="page"]{ font-weight:600; }
+#header .tw-toprow__link:active,
+#header .tw-toprow__link[aria-current="page"]:hover{ background:var(--orange-soft); }
+#header .tw-toprow__link:focus-visible{ outline:2px solid var(--tw-x-text); outline-offset:2px; }
+/* a click focuses the link too: the frame says « pressed », no ring on top */
+#header .tw-toprow__link:focus:not(:focus-visible){ outline:none; }
+@media (prefers-reduced-motion:reduce){ #header .tw-toprow__link{ transition:none; } }
 /* wider than the screen: the side with more fades (custom.4.js ▸ topRowFade) */
 #header .tw-toprow__list.has-more-end{ -webkit-mask-image:linear-gradient(to right,#000 calc(100% - 48px),transparent); mask-image:linear-gradient(to right,#000 calc(100% - 48px),transparent); }
 #header .tw-toprow__list.has-more-start{ -webkit-mask-image:linear-gradient(to left,#000 calc(100% - 48px),transparent); mask-image:linear-gradient(to left,#000 calc(100% - 48px),transparent); }
@@ -1176,7 +1188,8 @@ body.lang-rtl #header .tw-toprow__list.has-more-start:not(.has-more-end){ -webki
 /* the row takes the gap that stood between the header and the page */
 body:has(#header .tw-toprow) #wrapper{ padding-top:12px; }
 @media (max-width:767.98px){
-  #header .tw-toprow__list{ gap:0 22px; }
+  #header .tw-toprow__list{ gap:0 4px; }
+  #header .tw-toprow__link{ padding:0 12px; }
 }
 
 /* ── THE CATEGORIES MENU AS ON ETSY (owner, 2026-10-13, step 2) ─────────
