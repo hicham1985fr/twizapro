@@ -44,6 +44,7 @@ use Twiza\Tags\Infrastructure\FacetedCollectionSearchProvider;
 use Twiza\Tags\Infrastructure\FacetCache;
 use Twiza\Tags\Infrastructure\MergedCollections;
 use Twiza\Tags\Infrastructure\TagRepository;
+use Twiza\Tags\Infrastructure\TopRowRepository;
 
 class TwizaTags extends Module
 {
@@ -422,8 +423,45 @@ class TwizaTags extends Module
         $this->assignTagStrip();
         $this->assignShowcase();
         $this->assignCollectionBar();
+        $this->assignTopRow();
 
         return '';
+    }
+
+    /**
+     * ADR-341 (owner, 2026-10-14) — the row of collections between the header
+     * and the page, as Etsy's row of links under its own: the collections
+     * chosen in « Bande sous l'en-tête », in that order, on the category pages
+     * (the Marketplace is one) and the search results. The one being read —
+     * or whose shelf is being read — is marked. Empty choice, empty row.
+     * Silent on failure: a page without the row is still a page.
+     */
+    protected function assignTopRow()
+    {
+        try {
+            $controller = (string) Tools::getValue('controller');
+
+            if (!in_array($controller, ['category', 'search'], true)) {
+                return;
+            }
+
+            $idLang = (int) $this->context->language->id;
+            $current = $controller === 'category' ? (int) Tools::getValue('id_category') : 0;
+            $parent = $current > 0 ? (new TagRepository())->parentOf($current) : 0;
+            $row = [];
+
+            foreach ((new TopRowRepository())->entries($idLang) as $entry) {
+                $row[] = [
+                    'name' => $entry['name'],
+                    'url' => $this->context->link->getCategoryLink($entry['id'], $entry['link_rewrite'], $idLang),
+                    'current' => $entry['id'] === $current || $entry['id'] === $parent,
+                ];
+            }
+
+            $this->context->smarty->assign('ts_top_row', $row);
+        } catch (\Throwable $e) {
+            /* silence: see the docblock */
+        }
     }
 
     /**
