@@ -71,8 +71,8 @@
 
   {* ── 3 · the univers of the territories — twiza.ma's world cards (white,
      a thin line, name, a second line, the arrow in a cream disc that turns
-     orange), made SQUARE to sit with the square photos of the other sections
-     (owner, 2026-10-14). The second line is the univers' description, as on
+     orange), rectangles as on twiza.ma, three to a row (owner, 2026-10-14;
+     square at first, then the owner chose twiza.ma's shape). The second line is the univers' description, as on
      twiza.ma; without one, the count of creations — Arabic counts take their
      own forms (1, 2, 3–10, 11+). ── *}
   {if $tsM.universes}
