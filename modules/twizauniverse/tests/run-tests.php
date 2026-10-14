@@ -2077,4 +2077,47 @@ $r->test('1110. The univers list, clearer: whether visitors can open the pages s
     $r->assert(strpos($tpl, "\\'") === false, 'no escaped apostrophe in a string: the French/Arabic check could not see it');
 });
 
+$r->test('1111. One univers, in five numbered sections, each saying how it is saved; every field named (owner, 2026-10-14, ADR-342 step 2)', function (TestRunner $r) {
+    $u = twiza_universe_dir();
+    $tpl = (string) file_get_contents($u . '/views/templates/admin/universe.tpl');
+    $edit = substr($tpl, (int) strpos($tpl, '{assign var=tsId value=$ts_id}'));
+
+    $at = [];
+    foreach (['#ts-uv-page', '#ts-uv-scope', '#ts-uv-admitted', '#ts-uv-products', '#ts-uv-advanced'] as $i => $anchor) {
+        $at[] = strpos($edit, '<a href="' . $anchor . '"><span class="ts-uv-nav__n">' . ($i + 1) . '</span>');
+    }
+    $r->assert(!in_array(false, $at, true) && $at === array_values(array_unique($at)), 'a navigation of the five sections, in order');
+    $order = array_map(static function (string $id) use ($edit) { return strpos($edit, 'id="' . $id . '"'); }, ['ts-uv-s1', 'ts-uv-s2', 'ts-uv-s3', 'ts-uv-s4', 'ts-uv-s5']);
+    $sorted = $order; sort($sorted);
+    $r->assert(!in_array(false, $order, true) && $order === $sorted, 'five numbered section titles, in the same order');
+
+    $page = substr($edit, (int) strpos($edit, '<form id="ts-uv-page"'), (int) strpos($edit, '</form>', (int) strpos($edit, '<form id="ts-uv-page"')) - (int) strpos($edit, '<form id="ts-uv-page"'));
+    $r->assert(strpos($page, "    {if !\$ts_universe}\n    <div class=\"row\">\n      <div class=\"col-lg-3\">\n        <label>{l s='Code'") !== false,
+        'the code, position and « active » come first only when creating');
+    $adv = substr($edit, (int) strpos($edit, 'id="ts-uv-advanced"'), 3000);
+    $r->assert(strpos($adv, 'name="position" min="0" value="{$ts_universe.position|intval}" form="ts-uv-page"') !== false
+        && strpos($adv, 'name="active" form="ts-uv-page"') !== false
+        && strpos($adv, '<button type="submit" form="ts-uv-page" name="submitTsUniverse"') !== false,
+        'afterwards they live in « Advanced », still posted with the presentation (form="ts-uv-page"): one save, one handler, unchanged');
+    $r->assert(strpos($page, "{l s='Save the presentation' d=") !== false && strpos($page, "{l s='Create the univers' d=") !== false
+        && strpos($page, "{l s='This button saves the presentation, in every language, and the photo.' d=") !== false,
+        'the button says what it saves');
+    $r->assert(strpos($edit, "{l s='The places it covers. Each place is saved as soon as you add or remove it.' d=") !== false
+        && strpos($edit, "{l s='Its categories and its product types. Each is saved as soon as you add or remove it.' d=") !== false,
+        'the sections that save at once say so');
+    $r->assert(strpos($edit, '<div class="ts-uv-subblock" id="ts-uv-types">') !== false && strpos($edit, 'id="ts-uv-types"') > strpos($edit, 'id="ts-uv-admitted"')
+        && strpos($edit, 'class="panel" id="ts-uv-types"') === false, 'categories and product types in one panel');
+    $r->assert(strpos($edit, '<details class="ts-uv-seo"') !== false, 'the search-engine fields fold away (open when filled)');
+    foreach (['name="submitTsUniverse"', 'name="submitTsUniversePlace"', 'name="submitTsUniverseCategory"', 'name="submitTsUniverseType"',
+              'name="submitTsUniverseProductRemove"', 'name="submitTsUniverseExclude"', 'name="submitTsUniverseDelete"'] as $action) {
+        $r->assert(strpos($edit, $action) !== false, 'still there: ' . $action);
+    }
+    foreach (['ts-uv-name-', 'ts-uv-rw-', 'ts-uv-line-', 'ts-uv-story-', 'ts-uv-mt-', 'ts-uv-md-'] as $id) {
+        $r->assert(strpos($edit, 'for="' . $id . '{$tsL}"') !== false && strpos($edit, 'id="' . $id . '{$tsL}"') !== false, 'labelled field: ' . $id);
+    }
+    $r->assert(strpos($edit, 'name="hero_image" aria-label=') !== false && strpos($edit, 'name="id_category" required aria-label=') !== false
+        && strpos($edit, 'name="id_feature_value" required aria-label=') !== false, 'every list and the photo field are named (axe-core: no violation)');
+    $r->assert(strpos($edit, "What it admits") === false, 'one word for one thing: « What it takes in », on the status and the section');
+});
+
 exit($r->summary());
