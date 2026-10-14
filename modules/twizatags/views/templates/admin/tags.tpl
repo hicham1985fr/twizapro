@@ -99,7 +99,7 @@
           <tr>
             <th class="text-center">{l s='Show' d='Modules.Twizatags.Admin'}</th>
             <th>{l s='Collection' d='Modules.Twizatags.Admin'}</th>
-            <th class="text-center">{l s='Order' d='Modules.Twizatags.Admin'}</th>
+            <th class="text-center">{l s='Position' d='Modules.Twizatags.Admin'}</th>
             <th class="text-center">{l s='Products' d='Modules.Twizatags.Admin'}</th>
             <th></th>
           </tr>
@@ -115,7 +115,7 @@
               <td class="text-center">
                 <input type="number" min="1" max="99" class="form-control" style="width:80px;display:inline-block"
                        name="ts_top_pos[{$tag.id_category|intval}]" value="{if $tsTopAt}{$tsTopAt|intval}{/if}"
-                       aria-label="{l s='Order' d='Modules.Twizatags.Admin'} — {$tag.name|escape:'html':'UTF-8'}"{if !$ts_can_edit} disabled{/if} />
+                       aria-label="{l s='Position' d='Modules.Twizatags.Admin'} — {$tag.name|escape:'html':'UTF-8'}"{if !$ts_can_edit} disabled{/if} />
               </td>
               <td class="text-center">{$tag.products|intval}</td>
               <td>

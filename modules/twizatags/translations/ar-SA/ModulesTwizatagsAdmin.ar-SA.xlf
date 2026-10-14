@@ -421,10 +421,6 @@
         <source>Collection</source>
         <target>المجموعة</target>
       </trans-unit>
-      <trans-unit id="1d75774c0f96b6ee44eb6643c9fea71b50b90ea8" resname="Order">
-        <source>Order</source>
-        <target>الترتيب</target>
-      </trans-unit>
       <trans-unit id="ba49bc95f4ce68f1fc4ca81d8bd88180196140f2" resname="switched off: not shown">
         <source>switched off: not shown</source>
         <target>معطّلة: لا تظهر</target>
