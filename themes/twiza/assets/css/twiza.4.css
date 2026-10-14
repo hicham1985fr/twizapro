@@ -1167,6 +1167,12 @@ body.lang-rtl .tw-search-go svg{ transform:scaleX(-1); }
 #header .tw-toprow__link:hover{ color:var(--tw-x-text); text-decoration:underline; }
 #header .tw-toprow__link:focus-visible{ outline:2px solid var(--tw-x-text); outline-offset:2px; border-radius:4px; }
 #header .tw-toprow__link[aria-current="page"]{ font-weight:600; text-decoration:underline; text-decoration-thickness:2px; }
+/* wider than the screen: the side with more fades (custom.4.js ▸ topRowFade) */
+#header .tw-toprow__list.has-more-end{ -webkit-mask-image:linear-gradient(to right,#000 calc(100% - 48px),transparent); mask-image:linear-gradient(to right,#000 calc(100% - 48px),transparent); }
+#header .tw-toprow__list.has-more-start{ -webkit-mask-image:linear-gradient(to left,#000 calc(100% - 48px),transparent); mask-image:linear-gradient(to left,#000 calc(100% - 48px),transparent); }
+#header .tw-toprow__list.has-more-start.has-more-end{ -webkit-mask-image:linear-gradient(to right,transparent,#000 48px,#000 calc(100% - 48px),transparent); mask-image:linear-gradient(to right,transparent,#000 48px,#000 calc(100% - 48px),transparent); }
+body.lang-rtl #header .tw-toprow__list.has-more-end:not(.has-more-start){ -webkit-mask-image:linear-gradient(to left,#000 calc(100% - 48px),transparent); mask-image:linear-gradient(to left,#000 calc(100% - 48px),transparent); }
+body.lang-rtl #header .tw-toprow__list.has-more-start:not(.has-more-end){ -webkit-mask-image:linear-gradient(to right,#000 calc(100% - 48px),transparent); mask-image:linear-gradient(to right,#000 calc(100% - 48px),transparent); }
 /* the row takes the gap that stood between the header and the page */
 body:has(#header .tw-toprow) #wrapper{ padding-top:12px; }
 @media (max-width:767.98px){

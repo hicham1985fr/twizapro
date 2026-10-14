@@ -1050,6 +1050,26 @@
      every update (the module replaces the bar); clicks are delegated.
      The row scrolls sideways; a fade and an arrow show there is more.
      --------------------------------------------------------------- */
+  /* ---------------------------------------------------------------
+     The row of collections under the header (ADR-341): when it is wider
+     than the screen, the side that has more fades out, as on Etsy, so it
+     reads as a row that scrolls. RTL: scrollLeft runs negative, so the
+     distance is taken as an absolute value.
+     --------------------------------------------------------------- */
+  function topRowFade() {
+    var l = document.querySelector('.tw-toprow__list');
+    if (!l) return;
+    function paint() {
+      var max = l.scrollWidth - l.clientWidth;
+      var pos = Math.abs(l.scrollLeft);
+      l.classList.toggle('has-more-start', max > 2 && pos > 2);
+      l.classList.toggle('has-more-end', max > 2 && pos < max - 2);
+    }
+    l.addEventListener('scroll', paint, { passive: true });
+    window.addEventListener('resize', paint);
+    paint();
+  }
+
   function quickChips() {
     var UNDER = 200;
     var PER_FACET = 2;
@@ -1496,6 +1516,7 @@
     selRails();
     filterDrawer();
     quickChips();
+    topRowFade();
     searchSuggest();
     searchClear();
     recentlyViewed();
