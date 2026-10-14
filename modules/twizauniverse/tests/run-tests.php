@@ -2050,7 +2050,7 @@ $r->test('1074. « Nos univers » is the category page again; the univers, regio
 $r->test('1110. The univers list, clearer: whether visitors can open the pages said first, one status in words, what each takes in by name (owner, 2026-10-14, ADR-342 step 1)', function (TestRunner $r) {
     $u = twiza_universe_dir();
     $tpl = (string) file_get_contents($u . '/views/templates/admin/universe.tpl');
-    $list = substr($tpl, (int) strpos($tpl, "{if \$ts_view == 'list'}"), (int) strpos($tpl, 'Membership rule') - (int) strpos($tpl, "{if \$ts_view == 'list'}"));
+    $list = substr($tpl, (int) strpos($tpl, "{if \$ts_view == 'list'}"), (int) strpos($tpl, 'id="ts-uv-auto"') - (int) strpos($tpl, "{if \$ts_view == 'list'}"));
     $health = (string) file_get_contents($u . '/views/templates/admin/_health.tpl');
     $ctl = (string) file_get_contents($u . '/controllers/admin/AdminTwizaUniverseController.php');
 
@@ -2118,6 +2118,28 @@ $r->test('1111. One univers, in five numbered sections, each saying how it is sa
     $r->assert(strpos($edit, 'name="hero_image" aria-label=') !== false && strpos($edit, 'name="id_category" required aria-label=') !== false
         && strpos($edit, 'name="id_feature_value" required aria-label=') !== false, 'every list and the photo field are named (axe-core: no violation)');
     $r->assert(strpos($edit, "What it admits") === false, 'one word for one thing: « What it takes in », on the status and the section');
+});
+
+$r->test('1112. The rule and its updates in plain words; undoing one says what it does and asks first (owner, 2026-10-14, ADR-342 step 3)', function (TestRunner $r) {
+    $u = twiza_universe_dir();
+    $tpl = (string) file_get_contents($u . '/views/templates/admin/universe.tpl');
+    $r->assert(strpos($tpl, "{l s='Membership rule' d=") === false && strpos($tpl, "{l s='Automatic runs' d=") === false
+        && strpos($tpl, "<h4>{l s='Runs' d=") === false && strpos($tpl, "{l s='Command line' d=") === false,
+        'no « membership rule », « runs » or « command line » left on the screen');
+    $r->assert(strpos($tpl, "{l s='Automatic update of the products' d=") !== false && strpos($tpl, "{l s='Latest updates' d=") !== false
+        && strpos($tpl, "{l s='A technical script' d=") !== false, 'an automatic update, its latest updates, who started each');
+    $r->assert(strpos($tpl, "onsubmit=\"return window.confirm(this.getAttribute('data-ask'));\" data-ask=\"{\$tsUndoAsk|escape:'html':'UTF-8'}\"") !== false
+        && strpos($tpl, "'%added%' => \$run.added|intval, '%removed%' => \$run.removed|intval") !== false
+        && strpos($tpl, 'name="submitTsUniverseUndo"') !== false,
+        'undoing an update asks first, with what it takes out and puts back (escaped into an attribute, not into script)');
+    $r->assert(strpos($tpl, "{l s='The rule finds %found% product(s); %hand% added by hand. In all, %total% product(s) in this univers, %sale% of them on sale.' d=") !== false
+        && strpos($tpl, "{if \$tsM.source == 'manual'}{assign var=tsByHand value=\$tsByHand+1}{/if}") !== false,
+        'a univers says its products as a sum: found by the rule, added by hand, in all, on sale');
+    $r->assert(strpos($tpl, 'name="submitTsUniverseAuto"') !== false && strpos($tpl, 'name="submitTsUniverseRule"') !== false,
+        'the same actions as before: switch the update, apply the rule');
+    $css = (string) file_get_contents($u . '/views/css/admin.css');
+    $r->assert(strpos($css, '.btn.btn-default:not(:disabled):focus, html body .ts-admin.ts-uv .btn.btn-default:not(:disabled):active') !== false,
+        'a focused button stays readable (axe-core: none)');
 });
 
 exit($r->summary());
