@@ -3228,8 +3228,8 @@ class Twizacontent extends Module
             'exp_h2' => 'Choisissez <em>votre univers</em>.',
             'exp_p' => "Parcourez nos univers et découvrez des créations uniques, porteuses d'histoire, <b>de tradition et de savoir-faire</b>.",
             'card_btn' => 'Découvrir',
-            // Empty: the card shows the category's own name.
-            'card_collection' => '',
+            // As the Arabic card (« فن الزربية »); the category keeps « Tapis » (owner, 2026-10-14).
+            'card_collection' => 'Art du Tapis',
             'exp_cta_h' => "Envie d'en voir plus ?", 'exp_cta_p' => 'Explorez tous nos univers et soutenez les artisans de nos régions.',
             'cta_market' => 'Explorer toute la marketplace',
             'sel_eyebrow' => "Sélection d'exception",
