@@ -1371,7 +1371,8 @@ class Twizacontent extends Module
             $isCreations = ((int) $cat['id_category'] === $this->mapId('creations_cat'));
             $explorer[] = [
                 'id'   => (int) $cat['id_category'],
-                'name' => $cat['name'],
+                'name' => ((int) $cat['id_category'] === $this->mapId('collection') && trim((string) ($data['card_collection'] ?? '')) !== '')
+                    ? $data['card_collection'] : $cat['name'],
                 'url'  => $isCreations
                     ? $link->getCMSLink($this->mapId('creations'), null, null, $idLang)
                     : $link->getCategoryLink((int) $cat['id_category'], $cat['link_rewrite'], $idLang),
@@ -1430,7 +1431,7 @@ class Twizacontent extends Module
             'hero_eyebrow', 'hero_h1', 'hero_p1', 'hero_p2', 'hero_cta1', 'hero_cta2',
             'sig_title', 'sig_sub', 'sig_text',
             'vis_eyebrow', 'vis_h2', 'vis_p', 'vis_quote',
-            'exp_eyebrow', 'exp_h2', 'exp_p', 'card_btn', 'exp_cta_h', 'exp_cta_p', 'cta_market',
+            'exp_eyebrow', 'exp_h2', 'exp_p', 'card_btn', 'card_collection', 'exp_cta_h', 'exp_cta_p', 'cta_market',
             'sel_eyebrow', 'sel_h2', 'sel_p', 'sel_all', 'sel_by', 'sel_cta_h', 'sel_cta_p',
             'rej_eyebrow', 'rej_h1', 'rej_p', 'rej_badge_1', 'rej_badge_2',
             'rej_ban_h1', 'rej_ban_h2', 'rej_ban_script', 'rej_ban_r_h', 'rej_ban_r_p',
@@ -1502,6 +1503,7 @@ class Twizacontent extends Module
                     ['exp_h2', $this->l('Titre (balise <em> autorisée)'), $area],
                     ['exp_p', $this->l('Texte (balise <b> autorisée)'), $area],
                     ['card_btn', $this->l('Libellé bouton des cartes'), $text],
+                    ['card_collection', $this->l('Nom de la carte de la collection'), $text],
                     ['exp_cta_h', $this->l('Bandeau — titre'), $text],
                     ['exp_cta_p', $this->l('Bandeau — texte'), $area],
                     ['cta_market', $this->l('Bouton marketplace'), $text],
@@ -3175,6 +3177,8 @@ class Twizacontent extends Module
                 'exp_h2' => 'اختَر <em>عالَمَك</em>.',
                 'exp_p' => 'تصفّح عوالمنا واكتشف إبداعاتٍ فريدة، حاملةً للحكاية <b>والتقليد والمهارة</b>.',
                 'card_btn' => 'اكتشف',
+                // The collection's card is named as on twiza.ma; the category keeps its own name (owner, 2026-10-14).
+                'card_collection' => 'فن الزربية',
                 'exp_cta_h' => 'ترغبُ في المزيد؟', 'exp_cta_p' => 'استكشف كلَّ عوالمنا وادعم حرفيي مناطقنا.',
                 'cta_market' => 'استكشف السوق كاملًا',
                 'sel_eyebrow' => 'تشكيلةٌ استثنائية',
@@ -3224,6 +3228,8 @@ class Twizacontent extends Module
             'exp_h2' => 'Choisissez <em>votre univers</em>.',
             'exp_p' => "Parcourez nos univers et découvrez des créations uniques, porteuses d'histoire, <b>de tradition et de savoir-faire</b>.",
             'card_btn' => 'Découvrir',
+            // Empty: the card shows the category's own name.
+            'card_collection' => '',
             'exp_cta_h' => "Envie d'en voir plus ?", 'exp_cta_p' => 'Explorez tous nos univers et soutenez les artisans de nos régions.',
             'cta_market' => 'Explorer toute la marketplace',
             'sel_eyebrow' => "Sélection d'exception",
