@@ -8,86 +8,83 @@
 
 {if $ts_view == 'list'}
 
+  {* ADR-342 step 1 (owner, 2026-10-14) — first, whether visitors can open
+     the pages at all: one switch for every univers, region and city page,
+     said before the list it governs (PageVisibility). *}
+  <div class="alert {if $ts_pages_public}alert-success{else}alert-warning{/if} ts-uv-publish" id="ts-uv-pages">
+    <form method="post" action="{$ts_form_action|escape:'html':'UTF-8'}" class="ts-uv-publish__form">
+      <div class="ts-uv-publish__text">
+        <strong>{if $ts_pages_public}{l s='The univers pages are published.' d='Modules.Twizauniverse.Admin'}{else}{l s='The univers pages are not published yet.' d='Modules.Twizauniverse.Admin'}{/if}</strong>
+        <span>{if $ts_pages_public}{l s='Every visitor can open a univers, region or city page.' d='Modules.Twizauniverse.Admin'}{else}{l s='A visitor gets « page not found »; you, logged into this back office, still see them (not indexed). The /univers index stays open, without a menu link.' d='Modules.Twizauniverse.Admin'}{/if}</span>
+      </div>
+      {if $ts_can_edit}
+        <input type="hidden" name="public" value="{if $ts_pages_public}0{else}1{/if}">
+        <button type="submit" name="submitTsUniversePages" class="btn {if $ts_pages_public}btn-default{else}btn-primary{/if}">{if $ts_pages_public}{l s='Unpublish' d='Modules.Twizauniverse.Admin'}{else}{l s='Publish the pages' d='Modules.Twizauniverse.Admin'}{/if}</button>
+      {/if}
+    </form>
+  </div>
+
   <div class="panel">
     <div class="panel-heading"><i class="icon-globe"></i> {l s='Univers' d='Modules.Twizauniverse.Admin'} <span class="badge">{$ts_universes|@count}</span></div>
     <p class="ts-intro">{l s='A univers is a territory and the craft it is known for: a page of its own, a geographic scope of any places (a region, provinces, a city, a douar), the categories it admits, and its products. « Maroc », the whole country, is the Marketplace.' d='Modules.Twizauniverse.Admin'}</p>
 
     <div class="table-responsive">
-      <table class="table ts-table">
+      <table class="table ts-table ts-uv-list">
         <thead>
           <tr>
-            <th>{l s='Name' d='Modules.Twizauniverse.Admin'}</th>
+            <th>{l s='Univers' d='Modules.Twizauniverse.Admin'}</th>
+            <th>{l s='Where' d='Modules.Twizauniverse.Admin'}</th>
+            <th>{l s='What it takes in' d='Modules.Twizauniverse.Admin'}</th>
+            <th class="text-center">{l s='Products on sale' d='Modules.Twizauniverse.Admin'}</th>
             <th>{l s='State' d='Modules.Twizauniverse.Admin'}</th>
-            <th>{l s='Scope' d='Modules.Twizauniverse.Admin'}</th>
-            <th>{l s='Admits' d='Modules.Twizauniverse.Admin'}</th>
-            <th class="text-center" title="{l s='On sale / in the univers' d='Modules.Twizauniverse.Admin'}">{l s='Products' d='Modules.Twizauniverse.Admin'}</th>
-            <th class="text-center">{l s='Position' d='Modules.Twizauniverse.Admin'}</th>
-            <th class="text-center">{l s='Active' d='Modules.Twizauniverse.Admin'}</th>
-            <th></th>
+            <th><span class="sr-only">{l s='Actions' d='Modules.Twizauniverse.Admin'}</span></th>
           </tr>
         </thead>
         <tbody>
         {foreach from=$ts_universes item=u}
-          <tr>
+          <tr{if !$u.active} class="ts-uv-row--off"{/if}>
             <td>
               <a href="{$u.edit_url|escape:'html':'UTF-8'}"><strong>{$u.name|escape:'html':'UTF-8'}</strong></a>
               {if $u.is_root}<span class="ts-badge ts-info">{l s='Marketplace' d='Modules.Twizauniverse.Admin'}</span>{/if}
-              <br><code class="ts-muted">{$u.code|escape:'html':'UTF-8'}</code>
+              {if $u.tagline}<br><span class="ts-muted ts-uv-tagline">{$u.tagline|escape:'html':'UTF-8'|truncate:90:'…'}</span>{/if}
             </td>
-            <td>{include file=$smarty.const._PS_MODULE_DIR_|cat:'twizauniverse/views/templates/admin/_health.tpl' h=$u.health fix_url=$u.edit_url}</td>
             <td>
               {if $u.is_root}{l s='All of Morocco' d='Modules.Twizauniverse.Admin'}
               {elseif $u.scope_text}{$u.scope_text|escape:'html':'UTF-8'}
               {else}<span class="ts-badge ts-warning">{l s='No scope yet' d='Modules.Twizauniverse.Admin'}</span>{/if}
             </td>
             <td class="ts-uv-admits">
-              {if $u.is_root}<span class="ts-muted">—</span>
+              {if $u.is_root}{l s='The whole catalogue' d='Modules.Twizauniverse.Admin'}
+              {elseif $u.admits}{', '|implode:$u.admits|escape:'html':'UTF-8'}
+              {else}<span class="ts-badge ts-warning">{l s='Nothing yet' d='Modules.Twizauniverse.Admin'}</span>{/if}
+            </td>
+            <td class="text-center">
+              {if $u.is_root}<span class="ts-muted">{l s='All' d='Modules.Twizauniverse.Admin'}</span>
               {else}
-                <span{if !$u.categories_count} class="ts-muted"{/if}>{l s='Categories: %n%' d='Modules.Twizauniverse.Admin' sprintf=['%n%' => $u.categories_count|intval]}</span><br>
-                <span{if !$u.types_count} class="ts-muted"{/if}>{l s='Types: %n%' d='Modules.Twizauniverse.Admin' sprintf=['%n%' => $u.types_count|intval]}</span>
+                <strong>{$u.products|intval}</strong>
+                {if $u.members_count != $u.products}<br><span class="ts-muted">{l s='of %n% in the univers' d='Modules.Twizauniverse.Admin' sprintf=['%n%' => $u.members_count|intval]}</span>{/if}
+                {if isset($ts_pending[$u.id_ts_universe]) && ($ts_pending[$u.id_ts_universe].add || $ts_pending[$u.id_ts_universe].remove)}
+                  <br><span class="ts-badge ts-info" title="{l s='What the rule would change' d='Modules.Twizauniverse.Admin'}">{l s='Rule' d='Modules.Twizauniverse.Admin'}: +{$ts_pending[$u.id_ts_universe].add|intval} −{$ts_pending[$u.id_ts_universe].remove|intval}</span>
+                {/if}
               {/if}
             </td>
-            <td class="text-center">
-              <strong>{$u.products|intval}</strong>{if $u.members_count != $u.products} <span class="ts-muted">/ {$u.members_count|intval}</span>{/if}
-              {if isset($ts_pending[$u.id_ts_universe]) && ($ts_pending[$u.id_ts_universe].add || $ts_pending[$u.id_ts_universe].remove)}
-                <br><span class="ts-badge ts-info" title="{l s='What the rule would change' d='Modules.Twizauniverse.Admin'}">{l s='Rule' d='Modules.Twizauniverse.Admin'}: +{$ts_pending[$u.id_ts_universe].add|intval} −{$ts_pending[$u.id_ts_universe].remove|intval}</span>
-              {/if}
-            </td>
-            <td class="text-center">{$u.position|intval}</td>
-            <td class="text-center">
+            <td>{include file=$smarty.const._PS_MODULE_DIR_|cat:'twizauniverse/views/templates/admin/_health.tpl' h=$u.health fix_url=$u.edit_url}</td>
+            <td class="text-right ts-row-actions">
+              <a class="btn btn-default btn-sm" href="{$u.edit_url|escape:'html':'UTF-8'}"><i class="icon-pencil"></i> {l s='Edit' d='Modules.Twizauniverse.Admin'}</a>
+              {if $u.active}<a class="btn btn-default btn-sm" href="{$u.public_url|escape:'html':'UTF-8'}" target="_blank" rel="noopener"><i class="icon-external-link"></i> {if $u.is_root || $ts_pages_public}{l s='View' d='Modules.Twizauniverse.Admin'}{else}{l s='Preview' d='Modules.Twizauniverse.Admin'}{/if}</a>{/if}
               {if $ts_can_edit && !$u.is_root}
                 <form method="post" action="{$ts_form_action|escape:'html':'UTF-8'}" class="ts-inline-form">
                   <input type="hidden" name="id_ts_universe" value="{$u.id_ts_universe|intval}">
-                  <button type="submit" name="submitTsUniverseToggle" class="btn btn-link" title="{l s='Switch' d='Modules.Twizauniverse.Admin'}">
-                    {if $u.active}<span class="ts-badge ts-ok">{l s='Yes' d='Modules.Twizauniverse.Admin'}</span>{else}<span class="ts-badge ts-warning">{l s='No' d='Modules.Twizauniverse.Admin'}</span>{/if}
-                  </button>
+                  <button type="submit" name="submitTsUniverseToggle" class="btn btn-link btn-sm">{if $u.active}{l s='Switch off' d='Modules.Twizauniverse.Admin'}{else}{l s='Switch on' d='Modules.Twizauniverse.Admin'}{/if}</button>
                 </form>
-              {elseif $u.active}<span class="ts-badge ts-ok">{l s='Yes' d='Modules.Twizauniverse.Admin'}</span>
-              {else}<span class="ts-badge ts-warning">{l s='No' d='Modules.Twizauniverse.Admin'}</span>{/if}
-            </td>
-            <td class="text-right ts-row-actions">
-              <a class="btn btn-default btn-sm" href="{$u.edit_url|escape:'html':'UTF-8'}"><i class="icon-pencil"></i> {l s='Edit' d='Modules.Twizauniverse.Admin'}</a>
-              {if $u.active}<a class="btn btn-default btn-sm" href="{$u.public_url|escape:'html':'UTF-8'}" target="_blank" rel="noopener"><i class="icon-external-link"></i> {l s='View' d='Modules.Twizauniverse.Admin'}</a>{/if}
+              {/if}
             </td>
           </tr>
         {/foreach}
         </tbody>
       </table>
     </div>
-  </div>
-
-  {* 2026-10-12 — the univers, region and city pages, published or not (PageVisibility). *}
-  <div class="panel" id="ts-uv-pages">
-    <div class="panel-heading"><i class="icon-eye"></i> {l s='Univers, region and city pages' d='Modules.Twizauniverse.Admin'}</div>
-    <form method="post" action="{$ts_form_action|escape:'html':'UTF-8'}" class="ts-inline-form">
-      <strong>{l s='Visitors' d='Modules.Twizauniverse.Admin'}:</strong>
-      {if $ts_pages_public}<span class="ts-badge ts-ok">{l s='Published' d='Modules.Twizauniverse.Admin'}</span>{else}<span class="ts-badge ts-warning">{l s='Unpublished' d='Modules.Twizauniverse.Admin'}</span>{/if}
-      <span class="ts-muted">{if $ts_pages_public}{l s='Every visitor can open a univers, region or city page.' d='Modules.Twizauniverse.Admin'}{else}{l s='A visitor gets « page not found »; you, logged into this back office, still see them (not indexed). The /univers index stays open, without a menu link.' d='Modules.Twizauniverse.Admin'}{/if}</span>
-      {if $ts_can_edit}
-        <input type="hidden" name="public" value="{if $ts_pages_public}0{else}1{/if}">
-        <button type="submit" name="submitTsUniversePages" class="btn btn-default btn-sm">{if $ts_pages_public}{l s='Unpublish' d='Modules.Twizauniverse.Admin'}{else}{l s='Publish' d='Modules.Twizauniverse.Admin'}{/if}</button>
-      {/if}
-    </form>
+    <p class="help-block">{l s='Shown in the order of the shop; the position of a univers is changed on its own page.' d='Modules.Twizauniverse.Admin'}</p>
   </div>
 
   <div class="panel">

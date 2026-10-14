@@ -1437,6 +1437,58 @@
         <source>Publish</source>
         <target>Publier</target>
       </trans-unit>
+      <trans-unit id="27da06dab3b535c4df7e6de4211c856578469f33" resname="The univers pages are published.">
+        <source>The univers pages are published.</source>
+        <target>Les pages des univers sont publiées.</target>
+      </trans-unit>
+      <trans-unit id="70b2ad6a0c045295d80cdcc626add3ec1596f001" resname="The univers pages are not published yet.">
+        <source>The univers pages are not published yet.</source>
+        <target>Les pages des univers ne sont pas encore publiées.</target>
+      </trans-unit>
+      <trans-unit id="3fe8cafef74ac3620028b05f91ee91838a44324f" resname="Publish the pages">
+        <source>Publish the pages</source>
+        <target>Publier les pages</target>
+      </trans-unit>
+      <trans-unit id="525f61b6729229b1a8854a9e50bcaa52ea96b131" resname="Where">
+        <source>Where</source>
+        <target>Où</target>
+      </trans-unit>
+      <trans-unit id="d530fbbd28b811e6f006b1e2fc26884032a085b5" resname="What it takes in">
+        <source>What it takes in</source>
+        <target>Ce qu’il accueille</target>
+      </trans-unit>
+      <trans-unit id="c3cd636a585b20c40ac2df5ffb403e83cb2eef51" resname="Actions">
+        <source>Actions</source>
+        <target>Actions</target>
+      </trans-unit>
+      <trans-unit id="4ec3998019bfafabaaf27ee3e87b9e35b8c0de0b" resname="The whole catalogue">
+        <source>The whole catalogue</source>
+        <target>Tout le catalogue</target>
+      </trans-unit>
+      <trans-unit id="76eb7251c0ac4e4cb5fc88a3e61dbe23f28198a9" resname="Nothing yet">
+        <source>Nothing yet</source>
+        <target>Rien pour l’instant</target>
+      </trans-unit>
+      <trans-unit id="6a72085653e4c5be8c7640c868ef787cbcf063d1" resname="All">
+        <source>All</source>
+        <target>Tous</target>
+      </trans-unit>
+      <trans-unit id="1edb95bd8c1960ecff9eb93123c9bd175c027177" resname="of %n% in the univers">
+        <source>of %n% in the univers</source>
+        <target>sur %n% dans l’univers</target>
+      </trans-unit>
+      <trans-unit id="f1fbb2b43dca281d0138f4fcc92543ad143ef0b1" resname="Preview">
+        <source>Preview</source>
+        <target>Aperçu</target>
+      </trans-unit>
+      <trans-unit id="659527a1f9eca0cb9a9d64aa8a5e500bb64024e0" resname="Shown in the order of the shop; the position of a univers is changed on its own page.">
+        <source>Shown in the order of the shop; the position of a univers is changed on its own page.</source>
+        <target>Dans l’ordre de la boutique ; la position d’un univers se change sur sa propre page.</target>
+      </trans-unit>
+      <trans-unit id="1e83770f3a9d6dd9284ae3030508fd7c9acda161" resname="Ready — pages not published">
+        <source>Ready — pages not published</source>
+        <target>Prêt — pages non publiées</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

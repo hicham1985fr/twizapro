@@ -960,3 +960,26 @@
 .ts-uv .ts-uv-card-add[open] > summary { margin-bottom: 10px; }
 .ts-uv .ts-uv-card-add > .ts-uv-card-form > h4 { display: none; }
 .ts-uv .ts-geo-delete { color: #a12626; }
+
+/* ── ADR-342 step 1 (owner, 2026-10-14): the univers list, clearer ──────── */
+/* the publication of the pages, said first, with its button */
+.ts-uv .ts-uv-publish { margin-bottom: 18px; }
+.ts-uv .ts-uv-publish__form { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; margin: 0; }
+.ts-uv .ts-uv-publish__text { flex: 1 1 420px; }
+.ts-uv .ts-uv-publish__text strong { display: block; margin-bottom: 2px; font-size: 14px; }
+/* the list: what a univers is, where, what it takes in — in words */
+.ts-uv .ts-uv-list td { vertical-align: top; padding-top: 12px; padding-bottom: 12px; }
+.ts-uv .ts-uv-list .ts-uv-tagline { display: inline-block; margin-top: 3px; font-size: 12px; }
+.ts-uv .ts-uv-list .ts-uv-admits { max-width: 280px; }
+.ts-uv .ts-uv-list .ts-row-actions { white-space: nowrap; }
+.ts-uv .ts-uv-list .ts-row-actions .ts-inline-form { display: inline-block; }
+.ts-uv .ts-uv-row--off td { opacity: .6; }
+.ts-uv .ts-uv-row--off td.ts-row-actions { opacity: 1; }
+/* readable at 4.5:1 or better on this screen: PrestaShop's turquoise (2.3:1)
+   and greys (2.4–3.9:1) are darkened here only, never elsewhere in the BO */
+.ts-uv .ts-muted, .ts-uv .help-block { color: #55656c; }
+.ts-uv .ts-intro { color: #44545a; }
+.ts-uv .ts-uv-list td > a, .ts-uv .ts-uv-list td > a strong, .ts-uv .btn-link { color: #0f6b80; }
+html body .ts-admin.ts-uv .btn.btn-default:not(:disabled) { color: #3a4a50; }
+html body .ts-admin.ts-uv .btn.btn-primary:not(:disabled) { background-color: #0f6b80; border-color: #0f6b80; color: #fff; }
+html body .ts-admin.ts-uv .btn.btn-primary:not(:disabled):hover, html body .ts-admin.ts-uv .btn.btn-primary:not(:disabled):focus { background-color: #0b5465; border-color: #0b5465; color: #fff; }

@@ -1437,6 +1437,58 @@
         <source>Publish</source>
         <target>نشر</target>
       </trans-unit>
+      <trans-unit id="27da06dab3b535c4df7e6de4211c856578469f33" resname="The univers pages are published.">
+        <source>The univers pages are published.</source>
+        <target>صفحات العوالم منشورة.</target>
+      </trans-unit>
+      <trans-unit id="70b2ad6a0c045295d80cdcc626add3ec1596f001" resname="The univers pages are not published yet.">
+        <source>The univers pages are not published yet.</source>
+        <target>صفحات العوالم غير منشورة بعد.</target>
+      </trans-unit>
+      <trans-unit id="3fe8cafef74ac3620028b05f91ee91838a44324f" resname="Publish the pages">
+        <source>Publish the pages</source>
+        <target>نشر الصفحات</target>
+      </trans-unit>
+      <trans-unit id="525f61b6729229b1a8854a9e50bcaa52ea96b131" resname="Where">
+        <source>Where</source>
+        <target>أين</target>
+      </trans-unit>
+      <trans-unit id="d530fbbd28b811e6f006b1e2fc26884032a085b5" resname="What it takes in">
+        <source>What it takes in</source>
+        <target>ما يضمّه</target>
+      </trans-unit>
+      <trans-unit id="c3cd636a585b20c40ac2df5ffb403e83cb2eef51" resname="Actions">
+        <source>Actions</source>
+        <target>إجراءات</target>
+      </trans-unit>
+      <trans-unit id="4ec3998019bfafabaaf27ee3e87b9e35b8c0de0b" resname="The whole catalogue">
+        <source>The whole catalogue</source>
+        <target>كل الكتالوج</target>
+      </trans-unit>
+      <trans-unit id="76eb7251c0ac4e4cb5fc88a3e61dbe23f28198a9" resname="Nothing yet">
+        <source>Nothing yet</source>
+        <target>لا شيء بعد</target>
+      </trans-unit>
+      <trans-unit id="6a72085653e4c5be8c7640c868ef787cbcf063d1" resname="All">
+        <source>All</source>
+        <target>الكل</target>
+      </trans-unit>
+      <trans-unit id="1edb95bd8c1960ecff9eb93123c9bd175c027177" resname="of %n% in the univers">
+        <source>of %n% in the univers</source>
+        <target>من أصل %n% في العالم</target>
+      </trans-unit>
+      <trans-unit id="f1fbb2b43dca281d0138f4fcc92543ad143ef0b1" resname="Preview">
+        <source>Preview</source>
+        <target>معاينة</target>
+      </trans-unit>
+      <trans-unit id="659527a1f9eca0cb9a9d64aa8a5e500bb64024e0" resname="Shown in the order of the shop; the position of a univers is changed on its own page.">
+        <source>Shown in the order of the shop; the position of a univers is changed on its own page.</source>
+        <target>بترتيب المتجر؛ يُغيَّر ترتيب العالم من صفحته.</target>
+      </trans-unit>
+      <trans-unit id="1e83770f3a9d6dd9284ae3030508fd7c9acda161" resname="Ready — pages not published">
+        <source>Ready — pages not published</source>
+        <target>جاهز — الصفحات غير منشورة</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>
