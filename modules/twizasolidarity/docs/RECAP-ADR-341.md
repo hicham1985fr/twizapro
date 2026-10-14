@@ -2,6 +2,8 @@
 
 Demande du propriétaire du 2026-10-14 : afficher un choix de collections (les « tags principaux » de twizatags) entre l'en-tête et la page, comme la ligne de liens d'Etsy, et les choisir depuis le back-office. Livré en quatre étapes, chacune approuvée.
 
+**Mis à jour le 2026-10-14 :** à la demande du propriétaire, chaque lien de la bande se comporte comme une petite carte, comme sur Etsy : fond orange pâle au survol, cadre orange quand on clique et sur la collection consultée.
+
 ## Ce qui a changé
 
 1. **Le choix, dans le back-office** — Paramètres ▸ Tags principaux, section « Bande sous l'en-tête » :
@@ -12,7 +14,12 @@ Demande du propriétaire du 2026-10-14 : afficher un choix de collections (les �
    - rien de coché : pas de bande.
 2. **La bande** sur le Marketplace, les pages de catégorie et les résultats de recherche (pas sur les fiches produit) :
    - des liens texte centrés sur un fond clair, sous l'en-tête fixe, qui défilent avec la page ;
-   - la collection consultée, ou celle dont on lit un rayon, est soulignée et annoncée comme page courante ;
+   - **chaque lien est une petite carte**, comme sur Etsy :
+     - au survol, un fond orange pâle ;
+     - pendant le clic, un cadre orange de 2 px aux coins arrondis ;
+     - la collection consultée, ou celle dont on lit un rayon, garde ce cadre et le texte en gras, et elle est annoncée comme page courante aux lecteurs d'écran ;
+     - la place du cadre est réservée : rien ne bouge quand il apparaît ;
+   - un clic à la souris ne montre que le cadre ; au clavier, l'anneau de focus reste visible ;
    - sur téléphone, la bande défile de côté et s'estompe du côté où il reste des liens ;
    - en arabe, elle est en miroir.
 3. **Choix de départ** (le propriétaire n'en a pas nommé ; modifiable à tout moment) : Mode & Accessoires, Beauté & Soin, Produits du terroir, Cadeaux & Coffrets, Maison & Décoration, Tapis & Textile, Art de la table.
@@ -28,7 +35,7 @@ Demande du propriétaire du 2026-10-14 : afficher un choix de collections (les �
 | `modules/twizatags/translations/*/ModulesTwizatagsAdmin.*.xlf` | FR + AR |
 | `themes/twiza/templates/_partials/tw-toprow.tpl` | **nouveau** — la bande |
 | `themes/twiza/templates/_partials/header.tpl` | l'inclut après l'en-tête |
-| `themes/twiza/assets/css/twiza.4.css` | bloc « THE ROW UNDER THE HEADER » |
+| `themes/twiza/assets/css/twiza.4.css` | bloc « THE ROW UNDER THE HEADER » (cartes : survol, clic, page courante) |
 | `themes/twiza/assets/js/custom.4.js` | `topRowFade` |
 | `modules/twizatags/docs/guide-top-row-ar.md` | **nouveau** — guide en arabe |
 
@@ -40,15 +47,20 @@ Demande du propriétaire du 2026-10-14 : afficher un choix de collections (les �
    - tout décocher : la bande disparaît.
 2. **Pages :**
    - Marketplace, une collection, un de ses rayons, une recherche, une fiche produit (pas de bande), en FR et en AR ;
-   - la collection courante est soulignée.
-3. **Téléphone :**
+   - la collection courante a son cadre orange.
+3. **Les cartes, à la souris :**
+   - le survol d'un lien donne un fond orange pâle ;
+   - le clic montre le cadre orange, sans anneau sombre par-dessus ;
+   - les liens voisins ne bougent pas.
+4. **Téléphone :**
    - la bande défile du doigt ;
    - le bord s'estompe du bon côté ;
    - la page ne défile pas de côté.
-4. **Clavier :** Tab après l'en-tête atteint la bande, avec un contour visible ; Entrée ouvre la collection.
+5. **Clavier :** Tab après l'en-tête atteint la bande, avec un anneau de focus visible ; Entrée ouvre la collection.
 
 ## Limites
 
-- **Aucune image de collection :** les cartes avec photo ont été demandées puis retirées par le propriétaire le même jour ; la bande est en texte, comme celle d'Etsy sous son en-tête.
+- **Aucune image de collection :** les cartes avec photo ont été demandées puis retirées par le propriétaire le même jour. Les « cartes » de la bande sont des liens texte encadrés, comme ceux d'Etsy sous son en-tête.
+- **Dimensions :** les liens font 40 px de haut, dans une bande de 53 px.
 - **Twizasupertags (Super Tags) est désactivé,** sans trace de la date ; il n'a pas été touché.
 - **Rien n'a été copié sur twiza.ma.**
