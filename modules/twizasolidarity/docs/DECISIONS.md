@@ -10397,3 +10397,76 @@ search suggestions, but that drawer applies each filter on click.
      horizontal scroll, no JS error and no axe violation. The search page
      responds in 0.47–0.78 s (about +0.1 s to count the filters). All 7
      module suites pass (twizatags 350).
+
+### ADR-341 — A row of collections under the header, chosen in the back office, as on Etsy (2026-10-14)
+
+**The request.** The owner asked on 2026-10-14 for « عدد من الأوسمة الرئيسية
+تظهر ما بين قسم الهيرو و الهيدر (كما يوجد في Etsy)، تحديد الأوسمة التي تظهر
+انطلاقا من الإدارة ». The work was done in four steps, each approved.
+
+**The owner's answers.**
+- **Source:** the twizatags collections. twizatags is the module that is
+  switched on; twizasupertags is off (active 0, no shop row). When and by
+  whom it was switched off is not recorded, and it was left as it is.
+- **Look:** text links, as Etsy's row under its header.
+- **Pages:** the Marketplace, the search results and the category pages.
+- **Cards:** asked for later, then withdrawn by the owner the same day
+  (« أكمل كما هو الحال في Etsy و تجاهل طلب البطاقات »). Etsy's live home
+  page, checked that day, shows text links under its header and keeps photo
+  cards for further down.
+
+1. **Choosing (twizatags 1.6.0).**
+   - **The screen:** a « Bande sous l'en-tête » / « الشريط تحت الرأس » panel
+     in the main tags screen. Each collection has a box and a « Position »
+     number.
+   - **`Domain\TopRow`** keeps the collections that are ticked and known,
+     each once, in the order typed; a ticked collection with no number comes
+     after the numbered ones. At most 12.
+   - **Storage:** `Infrastructure\TopRowRepository` keeps the choice in one
+     setting, `TS_TOP_ROW` (JSON ids), apart from `ts_tag_placement`, so the
+     doors placed on pages are not touched.
+   - **What a visitor sees:** only collections that are switched on and hold
+     a visible product.
+   - **Rules:** nothing chosen means no row. Saving needs the edit right.
+     FR and AR.
+   - **The rank column says « Position » / « الترتيب », never « Order »,**
+     under the owner's word rule of 2026-10-02 (a rank is not a customer
+     order); the twizasolidarity suite caught the first wording.
+2. **The row.**
+   - **Data:** `assignTopRow()`, run from displayHeader, assigns
+     `$ts_top_row` on the `category` and `search` controllers only. The
+     collection being read, or the one whose shelf is being read, is
+     current.
+   - **Markup:** `_partials/tw-toprow.tpl` sits after `</header>`, in the
+     page's flow, so it scrolls away and the fixed header keeps its height
+     everywhere. It is a `<nav>` named « Collections » / « المجموعات », with
+     `aria-current` on the current collection.
+   - **Look (CSS « THE ROW UNDER THE HEADER »):**
+     - a light band (#FAF9F6), so it is not read as the main menu, which
+       is also centred text, just above;
+     - 14px links, 44px targets, `justify-content:safe center`;
+     - the gap above the content becomes 12px, the row taking the space
+       that stood there.
+3. **Review.**
+   - **Initial choice:** the owner named no collections, so the seven
+     holding the most products were set, largest first: Mode & Accessoires,
+     Beauté & Soin, Produits du terroir, Cadeaux & Coffrets, Maison &
+     Décoration, Tapis & Textile, Art de la table. The owner can change it
+     on the screen.
+   - **Widths:** the row fits on one line from 1 280px (and at 1 024px in
+     Arabic); narrower, it scrolls sideways.
+   - **Edge fade:** `custom.4.js ▸ topRowFade` fades the side that has more,
+     as on Etsy. It works in RTL, where `scrollLeft` runs negative.
+   - **Checks:**
+     - the keyboard reaches the row just after the header, with a visible
+       outline, and Enter opens the collection, which is then current;
+     - axe-core finds no violation and there is no JS error, in FR and AR at
+       1 440, 1 280, 1 024, 768 and 375px;
+     - the row costs 1.8 ms on the server.
+4. **This record**, a recap (`RECAP-ADR-341.md`), and an Arabic guide to the
+   panel (`modules/twizatags/docs/guide-top-row-ar.md`).
+
+**Not done.**
+- **Nothing was copied to twiza.ma.**
+- **No collection images:** none of the collections has an image in
+  Catalogue ▸ Catégories.
