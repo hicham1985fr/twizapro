@@ -1022,4 +1022,53 @@ $r->test('1046. The business tree under the home category (« Art du Maroc » un
     $r->assert(strpos((string) file_get_contents(twiza_decisions_md()), 'business tree — 2026-10-06') !== false, 'DECISIONS.md records it');
 });
 
+$r->test('1062. The row under the header: the collections chosen in the back office, in the order typed (owner, 2026-10-14, ADR-341 step 1)', function (TestRunner $r) {
+    require_once twiza_tags_dir() . '/src/Domain/TopRow.php';
+    $T = \Twiza\Tags\Domain\TopRow::class;
+    $known = [203, 204, 214, 215, 249];
+
+    $r->assertSame([203, 215, 214], $T::fromForm([214 => '1', 203 => '1', 215 => '1'], [214 => '', 203 => '1', 215 => '2'], $known),
+        'by the number typed; a ticked collection without a number comes after the numbered ones');
+    $r->assertSame([214, 203], $T::fromForm([214 => '1', 203 => '1'], [], $known), 'no numbers at all: as listed on the screen');
+    $r->assertSame([203], $T::fromForm([203 => '1', 999 => '1', 204 => '', -5 => '1'], [], $known),
+        'an unknown id, an unticked box and a negative id are dropped');
+    $r->assertSame([], $T::fromForm([], [], $known), 'nothing ticked: an empty row');
+    $many = array_fill_keys(range(1, 30), '1');
+    $r->assertSame($T::MAX, count($T::fromForm($many, [], range(1, 30))), 'at most MAX (' . $T::MAX . ')');
+    $r->assertSame([203, 215], $T::decode('[203,"215",203,0,-1]'), 'the stored value is read back clean, each once');
+    $r->assertSame([], $T::decode('not json'), 'an unreadable value is an empty row');
+    $r->assertSame('[203,214]', $T::encode([203, '214', 203]), 'and written back the same way');
+
+    $repo = strip_php_comments((string) file_get_contents(twiza_tags_dir() . '/src/Infrastructure/TopRowRepository.php'));
+    $r->assert(strpos($repo, "public const CFG = 'TS_TOP_ROW';") !== false && strpos($repo, 'ts_tag_placement') === false,
+        'one setting of its own: the placements are not touched');
+    $r->assert(strpos($repo, '$this->tags->tags($idLang, true)') !== false && strpos($repo, "(int) \$tag['products'] > 0") !== false,
+        'a visitor sees only collections switched on that hold a visible product, in the chosen order');
+    $r->assert(stripos($repo, 'price') === false, 'and no price is read');
+
+    $ctl = (string) file_get_contents(twiza_tags_dir() . '/controllers/admin/AdminTwizaTagsController.php');
+    $r->assert(strpos($ctl, "'save_top_row' => 'edit',") !== false && strpos($ctl, "case 'save_top_row':") !== false
+        && strpos($ctl, "TopRow::fromForm((array) Tools::getValue('ts_top', [])") !== false,
+        'saving needs the edit right, and goes through TopRow');
+    $tpl = (string) file_get_contents(twiza_tags_dir() . '/views/templates/admin/tags.tpl');
+    $r->assert(strpos($tpl, 'id="ts-top-row"') !== false && strpos($tpl, 'name="ts_top[{$tag.id_category|intval}]"') !== false
+        && strpos($tpl, 'name="ts_top_pos[{$tag.id_category|intval}]"') !== false && strpos($tpl, '<label for="ts-top-') !== false,
+        'the screen: a box and a number per collection, each box labelled by the collection\'s name');
+
+    $missing = [];
+    foreach (['fr-FR', 'ar-SA'] as $loc) {
+        $xlf = (string) file_get_contents(twiza_tags_dir() . '/translations/' . $loc . '/ModulesTwizatagsAdmin.' . $loc . '.xlf');
+        preg_match_all("~\\{l s='((?:[^'\\\\]|\\\\.)*)' d='Modules\\.Twizatags\\.Admin'~", substr($tpl, (int) strpos($tpl, 'id="ts-top-row"') - 200, 4000), $m);
+        $strings = array_merge(array_map('stripslashes', $m[1]), [
+            'The row under the header is empty: it is not shown.',
+            'The row under the header is saved: %count% collection(s).',
+            'The row under the header could not be saved.',
+        ]);
+        foreach (array_unique($strings) as $s) {
+            if (strpos($xlf, 'id="' . sha1($s) . '"') === false) { $missing[] = $loc . ': ' . $s; }
+        }
+    }
+    $r->assertSame([], $missing, 'every string of the panel, in French and Arabic');
+});
+
 exit($r->summary());
