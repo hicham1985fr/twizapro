@@ -78,6 +78,60 @@
     {/if}
   </div>
 
+  {* ── the row under the header (ADR-341): which collections, in what order ── *}
+  <div class="panel ts-top-row" id="ts-top-row">
+    <div class="panel-heading">
+      <i class="icon-ellipsis-h"></i> {l s='Row under the header' d='Modules.Twizatags.Admin'}
+      <span class="badge">{$ts_top_row|@count|intval}</span>
+    </div>
+    <p class="ts-intro">
+      {l s='The links shown between the header and the page, on the Marketplace, the search results and the category pages — as on Etsy. Tick the collections to show and number them in the order you want (1 first). At most %max%.' d='Modules.Twizatags.Admin' sprintf=['%max%' => $ts_top_max]}
+    </p>
+    <p class="ts-note">
+      {l s='A collection that is switched off or holds no product is never drawn, even when ticked. Nothing ticked: no row.' d='Modules.Twizatags.Admin'}
+    </p>
+
+    <form method="post" action="{$ts_form_action|escape:'html':'UTF-8'}&amp;ts_tag={$ts_selected|intval}#ts-top-row">
+      <input type="hidden" name="ts_action" value="save_top_row" />
+      <input type="hidden" name="ts_tag" value="{$ts_selected|intval}" />
+      <table class="table">
+        <thead>
+          <tr>
+            <th class="text-center">{l s='Show' d='Modules.Twizatags.Admin'}</th>
+            <th>{l s='Collection' d='Modules.Twizatags.Admin'}</th>
+            <th class="text-center">{l s='Order' d='Modules.Twizatags.Admin'}</th>
+            <th class="text-center">{l s='Products' d='Modules.Twizatags.Admin'}</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          {foreach from=$ts_tags item=tag}
+            {assign var=tsTopAt value=$ts_top_row[$tag.id_category]|default:0}
+            <tr{if $tsTopAt} class="active"{/if}>
+              <td class="text-center">
+                <input type="checkbox" name="ts_top[{$tag.id_category|intval}]" value="1" id="ts-top-{$tag.id_category|intval}"{if $tsTopAt} checked{/if}{if !$ts_can_edit} disabled{/if} />
+              </td>
+              <td><label for="ts-top-{$tag.id_category|intval}">{$tag.name|escape:'html':'UTF-8'}</label></td>
+              <td class="text-center">
+                <input type="number" min="1" max="99" class="form-control" style="width:80px;display:inline-block"
+                       name="ts_top_pos[{$tag.id_category|intval}]" value="{if $tsTopAt}{$tsTopAt|intval}{/if}"
+                       aria-label="{l s='Order' d='Modules.Twizatags.Admin'} — {$tag.name|escape:'html':'UTF-8'}"{if !$ts_can_edit} disabled{/if} />
+              </td>
+              <td class="text-center">{$tag.products|intval}</td>
+              <td>
+                {if !$tag.active}<span class="badge">{l s='switched off: not shown' d='Modules.Twizatags.Admin'}</span>
+                {elseif $tag.products < 1}<span class="badge">{l s='empty: not shown' d='Modules.Twizatags.Admin'}</span>{/if}
+              </td>
+            </tr>
+          {/foreach}
+        </tbody>
+      </table>
+      {if $ts_can_edit}
+        <button type="submit" name="submitTsTagAction" class="btn btn-primary">{l s='Save the row' d='Modules.Twizatags.Admin'}</button>
+      {/if}
+    </form>
+  </div>
+
   {* ── completeness (ADR-328 §3): products in no collection, and what a product is probably missing ── *}
   <div class="panel ts-tag-review">
     <div class="panel-heading">

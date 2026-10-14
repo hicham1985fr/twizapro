@@ -33,6 +33,8 @@ use Twiza\Tags\Infrastructure\CompletenessRepository;
 use Twiza\Tags\Domain\TagContext;
 use Twiza\Tags\Infrastructure\RuleHistoryRepository;
 use Twiza\Tags\Infrastructure\TagRepository;
+use Twiza\Tags\Infrastructure\TopRowRepository;
+use Twiza\Tags\Domain\TopRow;
 use Twiza\Tags\Infrastructure\FormLanguages;
 
 if (!defined('_PS_VERSION_')) {
@@ -135,9 +137,19 @@ class AdminTwizaTagsController extends ModuleAdminController
             ? $this->repository->candidates($selected, $filter, $idLang, self::LIST_MAX) : ['rows' => [], 'total' => 0];
         $completeness = new CompletenessRepository();
 
+        /* ADR-341 — the row under the header: each collection's place in it
+           (1, 2, …), or none. */
+        $topRow = [];
+
+        foreach ((new TopRowRepository($this->repository))->ids() as $i => $id) {
+            $topRow[$id] = $i + 1;
+        }
+
         $this->context->smarty->assign([
             'ts_tags' => $tags,
             'ts_tag_names' => $names,
+            'ts_top_row' => $topRow,
+            'ts_top_max' => TopRow::MAX,
             'ts_selected' => $selected,
             /* The ACTIVE languages: no box for the switched-off English. */
             'ts_languages' => FormLanguages::active(),
@@ -209,6 +221,7 @@ class AdminTwizaTagsController extends ModuleAdminController
             'untag_products' => 'edit',
             'accept_suggestions' => 'edit',
             'save_season' => 'edit',
+            'save_top_row' => 'edit',
             /* ADR-328 — no rule, no exception: inheritance is retired. */
         ];
 
@@ -253,6 +266,24 @@ class AdminTwizaTagsController extends ModuleAdminController
             case 'save_season':
                 $this->report($this->seasons->save($idTag, (string) Tools::getValue('ts_starts_on'),
                     (string) Tools::getValue('ts_ends_on'), $employee));
+                break;
+
+            case 'save_top_row':
+                /* ADR-341 — the ticked collections, in the order typed. */
+                $known = array_map(static function (array $tag): int {
+                    return (int) $tag['id_category'];
+                }, $this->repository->tags((int) $this->context->language->id));
+                $ids = TopRow::fromForm((array) Tools::getValue('ts_top', []),
+                    (array) Tools::getValue('ts_top_pos', []), $known);
+
+                if ((new TopRowRepository($this->repository))->save($ids)) {
+                    $this->confirmations[] = $ids === []
+                        ? $this->module->t('The row under the header is empty: it is not shown.')
+                        : $this->module->t('The row under the header is saved: %count% collection(s).', ['%count%' => count($ids)]);
+                } else {
+                    $this->errors[] = $this->module->t('The row under the header could not be saved.');
+                }
+
                 break;
 
             case 'place':

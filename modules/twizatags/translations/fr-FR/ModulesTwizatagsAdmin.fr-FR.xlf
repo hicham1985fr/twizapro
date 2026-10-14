@@ -401,6 +401,54 @@
         <source>Season saved.</source>
         <target>Saison enregistrée.</target>
       </trans-unit>
+      <trans-unit id="485143a72a920420ef99a88ed68463c5ca2f18c6" resname="Row under the header">
+        <source>Row under the header</source>
+        <target>Bande sous l’en-tête</target>
+      </trans-unit>
+      <trans-unit id="cd252a0f1cfdb5da308df50d554b3f39c566943d" resname="The links shown between the header and the page, on the Marketplace, the search results and the category pages — as on Etsy. Tick the collections to show and number them in the order you want (1 first). At most %max%.">
+        <source>The links shown between the header and the page, on the Marketplace, the search results and the category pages — as on Etsy. Tick the collections to show and number them in the order you want (1 first). At most %max%.</source>
+        <target>Les liens affichés entre l’en-tête et la page, sur le Marketplace, les résultats de recherche et les pages de catégorie — comme sur Etsy. Cochez les collections à afficher et numérotez-les dans l’ordre voulu (1 en premier). %max% au plus.</target>
+      </trans-unit>
+      <trans-unit id="a644d2b76275c936f1b9b4e9e14783c4afcdc055" resname="A collection that is switched off or holds no product is never drawn, even when ticked. Nothing ticked: no row.">
+        <source>A collection that is switched off or holds no product is never drawn, even when ticked. Nothing ticked: no row.</source>
+        <target>Une collection désactivée ou sans produit n’est jamais affichée, même cochée. Rien de coché : pas de bande.</target>
+      </trans-unit>
+      <trans-unit id="d97d1ee339e4eeaba8cac91dca37c8b4ec8f5501" resname="Show">
+        <source>Show</source>
+        <target>Afficher</target>
+      </trans-unit>
+      <trans-unit id="30c54a96f8011b39819ba18bcb53fcbb092d650d" resname="Collection">
+        <source>Collection</source>
+        <target>Collection</target>
+      </trans-unit>
+      <trans-unit id="1d75774c0f96b6ee44eb6643c9fea71b50b90ea8" resname="Order">
+        <source>Order</source>
+        <target>Ordre</target>
+      </trans-unit>
+      <trans-unit id="ba49bc95f4ce68f1fc4ca81d8bd88180196140f2" resname="switched off: not shown">
+        <source>switched off: not shown</source>
+        <target>désactivée : non affichée</target>
+      </trans-unit>
+      <trans-unit id="043ac2fa1d101631698fad374523a1c47379a626" resname="empty: not shown">
+        <source>empty: not shown</source>
+        <target>vide : non affichée</target>
+      </trans-unit>
+      <trans-unit id="b8e4dc7556f44091418d052a860fd2bc85e681ad" resname="Save the row">
+        <source>Save the row</source>
+        <target>Enregistrer la bande</target>
+      </trans-unit>
+      <trans-unit id="cf3ace6a7d0f2c1d965d4ea2c46fb2a0c0ebfb1e" resname="The row under the header is empty: it is not shown.">
+        <source>The row under the header is empty: it is not shown.</source>
+        <target>La bande sous l’en-tête est vide : elle n’est pas affichée.</target>
+      </trans-unit>
+      <trans-unit id="a9b4cbad83fcbe91a9093bb05531c00e880a5f0d" resname="The row under the header is saved: %count% collection(s).">
+        <source>The row under the header is saved: %count% collection(s).</source>
+        <target>Bande sous l’en-tête enregistrée : %count% collection(s).</target>
+      </trans-unit>
+      <trans-unit id="ef32da0a2e659519f8289cb509e76699ee12830f" resname="The row under the header could not be saved.">
+        <source>The row under the header could not be saved.</source>
+        <target>La bande sous l’en-tête n’a pas pu être enregistrée.</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>
