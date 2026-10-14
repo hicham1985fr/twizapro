@@ -10470,3 +10470,7 @@ search suggestions, but that drawer applies each filter on click.
 - **Nothing was copied to twiza.ma.**
 - **No collection images:** none of the collections has an image in
   Catalogue ▸ Catégories.
+- **Owner, 2026-10-14 — « أبقِ وحدة Super Tags معطّلة ».** twizasupertags
+  stays switched off. Its data (5 tags, 2 types, category assignments) is
+  kept, and the theme reads it only through `|default:`, so nothing breaks
+  without it. The main tags in use are twizatags' collections.
