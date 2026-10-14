@@ -1071,4 +1071,30 @@ $r->test('1062. The row under the header: the collections chosen in the back off
     $r->assertSame([], $missing, 'every string of the panel, in French and Arabic');
 });
 
+$r->test('1063. The row under the header, drawn: on the category pages and the search results, in the page\'s flow, the current collection marked (owner, 2026-10-14, ADR-341 step 2)', function (TestRunner $r) {
+    $main = strip_php_comments((string) file_get_contents(twiza_tags_dir() . '/twizatags.php'));
+    $at = strpos($main, 'protected function assignTopRow()');
+    $fn = $at === false ? '' : substr($main, $at, 1600);
+    $r->assert(strpos($main, "\$this->assignCollectionBar();\n        \$this->assignTopRow();") !== false, 'assigned with the other rows, from displayHeader');
+    $r->assert(strpos($fn, "in_array(\$controller, ['category', 'search'], true)") !== false, 'only on the category pages (the Marketplace is one) and the search results');
+    $r->assert(strpos($fn, '(new TopRowRepository())->entries($idLang)') !== false && strpos($fn, "'current' => \$entry['id'] === \$current || \$entry['id'] === \$parent") !== false,
+        'the chosen collections, in order; the one being read, or whose shelf is read, is current');
+    $r->assert(strpos($fn, "smarty->assign('ts_top_row', \$row)") !== false && strpos($fn, 'catch (\Throwable $e)') !== false, 'as $ts_top_row, silent on failure');
+
+    $theme = twiza_theme_dir() . '/twiza';
+    $tpl = (string) file_get_contents($theme . '/templates/_partials/tw-toprow.tpl');
+    $header = (string) file_get_contents($theme . '/templates/_partials/header.tpl');
+    $r->assert(strpos($tpl, '{if !empty($ts_top_row)}') !== false && strpos($tpl, '<nav class="tw-toprow" aria-label="{if $language.iso_code == \'ar\'}المجموعات{else}Collections{/if}">') !== false,
+        'nothing chosen, nothing drawn; a named navigation, in French and Arabic');
+    $r->assert(strpos($tpl, '{if $twTr.current} aria-current="page"{/if}') !== false && strpos($tpl, "{\$twTr.name|escape:'html':'UTF-8'}") !== false,
+        'the current one says so to a screen reader; names are escaped');
+    $r->assert(strpos($header, "</header>\n\n{* ADR-341") !== false && strpos($header, "{include file='_partials/tw-toprow.tpl'}") !== false,
+        'outside the fixed header: it scrolls away with the page');
+    $css = (string) file_get_contents($theme . '/assets/css/twiza.4.css');
+    $r->assert(strpos($css, 'justify-content:safe center') !== false && strpos($css, '#header .tw-toprow__list{') !== false
+        && strpos($css, 'overflow-x:auto; scrollbar-width:none;') !== false && strpos($css, 'min-height:44px') !== false,
+        'centred, scrolling sideways on a phone with the first link reachable, 44px targets');
+    $r->assert(strpos($css, 'body:has(#header .tw-toprow) #wrapper{ padding-top:12px; }') !== false, 'it takes the gap that stood under the header');
+});
+
 exit($r->summary());
