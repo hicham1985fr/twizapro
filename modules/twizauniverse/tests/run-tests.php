@@ -2047,4 +2047,34 @@ $r->test('1074. « Nos univers » is the category page again; the univers, regio
     $r->assertSame([], $missing, 'the univers screen speaks French and Arabic, every word of it');
 });
 
+$r->test('1110. The univers list, clearer: whether visitors can open the pages said first, one status in words, what each takes in by name (owner, 2026-10-14, ADR-342 step 1)', function (TestRunner $r) {
+    $u = twiza_universe_dir();
+    $tpl = (string) file_get_contents($u . '/views/templates/admin/universe.tpl');
+    $list = substr($tpl, (int) strpos($tpl, "{if \$ts_view == 'list'}"), (int) strpos($tpl, 'Membership rule') - (int) strpos($tpl, "{if \$ts_view == 'list'}"));
+    $health = (string) file_get_contents($u . '/views/templates/admin/_health.tpl');
+    $ctl = (string) file_get_contents($u . '/controllers/admin/AdminTwizaUniverseController.php');
+
+    $r->assert(strpos($list, 'id="ts-uv-pages"') !== false && strpos($list, 'id="ts-uv-pages"') < strpos($list, 'class="table ts-table ts-uv-list"'),
+        'the publication of the pages comes first, above the list it governs');
+    $r->assert(strpos($list, 'name="submitTsUniversePages"') !== false && strpos($list, 'name="submitTsUniverseToggle"') !== false,
+        'the same two actions as before: publish the pages, switch a univers on or off');
+    $r->assert(strpos($list, "{l s='Position' d=") === false && strpos($list, "{l s='Active' d=") === false && strpos($list, '$u.code') === false,
+        'no position number, no second « active » column, no technical code in the list');
+    $r->assert(strpos($list, "{l s='What it takes in' d=") !== false && strpos($list, "{', '|implode:\$u.admits|escape:'html':'UTF-8'}") !== false
+        && strpos($ctl, "'admits' => \$this->admitsLabels(\$uid, \$idLang, \$typeLabels),") !== false,
+        'what a univers takes in, by name (categories, then « Type : Zerbia »), escaped');
+    $r->assert(strpos($list, "{l s='The whole catalogue' d=") !== false, '« Maroc » takes in the whole catalogue, said so');
+    $r->assert(strpos($health, "{elseif !(\$ts_pages_public|default:true)}{capture assign=tsHLabel}{l s='Ready — pages not published'") !== false
+        && strpos($health, "{if \$h.state == 'ready' && !(\$ts_pages_public|default:true)}{assign var=tsHTone value='info'}{/if}") !== false
+        && strpos($ctl, "'ts_pages_public' => \\Twiza\\Universe\\Universe\\Front\\PageVisibility::isPublic(),") !== false,
+        '« Online » only when visitors can open it; otherwise « Ready — pages not published », not green — on the list and on its own page');
+    $r->assert(strpos($list, "{if \$u.is_root || \$ts_pages_public}{l s='View' d='Modules.Twizauniverse.Admin'}{else}{l s='Preview' d='Modules.Twizauniverse.Admin'}{/if}") !== false,
+        'an unpublished page is a preview, and the button says so');
+    $css = (string) file_get_contents($u . '/views/css/admin.css');
+    $r->assert(strpos($css, '.ts-uv .ts-muted, .ts-uv .help-block { color: #55656c; }') !== false
+        && strpos($css, 'html body .ts-admin.ts-uv .btn.btn-primary:not(:disabled) { background-color: #0f6b80;') !== false,
+        'readable at 4.5:1 on this screen only (axe-core: no contrast fault)');
+    $r->assert(strpos($tpl, "\\'") === false, 'no escaped apostrophe in a string: the French/Arabic check could not see it');
+});
+
 exit($r->summary());
