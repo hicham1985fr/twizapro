@@ -133,8 +133,8 @@
 
   {assign var=tsId value=$ts_id}
 
-  <p><a href="{$ts_list_url|escape:'html':'UTF-8'}"><i class="icon-arrow-left"></i> {l s='All univers' d='Modules.Twizauniverse.Admin'}</a>
-    {if $ts_universe && $ts_universe.active}&nbsp;·&nbsp;<a href="{$ts_public_url|escape:'html':'UTF-8'}" target="_blank" rel="noopener"><i class="icon-external-link"></i> {l s='View on the shop' d='Modules.Twizauniverse.Admin'}</a>{/if}
+  <p class="ts-uv-back"><a href="{$ts_list_url|escape:'html':'UTF-8'}"><i class="icon-arrow-left"></i> {l s='All univers' d='Modules.Twizauniverse.Admin'}</a>
+    {if $ts_universe && $ts_universe.active}&nbsp;·&nbsp;<a href="{$ts_public_url|escape:'html':'UTF-8'}" target="_blank" rel="noopener"><i class="icon-external-link"></i> {if $ts_is_root || $ts_pages_public}{l s='View on the shop' d='Modules.Twizauniverse.Admin'}{else}{l s='Preview' d='Modules.Twizauniverse.Admin'}{/if}</a>{/if}
   </p>
 
   {* ───────────── where it stands, and the steps that build it ───────────── *}
@@ -155,7 +155,7 @@
             <span class="ts-uv-step__name">{l s='Its scope' d='Modules.Twizauniverse.Admin'}</span>
             <span class="ts-uv-step__fact">{l s='Places: %n%' d='Modules.Twizauniverse.Admin' sprintf=['%n%' => $tsHf.places]}</span></a></li>
           <li class="ts-uv-step{if $ts_health.steps.admitted} is-done{/if}"><a href="#ts-uv-admitted"><span class="ts-uv-step__mark" aria-hidden="true"></span>
-            <span class="ts-uv-step__name">{l s='What it admits' d='Modules.Twizauniverse.Admin'}</span>
+            <span class="ts-uv-step__name">{l s='What it takes in' d='Modules.Twizauniverse.Admin'}</span>
             <span class="ts-uv-step__fact">{l s='Categories: %n%' d='Modules.Twizauniverse.Admin' sprintf=['%n%' => $tsHf.categories]} · {l s='Types: %n%' d='Modules.Twizauniverse.Admin' sprintf=['%n%' => $tsHf.types]}</span></a></li>
           <li class="ts-uv-step{if $ts_health.steps.partners} is-done{/if}"><a href="#ts-uv-rule"><span class="ts-uv-step__mark" aria-hidden="true"></span>
             <span class="ts-uv-step__name">{l s='Partners in its scope' d='Modules.Twizauniverse.Admin'}</span>
@@ -169,6 +169,20 @@
   {/if}
 
   {* ─────────────────────────── the page ─────────────────────────── *}
+  {* ADR-342 step 2 (owner, 2026-10-14) — the page in five numbered sections,
+     each reachable from here; what is saved how is said under each. *}
+  {if $ts_universe}
+    <nav class="ts-uv-nav" aria-label="{l s='Sections of this page' d='Modules.Twizauniverse.Admin'}">
+      <a href="#ts-uv-page"><span class="ts-uv-nav__n">1</span> {l s='Presentation' d='Modules.Twizauniverse.Admin'}</a>
+      <a href="#ts-uv-scope"><span class="ts-uv-nav__n">2</span> {l s='Where' d='Modules.Twizauniverse.Admin'}</a>
+      <a href="#ts-uv-admitted"><span class="ts-uv-nav__n">3</span> {l s='What it takes in' d='Modules.Twizauniverse.Admin'}</a>
+      <a href="#ts-uv-products"><span class="ts-uv-nav__n">4</span> {l s='Products' d='Modules.Twizauniverse.Admin'}</a>
+      <a href="#ts-uv-advanced"><span class="ts-uv-nav__n">5</span> {l s='Advanced' d='Modules.Twizauniverse.Admin'}</a>
+    </nav>
+  {/if}
+
+  <h2 class="ts-uv-section" id="ts-uv-s1"><span class="ts-uv-section__n">1</span> {l s='Presentation' d='Modules.Twizauniverse.Admin'}
+    <small>{l s='What a visitor reads: the name, a sentence, the story and the photo.' d='Modules.Twizauniverse.Admin'}</small></h2>
   <form id="ts-uv-page" method="post" action="{$ts_form_action|escape:'html':'UTF-8'}{if $tsId}&amp;id_ts_universe={$tsId}{else}&amp;add=1{/if}" enctype="multipart/form-data" class="panel ts-form">
     <div class="panel-heading"><i class="icon-file-text"></i>
       {if $ts_universe}{$ts_universe.name|escape:'html':'UTF-8'}{else}{l s='Add a univers' d='Modules.Twizauniverse.Admin'}{/if}
@@ -176,6 +190,7 @@
     </div>
     <input type="hidden" name="id_ts_universe" value="{$tsId}">
 
+    {if !$ts_universe}
     <div class="row">
       <div class="col-lg-3">
         <label>{l s='Code' d='Modules.Twizauniverse.Admin'}{if !$ts_universe} <sup class="ts-required">*</sup>{/if}</label>
@@ -207,6 +222,8 @@
       </div>
     </div>
 
+    {/if}
+
     {* one language at a time: the tabs appear with JavaScript; without it every language shows, as before *}
     <ul class="nav nav-tabs ts-uv-langtabs" data-ts-langtabs hidden role="tablist">
       {foreach from=$ts_languages item=lang}
@@ -223,33 +240,36 @@
         <legend>{$lang.name|escape:'html':'UTF-8'}</legend>
         <div class="row">
           <div class="col-lg-5">
-            <label>{l s='Name' d='Modules.Twizauniverse.Admin'}{if $lang.is_default} <sup class="ts-required">*</sup>{/if}</label>
-            <input type="text" class="form-control" name="name_{$tsL}" maxlength="128" {if $lang.is_default}required data-ts-code-source{/if} value="{if isset($tsF.name)}{$tsF.name|escape:'html':'UTF-8'}{/if}">
+            <label for="ts-uv-name-{$tsL}">{l s='Name' d='Modules.Twizauniverse.Admin'}{if $lang.is_default} <sup class="ts-required">*</sup>{/if}</label>
+            <input type="text" class="form-control" id="ts-uv-name-{$tsL}" name="name_{$tsL}" maxlength="128" {if $lang.is_default}required data-ts-code-source{/if} value="{if isset($tsF.name)}{$tsF.name|escape:'html':'UTF-8'}{/if}">
           </div>
           <div class="col-lg-4">
-            <label>{l s='Address' d='Modules.Twizauniverse.Admin'}</label>
+            <label for="ts-uv-rw-{$tsL}">{l s='Address' d='Modules.Twizauniverse.Admin'}</label>
             <div class="input-group"><span class="input-group-addon" dir="ltr">/univers/</span>
-              <input type="text" class="form-control" dir="ltr" name="link_rewrite_{$tsL}" maxlength="128" value="{if isset($tsF.link_rewrite)}{$tsF.link_rewrite|escape:'html':'UTF-8'}{/if}">
+              <input type="text" class="form-control" dir="ltr" id="ts-uv-rw-{$tsL}" name="link_rewrite_{$tsL}" maxlength="128" value="{if isset($tsF.link_rewrite)}{$tsF.link_rewrite|escape:'html':'UTF-8'}{/if}">
             </div>
             <p class="help-block">{if $lang.is_default}{l s='Empty: made from the name.' d='Modules.Twizauniverse.Admin'}{else}{l s='Empty: the same as the default language.' d='Modules.Twizauniverse.Admin'}{/if}</p>
           </div>
         </div>
-        <label>{l s='Line' d='Modules.Twizauniverse.Admin'}</label>
-        <input type="text" class="form-control" name="tagline_{$tsL}" maxlength="255" value="{if isset($tsF.tagline)}{$tsF.tagline|escape:'html':'UTF-8'}{/if}">
+        <label for="ts-uv-line-{$tsL}">{l s='Line' d='Modules.Twizauniverse.Admin'}</label>
+        <input type="text" class="form-control" id="ts-uv-line-{$tsL}" name="tagline_{$tsL}" maxlength="255" value="{if isset($tsF.tagline)}{$tsF.tagline|escape:'html':'UTF-8'}{/if}">
         <p class="help-block">{l s='One sentence under the name, on the page and on its card.' d='Modules.Twizauniverse.Admin'}</p>
-        <label>{l s='The story' d='Modules.Twizauniverse.Admin'}</label>
-        <textarea class="form-control" name="story_{$tsL}" rows="7">{if isset($tsF.story)}{$tsF.story|escape:'html':'UTF-8'}{/if}</textarea>
+        <label for="ts-uv-story-{$tsL}">{l s='The story' d='Modules.Twizauniverse.Admin'}</label>
+        <textarea class="form-control" id="ts-uv-story-{$tsL}" name="story_{$tsL}" rows="7">{if isset($tsF.story)}{$tsF.story|escape:'html':'UTF-8'}{/if}</textarea>
         <p class="help-block">{l s='Paragraphs separated by a blank line. Bold, italics, lists and links are kept; everything else pasted in is removed on saving.' d='Modules.Twizauniverse.Admin'}</p>
+        <details class="ts-uv-seo"{if (isset($tsF.meta_title) && $tsF.meta_title) || (isset($tsF.meta_description) && $tsF.meta_description)} open{/if}>
+          <summary>{l s='Search engines (optional)' d='Modules.Twizauniverse.Admin'}</summary>
         <div class="row">
           <div class="col-lg-5">
-            <label>{l s='Title for search engines' d='Modules.Twizauniverse.Admin'}</label>
-            <input type="text" class="form-control" name="meta_title_{$tsL}" maxlength="255" value="{if isset($tsF.meta_title)}{$tsF.meta_title|escape:'html':'UTF-8'}{/if}">
+            <label for="ts-uv-mt-{$tsL}">{l s='Title for search engines' d='Modules.Twizauniverse.Admin'}</label>
+            <input type="text" class="form-control" id="ts-uv-mt-{$tsL}" name="meta_title_{$tsL}" maxlength="255" value="{if isset($tsF.meta_title)}{$tsF.meta_title|escape:'html':'UTF-8'}{/if}">
           </div>
           <div class="col-lg-7">
-            <label>{l s='Description for search engines' d='Modules.Twizauniverse.Admin'}</label>
-            <input type="text" class="form-control" name="meta_description_{$tsL}" maxlength="512" value="{if isset($tsF.meta_description)}{$tsF.meta_description|escape:'html':'UTF-8'}{/if}">
+            <label for="ts-uv-md-{$tsL}">{l s='Description for search engines' d='Modules.Twizauniverse.Admin'}</label>
+            <input type="text" class="form-control" id="ts-uv-md-{$tsL}" name="meta_description_{$tsL}" maxlength="512" value="{if isset($tsF.meta_description)}{$tsF.meta_description|escape:'html':'UTF-8'}{/if}">
           </div>
         </div>
+        </details>
       </fieldset>
     {/foreach}
 
@@ -259,19 +279,22 @@
         <p><img src="{$ts_hero_url|escape:'html':'UTF-8'}" alt="" class="ts-uv-hero-preview"></p>
         <label class="ts-checkbox"><input type="checkbox" name="hero_remove" value="1"> {l s='Remove this photo' d='Modules.Twizauniverse.Admin'}</label>
       {/if}
-      <input type="file" name="hero_image" accept="image/jpeg,image/png,image/webp">
+      <input type="file" name="hero_image" aria-label="{l s='Photo' d='Modules.Twizauniverse.Admin'}" accept="image/jpeg,image/png,image/webp">
       <p class="help-block">{l s='JPEG, PNG or WebP, at least %min% pixels wide, at most 8 MB. Without a photo, the page shows the cover of its newest product.' d='Modules.Twizauniverse.Admin' sprintf=['%min%' => $ts_hero_min]}</p>
     </fieldset>
 
     {if ($ts_universe && $ts_can_edit) || (!$ts_universe && $ts_can_add)}
       <div class="panel-footer">
-        <button type="submit" name="submitTsUniverse" class="btn btn-default pull-right"><i class="process-icon-save"></i> {l s='Save' d='Modules.Twizauniverse.Admin'}</button>
+        <span class="ts-uv-savenote">{if $ts_universe}{l s='This button saves the presentation, in every language, and the photo.' d='Modules.Twizauniverse.Admin'}{else}{l s='Once created, you will give it its places, what it takes in and its products.' d='Modules.Twizauniverse.Admin'}{/if}</span>
+        <button type="submit" name="submitTsUniverse" class="btn btn-primary pull-right"><i class="process-icon-save"></i> {if $ts_universe}{l s='Save the presentation' d='Modules.Twizauniverse.Admin'}{else}{l s='Create the univers' d='Modules.Twizauniverse.Admin'}{/if}</button>
       </div>
     {/if}
   </form>
 
   {if $ts_universe}
 
+  <h2 class="ts-uv-section" id="ts-uv-s2"><span class="ts-uv-section__n">2</span> {l s='Where' d='Modules.Twizauniverse.Admin'}
+    <small>{l s='The places it covers. Each place is saved as soon as you add or remove it.' d='Modules.Twizauniverse.Admin'}</small></h2>
   {* ─────────────────────────── the scope ─────────────────────────── *}
   <div class="panel" id="ts-uv-scope">
     <div class="panel-heading"><i class="icon-map-marker"></i> {l s='Scope' d='Modules.Twizauniverse.Admin'} <span class="badge">{$ts_scope|@count}</span></div>
@@ -303,8 +326,8 @@
         <input type="hidden" name="id_ts_universe" value="{$tsId}">
         <div class="row">
           <div class="col-lg-2">
-            <label>{l s='Level' d='Modules.Twizauniverse.Admin'}</label>
-            <select class="form-control" name="place_level" data-ts-level>
+            <label for="ts-uv-level">{l s='Level' d='Modules.Twizauniverse.Admin'}</label>
+            <select class="form-control" id="ts-uv-level" name="place_level" data-ts-level>
               <option value="region">{l s='Region' d='Modules.Twizauniverse.Admin'}</option>
               <option value="province" selected>{l s='Province' d='Modules.Twizauniverse.Admin'}</option>
               <option value="city">{l s='City, commune or locality' d='Modules.Twizauniverse.Admin'}</option>
@@ -312,16 +335,16 @@
           </div>
           <div class="col-lg-6">
             <label>{l s='Place' d='Modules.Twizauniverse.Admin'}</label>
-            <select class="form-control" name="place_id_region" data-ts-for="region" hidden>
+            <select class="form-control" name="place_id_region" aria-label="{l s='Place' d='Modules.Twizauniverse.Admin'} — {l s='Region' d='Modules.Twizauniverse.Admin'}" data-ts-for="region" hidden>
               <option value="">{l s='— Choose a region —' d='Modules.Twizauniverse.Admin'}</option>
               {foreach from=$ts_regions item=r}<option value="{$r.id|intval}">{$r.name|escape:'html':'UTF-8'}</option>{/foreach}
             </select>
-            <select class="form-control" name="place_id_province" data-ts-for="province">
+            <select class="form-control" name="place_id_province" aria-label="{l s='Place' d='Modules.Twizauniverse.Admin'} — {l s='Province' d='Modules.Twizauniverse.Admin'}" data-ts-for="province">
               <option value="">{l s='— Choose a province —' d='Modules.Twizauniverse.Admin'}</option>
               {foreach from=$ts_provinces item=r}<option value="{$r.id|intval}">{$r.name|escape:'html':'UTF-8'} — {$r.region|escape:'html':'UTF-8'}</option>{/foreach}
             </select>
             <div data-ts-for="city" hidden>
-              <input type="search" class="form-control" placeholder="{l s='Type two letters of a city, commune or douar' d='Modules.Twizauniverse.Admin'}"
+              <input type="search" class="form-control" aria-label="{l s='Place' d='Modules.Twizauniverse.Admin'} — {l s='City, commune or locality' d='Modules.Twizauniverse.Admin'}" placeholder="{l s='Type two letters of a city, commune or douar' d='Modules.Twizauniverse.Admin'}"
                      data-ts-search="{$ts_search_url|escape:'html':'UTF-8'}&amp;action=searchPlaces" autocomplete="off">
               <ul class="ts-uv-results" data-ts-results></ul>
               <input type="hidden" name="place_pick" value="" data-ts-picked-id>
@@ -336,9 +359,12 @@
     {/if}
   </div>
 
-  {* ─────────────────────────── the categories ─────────────────────────── *}
+  <h2 class="ts-uv-section" id="ts-uv-s3"><span class="ts-uv-section__n">3</span> {l s='What it takes in' d='Modules.Twizauniverse.Admin'}
+    <small>{l s='Its categories and its product types. Each is saved as soon as you add or remove it.' d='Modules.Twizauniverse.Admin'}</small></h2>
+  {* ─────────────────────────── the categories, then the types ─────────────────────────── *}
   <div class="panel" id="ts-uv-admitted">
-    <div class="panel-heading"><i class="icon-folder-open"></i> {l s='Admitted categories' d='Modules.Twizauniverse.Admin'} <span class="badge">{$ts_categories|@count}</span></div>
+    <div class="panel-heading"><i class="icon-folder-open"></i> {l s='What it takes in' d='Modules.Twizauniverse.Admin'} <span class="badge">{$ts_categories|@count + $ts_types|@count}</span></div>
+    <h3 class="ts-uv-sub">{l s='Categories' d='Modules.Twizauniverse.Admin'} <span class="badge">{$ts_categories|@count}</span></h3>
     <p class="ts-intro">{l s='Each admits its subcategories too. The rule takes products from these categories, and of the product types below.' d='Modules.Twizauniverse.Admin'}</p>
     {if $ts_categories}
       <ul class="ts-uv-chips">
@@ -361,7 +387,7 @@
         <input type="hidden" name="id_ts_universe" value="{$tsId}">
         <div class="row">
           <div class="col-lg-8">
-            <select class="form-control" name="id_category" required>
+            <select class="form-control" name="id_category" required aria-label="{l s='Categories' d='Modules.Twizauniverse.Admin'}">
               <option value="">{l s='— Choose a category —' d='Modules.Twizauniverse.Admin'}</option>
               {foreach from=$ts_category_tree item=c}
                 {if !$ts_is_root && in_array($c.id_category, $ts_whole_catalogue)}{continue}{/if}
@@ -375,12 +401,11 @@
         </div>
       </form>
     {/if}
-  </div>
 
   {* ─────────────────────────── the product types ─────────────────────────── *}
   {if !$ts_is_root}
-  <div class="panel" id="ts-uv-types">
-    <div class="panel-heading"><i class="icon-tag"></i> {l s='Admitted product types' d='Modules.Twizauniverse.Admin'} <span class="badge">{$ts_types|@count}</span></div>
+  <div class="ts-uv-subblock" id="ts-uv-types">
+    <h3 class="ts-uv-sub">{l s='Product types' d='Modules.Twizauniverse.Admin'} <span class="badge">{$ts_types|@count}</span></h3>
     <p class="ts-intro">{l s='Beside its categories, a univers may admit products by what they are: a « Type » (Zerbia, Hanbel) or a « Matière » (Cuivre). A product joins when it is in an admitted category OR of an admitted type. For « Tapis d’Azilal », the type Zerbia alone keeps a boucherouite out.' d='Modules.Twizauniverse.Admin'}</p>
     {if $ts_types}
       <ul class="ts-uv-chips">
@@ -403,7 +428,7 @@
         <input type="hidden" name="id_ts_universe" value="{$tsId}">
         <div class="row">
           <div class="col-lg-8">
-            <select class="form-control" name="id_feature_value" required>
+            <select class="form-control" name="id_feature_value" required aria-label="{l s='Product types' d='Modules.Twizauniverse.Admin'}">
               <option value="">{l s='— Choose a product type —' d='Modules.Twizauniverse.Admin'}</option>
               {assign var=tsGroup value=''}
               {foreach from=$ts_type_options item=o}
@@ -421,7 +446,10 @@
     {/if}
   </div>
   {/if}
+  </div>
 
+  <h2 class="ts-uv-section" id="ts-uv-s4"><span class="ts-uv-section__n">4</span> {l s='Products' d='Modules.Twizauniverse.Admin'}
+    <small>{l s='Those the rule finds, and those you add by hand.' d='Modules.Twizauniverse.Admin'}</small></h2>
   {* ─────────────────────────── the rule ─────────────────────────── *}
   {if $ts_rule}
     <div class="panel" id="ts-uv-rule">
@@ -511,13 +539,50 @@
     {if $ts_can_edit}
       <form method="post" action="{$ts_form_action|escape:'html':'UTF-8'}&amp;id_ts_universe={$tsId}" class="ts-uv-add" data-ts-product-form>
         <input type="hidden" name="id_ts_universe" value="{$tsId}">
-        <label>{l s='Add a product' d='Modules.Twizauniverse.Admin'}</label>
-        <input type="search" class="form-control" placeholder="{l s='Its name, reference or number' d='Modules.Twizauniverse.Admin'}"
+        <label for="ts-uv-addproduct">{l s='Add a product' d='Modules.Twizauniverse.Admin'}</label>
+        <input type="search" class="form-control" id="ts-uv-addproduct" placeholder="{l s='Its name, reference or number' d='Modules.Twizauniverse.Admin'}"
                data-ts-search="{$ts_search_url|escape:'html':'UTF-8'}&amp;action=searchProducts&amp;id_ts_universe={$tsId}" autocomplete="off">
         <ul class="ts-uv-results" data-ts-results></ul>
         <input type="hidden" name="id_product" value="0" data-ts-picked-id>
         <input type="hidden" name="submitTsUniverseProduct" value="1">
       </form>
+    {/if}
+  </div>
+
+  <h2 class="ts-uv-section" id="ts-uv-s5"><span class="ts-uv-section__n">5</span> {l s='Advanced' d='Modules.Twizauniverse.Admin'}
+    <small>{l s='Its code, its place in the list, switching it off, deleting it.' d='Modules.Twizauniverse.Admin'}</small></h2>
+  <div class="panel" id="ts-uv-advanced">
+    <div class="panel-heading"><i class="icon-wrench"></i> {l s='Advanced' d='Modules.Twizauniverse.Admin'}</div>
+    <div class="row">
+      <div class="col-lg-4">
+        <label>{l s='Code' d='Modules.Twizauniverse.Admin'}</label>
+        <p class="form-control-static"><code>{$ts_universe.code|escape:'html':'UTF-8'}</code></p>
+        <p class="help-block">{l s='Fixed once created: the scripts and their ledgers know the univers by it.' d='Modules.Twizauniverse.Admin'}</p>
+      </div>
+      <div class="col-lg-3">
+        <label for="ts-uv-position">{l s='Position' d='Modules.Twizauniverse.Admin'}</label>
+        <input type="number" class="form-control" id="ts-uv-position" name="position" min="0" value="{$ts_universe.position|intval}" form="ts-uv-page">
+        <p class="help-block">{l s='Its place in the list and in the shop: the smallest first.' d='Modules.Twizauniverse.Admin'}</p>
+      </div>
+      <div class="col-lg-3">
+        <label for="ts-uv-active">{l s='Active' d='Modules.Twizauniverse.Admin'}</label>
+        {if $ts_is_root}
+          <p class="form-control-static"><span class="ts-badge ts-ok">{l s='Yes' d='Modules.Twizauniverse.Admin'}</span></p>
+          <input type="hidden" name="active" value="1" form="ts-uv-page">
+        {else}
+          <select class="form-control" id="ts-uv-active" name="active" form="ts-uv-page">
+            <option value="1"{if $ts_universe.active} selected{/if}>{l s='Yes' d='Modules.Twizauniverse.Admin'}</option>
+            <option value="0"{if !$ts_universe.active} selected{/if}>{l s='No' d='Modules.Twizauniverse.Admin'}</option>
+          </select>
+          <p class="help-block">{l s='Switched off, it leaves the shop; nothing is deleted.' d='Modules.Twizauniverse.Admin'}</p>
+        {/if}
+      </div>
+    </div>
+    {if $ts_can_edit}
+      <div class="panel-footer">
+        <span class="ts-uv-savenote">{l s='Saved with the presentation: this button saves both.' d='Modules.Twizauniverse.Admin'}</span>
+        <button type="submit" form="ts-uv-page" name="submitTsUniverse" class="btn btn-primary pull-right"><i class="process-icon-save"></i> {l s='Save' d='Modules.Twizauniverse.Admin'}</button>
+      </div>
     {/if}
   </div>
 

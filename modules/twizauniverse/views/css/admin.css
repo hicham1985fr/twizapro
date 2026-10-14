@@ -983,3 +983,29 @@
 html body .ts-admin.ts-uv .btn.btn-default:not(:disabled) { color: #3a4a50; }
 html body .ts-admin.ts-uv .btn.btn-primary:not(:disabled) { background-color: #0f6b80; border-color: #0f6b80; color: #fff; }
 html body .ts-admin.ts-uv .btn.btn-primary:not(:disabled):hover, html body .ts-admin.ts-uv .btn.btn-primary:not(:disabled):focus { background-color: #0b5465; border-color: #0b5465; color: #fff; }
+
+/* ── ADR-342 step 2 (owner, 2026-10-14): one univers, in five numbered sections ── */
+.ts-uv .ts-uv-nav {
+  position: sticky; top: 0; z-index: 5; display: flex; flex-wrap: wrap; gap: 4px 6px;
+  margin: 0 0 18px; padding: 8px 10px; background: #fff; border: 1px solid #dbe6e9; border-radius: 6px;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, .04);
+}
+.ts-uv .ts-uv-nav a { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 16px; color: #2b3b40; font-weight: 600; text-decoration: none; }
+.ts-uv .ts-uv-nav a:hover, .ts-uv .ts-uv-nav a:focus-visible { background: #eef3f6; color: #0f6b80; }
+.ts-uv .ts-uv-nav__n, .ts-uv .ts-uv-section__n {
+  display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px;
+  border-radius: 50%; background: #0f6b80; color: #fff; font-size: 12px; font-weight: 700;
+}
+.ts-uv .ts-uv-section { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; margin: 28px 0 10px; font-size: 18px; font-weight: 600; color: #2b3b40; scroll-margin-top: 70px; }
+.ts-uv .ts-uv-section__n { width: 26px; height: 26px; font-size: 13px; align-self: center; }
+.ts-uv .ts-uv-section small { flex-basis: 100%; margin-inline-start: 36px; font-size: 13px; font-weight: 400; color: #55656c; }
+.ts-uv .panel { scroll-margin-top: 70px; }
+.ts-uv .ts-uv-sub { margin: 14px 0 8px; font-size: 14px; font-weight: 600; color: #2b3b40; }
+.ts-uv .ts-uv-subblock { margin-top: 18px; padding-top: 6px; border-top: 1px solid #e6eef1; }
+.ts-uv .ts-uv-seo { margin: 10px 0 4px; }
+.ts-uv .ts-uv-seo > summary { cursor: pointer; font-weight: 600; color: #0f6b80; padding: 6px 0; }
+.ts-uv .ts-uv-savenote { display: inline-block; padding-top: 8px; color: #55656c; font-size: 12px; }
+.ts-uv .ts-uv-back a, .ts-uv .ts-uv-nav a:hover { color: #0f6b80; }
+.ts-uv .ts-uv-step__fact { color: #55656c; }
+.ts-uv .ts-uv-langtabs > li > a { color: #0f6b80; }
+html body .ts-admin.ts-uv .btn.btn-danger:not(:disabled) { background-color: #b42318; border-color: #b42318; color: #fff; }

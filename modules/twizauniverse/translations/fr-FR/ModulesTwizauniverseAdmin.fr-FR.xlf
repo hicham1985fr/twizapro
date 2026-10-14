@@ -1489,6 +1489,74 @@
         <source>Ready — pages not published</source>
         <target>Prêt — pages non publiées</target>
       </trans-unit>
+      <trans-unit id="e669d54ca771ec9c3983e36f0ab79ebfda5cc414" resname="Sections of this page">
+        <source>Sections of this page</source>
+        <target>Sections de cette page</target>
+      </trans-unit>
+      <trans-unit id="6e875951a6f9aa1374d93572de657c12ded57355" resname="Presentation">
+        <source>Presentation</source>
+        <target>Présentation</target>
+      </trans-unit>
+      <trans-unit id="4d064726954a17487f94e931f5b157b733ec22ed" resname="Advanced">
+        <source>Advanced</source>
+        <target>Avancé</target>
+      </trans-unit>
+      <trans-unit id="66fdee542ca918f7afd937adc5dada33bf974ea2" resname="What a visitor reads: the name, a sentence, the story and the photo.">
+        <source>What a visitor reads: the name, a sentence, the story and the photo.</source>
+        <target>Ce que lit le visiteur : le nom, une phrase, l’histoire et la photo.</target>
+      </trans-unit>
+      <trans-unit id="97483b3aaad79de7d34fe390dfa7dbf13ef92636" resname="Search engines (optional)">
+        <source>Search engines (optional)</source>
+        <target>Moteurs de recherche (facultatif)</target>
+      </trans-unit>
+      <trans-unit id="dd11c3f4f34bbf8fd08fecb8b07f37893f656422" resname="This button saves the presentation, in every language, and the photo.">
+        <source>This button saves the presentation, in every language, and the photo.</source>
+        <target>Ce bouton enregistre la présentation, dans toutes les langues, et la photo.</target>
+      </trans-unit>
+      <trans-unit id="f6fee0576389a72efd87ef8d309e0fd440c6f694" resname="Once created, you will give it its places, what it takes in and its products.">
+        <source>Once created, you will give it its places, what it takes in and its products.</source>
+        <target>Une fois créé, vous lui donnerez ses lieux, ce qu’il accueille et ses produits.</target>
+      </trans-unit>
+      <trans-unit id="20d5c0fb75940e792efe1c128e83ca78d0ca0e9f" resname="Save the presentation">
+        <source>Save the presentation</source>
+        <target>Enregistrer la présentation</target>
+      </trans-unit>
+      <trans-unit id="3faa46fba9d0ade6fd5149d4bf1523770b2651fb" resname="Create the univers">
+        <source>Create the univers</source>
+        <target>Créer l’univers</target>
+      </trans-unit>
+      <trans-unit id="d8bdba74973a7681e07ff9994a70fcf3453b8250" resname="The places it covers. Each place is saved as soon as you add or remove it.">
+        <source>The places it covers. Each place is saved as soon as you add or remove it.</source>
+        <target>Les lieux qu’il couvre. Chaque lieu est enregistré dès que vous l’ajoutez ou le retirez.</target>
+      </trans-unit>
+      <trans-unit id="faed6719877ff5807b7b6b268591058099f63e68" resname="Its categories and its product types. Each is saved as soon as you add or remove it.">
+        <source>Its categories and its product types. Each is saved as soon as you add or remove it.</source>
+        <target>Ses catégories et ses types de produits. Chacun est enregistré dès que vous l’ajoutez ou le retirez.</target>
+      </trans-unit>
+      <trans-unit id="e3f0bc24ce78b9c00c86a5b67f3aa0372bf16725" resname="Product types">
+        <source>Product types</source>
+        <target>Types de produits</target>
+      </trans-unit>
+      <trans-unit id="b329ec8a9f0d8a0837c7f6d10767e509cf24703f" resname="Those the rule finds, and those you add by hand.">
+        <source>Those the rule finds, and those you add by hand.</source>
+        <target>Ceux que la règle trouve, et ceux que vous ajoutez à la main.</target>
+      </trans-unit>
+      <trans-unit id="a30fcc8de0b2fb671b0266f10b40848660081258" resname="Its code, its place in the list, switching it off, deleting it.">
+        <source>Its code, its place in the list, switching it off, deleting it.</source>
+        <target>Son code, sa place dans la liste, le désactiver, le supprimer.</target>
+      </trans-unit>
+      <trans-unit id="a2a4cff7fae3f859db714c15d8894d56cf3a78df" resname="Its place in the list and in the shop: the smallest first.">
+        <source>Its place in the list and in the shop: the smallest first.</source>
+        <target>Sa place dans la liste et dans la boutique : le plus petit en premier.</target>
+      </trans-unit>
+      <trans-unit id="86648fec7821037702d5b4770e912123bb416615" resname="Switched off, it leaves the shop; nothing is deleted.">
+        <source>Switched off, it leaves the shop; nothing is deleted.</source>
+        <target>Désactivé, il quitte la boutique ; rien n’est supprimé.</target>
+      </trans-unit>
+      <trans-unit id="ba749121d75791ffd9ff690f5899d96990ee8e1d" resname="Saved with the presentation: this button saves both.">
+        <source>Saved with the presentation: this button saves both.</source>
+        <target>Enregistré avec la présentation : ce bouton enregistre les deux.</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>
