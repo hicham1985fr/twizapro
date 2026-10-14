@@ -6,6 +6,10 @@ Brief du propriétaire du 2026-10-13, « Refonte UX du Header + Filtres de la pa
 
 **Ajouté le 2026-10-13 :** à la demande du propriétaire, les mêmes filtres sur la **page de résultats de recherche** (section 6).
 
+**Mis à jour le 2026-10-14 :**
+- **La source de « Sélections » :** le module Super Tags (twizasupertags) est désactivé, et le propriétaire le garde ainsi. L'entrée « Sélections » du menu Catégories montre donc les collections de twizatags (section 2 et limites).
+- **La bande de collections :** sous le header, une bande de collections choisie en back-office s'ajoute sur le Marketplace, les catégories et la recherche. Elle a son propre récap, `RECAP-ADR-341.md`.
+
 ## Ce qui a changé, étape par étape
 
 1. **Header** (sur toutes les pages)
@@ -16,11 +20,15 @@ Brief du propriétaire du 2026-10-13, « Refonte UX du Header + Filtres de la pa
      - un bouton rond qui mène à l'autre langue ;
      - les favoris et le panier.
    - **Ligne 2 :** le menu principal, centré, tous ses éléments gardés.
+   - **Dessous,** sur le Marketplace, les catégories et la recherche seulement : la bande de collections d'ADR-341, hors du header fixe.
    - **Sous 1 024 px :** le logo et les icônes, puis le burger à côté d'une recherche pleine largeur.
 2. **Menu Catégories** (les 12 métiers seulement, au choix du propriétaire)
    - **Ordinateur :** un méga-menu, avec les métiers en colonne et les sous-catégories du métier actif à côté.
    - **Mobile :** un tiroir de 320 px qui pousse niveau par niveau, avec le menu principal en pied.
-   - **Super Tags :** ils étaient une ligne sous le header ; ils deviennent l'entrée « Sélections », et apparaissent aussi sous chaque métier qui en a.
+   - **« Sélections » / « مختارات » :**
+     - l'ancienne ligne de tags sous le header devient cette entrée du menu ;
+     - elle liste aujourd'hui les **collections de twizatags** actives qui ont au moins un produit visible, soit 12 le 2026-10-14 ;
+     - sous chaque métier, les tags de ce métier n'apparaissent que si twizasupertags est actif. Il est désactivé, donc il n'y en a aucun.
 3. **Barre au-dessus de la grille**
    - « ⚙ Tous les filtres », avec le nombre de filtres actifs ; il devient « Masquer les filtres » quand ils sont ouverts.
    - Des chips qui sont de **vrais filtres** appliqués tout de suite : moins de 200 DH, « En promotion », et les valeurs les plus fréquentes du listing.
@@ -67,7 +75,7 @@ Brief du propriétaire du 2026-10-13, « Refonte UX du Header + Filtres de la pa
 | `themes/twiza/assets/css/twiza.4.css` | blocs « HEADER / CATEGORIES MENU / BAR AS ON ETSY » et « THE FILTERS, PART OF THE PAGE », jetons `--tw-x-*` |
 | `themes/twiza/assets/js/custom.4.js` | `catMenu`, `searchClear`, `quickChips`, `filterDrawer` (la colonne des filtres dans la page ; ils remplacent `mobileMenu`, `facetAccordion`, `facetLogic` et l'ancien tiroir) |
 | `modules/twizacontent/` 1.6.0 | `classes/TwizaCatMenu.php` (l'arbre, en cache, vidé par les hooks de catégorie), clés `univers_cat` / `families_cat` |
-| `modules/twizasupertags/` 1.6.0 | `TagPages::menuByTop` + `TagProductsQuery::headerByTop` (les tags par métier, 10 min de cache) |
+| `modules/twizasupertags/` 1.6.0 | `TagPages::menuByTop` + `TagProductsQuery::headerByTop` (les tags par métier, 10 min de cache) — **module désactivé** (le propriétaire le garde ainsi, 2026-10-14) : ce code ne sert pas tant qu'il l'est |
 | `modules/twizatags/` 1.5.0 | `CollectionSearchProvider` (la recherche passe par les filtres, ordre de pertinence gardé), `FacetedCollectionSearchProvider` (les filtres dessinés par le thème), répond avant ps_facetedsearch |
 | `themes/twiza/config/theme.yml`, `config/themes/twiza/shop1.json` | la page de recherche prend la mise en page à colonne |
 | `../twiza-tools/search-facets.php` | `up` / `down` / `status` : attache ou retire les filtres de la recherche (hors dépôt) |
@@ -81,6 +89,7 @@ Brief du propriétaire du 2026-10-13, « Refonte UX du Header + Filtres de la pa
    - le bouton de langue mène à l'autre langue.
 2. **« ☰ Catégories » sur ordinateur :**
    - le survol d'un métier montre ses sous-catégories ;
+   - « Sélections » montre les collections (Tapis & Textile, Beauté & Soin…), chacune ouvrant sa page ;
    - Échap et un clic à l'extérieur ferment le menu ;
    - au clavier, Tab, ↓↑, puis → (← en arabe) entrent dans le panneau.
 3. **Le burger sur téléphone :**
@@ -120,7 +129,12 @@ Brief du propriétaire du 2026-10-13, « Refonte UX du Header + Filtres de la pa
   - Coopérative / Top artisan / Ville d'expédition : le fabricant n'est jamais montré, et l'allocateur choisit le fournisseur.
 - **Couleur** n'apparaît que si la facette « Couleur principale » est configurée pour la catégorie : 24 produits la portent aujourd'hui.
 - **Catégories dans les filtres :** des liens, pas des cases. Sur une collection (ADR-326), ses rayons s'ouvrent comme des pages au lieu d'être cochés comme filtres. Le propriétaire a confirmé ce choix le 2026-10-13.
-- **Super Tags :** seuls 3 des 11 tags du header touchent un métier par leurs produits ; d'où l'entrée « Sélections » qui les montre tous. Le type a été renommé « مختارات » / « Sélections » par le propriétaire le 2026-10-13 (il s'appelait « Type A »).
+- **« Sélections » et les Super Tags :**
+  - à la livraison (2026-10-13), « Sélections » montrait les Super Tags, dont seuls 3 sur 11 touchaient un métier. Leur type avait été renommé « مختارات » / « Sélections » par le propriétaire (il s'appelait « Type A ») ;
+  - **depuis, twizasupertags est désactivé.** Le propriétaire a confirmé le 2026-10-14 qu'il reste ainsi ;
+  - « Sélections » montre donc les collections de twizatags. Le nom de l'entrée vient du thème (« Sélections » / « مختارات »), et ne dépend plus du module ;
+  - aucun tag n'apparaît sous les métiers ;
+  - aucune page ne casse : le thème lit ces données avec une valeur par défaut vide.
 - **Bouton des filtres :** sur Etsy, il s'appelle « Show filters » / « Hide filters ». Ici, « Tous les filtres » / « Masquer les filtres », le nom choisi par le propriétaire.
 - **Ouvert ou fermé :** l'état n'est pas retenu d'une page à l'autre ; chaque page repart masquée, comme demandé.
 - **Troisième niveau du menu :** construit, mais vide dans les données d'aujourd'hui.
