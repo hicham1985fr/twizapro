@@ -6959,3 +6959,4 @@ body.lang-rtl .twiza-home .hero--full .hero__badge{ right:auto; left:6%; }
 @media (max-width: 640px){
   .tw-mk-unis{ grid-auto-flow:column; grid-template-columns:none; grid-auto-columns:72%; overflow-x:auto; padding-block-end:8px; }
 }
+.tw-mk-uni__desc{ font-size:13px; line-height:1.5; color:var(--muted); display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }

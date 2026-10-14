@@ -72,9 +72,9 @@
   {* ── 3 · the univers of the territories — twiza.ma's world cards (white,
      a thin line, name, a second line, the arrow in a cream disc that turns
      orange), made SQUARE to sit with the square photos of the other sections
-     (owner, 2026-10-14). The second line is the count of creations: the
-     univers categories carry no description. Arabic counts take their own
-     forms (1, 2, 3–10, 11+). ── *}
+     (owner, 2026-10-14). The second line is the univers' description, as on
+     twiza.ma; without one, the count of creations — Arabic counts take their
+     own forms (1, 2, 3–10, 11+). ── *}
   {if $tsM.universes}
     <section class="tw-mk-sec">
       <h2 class="tw-mk-h2">{l s='The univers of our territories' d='Modules.Twizatags.Shop'}</h2>
@@ -86,7 +86,9 @@
               <span class="tw-mk-uni__foot">
                 <span class="tw-mk-uni__body">
                   <span class="tw-mk-uni__name">{$tsU.name|escape:'html':'UTF-8'}</span>
-                  {if !empty($tsU.count)}
+                  {if !empty($tsU.desc)}
+                    <span class="tw-mk-uni__desc">{$tsU.desc|escape:'html':'UTF-8'}</span>
+                  {elseif !empty($tsU.count)}
                     <span class="tw-mk-uni__count">{if $tsU.count == 1}{l s='One creation' d='Modules.Twizatags.Shop'}{elseif $tsU.count == 2}{l s='Two creations' d='Modules.Twizatags.Shop'}{elseif $tsU.count <= 10}{l s='%count% creations' sprintf=['%count%' => $tsU.count] d='Modules.Twizatags.Shop'}{else}{l s='%count% creations, eleven or more' sprintf=['%count%' => $tsU.count] d='Modules.Twizatags.Shop'}{/if}</span>
                   {/if}
                 </span>
