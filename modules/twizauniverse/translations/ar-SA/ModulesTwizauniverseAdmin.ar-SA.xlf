@@ -1575,7 +1575,7 @@
       </trans-unit>
       <trans-unit id="1cf852483e1f4ceb02066ab68c9290e652ebecca" resname="It runs every %min% minutes, and at once after a change of places or of what a univers takes in.">
         <source>It runs every %min% minutes, and at once after a change of places or of what a univers takes in.</source>
-        <target>يعمل كل %min% دقيقة، وفورًا بعد تغيير الأماكن أو ما يضمّه عالم ما.</target>
+        <target>يعمل دوريًا (المدة بالدقائق: %min%)، وفورًا بعد تغيير الأماكن أو ما يضمّه عالم ما.</target>
       </trans-unit>
       <trans-unit id="cec3b244c90474b4b8f44320946cffe0c3db3b00" resname="Nothing changes by itself: apply the rule from each univers page.">
         <source>Nothing changes by itself: apply the rule from each univers page.</source>
