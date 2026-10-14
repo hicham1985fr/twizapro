@@ -10500,3 +10500,97 @@ search suggestions, but that drawer applies each filter on click.
     an outline on every focus. The keyboard keeps its 2px ring.
   - **Size:** links are 40px tall in a 53px row.
   - **Checks:** FR and AR at 1 440 and 375px, axe-core with no violation.
+
+### ADR-342 — The Univers back-office screen made clearer and easier (2026-10-14)
+
+**The request.** The owner asked on 2026-10-14 to review the Univers screen
+in the back office and make it clearer and easier (« قم بمراجعة واجهة
+Univers في الباك أفيس لتحسينها و جعلها اكثر وضوح و سهولة »). It was done in
+four steps, each approved.
+
+**Changes to the screen only.** No table, no handler and no storefront page
+changed.
+- Every action posts the same field names as before.
+- Saving was tried from both buttons with nothing changed: the univers'
+  row was byte-identical after.
+
+**Two false alarms.** The first screenshots seemed to show two defects;
+both came from the server's fonts, not from the site.
+- Headless Chromium on this server lacks monospace and Arabic fonts, so it
+  drew empty boxes for `<code>` and for Arabic text.
+- It also dropped French accents.
+- The page's own text (`innerText`) was correct each time.
+
+1. **The list.**
+   - **Publication first:** whether the pages are published is said first,
+     as a banner with its button (« Publier les pages »). It used to be a
+     panel in the middle.
+   - **One status in words:** « En ligne » appears only when visitors can
+     open the page. With the pages unpublished, a complete univers is « Prêt
+     — pages non publiées », info tone, never green: `_health.tpl` reads
+     `$ts_pages_public`, now assigned for every view. Its page says the same.
+   - **Columns:** Univers (name, tagline) · Où · Ce qu'il accueille ·
+     Produits en vente · État · Actions.
+     - « Ce qu'il accueille » gives names (`admitsLabels()`): « Type :
+       Zerbia », « Art du Métal, Matière : Cuivre ».
+     - « Maroc » takes in « Tout le catalogue ».
+     - Gone from the list: the technical code, the position number and the
+       second « Actif » column. Switching on and off stays in Actions.
+   - **Aperçu:** « Voir » becomes « Aperçu » while the pages are
+     unpublished.
+2. **One univers, in five numbered sections**, with a navigation that stays
+   at the top:
+   - **The sections:** ① Présentation ② Où ③ Ce qu'il accueille (categories
+     and product types in one panel) ④ Produits ⑤ Avancé.
+   - **How each saves:**
+     - every section says it in one line (« enregistré dès que vous
+       l'ajoutez »);
+     - the button says « Enregistrer la présentation » (« Créer l'univers »
+       when adding).
+   - **The search-engine fields** fold away; they open by themselves when
+     filled.
+   - **Code, position and « Actif»** moved to « Avancé ». They still post
+     with the presentation form through the HTML `form="ts-uv-page"`
+     attribute, so there is one save and one unchanged handler. At creation
+     they stay at the top, because the code and « Actif » are needed then.
+3. **The rule and its updates, in plain words.**
+   - « Règle d'appartenance » and « Passages » become « Mise à jour
+     automatique des produits » and « Dernières mises à jour ». Each update
+     says who started it (the automatic update, a technical script, or
+     someone from a univers page), and what it added and took out.
+   - **Undo:** « Annuler cette mise à jour » asks first, with its numbers.
+     The sentence travels in a `data-ask` attribute read by
+     `window.confirm`, not in a script. It was tried and refused: nothing
+     was posted.
+   - **A univers' page** says its products as a sum: « La règle trouve X
+     produit(s) ; Y ajouté(s) à la main. Au total, Z … dont W en vente ».
+     The old wording put « La règle trouve 0 » above a list of 12.
+4. **Review.**
+   - **Arabic:** seen through a temporary SuperAdmin whose language is
+     Arabic, deleted after (0 left).
+     - Every word of the interface is Arabic; the Latin words left are
+       place and product names, which are data. The page is RTL.
+     - One word, « الفئات », for a category.
+     - The house rule « the number never before the noun it counts » (a
+       twizasolidarity test) caught « كل %min% دقيقة », which became
+       « المدة بالدقائق: %min% ».
+   - **axe-core:** no violation on the list or a univers' page, in FR and
+     AR, with a focused button too.
+     - To get there, PrestaShop's own turquoise (2.3:1), greys (2.4–3.9:1)
+       and focused-button grey were darkened inside `.ts-uv` only.
+     - Labels were tied to their fields, and the place, category, type and
+       photo fields were given names.
+   - **Keyboard:** the navigation shows its focus. Enter jumps to the
+     section, which sits below the sticky navigation (`scroll-margin-top`).
+   - **Tests:** 1110–1112 in twizauniverse (904 assertions); all 7 module
+     suites pass.
+
+**Not done.**
+- **Not exercised in the browser:** the actions that add or remove a place,
+  a category or a product. Each triggers the automatic update at once, and
+  this shop's membership should not move for a check. Their field names are
+  held by test 1111.
+- **Noticed in the data, not changed:** the rule finds 0 products in « Tapis
+  de Boujaad » (2 by hand) and « Cuivre de Fès » (12 by hand). Every product
+  in those univers was put in by hand.
+- **Nothing went to twiza.ma.**
