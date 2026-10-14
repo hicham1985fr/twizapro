@@ -13,9 +13,13 @@
 {elseif $h.state == 'no_offer'}{capture assign=tsHLabel}{l s='Its partners offer nothing it admits' d='Modules.Twizauniverse.Admin'}{/capture}
 {elseif $h.state == 'pending'}{capture assign=tsHLabel}{l s='The rule has changes waiting' d='Modules.Twizauniverse.Admin'}{/capture}
 {elseif $h.state == 'hidden'}{capture assign=tsHLabel}{l s='Hidden: no product on sale' d='Modules.Twizauniverse.Admin'}{/capture}
+{* ADR-342 — « Online » only when visitors can open it: with the pages unpublished, it is ready, not visible *}
+{elseif !($ts_pages_public|default:true)}{capture assign=tsHLabel}{l s='Ready — pages not published' d='Modules.Twizauniverse.Admin'}{/capture}
 {else}{capture assign=tsHLabel}{l s='Online' d='Modules.Twizauniverse.Admin'}{/capture}{/if}
+{assign var=tsHTone value=$h.tone}
+{if $h.state == 'ready' && !($ts_pages_public|default:true)}{assign var=tsHTone value='info'}{/if}
 <span class="ts-uv-health">
-  <span class="ts-badge ts-{if $h.tone == 'muted'}info ts-uv-badge--off{else}{$h.tone|escape:'html':'UTF-8'}{/if}">{$tsHLabel|escape:'html':'UTF-8'}</span>
+  <span class="ts-badge ts-{if $tsHTone == 'muted'}info ts-uv-badge--off{else}{$tsHTone|escape:'html':'UTF-8'}{/if}">{$tsHLabel|escape:'html':'UTF-8'}</span>
   {if $h.fix && $fix_url|default:false}
     <a class="ts-uv-health__fix" href="{$fix_url|escape:'html':'UTF-8'}#ts-uv-{$h.fix|escape:'html':'UTF-8'}">{l s='Fix' d='Modules.Twizauniverse.Admin'} <i class="icon-angle-right"></i></a>
   {/if}

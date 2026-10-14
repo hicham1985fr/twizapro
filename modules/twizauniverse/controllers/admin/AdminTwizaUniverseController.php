@@ -693,6 +693,8 @@ class AdminTwizaUniverseController extends ModuleAdminController
             'ts_can_delete' => (bool) $this->access('delete'),
             'ts_languages' => FormLanguages::forTemplate($this->defaultLangId),
             'ts_search_url' => $this->url(['ajax' => 1]),
+            /* ADR-342 — whether visitors can open the pages at all, for every status shown */
+            'ts_pages_public' => \Twiza\Universe\Universe\Front\PageVisibility::isPublic(),
             'ts_hero_min' => HeroImageStore::MIN_WIDTH,
         ]);
 
@@ -709,6 +711,12 @@ class AdminTwizaUniverseController extends ModuleAdminController
         }
 
         $rows = [];
+        /* ADR-342 step 1 — what each univers takes in, by name, not as counts */
+        $typeLabels = [];
+
+        foreach ($this->repository->featureValues($idLang) as $v) {
+            $typeLabels[(int) $v['id_feature_value']] = $v['feature'] . ' : ' . $v['value'];
+        }
 
         foreach ($this->repository->all($idLang) as $row) {
             $uid = (int) $row['id_ts_universe'];
@@ -719,6 +727,7 @@ class AdminTwizaUniverseController extends ModuleAdminController
                 'categories_count' => $health['facts']['categories'],
                 'types_count' => $health['facts']['types'],
                 'members_count' => $health['facts']['members'],
+                'admits' => $this->admitsLabels($uid, $idLang, $typeLabels),
                 'health' => $health,
                 'edit_url' => $this->url(['id_ts_universe' => $uid]),
                 'public_url' => $directory->link($uid, (string) $row['link_rewrite'], (int) $row['is_root'] === 1, $idLang),
@@ -970,6 +979,30 @@ class AdminTwizaUniverseController extends ModuleAdminController
     }
 
     /** @return string[] */
+    /**
+     * What a univers takes in, as the list shows it: its categories' names,
+     * then its product types (« Type : Zerbia »).
+     *
+     * @param array<int, string> $typeLabels feature value => « Feature : value »
+     *
+     * @return string[]
+     */
+    private function admitsLabels(int $id, int $idLang, array $typeLabels): array
+    {
+        $out = [];
+
+        foreach ($this->repository->categories($id) as $idCategory) {
+            $name = Category::getCategoryInformation([$idCategory], $idLang)[$idCategory]['name'] ?? '';
+            $out[] = $name !== '' ? (string) $name : ('#' . $idCategory);
+        }
+
+        foreach ($this->repository->features($id) as $idValue) {
+            $out[] = $typeLabels[$idValue] ?? ('#' . $idValue);
+        }
+
+        return $out;
+    }
+
     private function scopeLabels(int $id, int $idLang): array
     {
         return array_map(static function (array $p): string {
