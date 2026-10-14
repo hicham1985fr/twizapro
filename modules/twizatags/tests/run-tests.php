@@ -1095,6 +1095,12 @@ $r->test('1063. The row under the header, drawn: on the category pages and the s
         && strpos($css, 'overflow-x:auto; scrollbar-width:none;') !== false && strpos($css, 'min-height:44px') !== false,
         'centred, scrolling sideways on a phone with the first link reachable, 44px targets');
     $r->assert(strpos($css, 'body:has(#header .tw-toprow) #wrapper{ padding-top:12px; }') !== false, 'it takes the gap that stood under the header');
+    /* step 3: wider than the screen, the side with more fades, as on Etsy */
+    $js = (string) file_get_contents($theme . '/assets/js/custom.4.js');
+    $r->assert(strpos($js, 'function topRowFade()') !== false && strpos($js, 'var pos = Math.abs(l.scrollLeft);') !== false
+        && strpos($js, "    quickChips();\n    topRowFade();") !== false, 'the fade follows the scroll, RTL included (scrollLeft runs negative there)');
+    $r->assert(strpos($css, '#header .tw-toprow__list.has-more-end{') !== false && strpos($css, 'body.lang-rtl #header .tw-toprow__list.has-more-end:not(.has-more-start){') !== false,
+        'and is drawn on the right side in both directions');
 });
 
 exit($r->summary());
