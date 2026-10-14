@@ -10474,3 +10474,13 @@ search suggestions, but that drawer applies each filter on click.
   stays switched off. Its data (5 tags, 2 types, category assignments) is
   kept, and the theme reads it only through `|default:`, so nothing breaks
   without it. The main tags in use are twizatags' collections.
+- **Owner, 2026-10-14 — the row's links as small cards, as on Etsy.**
+  - **Hover:** a pale orange ground (`--orange-soft`).
+  - **Pressed, and on the collection being read:** a 2px orange frame
+    (`--accent-deep`), radius 10px, with the bold weight kept on the current
+    one.
+  - **Nothing moves:** the frame's room is kept transparent.
+  - **Focus:** a mouse click shows the frame only; an older rule had drawn
+    an outline on every focus. The keyboard keeps its 2px ring.
+  - **Size:** links are 40px tall in a 53px row.
+  - **Checks:** FR and AR at 1 440 and 375px, axe-core with no violation.
