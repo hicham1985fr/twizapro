@@ -87,36 +87,39 @@
     <p class="help-block">{l s='Shown in the order of the shop; the position of a univers is changed on its own page.' d='Modules.Twizauniverse.Admin'}</p>
   </div>
 
-  <div class="panel">
-    <div class="panel-heading"><i class="icon-cogs"></i> {l s='Membership rule' d='Modules.Twizauniverse.Admin'}</div>
-    <p class="ts-intro">{l s='A product joins a univers when an approved, active partner located inside its scope offers it (approved or draft offer) and the product is admitted, by one of its categories or one of its product types. Demonstration partners never count. Products put in by hand stay; excluded products never join.' d='Modules.Twizauniverse.Admin'}</p>
-    <form method="post" action="{$ts_form_action|escape:'html':'UTF-8'}" class="ts-inline-form">
-      <strong>{l s='Automatic runs' d='Modules.Twizauniverse.Admin'}:</strong>
-      {if $ts_auto}<span class="ts-badge ts-ok">{l s='On' d='Modules.Twizauniverse.Admin'}</span>{else}<span class="ts-badge ts-warning">{l s='Off' d='Modules.Twizauniverse.Admin'}</span>{/if}
-      <span class="ts-muted">{l s='When on: every %min% minutes, and at once after a scope or categories change.' d='Modules.Twizauniverse.Admin' sprintf=['%min%' => $ts_auto_every]}</span>
+  {* ADR-342, third step (owner, 2026-10-14) — the rule and its updates, in plain words *}
+  <div class="panel" id="ts-uv-auto">
+    <div class="panel-heading"><i class="icon-refresh"></i> {l s='Automatic update of the products' d='Modules.Twizauniverse.Admin'}</div>
+    <p class="ts-intro">{l s='A product enters a univers by itself when a partner located in one of its places offers it, and the univers takes it in (by its category or its type). Products you add by hand always stay; those you exclude never enter. Demonstration partners never count.' d='Modules.Twizauniverse.Admin'}</p>
+    <form method="post" action="{$ts_form_action|escape:'html':'UTF-8'}" class="ts-uv-publish__form">
+      <div class="ts-uv-publish__text">
+        <strong>{if $ts_auto}{l s='The automatic update is on.' d='Modules.Twizauniverse.Admin'}{else}{l s='The automatic update is off.' d='Modules.Twizauniverse.Admin'}{/if}</strong>
+        <span class="ts-muted">{if $ts_auto}{l s='It runs every %min% minutes, and at once after a change of places or of what a univers takes in.' d='Modules.Twizauniverse.Admin' sprintf=['%min%' => $ts_auto_every]}{else}{l s='Nothing changes by itself: apply the rule from each univers page.' d='Modules.Twizauniverse.Admin'}{/if}</span>
+      </div>
       {if $ts_can_edit}
         <input type="hidden" name="auto" value="{if $ts_auto}0{else}1{/if}">
-        <button type="submit" name="submitTsUniverseAuto" class="btn btn-default btn-sm">{if $ts_auto}{l s='Switch off' d='Modules.Twizauniverse.Admin'}{else}{l s='Switch on' d='Modules.Twizauniverse.Admin'}{/if}</button>
+        <button type="submit" name="submitTsUniverseAuto" class="btn btn-default">{if $ts_auto}{l s='Switch off' d='Modules.Twizauniverse.Admin'}{else}{l s='Switch on' d='Modules.Twizauniverse.Admin'}{/if}</button>
       {/if}
     </form>
-    <h4>{l s='Runs' d='Modules.Twizauniverse.Admin'}</h4>
+
+    <h4 class="ts-uv-sub">{l s='Latest updates' d='Modules.Twizauniverse.Admin'}</h4>
     {if $ts_runs}
       <table class="table ts-table">
-        <thead><tr><th>#</th><th>{l s='When' d='Modules.Twizauniverse.Admin'}</th><th>{l s='By' d='Modules.Twizauniverse.Admin'}</th><th class="text-center">{l s='Added' d='Modules.Twizauniverse.Admin'}</th><th class="text-center">{l s='Taken out' d='Modules.Twizauniverse.Admin'}</th><th></th></tr></thead>
+        <thead><tr><th>{l s='When' d='Modules.Twizauniverse.Admin'}</th><th>{l s='Started by' d='Modules.Twizauniverse.Admin'}</th><th class="text-center">{l s='Products added' d='Modules.Twizauniverse.Admin'}</th><th class="text-center">{l s='Products taken out' d='Modules.Twizauniverse.Admin'}</th><th><span class="sr-only">{l s='Actions' d='Modules.Twizauniverse.Admin'}</span></th></tr></thead>
         <tbody>
         {foreach from=$ts_runs item=run}
           <tr>
-            <td>{$run.id_ts_universe_run|intval}</td>
             <td>{$run.created_at|escape:'html':'UTF-8'}</td>
-            <td>{if $run.trigger == 'auto'}{l s='Automatic' d='Modules.Twizauniverse.Admin'}{elseif $run.trigger == 'cli'}{l s='Command line' d='Modules.Twizauniverse.Admin'}{else}{l s='This screen' d='Modules.Twizauniverse.Admin'}{/if}</td>
+            <td>{if $run.trigger == 'auto'}{l s='The automatic update' d='Modules.Twizauniverse.Admin'}{elseif $run.trigger == 'cli'}{l s='A technical script' d='Modules.Twizauniverse.Admin'}{else}{l s='Someone, from a univers page' d='Modules.Twizauniverse.Admin'}{/if}</td>
             <td class="text-center">{$run.added|intval}</td>
             <td class="text-center">{$run.removed|intval}</td>
             <td class="text-right">
               {if $run.rolled_back_at}<span class="ts-badge ts-warning">{l s='Undone' d='Modules.Twizauniverse.Admin'} {$run.rolled_back_at|escape:'html':'UTF-8'}</span>
               {elseif $ts_can_edit && $run.id_ts_universe_run == $ts_last_open_run}
-                <form method="post" action="{$ts_form_action|escape:'html':'UTF-8'}" class="ts-inline-form">
+                {capture assign=tsUndoAsk}{l s='Undo this update? The %added% product(s) it added are taken out and the %removed% it took out are put back. Products added by hand are not touched.' d='Modules.Twizauniverse.Admin' sprintf=['%added%' => $run.added|intval, '%removed%' => $run.removed|intval]}{/capture}
+                <form method="post" action="{$ts_form_action|escape:'html':'UTF-8'}" class="ts-inline-form" onsubmit="return window.confirm(this.getAttribute('data-ask'));" data-ask="{$tsUndoAsk|escape:'html':'UTF-8'}">
                   <input type="hidden" name="id_run" value="{$run.id_ts_universe_run|intval}">
-                  <button type="submit" name="submitTsUniverseUndo" class="btn btn-default btn-sm"><i class="icon-undo"></i> {l s='Undo' d='Modules.Twizauniverse.Admin'}</button>
+                  <button type="submit" name="submitTsUniverseUndo" class="btn btn-default btn-sm"><i class="icon-undo"></i> {l s='Undo this update' d='Modules.Twizauniverse.Admin'}</button>
                 </form>
               {/if}
             </td>
@@ -124,8 +127,9 @@
         {/foreach}
         </tbody>
       </table>
+      <p class="help-block">{l s='Only the latest update can be undone: it takes out the products that update added and puts back those it took out.' d='Modules.Twizauniverse.Admin'}</p>
     {else}
-      <p class="ts-muted">{l s='No run yet.' d='Modules.Twizauniverse.Admin'}</p>
+      <p class="ts-muted">{l s='No update yet.' d='Modules.Twizauniverse.Admin'}</p>
     {/if}
   </div>
 
@@ -453,11 +457,13 @@
   {* ─────────────────────────── the rule ─────────────────────────── *}
   {if $ts_rule}
     <div class="panel" id="ts-uv-rule">
-      <div class="panel-heading"><i class="icon-cogs"></i> {l s='Membership rule' d='Modules.Twizauniverse.Admin'}</div>
+      <div class="panel-heading"><i class="icon-cogs"></i> {l s='What the rule finds' d='Modules.Twizauniverse.Admin'}</div>
       {if !$ts_rule.ready}
         <p><span class="ts-badge ts-warning">{l s='The rule needs a scope, and at least one category or product type.' d='Modules.Twizauniverse.Admin'}</span></p>
       {else}
-        <p>{l s='The rule finds %found% product(s) here. Put in by hand and also found: %manual%. Excluded: %excluded%.' d='Modules.Twizauniverse.Admin' sprintf=['%found%' => $ts_rule.found, '%manual%' => $ts_rule.manual, '%excluded%' => $ts_rule.excluded]}</p>
+        {assign var=tsByHand value=0}{foreach from=$ts_members item=tsM}{if $tsM.source == 'manual'}{assign var=tsByHand value=$tsByHand+1}{/if}{/foreach}
+        <p class="ts-uv-sum">{l s='The rule finds %found% product(s); %hand% added by hand. In all, %total% product(s) in this univers, %sale% of them on sale.' d='Modules.Twizauniverse.Admin' sprintf=['%found%' => $ts_rule.found|intval, '%hand%' => $tsByHand, '%total%' => $ts_members|@count, '%sale%' => $ts_health.facts.on_sale|default:0|intval]}</p>
+        {if $ts_rule.excluded}<p class="ts-muted">{l s='Excluded by hand, so never taken in: %n%.' d='Modules.Twizauniverse.Admin' sprintf=['%n%' => $ts_rule.excluded|intval]}</p>{/if}
         {if $ts_rule.add || $ts_rule.remove}
           {if $ts_rule.add}
             <h4>{l s='It would add' d='Modules.Twizauniverse.Admin'}</h4>
@@ -471,7 +477,7 @@
             <form method="post" action="{$ts_form_action|escape:'html':'UTF-8'}&amp;id_ts_universe={$tsId}">
               <input type="hidden" name="id_ts_universe" value="{$tsId}">
               <button type="submit" name="submitTsUniverseRule" class="btn btn-primary"><i class="icon-check"></i> {l s='Apply the rule to this univers' d='Modules.Twizauniverse.Admin'}</button>
-              <span class="help-block">{l s='Recorded as a run: it can be undone from the list of univers.' d='Modules.Twizauniverse.Admin'}</span>
+              <span class="help-block">{l s='Recorded as an update: it can be undone from the list of univers.' d='Modules.Twizauniverse.Admin'}</span>
             </form>
           {/if}
         {else}

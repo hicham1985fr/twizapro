@@ -1009,3 +1009,4 @@ html body .ts-admin.ts-uv .btn.btn-primary:not(:disabled):hover, html body .ts-a
 .ts-uv .ts-uv-step__fact { color: #55656c; }
 .ts-uv .ts-uv-langtabs > li > a { color: #0f6b80; }
 html body .ts-admin.ts-uv .btn.btn-danger:not(:disabled) { background-color: #b42318; border-color: #b42318; color: #fff; }
+html body .ts-admin.ts-uv .btn.btn-default:not(:disabled):focus, html body .ts-admin.ts-uv .btn.btn-default:not(:disabled):active, html body .ts-admin.ts-uv .btn.btn-default:not(:disabled):hover { background-color: #e6eef1; border-color: #8aa0a7; color: #1f2d32; }

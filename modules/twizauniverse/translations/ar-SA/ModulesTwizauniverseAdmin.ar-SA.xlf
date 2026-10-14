@@ -1557,6 +1557,90 @@
         <source>Saved with the presentation: this button saves both.</source>
         <target>يُحفظ مع التقديم: هذا الزرّ يحفظ الاثنين معًا.</target>
       </trans-unit>
+      <trans-unit id="48fa8a693f7e79c79766786116ee7a40b491f10a" resname="Automatic update of the products">
+        <source>Automatic update of the products</source>
+        <target>التحديث التلقائي للمنتجات</target>
+      </trans-unit>
+      <trans-unit id="e3fddb10ae32c073d0de2577106812ce19700656" resname="A product enters a univers by itself when a partner located in one of its places offers it, and the univers takes it in (by its category or its type). Products you add by hand always stay; those you exclude never enter. Demonstration partners never count.">
+        <source>A product enters a univers by itself when a partner located in one of its places offers it, and the univers takes it in (by its category or its type). Products you add by hand always stay; those you exclude never enter. Demonstration partners never count.</source>
+        <target>يدخل المنتج العالم وحده حين يعرضه شريك يقع في أحد أماكنه، ويكون العالم يضمّه (بتصنيفه أو نوعه). المنتجات المضافة يدويًا تبقى دائمًا، والمنتجات التي تستبعدها لا تدخل أبدًا. ولا يُحتسب الشركاء التجريبيون أبدًا.</target>
+      </trans-unit>
+      <trans-unit id="e5e148d82ef7a3e48819afe36dc599f3646b8c26" resname="The automatic update is on.">
+        <source>The automatic update is on.</source>
+        <target>التحديث التلقائي مفعّل.</target>
+      </trans-unit>
+      <trans-unit id="57d9d2727493a4778536d2422cf0ef686cd612ee" resname="The automatic update is off.">
+        <source>The automatic update is off.</source>
+        <target>التحديث التلقائي معطّل.</target>
+      </trans-unit>
+      <trans-unit id="1cf852483e1f4ceb02066ab68c9290e652ebecca" resname="It runs every %min% minutes, and at once after a change of places or of what a univers takes in.">
+        <source>It runs every %min% minutes, and at once after a change of places or of what a univers takes in.</source>
+        <target>يعمل كل %min% دقيقة، وفورًا بعد تغيير الأماكن أو ما يضمّه عالم ما.</target>
+      </trans-unit>
+      <trans-unit id="cec3b244c90474b4b8f44320946cffe0c3db3b00" resname="Nothing changes by itself: apply the rule from each univers page.">
+        <source>Nothing changes by itself: apply the rule from each univers page.</source>
+        <target>لا يتغيّر شيء وحده: طبّق القاعدة من صفحة كل عالم.</target>
+      </trans-unit>
+      <trans-unit id="1940053d1adf64ccf29e115fbe0e93ee0298525a" resname="Latest updates">
+        <source>Latest updates</source>
+        <target>آخر التحديثات</target>
+      </trans-unit>
+      <trans-unit id="1900652427f284b43ae98565970aee334a43de92" resname="Started by">
+        <source>Started by</source>
+        <target>بدأها</target>
+      </trans-unit>
+      <trans-unit id="a1b81b0340e5c22bfb32df0f90522f1d8a4fd60d" resname="Products added">
+        <source>Products added</source>
+        <target>منتجات أُضيفت</target>
+      </trans-unit>
+      <trans-unit id="23082cbdb4e3d4af9fbfa930f1aabd0e1ffa7077" resname="Products taken out">
+        <source>Products taken out</source>
+        <target>منتجات أُزيلت</target>
+      </trans-unit>
+      <trans-unit id="fce9be43e19bfc2812002e68e93ea72553b08e0c" resname="The automatic update">
+        <source>The automatic update</source>
+        <target>التحديث التلقائي</target>
+      </trans-unit>
+      <trans-unit id="216660108da80ac7667b73e84c5acce132aaebf0" resname="A technical script">
+        <source>A technical script</source>
+        <target>سكربت تقني</target>
+      </trans-unit>
+      <trans-unit id="61471eb7495781cda9267da9cbf4801cc3be9947" resname="Someone, from a univers page">
+        <source>Someone, from a univers page</source>
+        <target>أحد المستخدمين، من صفحة عالم</target>
+      </trans-unit>
+      <trans-unit id="021721d915f639f4337e962681817193105cc423" resname="Undo this update? The %added% product(s) it added are taken out and the %removed% it took out are put back. Products added by hand are not touched.">
+        <source>Undo this update? The %added% product(s) it added are taken out and the %removed% it took out are put back. Products added by hand are not touched.</source>
+        <target>إلغاء هذا التحديث؟ تُزال المنتجات التي أضافها (%added%) وتُعاد المنتجات التي أزالها (%removed%). المنتجات المضافة يدويًا لا تُمَسّ.</target>
+      </trans-unit>
+      <trans-unit id="e129a54f4555759556a95d37bb6e983c53e819db" resname="Undo this update">
+        <source>Undo this update</source>
+        <target>إلغاء هذا التحديث</target>
+      </trans-unit>
+      <trans-unit id="351de1c91a0e68d28776b096ab8af1b5b527f054" resname="Only the latest update can be undone: it takes out the products that update added and puts back those it took out.">
+        <source>Only the latest update can be undone: it takes out the products that update added and puts back those it took out.</source>
+        <target>لا يُلغى إلا آخر تحديث: تُزال المنتجات التي أضافها وتُعاد التي أزالها.</target>
+      </trans-unit>
+      <trans-unit id="0a1ccf67b947be3fa38638aac8a33bd3fbc918d5" resname="No update yet.">
+        <source>No update yet.</source>
+        <target>لا تحديث بعد.</target>
+      </trans-unit>
+      <trans-unit id="43a73ffe37e2419dcc0ea4c1391fead6f7ad07a7" resname="What the rule finds">
+        <source>What the rule finds</source>
+        <target>ما تجده القاعدة</target>
+      </trans-unit>
+      <trans-unit id="727c94395fd9baf3debe17810a3bdc2e73889806" resname="The rule finds %found% product(s); %hand% added by hand. In all, %total% product(s) in this univers, %sale% of them on sale.">
+        <source>The rule finds %found% product(s); %hand% added by hand. In all, %total% product(s) in this univers, %sale% of them on sale.</source>
+        <target>تجد القاعدة %found% منتجًا؛ و%hand% مضافة يدويًا. المجموع %total% منتجًا في هذا العالم، منها %sale% معروضة للبيع.</target>
+      </trans-unit>
+      <trans-unit id="89a76d61ab8729f9b637437975759052c6779b73" resname="Excluded by hand, so never taken in: %n%.">
+        <source>Excluded by hand, so never taken in: %n%.</source>
+        <target>مستبعدة يدويًا فلا تدخل أبدًا: %n%.</target>
+      </trans-unit>
+      <trans-unit id="ba664ce6c1d9c79f5fdcff7a85b2e5aa87f813ce" resname="Recorded as an update: it can be undone from the list of univers.">
+        <source>Recorded as an update: it can be undone from the list of univers.</source>
+        <target>يُسجَّل كتحديث: يمكن إلغاؤه من قائمة العوالم.</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>
