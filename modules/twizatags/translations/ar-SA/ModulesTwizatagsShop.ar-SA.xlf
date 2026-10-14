@@ -97,6 +97,22 @@
         <source>Clear</source>
         <target>مسح</target>
       </trans-unit>
+      <trans-unit id="2423eefb20b8df973d27f0abcd21ae95f3be00c0" resname="One creation">
+        <source>One creation</source>
+        <target>إبداع واحد</target>
+      </trans-unit>
+      <trans-unit id="4e1cd51933ab64c892d1a13680cde800d68ec971" resname="Two creations">
+        <source>Two creations</source>
+        <target>إبداعان</target>
+      </trans-unit>
+      <trans-unit id="c068a8b35ddd3c9e632ecd15808feba07cfaeecf" resname="%count% creations">
+        <source>%count% creations</source>
+        <target>%count% إبداعات</target>
+      </trans-unit>
+      <trans-unit id="6ca5870e547e8320009a5560b4842997d04cc1f6" resname="%count% creations, eleven or more">
+        <source>%count% creations, eleven or more</source>
+        <target>%count% إبداعًا</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>
