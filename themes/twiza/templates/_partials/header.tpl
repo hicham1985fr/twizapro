@@ -116,4 +116,7 @@
   {include file='_partials/tw-categories.tpl'}
 </header>
 
+{* ADR-341 — the chosen collections, under the header, in the page's flow. *}
+{include file='_partials/tw-toprow.tpl'}
+
 {include file='_partials/tw-favorites.tpl'}

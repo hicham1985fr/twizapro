@@ -1144,6 +1144,35 @@ body.lang-rtl .tw-search-go svg{ transform:scaleX(-1); }
   .tw-header .tw-brand img{ height:26px !important; max-height:26px !important; }
 }
 
+/* ── THE ROW UNDER THE HEADER (owner, 2026-10-14, ADR-341) ──────────────
+   The collections chosen in the back office (« Bande sous l'en-tête »), as
+   Etsy's row of links under its header: on the category pages and the
+   search results. In the page's flow, under the fixed header, so it scrolls
+   away. A light band sets it apart from the main menu just above, which is
+   centred text too. On a phone it scrolls sideways; `safe center` keeps the
+   first link reachable when the row overflows. */
+#header .tw-toprow{ background:#FAF9F6; border-bottom:1px solid var(--tw-x-border); }
+#header .tw-toprow__list{
+  display:flex; justify-content:safe center; gap:0 28px;
+  max-width:1440px; margin:0 auto; padding:0 16px; list-style:none;
+  overflow-x:auto; scrollbar-width:none; -webkit-overflow-scrolling:touch;
+}
+#header .tw-toprow__list::-webkit-scrollbar{ display:none; }
+#header .tw-toprow__list > li{ flex:0 0 auto; margin:0; }
+#header .tw-toprow__link{
+  display:inline-flex; align-items:center; min-height:44px; padding:0 2px;
+  color:var(--tw-x-text); font-size:14px; font-weight:400; white-space:nowrap;
+  text-decoration:none; text-underline-offset:5px;
+}
+#header .tw-toprow__link:hover{ color:var(--tw-x-text); text-decoration:underline; }
+#header .tw-toprow__link:focus-visible{ outline:2px solid var(--tw-x-text); outline-offset:2px; border-radius:4px; }
+#header .tw-toprow__link[aria-current="page"]{ font-weight:600; text-decoration:underline; text-decoration-thickness:2px; }
+/* the row takes the gap that stood between the header and the page */
+body:has(#header .tw-toprow) #wrapper{ padding-top:12px; }
+@media (max-width:767.98px){
+  #header .tw-toprow__list{ gap:0 22px; }
+}
+
 /* ── THE CATEGORIES MENU AS ON ETSY (owner, 2026-10-13, step 2) ─────────
    _partials/tw-categories.tpl, opened by custom.4.js ▸ catMenu.
    From 1 024px: a panel dropped under row 1 — the trades in a column, the
