@@ -197,8 +197,11 @@ Le problème apparaît dans le tableau avec son numéro (« RPT-… ») et les m
 
 « TWIZA propose un produit aux producteurs dont les spécialités le couvrent. Une spécialité compte dès que TWIZA l'a approuvée. »
 
+![« Vos spécialités » : une déclaration en attente, les suggestions et le formulaire](img/specialities-fr.png)
+
 - **« Suggérées d'après vos produits »** : les catégories des produits que vous proposez déjà. Cliquez sur « La déclarer » pour celles qui sont vraiment votre métier.
 - **« Déclarer une spécialité »** : choisissez « Ajouter une spécialité » ou « Retirer une spécialité », la « Catégorie » et, si vous voulez, « Ce que vous y fabriquez (facultatif) ». Cliquez sur « Envoyer la déclaration ».
+- **La liste « Catégorie » est rangée par métier** : les 12 métiers de TWIZA et, sous chacun, ses sous-catégories — par exemple « Terroir » : Miel, Épices, Huiles & vinaigres… Un métier sans sous-catégorie, comme « Vannerie » ou « Bijoux », se choisit tel quel. Choisissez la plus précise qui décrit votre travail.
 - Une déclaration en attente est marquée « Envoyée à TWIZA — à vérifier » ; vous pouvez la retirer (« Retirer cette déclaration »).
 
 **Déclarez bien vos spécialités** : c'est grâce à elles que TWIZA vous propose de nouveaux produits à fabriquer.
