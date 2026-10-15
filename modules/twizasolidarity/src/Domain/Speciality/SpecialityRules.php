@@ -66,7 +66,10 @@ final class SpecialityRules
 
         if (!in_array($action, [self::ADD, self::REMOVE], true)) {
             $out[] = self::REFUSED_ACTION;
-        } elseif (!in_array($idCategory, $selectable, true)) {
+        } elseif (!in_array($idCategory, $selectable, true)
+            && !($action === self::REMOVE && in_array($idCategory, $held, true))) {
+            /* A held speciality can always be given back, even once its
+               category has left the list (2026-10-15). */
             $out[] = self::REFUSED_CATEGORY;
         } elseif (($action === self::ADD) === in_array($idCategory, $held, true)) {
             /* Adding one held, or removing one not held, changes nothing. */
