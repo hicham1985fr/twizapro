@@ -10594,3 +10594,36 @@ both came from the server's fonts, not from the site.
   de Boujaad » (2 by hand) and « Cuivre de Fès » (12 by hand). Every product
   in those univers was put in by hand.
 - **Nothing went to twiza.ma.**
+
+### ADR-318 addendum — « Ajouter une spécialité » lists the trades only (2026-10-15)
+
+The owner asked: « أصلح قائمة إضافة تخصّص في ملف الشريك ».
+
+**The defect.** `SpecialityRepository::selectable()` listed every active
+leaf category in the whole tree, 84 entries. That mixed four kinds of
+category:
+- the trades' sub-categories;
+- the commercial families' collections (« Hicham Test », « TWIZA
+  Design », « TWIZA Gift »…);
+- their shelves, which repeat the trades' names (« Cheveux » twice,
+  « Huiles » twice…);
+- the univers (« Nos Univers › Tapis d'Azilal »).
+
+The partner guide's inventory found it on 2026-10-15.
+
+**The change.**
+- **The list:** the active leaves under the shop root's active children
+  (the 12 trades of ADR-334), grouped by trade and in the trades' order.
+  A trade with no sub-category is its own entry, named once.
+- **The two branches left out:** `TS_TAG_ROOT_CATEGORY` (202) and
+  `TS_UNIVERSE_ROOT_CATEGORY` (194), read from their settings, with no id
+  in the code.
+- **Result:** 32 entries in 12 groups, the same in French and Arabic. The
+  suggestions « Suggérées d'après vos produits », which use the same list,
+  dropped from 8 to 3 for DEMO-C01.
+
+**Data.** No held speciality and no declaration was on a category that
+left the list (1 held, 4 declarations, all under trades). Even so,
+`SpecialityRules::refuse()` now lets a partner give back a HELD
+speciality whose category has left the list; adding still requires a
+listed category. Test 1074.
