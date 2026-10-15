@@ -46528,4 +46528,30 @@ $r->test('1073. Conversations and news: a date reads as a date in Arabic, whose 
     $r->assert(strpos($ar, '<target>عدد الرسائل: %count%</target>') !== false, 'in Arabic a count of messages reads right for any number (no « 2 رسائل »)');
 });
 
+$r->test('1074. « Add a speciality » lists the trades and their kinds of work only — not the univers, the collections, their shelves, nor a name twice (owner, 2026-10-15)', function (TestRunner $r) {
+    $moduleDir = dirname(__DIR__);
+    $repo = (string) file_get_contents($moduleDir . '/src/Infrastructure/Persistence/SpecialityRepository.php');
+    $at = strpos($repo, 'public function selectable(int $idLang): array');
+    $fn = $at === false ? '' : substr($repo, $at, 2200);
+    $r->assert(strpos($fn, "\\Configuration::get('PS_HOME_CATEGORY')") !== false && strpos($fn, "WHERE t.`id_parent` = ' . \$root . ' AND t.`active` = 1'") !== false,
+        'a speciality lives under a trade: an active child of the shop root');
+    $r->assert(strpos($fn, "\\Configuration::get('TS_TAG_ROOT_CATEGORY')") !== false && strpos($fn, "\\Configuration::get('TS_UNIVERSE_ROOT_CATEGORY')") !== false
+        && strpos($fn, "AND t.`id_category` NOT IN (") !== false,
+        'the commercial families (collections, shelves) and the univers are not trades, read from their settings, no id written here');
+    $r->assert(strpos($fn, 'JOIN `\' . _DB_PREFIX_ . \'category` c ON c.`nleft` BETWEEN t.`nleft` AND t.`nright`') !== false
+        && strpos($fn, 'NOT EXISTS (SELECT 1 FROM `\' . _DB_PREFIX_ . \'category` k WHERE k.`id_parent` = c.`id_category` AND k.`active` = 1)') !== false,
+        'the leaves of each trade, a trade with no sub-category being its own leaf');
+    $r->assert(strpos($fn, "'parent' => (string) \$r['trade']") !== false && strpos($fn, 'ORDER BY t.`position` ASC') !== false,
+        'grouped under the trade\'s name, in the order of the trades');
+    $ctl = (string) file_get_contents($moduleDir . '/controllers/front/cooperativespace.php');
+    $r->assert(strpos($ctl, "(\$c['parent'] !== '' && \$c['parent'] !== \$c['name'] ? \$c['parent'] . ' › ' : '') . \$c['name']") !== false,
+        'a trade that is its own speciality is named once, not « Vannerie › Vannerie »');
+
+    $R = \Twiza\Solidarity\Domain\Speciality\SpecialityRules::class;
+    $r->assertSame([], $R::refuse($R::ADD, 5, '', [5, 6], []), 'a listed category can be added');
+    $r->assert(in_array($R::REFUSED_CATEGORY, $R::refuse($R::ADD, 9, '', [5, 6], []), true), 'an unlisted one cannot');
+    $r->assertSame([], $R::refuse($R::REMOVE, 9, '', [5, 6], [9]), 'but a held speciality can always be given back, even once off the list');
+    $r->assert(in_array($R::REFUSED_CATEGORY, $R::refuse($R::REMOVE, 9, '', [5, 6], []), true), 'an unlisted one not held stays refused');
+});
+
 exit($r->summary());
