@@ -1299,7 +1299,8 @@ class TwizasolidarityCooperativespaceModuleFrontController extends ModuleFrontCo
             $names = [];
 
             foreach ($view['profile']['specialities']['selectable'] as $c) {
-                $names[(int) $c['id']] = ($c['parent'] !== '' ? $c['parent'] . ' › ' : '') . $c['name'];
+                /* a trade with no sub-category is its own speciality: its name once */
+                $names[(int) $c['id']] = ($c['parent'] !== '' && $c['parent'] !== $c['name'] ? $c['parent'] . ' › ' : '') . $c['name'];
             }
 
             $view['profile']['specialities']['held_names'] = array_map(static function (int $id) use ($names): string {

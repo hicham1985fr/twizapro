@@ -40,23 +40,40 @@ final class SpecialityRepository
     }
 
     /**
-     * The categories a speciality may name, with their parent's name.
+     * The categories a speciality may name, grouped by their TRADE.
      *
-     * @return array<int, array{id: int, name: string, parent: string}>
+     * A speciality is a trade, or a kind of work inside one: the active leaf
+     * categories under the shop root's active children (the trades, ADR-334),
+     * a trade with no sub-category being its own leaf. Two branches under the
+     * root are not trades and are left out (owner, 2026-10-15): the univers
+     * (`TS_UNIVERSE_ROOT_CATEGORY`) and the commercial families with their
+     * collections and shelves (`TS_TAG_ROOT_CATEGORY`) — they listed « Hicham
+     * Test », « TWIZA Gift » and every trade's name a second time. Before,
+     * this was every active leaf of the whole tree.
+     *
+     * @return array<int, array{id: int, name: string, parent: string}> parent = the trade's name
      */
     public function selectable(int $idLang): array
     {
         $shop = (int) \Context::getContext()->shop->id;
-        $rows = (array) $this->db->executeS('SELECT c.`id_category` AS `id`, l.`name`, COALESCE(pl.`name`, \'\') AS `parent`
-               FROM `' . _DB_PREFIX_ . 'category` c
+        $root = (int) \Configuration::get('PS_HOME_CATEGORY');
+        $notTrades = array_values(array_filter([
+            (int) \Configuration::get('TS_TAG_ROOT_CATEGORY'),
+            (int) \Configuration::get('TS_UNIVERSE_ROOT_CATEGORY'),
+        ]));
+        $rows = (array) $this->db->executeS('SELECT c.`id_category` AS `id`, l.`name`, tl.`name` AS `trade`
+               FROM `' . _DB_PREFIX_ . 'category` t
+               JOIN `' . _DB_PREFIX_ . 'category_lang` tl ON tl.`id_category` = t.`id_category` AND tl.`id_lang` = ' . (int) $idLang . ' AND tl.`id_shop` = ' . $shop . '
+               JOIN `' . _DB_PREFIX_ . 'category` c ON c.`nleft` BETWEEN t.`nleft` AND t.`nright`
                JOIN `' . _DB_PREFIX_ . 'category_lang` l ON l.`id_category` = c.`id_category` AND l.`id_lang` = ' . (int) $idLang . ' AND l.`id_shop` = ' . $shop . '
-               LEFT JOIN `' . _DB_PREFIX_ . 'category_lang` pl ON pl.`id_category` = c.`id_parent` AND pl.`id_lang` = ' . (int) $idLang . ' AND pl.`id_shop` = ' . $shop . '
-              WHERE c.`active` = 1 AND c.`level_depth` >= 2
+              WHERE t.`id_parent` = ' . $root . ' AND t.`active` = 1'
+                . ($notTrades !== [] ? ' AND t.`id_category` NOT IN (' . implode(',', $notTrades) . ')' : '') . '
+                AND c.`active` = 1
                 AND NOT EXISTS (SELECT 1 FROM `' . _DB_PREFIX_ . 'category` k WHERE k.`id_parent` = c.`id_category` AND k.`active` = 1)
-              ORDER BY `parent` ASC, l.`name` ASC');
+              ORDER BY t.`position` ASC, t.`id_category` ASC, l.`name` ASC');
 
         return array_map(static function (array $r): array {
-            return ['id' => (int) $r['id'], 'name' => (string) $r['name'], 'parent' => (string) $r['parent']];
+            return ['id' => (int) $r['id'], 'name' => (string) $r['name'], 'parent' => (string) $r['trade']];
         }, $rows);
     }
 
