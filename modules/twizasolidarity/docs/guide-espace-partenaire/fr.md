@@ -32,7 +32,7 @@ L'Espace est le même pour tous les partenaires, mais chacun n'y voit que ce qui
 1. Sur twiza.pro, cliquez sur « Se connecter » en haut de la page, puis entrez votre adresse e-mail et votre mot de passe.
 2. Vous arrivez sur « Mon compte ». Cliquez sur la carte **« Espace partenaire — Vos offres et vos stocks chez TWIZA »**.
 
-![La carte « Espace partenaire » dans « Mon compte »](shots/myaccount-fr.png)
+![La carte « Espace partenaire » dans « Mon compte »](img/myaccount-fr.png)
 
 Le site existe en français et en arabe : le bouton « AR » / « FR » en haut de la page change la langue de tout l'Espace.
 
@@ -51,7 +51,7 @@ En haut de l'Espace, une carte rappelle :
 - **Sur téléphone**, touchez « Menu » pour ouvrir la même liste.
 - Un **nombre à côté d'une rubrique** (par exemple « Vos stocks chez TWIZA 10 ») indique combien d'éléments s'y trouvent ou vous attendent.
 
-![L'Espace partenaire sur téléphone](shots/overview-fr-phone.png)
+![L'Espace partenaire sur téléphone](img/overview-phone-fr.png)
 
 **Quelles rubriques selon votre rôle ?**
 
@@ -82,7 +82,7 @@ Dans une même équipe, chaque personne a un rôle, affiché dans « Personnes a
 
 C'est la première page de l'Espace : « Qui vous êtes ici, et où en est le reste. »
 
-![La « Vue d'ensemble »](shots/overview-fr-desktop.png)
+![La « Vue d'ensemble »](img/overview-desktop-fr.png)
 
 Elle est faite de plusieurs blocs :
 
@@ -116,6 +116,8 @@ Elle est faite de plusieurs blocs :
 
 « Écrivez à TWIZA et lisez ses réponses. **Rien n'est envoyé par e-mail ni par SMS : les réponses arrivent ici.** » Pensez donc à ouvrir votre Espace régulièrement.
 
+![Les conversations avec TWIZA](img/messages-fr.png)
+
 **Écrire un nouveau message :**
 
 1. Cliquez sur « Écrire à TWIZA ».
@@ -135,6 +137,8 @@ Chaque conversation a un numéro (par exemple « MSG-20260930-2E4360 ») : citez
 ### 3.2 « Signaler un problème »
 
 « Informez TWIZA d'une rupture, d'une difficulté, d'un retard, d'une perte — et suivez sa réponse. »
+
+![Signaler un problème](img/reports-fr.png)
 
 1. Cliquez sur « Signaler un nouveau problème ».
 2. Choisissez « Quel type de problème ? » :
@@ -164,7 +168,7 @@ Le problème apparaît dans le tableau avec son numéro (« RPT-… ») et les m
 
 « Qui vous êtes pour TWIZA : des coordonnées que vous modifiez vous-mêmes, et des données légales et bancaires que TWIZA vérifie avant qu'elles s'appliquent. »
 
-![« Votre profil »](shots/profile-fr-desktop.png)
+![« Votre profil »](img/profile-fr.png)
 
 **a) « Coordonnées » — « Appliqué tout de suite »**
 
@@ -219,6 +223,8 @@ Une vignette que vous détenez déjà est marquée « Vous la détenez ».
 
 « Qui peut ouvrir cet espace, et à quel titre. »
 
+![Les personnes ayant accès](img/team-fr.png)
+
 - La liste donne le nombre de « Propriétaires » et d'« Opérateurs », puis chaque personne avec son rôle (« Responsable », « Opérateur ») et la date depuis laquelle elle a accès. Votre propre ligne est marquée « (vous) ».
 - « **Votre propre accès** » rappelle ce que votre rôle vous permet de faire (voir 1.6).
 - « L'accès est accordé et retiré par TWIZA. Demandez à votre contact TWIZA d'ajouter ou de retirer quelqu'un. »
@@ -260,6 +266,8 @@ Pour les fournisseurs, la page rappelle que « Vos prix d’achat sont ceux de v
 
 « Vos relevés : ce que TWIZA vous doit, ce qu'elle a enregistré comme payé, et la commission qui attend votre prochain relevé. »
 
+![Les relevés](img/settlements-fr.png)
+
 - **Seul un responsable** voit cette page. Un opérateur lit : « Seul un responsable de votre compte partenaire peut voir ce que TWIZA vous doit. Demandez à un responsable, ou à TWIZA, si vous avez besoin d'un chiffre. »
 - **Les relevés** : un tableau avec « Relevé », « Période », « Total dû », « Enregistré comme payé » et « Paiement » (par exemple « Payé en partie »). « Un relevé apparaît ici une fois approuvé par TWIZA. » Cliquez sur un relevé pour voir son détail : les lignes, les ajustements, les commissions et les paiements enregistrés.
 - **« Commission en attente de votre prochain relevé »** : les commissions déjà acquises qui n'ont pas encore été mises sur un relevé, avec leur date et leur raison (par exemple « Partenaire référencé activé · 150,00 Dh »).
@@ -288,6 +296,8 @@ Vous n'envoyez jamais directement à un client : vous envoyez toujours à TWIZA.
 ## 7. « Produits qui vous sont proposés »
 
 « Les produits que TWIZA vous demande de fabriquer : répondez avec votre prix, délai, capacité et quantité. »
+
+![Un produit proposé par TWIZA, et la réponse du partenaire](img/calls-fr.png)
 
 TWIZA propose un produit aux producteurs dont les spécialités le couvrent (voir 4.1 d). Chaque proposition indique le produit, la « Quantité recherchée par TWIZA », la date limite (« Réponses jusqu'au … ») et une description.
 
@@ -344,9 +354,9 @@ Cliquez sur « Enregistrer cette proposition comme brouillon ». « L'enregistre
 
 « Ce que TWIZA a accepté de vous acheter, et aux conditions convenues. »
 
-![« Vos offres de produits »](shots/offers-fr-desktop.png)
+![« Vos offres de produits »](img/offers-fr.png)
 
-En haut, une phrase résume : « 2 de vos offres sur 3 pourraient servir un client aujourd'hui. » Le tableau donne pour chaque offre :
+En haut, une phrase résume, par exemple : « 2 de vos offres sur 3 pourraient servir un client aujourd'hui. » Le tableau donne pour chaque offre :
 
 - « Produit », « Votre prix », « Délai de préparation » ;
 - « **Statut enregistré** » : « approuvée », « en cours d'examen », « brouillon », « suspendue » ou « archivée » ;
@@ -377,6 +387,8 @@ La capacité « est une information de planification, jamais du stock, et zéro 
 
 « Une demande d'approvisionnement, aux conditions figées au moment où elle a été faite. » C'est TWIZA qui vous attribue une ligne de commande d'un client.
 
+![Une demande d’approvisionnement](img/orders-fr.png)
+
 Le tableau : « Référence », « Produit », « Quantité », « Prix convenu », « Délai convenu », « Demandé le », « État » (« À fournir », « Terminée », « Clôturée »).
 
 **Répondre à TWIZA** — choisissez :
@@ -394,6 +406,8 @@ Ajoutez si vous voulez « Un mot pour TWIZA (facultatif) » et cliquez sur « En
 ## 11. « Vos expéditions vers TWIZA »
 
 « Ce que vous avez déclaré comme envoyé, et ce qui a été compté à l'arrivée. »
+
+![Les expéditions vers TWIZA](img/dispatches-fr.png)
 
 **Déclarer un envoi** (responsable seulement) — « Déclarer un envoi » : « Produit », « Destination TWIZA », « Quantité envoyée », puis « Déclarer cette expédition ».
 
@@ -415,6 +429,8 @@ Ajoutez si vous voulez « Un mot pour TWIZA (facultatif) » et cliquez sur « En
 ## 12. « Vos stocks chez TWIZA »
 
 « Ce que le registre TWIZA enregistre comme vôtre, produit par produit. »
+
+![Les stocks chez TWIZA](img/stock-fr.png)
 
 Trois nombres, à ne pas confondre :
 
@@ -450,6 +466,8 @@ Si un message signale un solde négatif : « C'est un problème d'enregistrement
 
 « Votre lien de vente, les produits TWIZA prêts à partager, et les commandes que votre lien a apportées. »
 
+![Le lien de vente et les produits à partager](img/selling-fr.png)
+
 - **Votre lien** : cliquez sur « Obtenir mon lien de vente ». Vous recevez « Votre code ». Ajoutez « ?tw= » suivi de votre code à toute page TWIZA que vous partagez. « Une commande passée dans les 30 jours après avoir suivi votre lien vous est comptée — pas une commande que vous passez vous-même. »
 - **« Produits à partager »** : cherchez un produit (« Chercher un produit par son nom »). Chaque produit vient avec son lien de partage, qui porte déjà votre code, et « La photo » pour l'envoyer avec.
 - **« Commandes apportées par votre lien »** : « Commandes », « Valeur », « Commission enregistrée », puis le détail (« Date », « Commande », « Quantité », « État », « Commission »).
@@ -472,6 +490,8 @@ Si un message signale un solde négatif : « C'est un problème d'enregistrement
 
 « Les producteurs que vous avez amenés à TWIZA, et où en est chacun. »
 
+![Les partenaires référencés et le dossier d’un producteur](img/referrals-fr.png)
+
 **« Envoyer à TWIZA le dossier d'un producteur »** — « Un artisan ou un atelier réel que vous avez rencontré. TWIZA le rappelle, vérifie qu'il n'est pas déjà connu, et vous répond ici. »
 
 1. Remplissez « Nom du producteur », « Type de producteur », « Ce qu'il fabrique », « Où il travaille (ville, village ou souk) » et « Son téléphone » (« Un numéro marocain : 06…, 07… ou 05… »). Facultatif : « Personne à demander », « Ce que TWIZA doit savoir ».
@@ -487,6 +507,8 @@ Votre prime (5.1) est versée pour chaque partenaire que TWIZA valide et active 
 ## 18. « Votre point de vente » (exposants et exploitants)
 
 « Le point TWIZA que vous exploitez : ce qui est en rayon et le nombre de ventes enregistrées. »
+
+![Le point de vente](img/place-fr.png)
 
 - **Les chiffres** : « Produits en rayon », « Unités disponibles à la vente », « Ventes au comptoir sur 30 jours », « Dernière vente enregistrée ».
 - **« Ventes des 30 derniers jours »** : « Date », « Produits », « Encaissé », « Votre commission » (un remboursement est marqué « remboursement »).
