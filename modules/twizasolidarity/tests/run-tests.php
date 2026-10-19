@@ -46586,4 +46586,162 @@ $r->test('1074. « Add a speciality » lists the trades and their kinds of work 
     $r->assert(in_array($R::REFUSED_CATEGORY, $R::refuse($R::REMOVE, 9, '', [5, 6], []), true), 'an unlisted one not held stays refused');
 });
 
+$r->test('1113. The fair allocator and the partner core ask each other through two ports, and read none of each other\'s tables (ADR-343, step 2)', function (TestRunner $r) {
+    $moduleDir = dirname(__DIR__);
+
+    /* ── 1. WHAT IS THE ALLOCATOR'S ── the files that leave for twizaallocation. */
+    $allocator = array_merge(
+        glob($moduleDir . '/src/Domain/Allocation/*.php') ?: [],
+        glob($moduleDir . '/src/Domain/Allocation/Port/*.php') ?: [],
+        glob($moduleDir . '/src/Application/Allocation/*.php') ?: [],
+        glob($moduleDir . '/src/Domain/Policy/*.php') ?: [],
+        glob($moduleDir . '/src/Domain/Policy/V1/*.php') ?: [],
+        glob($moduleDir . '/src/Simulation/*.php') ?: [],
+        glob($moduleDir . '/src/Simulation/*/*.php') ?: []);
+    foreach (['AllocationOpportunityRepository', 'AllocationDecisionRepository', 'ShadowObservationRepository',
+              'OperationalHealthRepository', 'AllocationPolicyIntegrityRepository', 'ShadowIntegrityRepository',
+              'SimulationPolicyIntegrityRepository', 'AllocationEvidenceRepository'] as $repo) {
+        $allocator[] = $moduleDir . '/src/Infrastructure/Persistence/' . $repo . '.php';
+    }
+    foreach (['allocation-health', 'allocation-operational', 'allocation-shadow', 'allocation-simulation',
+              'shadow-v1', 'solidarity-v1-simulation'] as $cli) {
+        $allocator[] = $moduleDir . '/cli/' . $cli . '.php';
+    }
+    $r->assert(count($allocator) >= 60, 'the allocator is the sixty-odd files of the step 1 inventory');
+
+    /* ── 2. THE ALLOCATOR READS NO CORE TABLE AND CALLS NO CORE SERVICE ──
+       Pure rules and value types of the core stay usable (an eligibility rule,
+       a status list, a fact catalogue, the logger). Anything that touches the
+       database is asked through AllocationInputs. */
+    $coreTables = '/_DB_PREFIX_\s*\.\s*\'(ts_(?!allocation_)[a-z_]+)/';
+    $allowedCore = static function (string $class): bool {
+        foreach (['Domain\Allocation\\', 'Domain\Policy\\', 'Domain\Offer\\', 'Domain\Facts\\', 'Domain\Fulfillment\\',
+                  'Domain\Outcome\\', 'Application\Allocation\\', 'Simulation\\'] as $prefix) {
+            if (strpos($class, 'Twiza\Solidarity\\' . $prefix) === 0) {
+                return true;
+            }
+        }
+
+        return in_array(substr($class, strlen('Twiza\Solidarity\\')), [
+            'Domain\Cooperative\CooperativeStatus', 'Domain\Cooperative\VerificationStatus',
+            'Extension\AllocationEvidence', 'Infrastructure\PrestaShop\Logger', 'Infrastructure\Source\ModuleSourceIndex',
+            'Infrastructure\Persistence\AllocationOpportunityRepository', 'Infrastructure\Persistence\AllocationDecisionRepository',
+            'Infrastructure\Persistence\ShadowObservationRepository', 'Infrastructure\Persistence\OperationalHealthRepository',
+            'Infrastructure\Persistence\AllocationPolicyIntegrityRepository', 'Infrastructure\Persistence\ShadowIntegrityRepository',
+            'Infrastructure\Persistence\SimulationPolicyIntegrityRepository'], true);
+    };
+    $offenders = [];
+    foreach ($allocator as $f) {
+        $code = strip_php_comments((string) file_get_contents($f));
+        if (preg_match_all($coreTables, $code, $m)) {
+            $offenders[] = basename($f) . ' reads ' . implode(',', array_unique($m[1]));
+        }
+        preg_match_all('/(?:^use |new \\\\|\\\\)(Twiza\\\\Solidarity\\\\[A-Za-z\\\\]+?)(?=[;(:\s]|::)/m', $code, $u);
+        foreach (array_unique($u[1]) as $class) {
+            if (!$allowedCore($class)) {
+                $offenders[] = basename($f) . ' uses ' . $class;
+            }
+        }
+    }
+    $r->assertSame([], $offenders, 'no allocator file reads a core table or reaches a core service, repository or the badges door');
+
+    /* ── 3. THE CORE READS NO ALLOCATOR TABLE ──
+       Outside the allocator, only the schema (which still creates the four
+       tables until step 3) and the historical upgrades name them. */
+    $core = [];
+    foreach (new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($moduleDir . '/src')) as $file) {
+        if ($file->isFile() && substr($file->getFilename(), -4) === '.php' && !in_array($file->getPathname(), $allocator, true)) {
+            $core[] = $file->getPathname();
+        }
+    }
+    $core = array_merge($core, glob($moduleDir . '/controllers/*/*.php') ?: [], [$moduleDir . '/twizasolidarity.php']);
+    $readers = [];
+    foreach ($core as $f) {
+        if (basename($f) === 'SchemaInstaller.php') {
+            continue;
+        }
+        $code = strip_php_comments((string) file_get_contents($f));
+        /* A table, not a column: `id_ts_allocation_opportunity` is a key the
+           observation panel still reads through the allocator's repository
+           (it moves with the allocator in step 3). */
+        if (preg_match('/(?<![a-z_])ts_allocation_(opportunity|candidate|shadow|decision)(?![a-z_])/', $code)) {
+            $readers[] = basename($f);
+        }
+    }
+    $r->assertSame([], $readers, 'no core file names an allocator table — the seller facts and the checks ask Evidence');
+
+    /* ── 4. BOTH PORTS ARE ANSWERED, AND DECLARED ── */
+    $main = strip_php_comments((string) file_get_contents($moduleDir . '/twizasolidarity.php'));
+    $r->assert(strpos($main, 'return [new \Twiza\Solidarity\Infrastructure\Allocation\CoreAllocationInputs()];') !== false,
+        'the core answers actionTwizaAllocationInputs');
+    $r->assert(strpos($main, 'return [new \Twiza\Solidarity\Infrastructure\Persistence\AllocationEvidenceRepository()];') !== false,
+        'and, until the allocator leaves, actionTwizaAllocationEvidence');
+    $up = (string) file_get_contents($moduleDir . '/upgrade/upgrade-1.77.0.php');
+    $r->assert(strpos($up, "['actionTwizaAllocationInputs', 'actionTwizaAllocationEvidence']") !== false
+        && strpos($up, 'registerHook(') !== false && stripos($up, 'Configuration::updateValue(\'TS_ALLOCATION') === false,
+        'upgrade 1.77.0 registers the two hooks and changes no allocator setting');
+    $r->assertSame(\Twiza\Solidarity\Application\Allocation\Inputs::HOOK, 'actionTwizaAllocationInputs', 'the inputs hook name');
+    $r->assertSame(\Twiza\Solidarity\Extension\Evidence::HOOK, 'actionTwizaAllocationEvidence', 'the evidence hook name');
+
+    /* ── 5. NOBODY ANSWERING IS NEVER "NOBODY CAN SERVE" ── */
+    \Twiza\Solidarity\Application\Allocation\Inputs::override(null);
+    $obs = new \Twiza\Solidarity\Application\Allocation\AllocationOpportunityObserver(
+        new P17BScriptedDb([]), null, null, 'observe');
+    $res = $obs->observeOrder(1406);
+    $r->assertSame(\Twiza\Solidarity\Application\Allocation\Inputs::UNANSWERED, $res['reason'],
+        'the observer records nothing and says the core did not answer');
+    $threw = '';
+    try {
+        (new \Twiza\Solidarity\Application\Allocation\CandidateMaterialiser(new P17BScriptedDb([])))
+            ->build(1, 'k', 5, 0, 1, null, null, null);
+    } catch (\RuntimeException $e) {
+        $threw = $e->getMessage();
+    }
+    $r->assertSame(\Twiza\Solidarity\Application\Allocation\Inputs::UNANSWERED, $threw,
+        'the materialiser refuses rather than return zero candidates');
+    $r->assertSame([], (new \Twiza\Solidarity\Infrastructure\Persistence\OperationalHealthRepository(new P17BScriptedDb([])))->assignments(),
+        'monitoring reports no assignment counts rather than zeros');
+
+    /* ── 6. THE SELLER FACTS COUNT WHAT THE JOIN COUNTED ──
+       Two candidacies of partner 7 (one eligible and assigned, one eligible
+       and not), one of partner 8 (not eligible); one assignment of 7 on line
+       100, whose opportunity resolved region 6 against a seller in 6. */
+    $evidence = new class implements \Twiza\Solidarity\Extension\AllocationEvidence {
+        public function candidacies(array $ids): array
+        {
+            return [['id_ts_cooperative' => 7, 'is_eligible' => 1, 'id_order_detail' => 100],
+                ['id_ts_cooperative' => 7, 'is_eligible' => 1, 'id_order_detail' => 101],
+                ['id_ts_cooperative' => 8, 'is_eligible' => 0, 'id_order_detail' => 100]];
+        }
+        public function observedRegions(array $ids): array
+        {
+            return [['id_ts_cooperative' => 7, 'id_order_detail' => 100, 'customer_region_resolved' => 6, 'snapshot_seller_region' => 6],
+                ['id_ts_cooperative' => 7, 'id_order_detail' => 101, 'customer_region_resolved' => null, 'snapshot_seller_region' => 6]];
+        }
+        public function candidateCount(): int { return 3; }
+        public function integrity(string $group): array { return []; }
+    };
+    $db = new class extends Db {
+        public function __construct() {}
+        public function executeS($sql, $array = true, $useCache = true)
+        {
+            return strpos($sql, 'ts_order_line_assignment') !== false
+                ? [['id_order_detail' => 100, 'id_ts_cooperative' => 7]] : [];
+        }
+        public function getValue($sql, $useCache = true) { return 1; }
+    };
+    \Twiza\Solidarity\Extension\Evidence::override($evidence);
+    $repo = new \Twiza\Solidarity\Infrastructure\Persistence\SellerFactRepository($db);
+    $facts = $repo->opportunityFacts([7, 8]);
+    $r->assertSame(['allocation_opportunities_seen' => 2, 'eligible_opportunities' => 2, 'eligible_opportunities_not_assigned' => 1],
+        $facts[7], 'partner 7: seen twice, eligible twice, passed over once');
+    $r->assertSame(['allocation_opportunities_seen' => 1, 'eligible_opportunities' => 0, 'eligible_opportunities_not_assigned' => 0],
+        $facts[8], 'partner 8: seen once, never eligible');
+    $r->assertSame(['assignments_with_opportunity' => 1, 'assignments_with_known_customer_region' => 1, 'same_region_assignments' => 1],
+        $repo->localityFacts([7, 8])[7] ?? null, 'the one assignment met its observation: known region, same region');
+    \Twiza\Solidarity\Extension\Evidence::override(null);
+    $r->assertSame([], (new \Twiza\Solidarity\Infrastructure\Persistence\SellerFactRepository($db))->opportunityFacts([7]),
+        'with no allocator answering, the facts read as before the log existed: no observations');
+});
+
 exit($r->summary());
