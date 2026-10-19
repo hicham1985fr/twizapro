@@ -2,13 +2,23 @@
 
 Le 2026-10-19, le propriétaire a demandé de sortir le répartiteur équitable de twizasolidarity : « نعم، ابدأ بخطة فصل الموزّع العادل ». Le travail s'est fait en cinq étapes, chacune approuvée.
 
-**Mis à jour le 2026-10-19, après l'étape 5 :**
-- le chemin exact de l'écran dans le menu ;
-- les décisions prises, étape par étape ;
-- ce qu'a montré l'aller-retour de désinstallation et de réinstallation ;
-- les commits.
+**Mises à jour, toutes du 2026-10-19 :**
+1. **Après l'étape 5 :**
+   - le chemin exact de l'écran dans le menu ;
+   - les décisions prises, étape par étape ;
+   - ce qu'a montré l'aller-retour de désinstallation et de réinstallation ;
+   - les commits.
+2. **Avec l'écran des critères :** voir le point 6. Le propriétaire avait demandé une page qui montre sur quoi le répartiteur décide.
+3. **Cette relecture :**
+   - les commits de documentation manquants ;
+   - les sujets de test 1115 et 1116 dans le tableau des fichiers ;
+   - ce qu'apporte le guide en arabe ;
+   - la cause des 11 assertions de plus du cœur, maintenant vérifiée.
 
-**Mis à jour le 2026-10-19, avec l'écran des critères :** voir le point 6, le propriétaire ayant demandé une page qui montre sur quoi le répartiteur décide.
+  L'état de twiza.pro a été recontrôlé et n'a pas changé :
+   - les quatre tables, avec les mêmes lignes et les mêmes checksums ;
+   - le répartiteur en position 4, avant twizasolidarity en 5 ;
+   - les 8 suites passent.
 
 **Ce qui ne change pas :**
 - aucune donnée n'a bougé ;
@@ -67,7 +77,12 @@ Le 2026-10-19, le propriétaire a demandé de sortir le répartiteur équitable 
 5. **La documentation**
    - ADR-343 dans `docs/DECISIONS.md`.
    - Ce récapitulatif.
-   - Un guide en arabe : `modules/twizaallocation/docs/guide-allocation-ar.md`.
+   - **Un guide en arabe pour qui administre la boutique :** `modules/twizaallocation/docs/guide-allocation-ar.md`. Il contient :
+     - ce qui se passe quand une commande arrive ;
+     - l'écran colonne par colonne ;
+     - le sens de chaque code affiché (motifs d'exclusion, étape, localité) ;
+     - des questions fréquentes ;
+     - pour le responsable technique : les scripts, les cinq réglages, l'ordre des crochets et le piège de l'installation sans le noyau Symfony.
    - Les huit documents de conception du répartiteur (P17B, P17C, P17E0–E5) déplacés dans `modules/twizaallocation/docs/`, avec leurs renvois.
 
 6. **L'écran des critères** (demande du propriétaire du 2026-10-19 : « أريد شاشة في الإدارة تعرض المعايير وحالتها »). Trois étapes, chacune approuvée.
@@ -93,7 +108,7 @@ Le 2026-10-19, le propriétaire a demandé de sortir le répartiteur équitable 
 | `modules/twizaallocation/sql/install.sql` | les quatre tables, à l'identique (`IF NOT EXISTS`) |
 | `modules/twizaallocation/twizaallocation.php` | installation, ordre des crochets (`orderHooks()`), observation, réponse aux preuves |
 | `modules/twizaallocation/controllers/admin/AdminTwizaAllocationController.php`, `views/templates/admin/allocation.tpl` | l'écran « Répartiteur équitable », FR et AR |
-| `modules/twizaallocation/tests/` | sa suite (77 sujets + 1114) et les harnais vivants |
+| `modules/twizaallocation/tests/` | sa suite (77 sujets déplacés, plus 1114, 1115 et 1116) et les harnais vivants |
 | `modules/twizaallocation/docs/` | le guide en arabe et les documents de conception P17B, P17C, P17E0–E5 |
 | `modules/twizaallocation/src/Application/Allocation/PolicyDescription.php` | **nouveau** : les critères et leur état, lus dans la politique en vigueur |
 | `modules/twizaallocation/views/css/admin.css` | **nouveau** : les contrastes de cet écran (`.ts-alloc`) |
@@ -120,7 +135,7 @@ Le 2026-10-19, le propriétaire a demandé de sortir le répartiteur équitable 
   - **À la séparation :** 28 049 assertions, 23 206 pour twizasolidarity et 4 843 pour twizaallocation, soit autant qu'avant.
   - **Avec l'écran des critères :** 23 217 et 4 901.
     - Les sujets 1115 et 1116 sont nouveaux.
-    - Les 11 assertions de plus du cœur viennent de ses contrôles du code, qui lisent le nouveau fichier du répartiteur.
+    - Les 11 assertions de plus du cœur viennent de ses contrôles du code, qui lisent aussi le nouveau fichier du répartiteur : sans `PolicyDescription.php`, le cœur revient à 23 206 (vérifié).
 - **L'écran des critères,** rendu sur twiza.pro avec les vraies données, en FR et en AR : aucune violation axe-core, aucun contrôle de formulaire.
 - **Les écrans** se rendent en français et en arabe, avec les vraies lignes.
 
@@ -146,9 +161,11 @@ Le 2026-10-19, le propriétaire a demandé de sortir le répartiteur équitable 
 | 3 — module | `c0352748`, `720c92cf`, `3bab6898` |
 | 4 — suite, harnais, installation à neuf | `22f7db5a`, `7b89d79a`, `312ee215` |
 | 5 — documentation | `e282ca74` → `54f10fa3` (6) |
+| Documentation, mises à jour (récapitulatif, chemin du menu, guide enrichi) | `30767089`, `f66633d3`, `dd2138fa` |
 | Écran des critères — 1, la description | `1768ccf5`, `dea0309f` |
 | Écran des critères — 2, l'écran | `b7de1cbd`, `6ee89a2a`, `71755165` |
-| Écran des critères — 3, la documentation | `da482e73`, `c025946c`, et ce récapitulatif |
+| Écran des critères — 3, la documentation | `da482e73`, `c025946c`, `60298404` |
+| Cette relecture | le commit qui porte ce texte |
 
 ## Limites
 
