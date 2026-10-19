@@ -33,6 +33,7 @@ declare(strict_types=1);
 
 namespace Twiza\Solidarity\Infrastructure\Persistence;
 
+use Twiza\Solidarity\Extension\Evidence;
 use Twiza\Universe\Geography\Infrastructure\GeoReferenceRepository;
 use Twiza\Universe\Geography\Infrastructure\GeographyRepository;
 use Twiza\Universe\Geography\Domain\GeoNormaliser;
@@ -88,7 +89,8 @@ final class GeographyIntegrityRepository
             $this->postcodeAmbiguousNamesCity(),
             $this->postcodePlaceholderMapped(),
             $this->duplicateCanonicalCode(),
-            $this->localityWithoutProvenance(),
+            /* ADR-343 — the observation log is the allocator's. */
+            ...self::allocatorChecks(),
             $this->resolverWritesAddress(),
             $this->observerRequiresLocality(),
             $this->sellerLocalityBelowRegion(),
@@ -321,34 +323,6 @@ final class GeographyIntegrityRepository
         ];
     }
 
-    /**
-     * An observation carrying a region with no record of where it came from.
-     *
-     * §15 exists because a bare `id_region` cannot be argued with six months
-     * later. A row with a resolved region and a NULL source is exactly that,
-     * and it means somebody wrote the id without going through the resolver.
-     */
-    private function localityWithoutProvenance(): array
-    {
-        if (!$this->tableExists(AllocationOpportunityRepository::TABLE)) {
-            return [
-                'key' => 'geo_locality_without_provenance',
-                'severity' => self::SEVERITY_ERROR,
-                'count' => 0,
-                'sample' => '',
-                'target' => self::TARGET,
-            ];
-        }
-
-        $rows = (array) $this->db->executeS(
-            'SELECT `id_ts_allocation_opportunity` AS `code`
-               FROM `' . _DB_PREFIX_ . AllocationOpportunityRepository::TABLE . '`
-              WHERE `customer_region_resolved` IS NOT NULL
-                AND (`locality_source` IS NULL OR `locality_reason` IS NULL)');
-
-        return $this->check('geo_locality_without_provenance', self::SEVERITY_ERROR, $rows, 'code');
-    }
-
     /* ═══════════════════════ source checks ═══════════════════════ */
 
     /**
@@ -538,6 +512,14 @@ final class GeographyIntegrityRepository
             'sample' => implode(', ', $sample),
             'target' => self::TARGET,
         ];
+    }
+
+    /** @return array<int, array<string, mixed>> the allocator's check, or none when it did not answer */
+    private static function allocatorChecks(): array
+    {
+        $evidence = Evidence::provider();
+
+        return $evidence === null ? [] : $evidence->integrity('locality');
     }
 
     private function tableExists(string $table): bool

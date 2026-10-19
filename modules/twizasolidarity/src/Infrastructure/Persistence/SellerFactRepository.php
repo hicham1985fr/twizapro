@@ -41,6 +41,7 @@ namespace Twiza\Solidarity\Infrastructure\Persistence;
 
 use Twiza\Solidarity\Domain\Assignment\AssignmentStatus;
 use Twiza\Solidarity\Domain\Outcome\OutcomeIdentity;
+use Twiza\Solidarity\Extension\Evidence;
 
 final class SellerFactRepository
 {
@@ -323,31 +324,56 @@ final class SellerFactRepository
     public function opportunityFacts(array $cooperativeIds): array
     {
         $ids = $this->idList($cooperativeIds);
+        $evidence = Evidence::provider();
 
-        if ($ids === '' || !$this->tableExists('ts_allocation_candidate')
-            || !$this->tableExists('ts_allocation_opportunity')) {
+        /* ADR-343 — the candidate log is the allocator's, asked through
+           Evidence. Nobody answering reads as it did when the log did not
+           exist: no observations, which the facts publish as unmeasured. */
+        if ($ids === '' || $evidence === null) {
             return [];
         }
 
-        $rows = (array) $this->db->executeS(
-            'SELECT c.`id_ts_cooperative` AS id,
-                    COUNT(*) AS allocation_opportunities_seen,
-                    SUM(CASE WHEN c.`is_eligible` = 1 THEN 1 ELSE 0 END) AS eligible_opportunities,
-                    /* Eligible, and no assignment to this cooperative followed
-                       on that order line. A fact about ACCESS: it does not say
-                       the cooperative should have been chosen. */
-                    SUM(CASE WHEN c.`is_eligible` = 1 AND NOT EXISTS (
-                            SELECT 1 FROM `' . _DB_PREFIX_ . 'ts_order_line_assignment` a
-                             WHERE a.`id_order_detail` = op.`id_order_detail`
-                               AND a.`id_ts_cooperative` = c.`id_ts_cooperative`)
-                        THEN 1 ELSE 0 END) AS eligible_opportunities_not_assigned
-               FROM `' . _DB_PREFIX_ . 'ts_allocation_candidate` c
-               JOIN `' . _DB_PREFIX_ . 'ts_allocation_opportunity` op
-                 ON op.`id_ts_allocation_opportunity` = c.`id_ts_allocation_opportunity`
-              WHERE c.`id_ts_cooperative` IN (' . $ids . ')
-              GROUP BY c.`id_ts_cooperative`');
+        $candidacies = $evidence->candidacies(explode(',', $ids));
 
-        return $this->keyById($rows);
+        if ($candidacies === []) {
+            return [];
+        }
+
+        /* Eligible, and no assignment to this cooperative followed on that
+           order line. A fact about ACCESS: it does not say the cooperative
+           should have been chosen. */
+        $assigned = [];
+
+        foreach ((array) $this->db->executeS(
+            'SELECT DISTINCT `id_order_detail`, `id_ts_cooperative`
+               FROM `' . _DB_PREFIX_ . 'ts_order_line_assignment`
+              WHERE `id_ts_cooperative` IN (' . $ids . ')') as $a) {
+            $assigned[(int) $a['id_order_detail'] . ':' . (int) $a['id_ts_cooperative']] = true;
+        }
+
+        $out = [];
+
+        foreach ($candidacies as $c) {
+            $id = (int) $c['id_ts_cooperative'];
+            $eligible = (int) $c['is_eligible'] === 1;
+
+            if (!isset($out[$id])) {
+                $out[$id] = ['allocation_opportunities_seen' => 0, 'eligible_opportunities' => 0,
+                    'eligible_opportunities_not_assigned' => 0];
+            }
+
+            ++$out[$id]['allocation_opportunities_seen'];
+
+            if ($eligible) {
+                ++$out[$id]['eligible_opportunities'];
+
+                if (!isset($assigned[(int) $c['id_order_detail'] . ':' . $id])) {
+                    ++$out[$id]['eligible_opportunities_not_assigned'];
+                }
+            }
+        }
+
+        return $out;
     }
 
     /* ═══════════════════════════ geography ═══════════════════════════════ */
@@ -370,33 +396,58 @@ final class SellerFactRepository
     public function localityFacts(array $cooperativeIds): array
     {
         $ids = $this->idList($cooperativeIds);
+        $evidence = Evidence::provider();
 
-        if ($ids === '' || !$this->tableExists('ts_allocation_candidate')
-            || !$this->tableExists('ts_order_line_assignment')) {
+        if ($ids === '' || $evidence === null || !$this->tableExists('ts_order_line_assignment')) {
             return [];
         }
 
-        $rows = (array) $this->db->executeS(
-            'SELECT a.`id_ts_cooperative` AS id,
-                    COUNT(*) AS assignments_with_opportunity,
-                    SUM(CASE WHEN op.`customer_region_resolved` > 0 THEN 1 ELSE 0 END)
-                        AS assignments_with_known_customer_region,
-                    /* Both regions must be RESOLVED. An unresolved address is
-                       unknown, never "somewhere else". */
-                    SUM(CASE WHEN op.`customer_region_resolved` > 0
-                              AND c.`snapshot_seller_region` > 0
-                              AND op.`customer_region_resolved` = c.`snapshot_seller_region`
-                             THEN 1 ELSE 0 END) AS same_region_assignments
-               FROM `' . _DB_PREFIX_ . 'ts_order_line_assignment` a
-               JOIN `' . _DB_PREFIX_ . 'ts_allocation_opportunity` op
-                 ON op.`id_order_detail` = a.`id_order_detail`
-               JOIN `' . _DB_PREFIX_ . 'ts_allocation_candidate` c
-                 ON c.`id_ts_allocation_opportunity` = op.`id_ts_allocation_opportunity`
-                AND c.`id_ts_cooperative` = a.`id_ts_cooperative`
-              WHERE a.`id_ts_cooperative` IN (' . $ids . ')
-              GROUP BY a.`id_ts_cooperative`');
+        /* ADR-343 — both snapshots are the allocator's, asked through
+           Evidence; the assignments are this module's. Each assignment meets
+           every candidacy of its cooperative on its order line, as the join
+           that used to run here did. */
+        $observed = [];
 
-        return $this->keyById($rows);
+        foreach ($evidence->observedRegions(explode(',', $ids)) as $r) {
+            $observed[(int) $r['id_order_detail'] . ':' . (int) $r['id_ts_cooperative']][] = $r;
+        }
+
+        if ($observed === []) {
+            return [];
+        }
+
+        $out = [];
+
+        foreach ((array) $this->db->executeS(
+            'SELECT `id_ts_cooperative`, `id_order_detail`
+               FROM `' . _DB_PREFIX_ . 'ts_order_line_assignment`
+              WHERE `id_ts_cooperative` IN (' . $ids . ')') as $a) {
+            $id = (int) $a['id_ts_cooperative'];
+
+            foreach ($observed[(int) $a['id_order_detail'] . ':' . $id] ?? [] as $r) {
+                if (!isset($out[$id])) {
+                    $out[$id] = ['assignments_with_opportunity' => 0,
+                        'assignments_with_known_customer_region' => 0, 'same_region_assignments' => 0];
+                }
+
+                $customer = (int) $r['customer_region_resolved'];
+                $seller = (int) $r['snapshot_seller_region'];
+
+                ++$out[$id]['assignments_with_opportunity'];
+
+                /* Both regions must be RESOLVED. An unresolved address is
+                   unknown, never "somewhere else". */
+                if ($customer > 0) {
+                    ++$out[$id]['assignments_with_known_customer_region'];
+
+                    if ($seller > 0 && $customer === $seller) {
+                        ++$out[$id]['same_region_assignments'];
+                    }
+                }
+            }
+        }
+
+        return $out;
     }
 
     /**
@@ -523,9 +574,17 @@ final class SellerFactRepository
             'decision_log' => 'ts_order_outcome_decision',
             'fulfilment_log' => 'ts_fulfillment_item',
             'settlement_log' => 'ts_settlement_line',
-            'opportunity_log' => 'ts_allocation_candidate',
+            /* ADR-343 — the candidate log is the allocator's: counted by it. */
+            'opportunity_log' => null,
             'cooperative_record' => 'ts_cooperative',
         ] as $source => $table) {
+            if ($table === null) {
+                $evidence = Evidence::provider();
+                $counts[$source] = $evidence === null ? 0 : $evidence->candidateCount();
+
+                continue;
+            }
+
             $counts[$source] = $this->tableExists($table)
                 ? (int) $this->db->getValue('SELECT COUNT(*) FROM `' . _DB_PREFIX_ . $table . '`')
                 : 0;

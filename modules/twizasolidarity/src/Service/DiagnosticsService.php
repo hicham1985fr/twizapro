@@ -44,9 +44,6 @@ use Twiza\Solidarity\Infrastructure\Persistence\FulfilmentModeIntegrityRepositor
 use Twiza\Solidarity\Infrastructure\Persistence\DispatchIntegrityRepository;
 use Twiza\Solidarity\Infrastructure\Persistence\PortalDispatchIntegrityRepository;
 use Twiza\Solidarity\Infrastructure\Persistence\InventoryVisibilityIntegrityRepository;
-use Twiza\Solidarity\Infrastructure\Persistence\AllocationPolicyIntegrityRepository;
-use Twiza\Solidarity\Infrastructure\Persistence\SimulationPolicyIntegrityRepository;
-use Twiza\Solidarity\Infrastructure\Persistence\ShadowIntegrityRepository;
 use Twiza\Solidarity\Infrastructure\Persistence\OutcomeIntegrityRepository;
 use Twiza\Solidarity\Infrastructure\Persistence\ReceivingIntegrityRepository;
 use Twiza\Solidarity\Infrastructure\Persistence\SalesPointIntegrityRepository;
@@ -486,6 +483,14 @@ class DiagnosticsService
      *
      * @return array<int, array{key:string, label:string, count:int, severity:string, sample:string, target:string}>
      */
+    /** @return array<int, array<string, mixed>> one group of the allocator's checks, or none when it did not answer */
+    private function allocatorChecks(string $group): array
+    {
+        $evidence = \Twiza\Solidarity\Extension\Evidence::provider();
+
+        return $evidence === null ? [] : $evidence->integrity($group);
+    }
+
     public function integrityChecks(): array
     {
         $repository = new IntegrityRepository();
@@ -1651,8 +1656,8 @@ class DiagnosticsService
            has no evidence path — it runs, it never errors, and it treats
            every cooperative as equally unreliable while appearing to
            measure reliability. */
-        $policyChecks = new AllocationPolicyIntegrityRepository();
-        $checks = array_merge($checks, $policyChecks->runAll());
+        /* ADR-343 — the allocator's own checks, asked through Evidence. */
+        $checks = array_merge($checks, $this->allocatorChecks('policy'));
 
         /* P17-E1 checks. P17-E0 guards the VOCABULARY; these guard the
            offline policy built from it. A simulator becomes an allocator one
@@ -1660,15 +1665,15 @@ class DiagnosticsService
            "just to log it", an insert that keeps a record, a hash replaced
            by the cooperative id because it reads better in a test. None of
            those looks like switching on automatic allocation. */
-        $simPolicyChecks = new SimulationPolicyIntegrityRepository();
-        $checks = array_merge($checks, $simPolicyChecks->runAll());
+        /* ADR-343 — the allocator's own checks, asked through Evidence. */
+        $checks = array_merge($checks, $this->allocatorChecks('simulation'));
 
         /* P17-E3 checks. Shadow is evidence, never authority: these prove no
            production path reads a shadow row to choose a seller, the shadow
            layer cannot write an assignment, every row carries the policy it
            came from, and idempotency is the schema's rather than a hope. */
-        $shadowChecks = new ShadowIntegrityRepository();
-        $checks = array_merge($checks, $shadowChecks->runAll());
+        /* ADR-343 — the allocator's own checks, asked through Evidence. */
+        $checks = array_merge($checks, $this->allocatorChecks('shadow'));
 
         $versionChecks = new VersionIntegrityRepository();
         $checks = array_merge($checks, $versionChecks->runAll(
