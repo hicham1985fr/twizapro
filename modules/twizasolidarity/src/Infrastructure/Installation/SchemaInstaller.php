@@ -136,9 +136,7 @@ class SchemaInstaller
            Research evidence that cannot be recomputed once offers, statuses
            and stock have moved, which is the whole reason it is written down
            rather than derived (P17-B, ADR-225). */
-        'ts_allocation_opportunity',
-        'ts_allocation_candidate',
-        'ts_allocation_shadow',
+        /* ts_allocation_opportunity, _candidate, _shadow: twizaallocation's (ADR-343) */
         /* schema 23 — what TWIZA granted this vendor beyond marketplace
            terms, what it says it makes, and what it asked to correct in
            its own verified identity. Evidence of governance, kept
@@ -160,7 +158,7 @@ class SchemaInstaller
         /* schema 32 — why an order line was allocated to whom. Append-only
            provenance for authoritative decisions; an uninstall must not
            destroy the record that the fairness policy chose. */
-        'ts_allocation_decision',
+        /* ts_allocation_decision: twizaallocation's (ADR-343) */
         /* schema 35 — a machine standing in a showroom. Retiring one keeps
            its key resolvable for every context it ever served; deleting
            the row would make those contexts unexplainable. */
@@ -339,9 +337,7 @@ class SchemaInstaller
            Research evidence that cannot be recomputed once offers, statuses
            and stock have moved, which is the whole reason it is written down
            rather than derived (P17-B, ADR-225). */
-        'ts_allocation_opportunity',
-        'ts_allocation_candidate',
-        'ts_allocation_shadow',
+        /* ts_allocation_opportunity, _candidate, _shadow: twizaallocation's (ADR-343) */
         /* schema 23 — what TWIZA granted this vendor beyond marketplace
            terms, what it says it makes, and what it asked to correct in
            its own verified identity. Evidence of governance, kept
@@ -360,7 +356,7 @@ class SchemaInstaller
         /* schema 32 — why a line was allocated to whom, and to whom it
            was NOT: the refusals are the evidence that the safety
            machinery ran at all (P17-E4). */
-        'ts_allocation_decision',
+        /* ts_allocation_decision: twizaallocation's (ADR-343) */
         /* schema 35 — a machine standing in a showroom. Retiring one keeps
            its key resolvable for every context it ever served; deleting
            the row would make those contexts unexplainable. */
@@ -561,11 +557,7 @@ class SchemaInstaller
            shadow recommendations have different lifetimes and different
            cardinalities; folding them into one row would mean storing a
            candidate list as opaque text nobody can query. */
-        '22' => [
-            'ts_allocation_opportunity',
-            'ts_allocation_candidate',
-            'ts_allocation_shadow',
-        ],
+        '22' => [/* twizaallocation's now (ADR-343): a rollback of 22 drops nothing here */],
         /* Schema 23 — the vendor foundation (SSP-2B, ADR-229…232). Three
            SPARSE tables: an empty capability table means every cooperative
            is on marketplace terms, which is the truth and the goal. */
@@ -628,9 +620,7 @@ class SchemaInstaller
            (P17-E4). Which approved policy made an assignment
            authoritative, on what evidence, and whether anybody was
            actually passed over. Records refusals as well as commits. */
-        '32' => [
-            'ts_allocation_decision',
-        ],
+        '32' => [/* twizaallocation's now (ADR-343): a rollback of 32 drops nothing here */],
         /* Schema 33 — partner kind. THE FIRST SCHEMA VERSION THAT OWNS NO
            TABLE: it adds one column to ts_cooperative, because 196 public
            pages were calling every partner a cooperative and 76 of them had

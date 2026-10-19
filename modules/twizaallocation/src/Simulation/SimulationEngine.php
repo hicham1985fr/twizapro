@@ -26,15 +26,15 @@
 
 declare(strict_types=1);
 
-namespace Twiza\Solidarity\Simulation;
+namespace Twiza\Allocation\Simulation;
 
 use Twiza\Solidarity\Domain\Offer\OfferSupplyEligibility;
-use Twiza\Solidarity\Simulation\Domain\AllocationDecision;
-use Twiza\Solidarity\Simulation\Domain\SimDemand;
-use Twiza\Solidarity\Simulation\Domain\SimEligibility;
-use Twiza\Solidarity\Simulation\Domain\SimulationState;
-use Twiza\Solidarity\Simulation\Policy\AllocationPolicyInterface;
-use Twiza\Solidarity\Simulation\Policy\DeficitRoundRobinPolicy;
+use Twiza\Allocation\Simulation\Domain\AllocationDecision;
+use Twiza\Allocation\Simulation\Domain\SimDemand;
+use Twiza\Allocation\Simulation\Domain\SimEligibility;
+use Twiza\Allocation\Simulation\Domain\SimulationState;
+use Twiza\Allocation\Simulation\Policy\AllocationPolicyInterface;
+use Twiza\Allocation\Simulation\Policy\DeficitRoundRobinPolicy;
 
 final class SimulationEngine
 {

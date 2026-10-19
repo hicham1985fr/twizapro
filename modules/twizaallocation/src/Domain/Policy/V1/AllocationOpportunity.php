@@ -17,7 +17,7 @@
 
 declare(strict_types=1);
 
-namespace Twiza\Solidarity\Domain\Policy\V1;
+namespace Twiza\Allocation\Domain\Policy\V1;
 
 final class AllocationOpportunity
 {

@@ -11,13 +11,13 @@
  * └────────────────────────────────────────────────────────────────────────┘
  *
  * Usage:
- *   php modules/twizasolidarity/cli/solidarity-v1-simulation.php --scenario=S3
- *   php modules/twizasolidarity/cli/solidarity-v1-simulation.php --suite
- *   php modules/twizasolidarity/cli/solidarity-v1-simulation.php --baselines --scenario=S21
- *   php modules/twizasolidarity/cli/solidarity-v1-simulation.php --formulas
- *   php modules/twizasolidarity/cli/solidarity-v1-simulation.php --thresholds
- *   php modules/twizasolidarity/cli/solidarity-v1-simulation.php --ordering
- *   php modules/twizasolidarity/cli/solidarity-v1-simulation.php --observed
+ *   php modules/twizaallocation/cli/solidarity-v1-simulation.php --scenario=S3
+ *   php modules/twizaallocation/cli/solidarity-v1-simulation.php --suite
+ *   php modules/twizaallocation/cli/solidarity-v1-simulation.php --baselines --scenario=S21
+ *   php modules/twizaallocation/cli/solidarity-v1-simulation.php --formulas
+ *   php modules/twizaallocation/cli/solidarity-v1-simulation.php --thresholds
+ *   php modules/twizaallocation/cli/solidarity-v1-simulation.php --ordering
+ *   php modules/twizaallocation/cli/solidarity-v1-simulation.php --observed
  *
  * @license Proprietary
  */
@@ -34,14 +34,14 @@ if (!defined('_PS_ADMIN_DIR_')) {
 }
 
 require $root . '/config/config.inc.php';
-require_once _PS_MODULE_DIR_ . 'twizasolidarity/twizasolidarity.php';
+require_once _PS_MODULE_DIR_ . 'twizaallocation/twizaallocation.php';
 
-use Twiza\Solidarity\Simulation\SimulationGuard;
-use Twiza\Solidarity\Simulation\V1\BaselinePolicy;
-use Twiza\Solidarity\Domain\Policy\V1\DeficitFormula;
-use Twiza\Solidarity\Simulation\V1\ScenarioLibrary;
-use Twiza\Solidarity\Simulation\V1\SimulationRun;
-use Twiza\Solidarity\Domain\Policy\V1\SolidarityV1Policy;
+use Twiza\Allocation\Simulation\SimulationGuard;
+use Twiza\Allocation\Simulation\V1\BaselinePolicy;
+use Twiza\Allocation\Domain\Policy\V1\DeficitFormula;
+use Twiza\Allocation\Simulation\V1\ScenarioLibrary;
+use Twiza\Allocation\Simulation\V1\SimulationRun;
+use Twiza\Allocation\Domain\Policy\V1\SolidarityV1Policy;
 
 SimulationGuard::assertAllowed();
 
@@ -258,12 +258,12 @@ if (isset($opts['gaming'])) {
 
     echo "  ANTI-GAMING PROBES — each pairs an honest seller with a manipulating one\n\n";
 
-    $C = \Twiza\Solidarity\Domain\Policy\V1\AllocationCandidate::class;
+    $C = \Twiza\Allocation\Domain\Policy\V1\AllocationCandidate::class;
     $probe = static function (string $name, array $world, array $params = []) {
         $stream = [];
 
         for ($i = 1; $i <= 20; ++$i) {
-            $stream[] = new \Twiza\Solidarity\Domain\Policy\V1\AllocationOpportunity(
+            $stream[] = new \Twiza\Allocation\Domain\Policy\V1\AllocationOpportunity(
                 'G-' . $i, 'P1', 1, 'CITY-1', 'PROV-1', 'REG-1', 0, 100.0);
         }
 
@@ -345,8 +345,8 @@ if (isset($opts['gaming'])) {
 if (isset($opts['perf'])) {
     echo "  PURE POLICY COST — no database, no fact loading\n\n";
 
-    $C = \Twiza\Solidarity\Domain\Policy\V1\AllocationCandidate::class;
-    $o = new \Twiza\Solidarity\Domain\Policy\V1\AllocationOpportunity(
+    $C = \Twiza\Allocation\Domain\Policy\V1\AllocationCandidate::class;
+    $o = new \Twiza\Allocation\Domain\Policy\V1\AllocationOpportunity(
         'PERF-1', 'P1', 1, 'CITY-1', 'PROV-1', 'REG-1', 0, 100.0);
     $policy = new SolidarityV1Policy();
 

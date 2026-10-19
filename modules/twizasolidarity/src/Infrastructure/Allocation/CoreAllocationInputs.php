@@ -17,7 +17,7 @@ namespace Twiza\Solidarity\Infrastructure\Allocation;
 
 use Twiza\Solidarity\Application\Assignment\OrderLineAssignmentService;
 use Twiza\Solidarity\Application\Facts\SellerFactService;
-use Twiza\Solidarity\Domain\Allocation\Port\AllocationInputs;
+use Twiza\Allocation\Domain\Allocation\Port\AllocationInputs;
 use Twiza\Solidarity\Domain\Assignment\AssignmentStatus;
 use Twiza\Solidarity\Domain\Cooperative\PublicVisibility;
 use Twiza\Solidarity\Infrastructure\Badges\BadgesModule;

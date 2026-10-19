@@ -1,0 +1,98 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xliff xmlns="urn:oasis:names:tc:xliff:document:1.2" version="1.2">
+  <file source-language="en-US" target-language="fr-FR" datatype="plaintext" original="not.available">
+    <header>
+      <tool tool-id="twizaallocation" tool-name="TWIZA Allocation"/>
+    </header>
+    <body>
+      <trans-unit id="5027d589dc9e62fabbb2fda40da6c6baf0ff5770" resname="A record of which cooperatives could have supplied a real customer demand, and why each of the others could not. Nothing here assigns an order: no cooperative was chosen, and this panel offers no action that would choose one.">
+        <source>A record of which cooperatives could have supplied a real customer demand, and why each of the others could not. Nothing here assigns an order: no cooperative was chosen, and this panel offers no action that would choose one.</source>
+        <target>Un relevé des partenaires qui auraient pu fournir une demande client réelle, et pourquoi chacun des autres ne le pouvait pas. Rien ici n'attribue une commande : aucun partenaire n'a été choisi, et ce panneau n'offre aucune action qui en choisirait un.</target>
+      </trans-unit>
+      <trans-unit id="b5bf8067cfe9fae06ca54aa5e92ec9269a2b4baa" resname="Candidates">
+        <source>Candidates</source>
+        <target>Candidats</target>
+      </trans-unit>
+      <trans-unit id="f738231ade135f651e9fbe736139e30740c0318a" resname="Could serve">
+        <source>Could serve</source>
+        <target>Pouvaient servir</target>
+      </trans-unit>
+      <trans-unit id="3e7a6e9cac736a1d27701015ab0fcc85cbc08895" resname="Eligible">
+        <source>Eligible</source>
+        <target>Éligible</target>
+      </trans-unit>
+      <trans-unit id="6ee5bbfc2f6b928ed270c90ce04dd6621d33cfc1" resname="Excluded, and why">
+        <source>Excluded, and why</source>
+        <target>Exclues, et pourquoi</target>
+      </trans-unit>
+      <trans-unit id="ea9676003762818513c636984faeaa0ae356839a" resname="Line">
+        <source>Line</source>
+        <target>Ligne</target>
+      </trans-unit>
+      <trans-unit id="b058a9b22f579cab7ac16513a1de431a941a51e5" resname="Locality">
+        <source>Locality</source>
+        <target>Localité</target>
+      </trans-unit>
+      <trans-unit id="ffb160a3ecb6d82622a3dcda54a7f04333d1220a" resname="No opportunity has been observed yet.">
+        <source>No opportunity has been observed yet.</source>
+        <target>Aucune opportunité n'a encore été observée.</target>
+      </trans-unit>
+      <trans-unit id="ccde022a5baa799b84c8309fef86656d7f01c699" resname="Not recording">
+        <source>Not recording</source>
+        <target>Enregistrement arrêté</target>
+      </trans-unit>
+      <trans-unit id="6cc222fd01b882ca2e4c42b23634ea9853efe3f8" resname="Observation is switched off. Nothing is being recorded, and the rows below are historical.">
+        <source>Observation is switched off. Nothing is being recorded, and the rows below are historical.</source>
+        <target>L'observation est désactivée. Rien n'est enregistré, et les lignes ci-dessous sont historiques.</target>
+      </trans-unit>
+      <trans-unit id="a7654063de0d36a3b235ee8d3137d7887650e729" resname="Observed allocation opportunities">
+        <source>Observed allocation opportunities</source>
+        <target>Opportunités d'allocation observées</target>
+      </trans-unit>
+      <trans-unit id="1d75774c0f96b6ee44eb6643c9fea71b50b90ea8" resname="Order">
+        <source>Order</source>
+        <target>Commande</target>
+      </trans-unit>
+      <trans-unit id="dd3b86d1ef21b9fb2e1edc30f524e7afb491b1ad" resname="Product">
+        <source>Product</source>
+        <target>Produit</target>
+      </trans-unit>
+      <trans-unit id="1e5ff9e500c20c682a037a3a5ced18064af0eb10" resname="Qty">
+        <source>Qty</source>
+        <target>Qté</target>
+      </trans-unit>
+      <trans-unit id="9b98e1a0008e6dc21c64e9b98854c5b018cd0f46" resname="Recording">
+        <source>Recording</source>
+        <target>Enregistrement en cours</target>
+      </trans-unit>
+      <trans-unit id="56564dcb2a15c30e0817c3d6c0d124827af84d9a" resname="Seen">
+        <source>Seen</source>
+        <target>Vue</target>
+      </trans-unit>
+      <trans-unit id="aa0e7e86b7aa21e9851b9db8b752998918d2b608" resname="Shadow">
+        <source>Shadow</source>
+        <target>Ombre</target>
+      </trans-unit>
+      <trans-unit id="ca6d0e3aaa7d6cc0e9d9fe14eed28587f7ee1133" resname="Stage">
+        <source>Stage</source>
+        <target>Étape</target>
+      </trans-unit>
+      <trans-unit id="c256069b6385ef8b3175b0790b26cfdaa342c401" resname="TWIZA Allocation">
+        <source>TWIZA Allocation</source>
+        <target>TWIZA Répartition</target>
+      </trans-unit>
+      <trans-unit id="289c3224fc8bb1e39bbc8fedad76303a6f6d0135" resname="The fair allocator: which partners could have served each real order, the frozen solidarity policy replayed in the shadow, and the operational allocator, off until the owner opens it.">
+        <source>The fair allocator: which partners could have served each real order, the frozen solidarity policy replayed in the shadow, and the operational allocator, off until the owner opens it.</source>
+        <target>Le répartiteur équitable : quels partenaires auraient pu servir chaque vraie commande, la politique solidaire figée rejouée dans l’ombre, et le répartiteur opérationnel, éteint tant que le propriétaire ne l’ouvre pas.</target>
+      </trans-unit>
+      <trans-unit id="0941d884e8e254567cedd5a304a425ffd2c2caf2" resname="The observation tables are missing: reinstall the module to create them.">
+        <source>The observation tables are missing: reinstall the module to create them.</source>
+        <target>Les tables de l’observation sont absentes : réinstallez le module pour les créer.</target>
+      </trans-unit>
+      <trans-unit id="e96e77b7b3a75b91ad1e6d74ecce703ba456c073" resname="Uninstalling removes the screen and the hooks only: orders are no longer observed. Every observation, recommendation and decision is kept. Continue?">
+        <source>Uninstalling removes the screen and the hooks only: orders are no longer observed. Every observation, recommendation and decision is kept. Continue?</source>
+        <target>La désinstallation retire seulement l’écran et les crochets : les commandes ne sont plus observées. Chaque observation, recommandation et décision est conservée. Continuer ?</target>
+      </trans-unit>
+    </body>
+  </file>
+</xliff>

@@ -24,10 +24,10 @@
 
 declare(strict_types=1);
 
-namespace Twiza\Solidarity\Simulation;
+namespace Twiza\Allocation\Simulation;
 
-use Twiza\Solidarity\Simulation\Domain\AllocationDecision;
-use Twiza\Solidarity\Simulation\Domain\SimulationState;
+use Twiza\Allocation\Simulation\Domain\AllocationDecision;
+use Twiza\Allocation\Simulation\Domain\SimulationState;
 
 final class SimulationMetrics
 {

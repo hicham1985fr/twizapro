@@ -19,18 +19,18 @@
 
 declare(strict_types=1);
 
-namespace Twiza\Solidarity\Simulation;
+namespace Twiza\Allocation\Simulation;
 
 use Twiza\Solidarity\Domain\Cooperative\CooperativeStatus;
 use Twiza\Solidarity\Domain\Cooperative\VerificationStatus;
 use Twiza\Solidarity\Domain\Offer\OfferEligibility;
 use Twiza\Solidarity\Domain\Offer\OfferStatus;
 use Twiza\Solidarity\Domain\Offer\SupplyMode;
-use Twiza\Solidarity\Simulation\Domain\SimDemand;
-use Twiza\Solidarity\Simulation\Domain\SimOffer;
-use Twiza\Solidarity\Simulation\Domain\SimSeller;
-use Twiza\Solidarity\Simulation\Domain\SimulationClock;
-use Twiza\Solidarity\Simulation\Domain\SimulationState;
+use Twiza\Allocation\Simulation\Domain\SimDemand;
+use Twiza\Allocation\Simulation\Domain\SimOffer;
+use Twiza\Allocation\Simulation\Domain\SimSeller;
+use Twiza\Allocation\Simulation\Domain\SimulationClock;
+use Twiza\Allocation\Simulation\Domain\SimulationState;
 
 final class ScenarioCatalogue
 {

@@ -21,14 +21,14 @@
 
 declare(strict_types=1);
 
-namespace Twiza\Solidarity\Simulation\V1;
+namespace Twiza\Allocation\Simulation\V1;
 
-use Twiza\Solidarity\Domain\Policy\V1\AllocationCandidate;
-use Twiza\Solidarity\Domain\Policy\V1\AllocationOpportunity;
-use Twiza\Solidarity\Domain\Policy\V1\FeatureValue;
-use Twiza\Solidarity\Domain\Policy\V1\LocalityLadder;
+use Twiza\Allocation\Domain\Policy\V1\AllocationCandidate;
+use Twiza\Allocation\Domain\Policy\V1\AllocationOpportunity;
+use Twiza\Allocation\Domain\Policy\V1\FeatureValue;
+use Twiza\Allocation\Domain\Policy\V1\LocalityLadder;
 
-use Twiza\Solidarity\Simulation\SimulationGuard;
+use Twiza\Allocation\Simulation\SimulationGuard;
 
 final class SimulationRun
 {

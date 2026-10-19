@@ -32,18 +32,18 @@
 
 declare(strict_types=1);
 
-namespace Twiza\Solidarity\Application\Allocation;
+namespace Twiza\Allocation\Application\Allocation;
 
-use Twiza\Solidarity\Domain\Allocation\OperationalAllocationGate;
-use Twiza\Solidarity\Domain\Allocation\OperationalOutcome;
-use Twiza\Solidarity\Domain\Allocation\OpportunityInput;
-use Twiza\Solidarity\Domain\Allocation\Port\AllocationInputs;
+use Twiza\Allocation\Domain\Allocation\OperationalAllocationGate;
+use Twiza\Allocation\Domain\Allocation\OperationalOutcome;
+use Twiza\Allocation\Domain\Allocation\OpportunityInput;
+use Twiza\Allocation\Domain\Allocation\Port\AllocationInputs;
 use Twiza\Solidarity\Domain\Outcome\OrderStateOutcomeMap;
 use Twiza\Solidarity\Domain\Outcome\OutcomeFact;
-use Twiza\Solidarity\Domain\Policy\V1\ProductionSnapshotAdapter;
-use Twiza\Solidarity\Domain\Policy\V1\SolidarityV1Policy;
-use Twiza\Solidarity\Infrastructure\Persistence\AllocationDecisionRepository;
-use Twiza\Solidarity\Infrastructure\Persistence\AllocationOpportunityRepository;
+use Twiza\Allocation\Domain\Policy\V1\ProductionSnapshotAdapter;
+use Twiza\Allocation\Domain\Policy\V1\SolidarityV1Policy;
+use Twiza\Allocation\Infrastructure\Persistence\AllocationDecisionRepository;
+use Twiza\Allocation\Infrastructure\Persistence\AllocationOpportunityRepository;
 
 final class OperationalAllocationService
 {

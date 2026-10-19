@@ -42,7 +42,7 @@
 
 declare(strict_types=1);
 
-namespace Twiza\Solidarity\Domain\Policy;
+namespace Twiza\Allocation\Domain\Policy;
 
 use Twiza\Solidarity\Domain\Facts\SellerFactCatalogue;
 

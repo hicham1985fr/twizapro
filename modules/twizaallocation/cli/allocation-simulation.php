@@ -11,8 +11,8 @@
  * └────────────────────────────────────────────────────────────────────────┘
  *
  * Usage:
- *   php modules/twizasolidarity/cli/allocation-simulation.php
- *   php modules/twizasolidarity/cli/allocation-simulation.php --sellers=25 --demands=2000 --seed=42
+ *   php modules/twizaallocation/cli/allocation-simulation.php
+ *   php modules/twizaallocation/cli/allocation-simulation.php --sellers=25 --demands=2000 --seed=42
  *
  * @license Proprietary
  */
@@ -29,17 +29,17 @@ if (!defined('_PS_ADMIN_DIR_')) {
 }
 
 require $root . '/config/config.inc.php';
-require_once _PS_MODULE_DIR_ . 'twizasolidarity/twizasolidarity.php';
+require_once _PS_MODULE_DIR_ . 'twizaallocation/twizaallocation.php';
 
 use Twiza\Solidarity\Domain\Offer\SupplyMode;
-use Twiza\Solidarity\Simulation\PolicyComparison;
-use Twiza\Solidarity\Simulation\Policy\DeficitRoundRobinPolicy;
-use Twiza\Solidarity\Simulation\Policy\LeastServedPolicy;
-use Twiza\Solidarity\Simulation\Policy\LexicographicSolidarityPolicy;
-use Twiza\Solidarity\Simulation\Policy\NaiveBestPerformancePolicy;
-use Twiza\Solidarity\Simulation\Policy\ValueDeficitPolicy;
-use Twiza\Solidarity\Simulation\ScenarioCatalogue;
-use Twiza\Solidarity\Simulation\SimulationGuard;
+use Twiza\Allocation\Simulation\PolicyComparison;
+use Twiza\Allocation\Simulation\Policy\DeficitRoundRobinPolicy;
+use Twiza\Allocation\Simulation\Policy\LeastServedPolicy;
+use Twiza\Allocation\Simulation\Policy\LexicographicSolidarityPolicy;
+use Twiza\Allocation\Simulation\Policy\NaiveBestPerformancePolicy;
+use Twiza\Allocation\Simulation\Policy\ValueDeficitPolicy;
+use Twiza\Allocation\Simulation\ScenarioCatalogue;
+use Twiza\Allocation\Simulation\SimulationGuard;
 
 $opts = getopt('', ['sellers::', 'demands::', 'seed::', 'regions::', 'explain::', 'scarce::']);
 $nSellers = (int) ($opts['sellers'] ?? 10);
@@ -65,8 +65,8 @@ for ($i = 0; $i < $nRegions; ++$i) {
     $regions[] = 'REGION-' . chr(65 + $i);
 }
 
-$state = new \Twiza\Solidarity\Simulation\Domain\SimulationState(
-    new \Twiza\Solidarity\Simulation\Domain\SimulationClock(0)
+$state = new \Twiza\Allocation\Simulation\Domain\SimulationState(
+    new \Twiza\Allocation\Simulation\Domain\SimulationClock(0)
 );
 $state->addProduct(ScenarioCatalogue::PRODUCT, true);
 

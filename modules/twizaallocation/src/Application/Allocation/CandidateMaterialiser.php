@@ -42,15 +42,15 @@
 
 declare(strict_types=1);
 
-namespace Twiza\Solidarity\Application\Allocation;
+namespace Twiza\Allocation\Application\Allocation;
 
-use Twiza\Solidarity\Domain\Allocation\CandidateReason;
-use Twiza\Solidarity\Domain\Allocation\CandidateSnapshot;
-use Twiza\Solidarity\Domain\Allocation\OpportunityInput;
+use Twiza\Allocation\Domain\Allocation\CandidateReason;
+use Twiza\Allocation\Domain\Allocation\CandidateSnapshot;
+use Twiza\Allocation\Domain\Allocation\OpportunityInput;
 use Twiza\Solidarity\Domain\Facts\FactWindow;
 use Twiza\Solidarity\Domain\Facts\MeasuredValue;
 use Twiza\Solidarity\Domain\Facts\MeasurementState;
-use Twiza\Solidarity\Domain\Allocation\Port\AllocationInputs;
+use Twiza\Allocation\Domain\Allocation\Port\AllocationInputs;
 
 final class CandidateMaterialiser
 {

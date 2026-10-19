@@ -36,6 +36,12 @@ function twiza_badges_dir(): string
     return dirname(__DIR__, 2) . '/twizabadges';
 }
 
+/** ADR-343 — the fair allocator is twizaallocation's; its topics read that module's files. */
+function twiza_allocation_dir(): string
+{
+    return dirname(__DIR__, 2) . '/twizaallocation';
+}
+
 use Twiza\Solidarity\Domain\Cooperative\CooperativeStatus;
 use Twiza\Solidarity\Domain\Cooperative\CooperativeValidator;
 use Twiza\Solidarity\Domain\Cooperative\ExternalLink;
@@ -831,11 +837,11 @@ $r->test('13. P1 contains no business behaviour', function (TestRunner $r) use (
            shippable without modifying PrestaShop core or the third-party
            workflow module. It renders a panel and blocks nothing. */
         [/* ADR-323's two product-save handlers left for twizatags (ADR-328). */
-            'hookActionOrderStatusPostUpdate', 'hookActionPresentProduct',
+            'hookActionPresentProduct',
             'hookActionPresentProductListing',
             'hookActionQuickOrderBeforeValidateOrder',
             /* ADR-343: the fair allocator's two ports. */
-            'hookActionTwizaAllocationEvidence', 'hookActionTwizaAllocationInputs',
+            'hookActionTwizaAllocationInputs',
             /* ADR-327: badges left for twizabadges; the provider answers for a partner. */
             'hookActionTwizaBadgesProviders',
             /* 1.75.0: the two questions other modules ask this one. */
@@ -1768,11 +1774,11 @@ $r->test('36. No P6 entity, hook or front-office output has appeared', function 
            shippable without modifying PrestaShop core or the third-party
            workflow module. It renders a panel and blocks nothing. */
         [/* ADR-323's two product-save handlers left for twizatags (ADR-328). */
-            'hookActionOrderStatusPostUpdate', 'hookActionPresentProduct',
+            'hookActionPresentProduct',
             'hookActionPresentProductListing',
             'hookActionQuickOrderBeforeValidateOrder',
             /* ADR-343: the fair allocator's two ports. */
-            'hookActionTwizaAllocationEvidence', 'hookActionTwizaAllocationInputs',
+            'hookActionTwizaAllocationInputs',
             /* ADR-327: badges left for twizabadges; the provider answers for a partner. */
             'hookActionTwizaBadgesProviders',
             /* 1.75.0: the two questions other modules ask this one. */
@@ -1913,7 +1919,8 @@ function p85_declared_hooks(): array
  is observational and inert while observation is OFF (ADR-228). */
     return ['actionValidateOrder', 'displayProductAdditionalInfo',
         'actionQuickOrderBeforeValidateOrder', 'displayCustomerAccount',
-        'actionOrderStatusPostUpdate',
+        /* P17-B's actionOrderStatusPostUpdate left with the observation for
+           twizaallocation (ADR-343). */
         'displayAdminOrderMainBottom',
 
         /* The public artisan directory, moved here when cooperativemaker was
@@ -1942,10 +1949,9 @@ function p85_declared_hooks(): array
         'actionTwizaPublicFigures',
 
         /* 1.77.0 (ADR-343). The fair allocator asks for partners, offers,
-           stock and assignments; the core asks the allocator for its
-           observation log. Both return an object and draw nothing. */
+           stock and assignments. It returns an object and draws nothing.
+           (twizaallocation answers actionTwizaAllocationEvidence since 1.78.0.) */
         'actionTwizaAllocationInputs',
-        'actionTwizaAllocationEvidence',
 
         /* ADR-323's two product-save hooks left with the main tags for
            twizatags (ADR-328). */
@@ -1989,12 +1995,15 @@ function p85_registers_only_declared_hooks(string $path, string $code): bool
  * it — the one that registered it then, and the one that let it go.
  * ADR-327: BADGE-1's listing priming left with the badges for twizabadges.
  * ADR-328: the two product-save hooks of tag inheritance left for twizatags.
+ * ADR-343: the observation's order-status hook and the evidence port left for
+ * twizaallocation.
  */
 function p85_retired_in_upgrade(string $fileName, string $hook): bool
 {
     return strpos($fileName, 'upgrade-') === 0
         && in_array($hook, ['actionProductSearchProviderRunQueryAfter',
-            'actionAfterUpdateProductFormHandler', 'actionAdminProductsControllerSaveAfter'], true);
+            'actionAfterUpdateProductFormHandler', 'actionAdminProductsControllerSaveAfter',
+            'actionOrderStatusPostUpdate', 'actionTwizaAllocationEvidence'], true);
 }
 
 /** Does this file declare only the three handlers P8.5 declared? */
@@ -2298,11 +2307,7 @@ function accepted_module_hooks(): array
     return [
         /* ADR-323's two product-save hooks left for twizatags (ADR-328). */
 
-        /* P17-B. Observational: it fills an outcome timestamp on a record the
-           shop already produced. It moves no stock, posts no movement and
-           triggers no sale — which is the invariant topic 585 still enforces,
-           now against a hook that exists rather than one that does not. */
-        'actionOrderStatusPostUpdate',
+        /* P17-B's actionOrderStatusPostUpdate is twizaallocation's (ADR-343). */
 
         /* The public artisan directory, moved here when cooperativemaker was
            retired. These two name the cooperative that publishes a product
@@ -2314,8 +2319,7 @@ function accepted_module_hooks(): array
 
 
         'actionQuickOrderBeforeValidateOrder',
-        /* ADR-343: the fair allocator's two ports. */
-        'actionTwizaAllocationEvidence',
+        /* ADR-343: the fair allocator asks this module (the evidence is its own to answer). */
         'actionTwizaAllocationInputs',
         /* ADR-327: badges left for twizabadges; the provider answers for a partner. */
         'actionTwizaBadgesProviders',
@@ -13933,11 +13937,11 @@ $r->test('361. P10 stays inside its boundaries', function (TestRunner $r) use ($
     $handled = array_values(array_unique($h[1]));
     sort($handled);
     $r->assertSame([/* ADR-323's two product-save handlers left for twizatags (ADR-328). */
-            'ActionOrderStatusPostUpdate', 'ActionPresentProduct',
+            'ActionPresentProduct',
             'ActionPresentProductListing',
             'ActionQuickOrderBeforeValidateOrder',
             /* ADR-343: the fair allocator's two ports. */
-            'ActionTwizaAllocationEvidence', 'ActionTwizaAllocationInputs',
+            'ActionTwizaAllocationInputs',
             /* ADR-327: badges left for twizabadges; the provider answers for a partner. */
             'ActionTwizaBadgesProviders',
             /* 1.75.0: the two questions other modules ask this one. */
@@ -13955,7 +13959,7 @@ $r->test('361. P10 stays inside its boundaries', function (TestRunner $r) use ($
        but it must not reach stock, a movement, a reservation or a sale. The
        assertion that mattered was never "no such hook" — it was "no status
        moves goods", and that is what is checked below. */
-    $statusHook = php_method_body($main, 'hookActionOrderStatusPostUpdate');
+    $statusHook = php_method_body((string) file_get_contents(twiza_allocation_dir() . '/twizaallocation.php'), 'hookActionOrderStatusPostUpdate');
     $r->assert($statusHook !== '', 'the P17-B order-status hook exists');
 
     foreach (['sale_out', 'StockRepository', 'ReservationService', 'stock_available',
@@ -20625,11 +20629,11 @@ function (TestRunner $r) use ($moduleDir) {
     sort($matches[1]);
     $r->assertSame(
         [/* ADR-323's two product-save handlers left for twizatags (ADR-328). */
-            'ActionOrderStatusPostUpdate', 'ActionPresentProduct',
+            'ActionPresentProduct',
             'ActionPresentProductListing',
             'ActionQuickOrderBeforeValidateOrder',
             /* ADR-343: the fair allocator's two ports. */
-            'ActionTwizaAllocationEvidence', 'ActionTwizaAllocationInputs',
+            'ActionTwizaAllocationInputs',
             /* ADR-327: badges left for twizabadges; the provider answers for a partner. */
             'ActionTwizaBadgesProviders',
             /* 1.75.0: the two questions other modules ask this one. */
@@ -24259,7 +24263,7 @@ function (TestRunner $r) use ($moduleDir) {
        │  The danger is not that the simulator is wrong. It is that       │
        │  something one day calls it with a real order.                   │
        └──────────────────────────────────────────────────────────────────┘ */
-    $G = \Twiza\Solidarity\Simulation\SimulationGuard::class;
+    $G = \Twiza\Allocation\Simulation\SimulationGuard::class;
     $r->assert(method_exists($G, 'assertAllowed'), 'the guard exists');
     $r->assert($G::isAllowedContext(), 'and permits the CLI, which is where tests run');
 
@@ -24307,7 +24311,7 @@ function (TestRunner $r) use ($moduleDir) {
     /* AND THE SIMULATION WRITES NOTHING. Not a table, not a fixture, not a row. */
     $writes = [];
 
-    foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator($moduleDir . '/src/Simulation')) as $file) {
+    foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator(twiza_allocation_dir() . '/src/Simulation')) as $file) {
         if (!$file->isFile() || $file->getExtension() !== 'php') {
             continue;
         }
@@ -24328,7 +24332,7 @@ function (TestRunner $r) use ($moduleDir) {
     /* NO WALL CLOCK. A policy that reads time() cannot be replayed. */
     $clocks = [];
 
-    foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator($moduleDir . '/src/Simulation')) as $file) {
+    foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator(twiza_allocation_dir() . '/src/Simulation')) as $file) {
         if (!$file->isFile() || $file->getExtension() !== 'php') {
             continue;
         }
@@ -24353,9 +24357,9 @@ function (TestRunner $r) use ($moduleDir) {
 
 $r->test('639. Eligibility is the PRODUCTION rule, and it is a filter not a term',
 function (TestRunner $r) {
-    $E = \Twiza\Solidarity\Simulation\Domain\SimEligibility::class;
+    $E = \Twiza\Allocation\Simulation\Domain\SimEligibility::class;
     $Canon = \Twiza\Solidarity\Domain\Offer\OfferSupplyEligibility::class;
-    $C = \Twiza\Solidarity\Simulation\ScenarioCatalogue::class;
+    $C = \Twiza\Allocation\Simulation\ScenarioCatalogue::class;
 
     /* THE ADAPTER DELEGATES. If production ever adds a ninth fact, the field
        lists stop agreeing and this fails — which is the point. */
@@ -24402,9 +24406,9 @@ function (TestRunner $r) {
 
 $r->test('640. SCENARIO B: an ineligible seller NEVER wins, however good it looks',
 function (TestRunner $r) {
-    $C = \Twiza\Solidarity\Simulation\ScenarioCatalogue::class;
-    $state = new \Twiza\Solidarity\Simulation\Domain\SimulationState(
-        new \Twiza\Solidarity\Simulation\Domain\SimulationClock(0));
+    $C = \Twiza\Allocation\Simulation\ScenarioCatalogue::class;
+    $state = new \Twiza\Allocation\Simulation\Domain\SimulationState(
+        new \Twiza\Allocation\Simulation\Domain\SimulationClock(0));
     $state->addProduct($C::PRODUCT, true);
 
     /* A seller that every fairness policy would adore: never allocated,
@@ -24426,12 +24430,12 @@ function (TestRunner $r) {
 
     $demands = $C::demandStream(40, 7, ['REGION-A'], [100.0]);
 
-    foreach ([new \Twiza\Solidarity\Simulation\Policy\LeastServedPolicy(),
-              new \Twiza\Solidarity\Simulation\Policy\ValueDeficitPolicy(),
-              new \Twiza\Solidarity\Simulation\Policy\DeficitRoundRobinPolicy(),
-              new \Twiza\Solidarity\Simulation\Policy\LexicographicSolidarityPolicy(),
-              new \Twiza\Solidarity\Simulation\Policy\NaiveBestPerformancePolicy()] as $policy) {
-        $engine = new \Twiza\Solidarity\Simulation\SimulationEngine('T640');
+    foreach ([new \Twiza\Allocation\Simulation\Policy\LeastServedPolicy(),
+              new \Twiza\Allocation\Simulation\Policy\ValueDeficitPolicy(),
+              new \Twiza\Allocation\Simulation\Policy\DeficitRoundRobinPolicy(),
+              new \Twiza\Allocation\Simulation\Policy\LexicographicSolidarityPolicy(),
+              new \Twiza\Allocation\Simulation\Policy\NaiveBestPerformancePolicy()] as $policy) {
+        $engine = new \Twiza\Allocation\Simulation\SimulationEngine('T640');
         $run = $engine->run($demands, $policy, $state->copy());
 
         $r->assertSame(0, $run['eligibility_violations'],
@@ -24460,8 +24464,8 @@ function (TestRunner $r) {
 
 $r->test('641. Determinism and policy isolation — the two things that make a comparison valid',
 function (TestRunner $r) {
-    $C = \Twiza\Solidarity\Simulation\ScenarioCatalogue::class;
-    $P = \Twiza\Solidarity\Simulation\PolicyComparison::class;
+    $C = \Twiza\Allocation\Simulation\ScenarioCatalogue::class;
+    $P = \Twiza\Allocation\Simulation\PolicyComparison::class;
 
     $build = static function () use ($C) {
         $state = $C::uniformWorld(6);
@@ -24474,10 +24478,10 @@ function (TestRunner $r) {
     $demands = $C::demandStream(60, 4242, ['REGION-A', 'REGION-B'], [100.0, 900.0]);
     $policies = static function () {
         return [
-            new \Twiza\Solidarity\Simulation\Policy\LeastServedPolicy(),
-            new \Twiza\Solidarity\Simulation\Policy\ValueDeficitPolicy(),
-            new \Twiza\Solidarity\Simulation\Policy\DeficitRoundRobinPolicy(),
-            new \Twiza\Solidarity\Simulation\Policy\LexicographicSolidarityPolicy(),
+            new \Twiza\Allocation\Simulation\Policy\LeastServedPolicy(),
+            new \Twiza\Allocation\Simulation\Policy\ValueDeficitPolicy(),
+            new \Twiza\Allocation\Simulation\Policy\DeficitRoundRobinPolicy(),
+            new \Twiza\Allocation\Simulation\Policy\LexicographicSolidarityPolicy(),
         ];
     };
 
@@ -24536,10 +24540,10 @@ function (TestRunner $r) {
         'mutating a clone leaves the baseline untouched');
 
     /* ── POLICY-LOCAL MEMORY MUST NOT LEAK BETWEEN RUNS. ── */
-    $drr = new \Twiza\Solidarity\Simulation\Policy\DeficitRoundRobinPolicy();
-    $engine1 = new \Twiza\Solidarity\Simulation\SimulationEngine('T641c');
+    $drr = new \Twiza\Allocation\Simulation\Policy\DeficitRoundRobinPolicy();
+    $engine1 = new \Twiza\Allocation\Simulation\SimulationEngine('T641c');
     $run1 = $engine1->run($demands, $drr, $build());
-    $engine2 = new \Twiza\Solidarity\Simulation\SimulationEngine('T641c');
+    $engine2 = new \Twiza\Allocation\Simulation\SimulationEngine('T641c');
     $run2 = $engine2->run($demands, $drr, $build());
 
     $s1 = [];
@@ -24558,7 +24562,7 @@ function (TestRunner $r) {
 
 $r->test('642. Capacity, stock, and the wall between them (ADR-091)',
 function (TestRunner $r) {
-    $C = \Twiza\Solidarity\Simulation\ScenarioCatalogue::class;
+    $C = \Twiza\Allocation\Simulation\ScenarioCatalogue::class;
     $M = \Twiza\Solidarity\Domain\Offer\SupplyMode::class;
 
     /* MADE-TO-ORDER IS NOT STOCK. An offer with capacity and zero stock can
@@ -24586,8 +24590,8 @@ function (TestRunner $r) {
 
     /* SCENARIO Q — SATURATION. The fairness-favoured seller runs out and the
        engine must move on rather than over-allocate. */
-    $state = new \Twiza\Solidarity\Simulation\Domain\SimulationState(
-        new \Twiza\Solidarity\Simulation\Domain\SimulationClock(0));
+    $state = new \Twiza\Allocation\Simulation\Domain\SimulationState(
+        new \Twiza\Allocation\Simulation\Domain\SimulationClock(0));
     $state->addProduct($C::PRODUCT, true);
 
     $small = $C::approvedSeller('SIM-SELLER-01', 'REGION-A');
@@ -24601,8 +24605,8 @@ function (TestRunner $r) {
     $state->addOffer($C::approvedOffer('SIM-SELLER-02', $M::CONSIGNMENT, 100, 0));
 
     $demands = $C::demandStream(20, 11, ['REGION-A'], [100.0]);
-    $engine = new \Twiza\Solidarity\Simulation\SimulationEngine('T642');
-    $run = $engine->run($demands, new \Twiza\Solidarity\Simulation\Policy\LeastServedPolicy(), $state);
+    $engine = new \Twiza\Allocation\Simulation\SimulationEngine('T642');
+    $run = $engine->run($demands, new \Twiza\Allocation\Simulation\Policy\LeastServedPolicy(), $state);
 
     $r->assertSame(0, $run['capacity_violations'], 'no capacity violation, ever');
 
@@ -24632,7 +24636,7 @@ function (TestRunner $r) {
 
 $r->test('643. Cold start, starvation, locality and ties — the solidarity behaviours',
 function (TestRunner $r) {
-    $C = \Twiza\Solidarity\Simulation\ScenarioCatalogue::class;
+    $C = \Twiza\Allocation\Simulation\ScenarioCatalogue::class;
 
     /* ── SCENARIO D/O — a seller with no history, against an incumbent. ── */
     $state = $C::uniformWorld(3);
@@ -24644,18 +24648,18 @@ function (TestRunner $r) {
 
     $demands = $C::demandStream(30, 99, ['REGION-A'], [100.0]);
 
-    foreach ([new \Twiza\Solidarity\Simulation\Policy\LeastServedPolicy(),
-              new \Twiza\Solidarity\Simulation\Policy\ValueDeficitPolicy(),
-              new \Twiza\Solidarity\Simulation\Policy\LexicographicSolidarityPolicy()] as $policy) {
-        $engine = new \Twiza\Solidarity\Simulation\SimulationEngine('T643');
+    foreach ([new \Twiza\Allocation\Simulation\Policy\LeastServedPolicy(),
+              new \Twiza\Allocation\Simulation\Policy\ValueDeficitPolicy(),
+              new \Twiza\Allocation\Simulation\Policy\LexicographicSolidarityPolicy()] as $policy) {
+        $engine = new \Twiza\Allocation\Simulation\SimulationEngine('T643');
         $run = $engine->run($demands, $policy, $state->copy());
         $r->assertSame('SIM-SELLER-03', $run['decisions'][0]->selectedSeller,
             $policy->id() . ' gives the very first opportunity to the seller with none');
     }
 
     /* THE CONTROL DOES NOT. That is the finding, not a defect. */
-    $engine = new \Twiza\Solidarity\Simulation\SimulationEngine('T643c');
-    $ctrl = $engine->run($demands, new \Twiza\Solidarity\Simulation\Policy\NaiveBestPerformancePolicy(), $state->copy());
+    $engine = new \Twiza\Allocation\Simulation\SimulationEngine('T643c');
+    $ctrl = $engine->run($demands, new \Twiza\Allocation\Simulation\Policy\NaiveBestPerformancePolicy(), $state->copy());
     $newcomerWins = 0;
 
     foreach ($ctrl['decisions'] as $d) {
@@ -24668,14 +24672,14 @@ function (TestRunner $r) {
         'while the performance-only control never reaches the newcomer at all');
 
     /* ── SCENARIO N — STARVATION IS DETECTED, not assumed away. ── */
-    $metrics = \Twiza\Solidarity\Simulation\SimulationMetrics::compute(
+    $metrics = \Twiza\Allocation\Simulation\SimulationMetrics::compute(
         $ctrl['decisions'], $state->copy(), $state);
     $r->assert($metrics['starvation'], 'the control starves somebody, and the metric says so');
 
-    $fair = new \Twiza\Solidarity\Simulation\SimulationEngine('T643f');
+    $fair = new \Twiza\Allocation\Simulation\SimulationEngine('T643f');
     $fairState = $state->copy();
-    $fairRun = $fair->run($demands, new \Twiza\Solidarity\Simulation\Policy\LeastServedPolicy(), $fairState);
-    $fairMetrics = \Twiza\Solidarity\Simulation\SimulationMetrics::compute(
+    $fairRun = $fair->run($demands, new \Twiza\Allocation\Simulation\Policy\LeastServedPolicy(), $fairState);
+    $fairMetrics = \Twiza\Allocation\Simulation\SimulationMetrics::compute(
         $fairRun['decisions'], $fairState, $state);
     $r->assert(!$fairMetrics['starvation'], 'and least-served starves nobody');
     $r->assertSame(0, $fairMetrics['zero_opportunity_sellers'], 'zero sellers left with nothing');
@@ -24685,17 +24689,17 @@ function (TestRunner $r) {
     $geo->seller('SIM-SELLER-02')->region = 'REGION-B';
     $localDemands = $C::demandStream(20, 5, ['REGION-B'], [100.0]);
 
-    $withLocality = new \Twiza\Solidarity\Simulation\SimulationEngine('T643l');
+    $withLocality = new \Twiza\Allocation\Simulation\SimulationEngine('T643l');
     $runL = $withLocality->run($localDemands,
-        new \Twiza\Solidarity\Simulation\Policy\LexicographicSolidarityPolicy(0.5, 0.1, 0.1, null, true),
+        new \Twiza\Allocation\Simulation\Policy\LexicographicSolidarityPolicy(0.5, 0.1, 0.1, null, true),
         $geo->copy());
-    $mL = \Twiza\Solidarity\Simulation\SimulationMetrics::compute($runL['decisions'], $geo->copy(), $geo);
+    $mL = \Twiza\Allocation\Simulation\SimulationMetrics::compute($runL['decisions'], $geo->copy(), $geo);
 
-    $without = new \Twiza\Solidarity\Simulation\SimulationEngine('T643n');
+    $without = new \Twiza\Allocation\Simulation\SimulationEngine('T643n');
     $runN = $without->run($localDemands,
-        new \Twiza\Solidarity\Simulation\Policy\LexicographicSolidarityPolicy(0.5, 0.1, 0.1, null, false),
+        new \Twiza\Allocation\Simulation\Policy\LexicographicSolidarityPolicy(0.5, 0.1, 0.1, null, false),
         $geo->copy());
-    $mN = \Twiza\Solidarity\Simulation\SimulationMetrics::compute($runN['decisions'], $geo->copy(), $geo);
+    $mN = \Twiza\Allocation\Simulation\SimulationMetrics::compute($runN['decisions'], $geo->copy(), $geo);
 
     $r->assert($mL['local_allocation_ratio'] > $mN['local_allocation_ratio'],
         'switching the locality tier on raises the local ratio ('
@@ -24704,8 +24708,8 @@ function (TestRunner $r) {
     /* ── SCENARIO M — AN EXACT TIE RESOLVES DETERMINISTICALLY AND SAYS SO. ── */
     $tied = $C::uniformWorld(3);
     $tieDemands = $C::demandStream(1, 1, ['REGION-A'], [100.0]);
-    $tieEngine = new \Twiza\Solidarity\Simulation\SimulationEngine('T643t');
-    $tieRun = $tieEngine->run($tieDemands, new \Twiza\Solidarity\Simulation\Policy\LeastServedPolicy(), $tied->copy());
+    $tieEngine = new \Twiza\Allocation\Simulation\SimulationEngine('T643t');
+    $tieRun = $tieEngine->run($tieDemands, new \Twiza\Allocation\Simulation\Policy\LeastServedPolicy(), $tied->copy());
     $d = $tieRun['decisions'][0];
     $r->assertSame('SIM-SELLER-01', $d->selectedSeller, 'a three-way tie goes to the lowest id');
     $r->assertSame('lowest_seller_id', $d->tieBreakReason, 'and the record says WHY it was a tie-break');
@@ -24713,7 +24717,7 @@ function (TestRunner $r) {
 
 $r->test('644. Opportunity fairness and VALUE fairness are different numbers',
 function (TestRunner $r) {
-    $M = \Twiza\Solidarity\Simulation\SimulationMetrics::class;
+    $M = \Twiza\Allocation\Simulation\SimulationMetrics::class;
 
     /* Jain: bounded 1/n … 1, and DEFINED at the small n TWIZA actually has —
        which is why it carries the comparison and Gini does not. */
@@ -24729,18 +24733,18 @@ function (TestRunner $r) {
     /* ── SCENARIO E/F — COUNT AND VALUE DIVERGE, and a policy can be good at
           one while being bad at the other. This is the tension the owner
           asked to see EXPOSED rather than averaged away. ── */
-    $C = \Twiza\Solidarity\Simulation\ScenarioCatalogue::class;
+    $C = \Twiza\Allocation\Simulation\ScenarioCatalogue::class;
     $state = $C::uniformWorld(4);
     $demands = $C::demandStream(80, 31337, ['REGION-A'], [50.0, 50.0, 50.0, 4000.0]);
 
-    $byCount = new \Twiza\Solidarity\Simulation\SimulationEngine('T644a');
+    $byCount = new \Twiza\Allocation\Simulation\SimulationEngine('T644a');
     $sc = $state->copy();
-    $runC = $byCount->run($demands, new \Twiza\Solidarity\Simulation\Policy\LeastServedPolicy(), $sc);
+    $runC = $byCount->run($demands, new \Twiza\Allocation\Simulation\Policy\LeastServedPolicy(), $sc);
     $mc = $M::compute($runC['decisions'], $sc, $state);
 
-    $byValue = new \Twiza\Solidarity\Simulation\SimulationEngine('T644b');
+    $byValue = new \Twiza\Allocation\Simulation\SimulationEngine('T644b');
     $sv = $state->copy();
-    $runV = $byValue->run($demands, new \Twiza\Solidarity\Simulation\Policy\ValueDeficitPolicy(null, true), $sv);
+    $runV = $byValue->run($demands, new \Twiza\Allocation\Simulation\Policy\ValueDeficitPolicy(null, true), $sv);
     $mv = $M::compute($runV['decisions'], $sv, $state);
 
     $r->assert($mc['jain_opportunity'] >= $mv['jain_opportunity'],
@@ -24756,7 +24760,7 @@ function (TestRunner $r) {
 
 $r->test('645. Every decision explains itself, including the ones nobody won',
 function (TestRunner $r) {
-    $C = \Twiza\Solidarity\Simulation\ScenarioCatalogue::class;
+    $C = \Twiza\Allocation\Simulation\ScenarioCatalogue::class;
     $state = $C::uniformWorld(3);
 
     /* One eligible, one not verified, one with a suspended offer — so a
@@ -24770,8 +24774,8 @@ function (TestRunner $r) {
     }
 
     $demands = $C::demandStream(1, 3, ['REGION-A'], [250.0]);
-    $engine = new \Twiza\Solidarity\Simulation\SimulationEngine('T645');
-    $policy = new \Twiza\Solidarity\Simulation\Policy\LexicographicSolidarityPolicy();
+    $engine = new \Twiza\Allocation\Simulation\SimulationEngine('T645');
+    $policy = new \Twiza\Allocation\Simulation\Policy\LexicographicSolidarityPolicy();
     $run = $engine->run($demands, $policy, $state);
     $d = $run['decisions'][0];
 
@@ -24809,7 +24813,7 @@ function (TestRunner $r) {
     /* AND WHEN NOBODY CAN SERVE, THAT IS ALSO EXPLAINED. */
     $none = $C::uniformWorld(1);
     $none->seller('SIM-SELLER-01')->active = 0;
-    $e2 = new \Twiza\Solidarity\Simulation\SimulationEngine('T645b');
+    $e2 = new \Twiza\Allocation\Simulation\SimulationEngine('T645b');
     $run2 = $e2->run($demands, $policy, $none);
     $d2 = $run2['decisions'][0];
     $r->assertSame(null, $d2->selectedSeller, 'no seller was chosen');
@@ -24827,7 +24831,7 @@ function (TestRunner $r) {
        │  the lexicographic tie-break was neutralised. Each was invisible  │
        │  because the FIXTURE never distinguished the two branches.        │
        └──────────────────────────────────────────────────────────────────┘ */
-    $C = \Twiza\Solidarity\Simulation\ScenarioCatalogue::class;
+    $C = \Twiza\Allocation\Simulation\ScenarioCatalogue::class;
     $M = \Twiza\Solidarity\Domain\Offer\SupplyMode::class;
 
     /* ── M3. ADR-091, ISOLATED. A made-to-order offer that ALSO carries
@@ -24858,8 +24862,8 @@ function (TestRunner $r) {
           region — differing only in whether they have ever been allocated.
           Earlier the newcomer also had the largest deficit, so deleting the
           tier changed no outcome. ── */
-    $state = new \Twiza\Solidarity\Simulation\Domain\SimulationState(
-        new \Twiza\Solidarity\Simulation\Domain\SimulationClock(0));
+    $state = new \Twiza\Allocation\Simulation\Domain\SimulationState(
+        new \Twiza\Allocation\Simulation\Domain\SimulationClock(0));
     $state->addProduct($C::PRODUCT, true);
 
     $veteran = $C::approvedSeller('SIM-SELLER-01', 'REGION-A');
@@ -24883,16 +24887,16 @@ function (TestRunner $r) {
     /* Seller 01 sorts first on id, so if the newcomer tier is gone the
        tie-break hands it to 01. Only the newcomer tier can produce 02. */
     $one = $C::demandStream(1, 2, ['REGION-A'], [100.0]);
-    $engine = new \Twiza\Solidarity\Simulation\SimulationEngine('T646');
-    $run = $engine->run($one, new \Twiza\Solidarity\Simulation\Policy\LexicographicSolidarityPolicy(), $state->copy());
+    $engine = new \Twiza\Allocation\Simulation\SimulationEngine('T646');
+    $run = $engine->run($one, new \Twiza\Allocation\Simulation\Policy\LexicographicSolidarityPolicy(), $state->copy());
     $r->assertSame('SIM-SELLER-02', $run['decisions'][0]->selectedSeller,
         'the newcomer wins on the newcomer tier ALONE, against the lower id');
 
     /* ── M8. THE LEXICOGRAPHIC TIE-BREAK, ISOLATED. Three sellers identical
           in every tier. `usort` is not stable, so without the final strcmp
           the winner is an implementation detail. ── */
-    $tied = new \Twiza\Solidarity\Simulation\Domain\SimulationState(
-        new \Twiza\Solidarity\Simulation\Domain\SimulationClock(0));
+    $tied = new \Twiza\Allocation\Simulation\Domain\SimulationState(
+        new \Twiza\Allocation\Simulation\Domain\SimulationClock(0));
     $tied->addProduct($C::PRODUCT, true);
 
     foreach (['SIM-SELLER-07', 'SIM-SELLER-03', 'SIM-SELLER-05'] as $id) {
@@ -24902,8 +24906,8 @@ function (TestRunner $r) {
         $tied->addOffer($C::approvedOffer($id));
     }
 
-    $e2 = new \Twiza\Solidarity\Simulation\SimulationEngine('T646b');
-    $run2 = $e2->run($one, new \Twiza\Solidarity\Simulation\Policy\LexicographicSolidarityPolicy(), $tied->copy());
+    $e2 = new \Twiza\Allocation\Simulation\SimulationEngine('T646b');
+    $run2 = $e2->run($one, new \Twiza\Allocation\Simulation\Policy\LexicographicSolidarityPolicy(), $tied->copy());
     $d = $run2['decisions'][0];
     $r->assertSame('SIM-SELLER-03', $d->selectedSeller,
         'a total tie goes to the lowest id, whatever order the sellers were added in');
@@ -24911,8 +24915,8 @@ function (TestRunner $r) {
 
     /* Repeat with the SAME sellers added in a different order: a stable
        answer here is what "deterministic" actually means. */
-    $tied2 = new \Twiza\Solidarity\Simulation\Domain\SimulationState(
-        new \Twiza\Solidarity\Simulation\Domain\SimulationClock(0));
+    $tied2 = new \Twiza\Allocation\Simulation\Domain\SimulationState(
+        new \Twiza\Allocation\Simulation\Domain\SimulationClock(0));
     $tied2->addProduct($C::PRODUCT, true);
 
     foreach (['SIM-SELLER-05', 'SIM-SELLER-07', 'SIM-SELLER-03'] as $id) {
@@ -24922,8 +24926,8 @@ function (TestRunner $r) {
         $tied2->addOffer($C::approvedOffer($id));
     }
 
-    $e3 = new \Twiza\Solidarity\Simulation\SimulationEngine('T646c');
-    $run3 = $e3->run($one, new \Twiza\Solidarity\Simulation\Policy\LexicographicSolidarityPolicy(), $tied2->copy());
+    $e3 = new \Twiza\Allocation\Simulation\SimulationEngine('T646c');
+    $run3 = $e3->run($one, new \Twiza\Allocation\Simulation\Policy\LexicographicSolidarityPolicy(), $tied2->copy());
     $r->assertSame('SIM-SELLER-03', $run3['decisions'][0]->selectedSeller,
         'insertion order changes nothing — the comparator is total');
 });
@@ -24937,7 +24941,7 @@ function (TestRunner $r) use ($moduleDir) {
        │  IT. Nobody was chosen, and no column, method or mode says       │
        │  otherwise (ADR-226).                                            │
        └──────────────────────────────────────────────────────────────────┘ */
-    $M = \Twiza\Solidarity\Domain\Allocation\ObservationMode::class;
+    $M = \Twiza\Allocation\Domain\Allocation\ObservationMode::class;
 
     $r->assertSame(['off', 'observe'], $M::all(), 'two modes, and neither allocates');
     $r->assertSame($M::OFF, $M::normalise('automatic'), 'an unknown mode falls back to OFF');
@@ -24951,7 +24955,8 @@ function (TestRunner $r) use ($moduleDir) {
         'there is NO mode in which this module chooses a seller for a real order');
 
     /* No column anywhere in the three tables implies an assignment. */
-    $sql = strip_sql_comments((string) file_get_contents($moduleDir . '/sql/install.sql'));
+    /* ADR-343 — the observation tables are twizaallocation's. */
+    $sql = strip_sql_comments((string) file_get_contents(twiza_allocation_dir() . '/sql/install.sql'));
     $block = substr($sql, (int) strpos($sql, 'ts_allocation_opportunity'));
 
     foreach (['`assigned_seller', '`assigned_id_ts_cooperative', '`selected_seller',
@@ -24967,7 +24972,7 @@ function (TestRunner $r) use ($moduleDir) {
 
     /* And the repository has no method that records a decision. */
     $repo = strip_php_comments((string) file_get_contents(
-        $moduleDir . '/src/Infrastructure/Persistence/AllocationOpportunityRepository.php'));
+        twiza_allocation_dir() . '/src/Infrastructure/Persistence/AllocationOpportunityRepository.php'));
 
     foreach (['function assign', 'function select', 'function allocate', 'function decide',
               'function delete', 'function save'] as $forbidden) {
@@ -24979,7 +24984,7 @@ function (TestRunner $r) use ($moduleDir) {
 $r->test('648. The observer reuses the canonical rule and records every exclusion',
 function (TestRunner $r) use ($moduleDir) {
     $observer = strip_php_comments((string) file_get_contents(
-        $moduleDir . '/src/Application/Allocation/AllocationOpportunityObserver.php'));
+        twiza_allocation_dir() . '/src/Application/Allocation/AllocationOpportunityObserver.php'));
 
     /* CANONICAL ELIGIBILITY, NOT A COPY (ADR-212). */
     $r->assert(strpos($observer, 'OfferSupplyEligibility::decide(') !== false,
@@ -25012,7 +25017,8 @@ function (TestRunner $r) use ($moduleDir) {
     }
 
     /* NO PII. The opportunity is a research record, not a second customer table. */
-    $sql = strip_sql_comments((string) file_get_contents($moduleDir . '/sql/install.sql'));
+    /* ADR-343 — the observation tables are twizaallocation's. */
+    $sql = strip_sql_comments((string) file_get_contents(twiza_allocation_dir() . '/sql/install.sql'));
     $block = substr($sql, (int) strpos($sql, 'ts_allocation_opportunity'));
     $block = substr($block, 0, (int) strpos($block, 'ts_allocation_candidate'));
 
@@ -25028,19 +25034,22 @@ function (TestRunner $r) use ($moduleDir) {
     /* ┌──────────────────────────────────────────────────────────────────┐
        │  A RESEARCH RECORD IS NOT WORTH ONE BROKEN ORDER (ADR-228).      │
        └──────────────────────────────────────────────────────────────────┘ */
-    $main = strip_php_comments((string) file_get_contents($moduleDir . '/twizasolidarity.php'));
+    /* ADR-343 — the observation is twizaallocation's own validate hook. It
+       sees every order, in its OWN try/catch, and it runs BEFORE
+       twizasolidarity's, which reserves stock the observer measures. */
+    $main = strip_php_comments((string) file_get_contents(twiza_allocation_dir() . '/twizaallocation.php'));
     $hook = php_method_body($main, 'hookActionValidateOrder');
-
-    /* The observation runs FIRST, in its OWN try/catch, before the branch
-       that returns for an ordinary order — otherwise it would never see the
-       99% of orders that carry no TWIZA token. */
     $obsAt = strpos($hook, 'AllocationOpportunityObserver');
-    $returnAt = strpos($hook, 'return;');
-    $r->assert($obsAt !== false, 'the validate hook observes');
-    $r->assert($obsAt < $returnAt, 'and does so BEFORE the early return for ordinary orders');
+    $r->assert($obsAt !== false && strpos($hook, 'catch (\Throwable') > $obsAt, 'the validate hook observes');
+    $r->assert(strpos($hook, 'return') === false && strpos($main, '&& $this->orderHooks()') !== false
+        && strpos(php_method_body($main, 'orderHooks'), '$this->updatePosition($idHook, false, $corePosition)') !== false,
+        'and it observes every order, positioned before twizasolidarity on the hook');
+    $core = strip_php_comments((string) file_get_contents($moduleDir . '/twizasolidarity.php'));
+    $r->assert(strpos(php_method_body($core, 'hookActionValidateOrder'), 'AllocationOpportunityObserver') === false,
+        'and twizasolidarity no longer observes it itself');
 
     foreach (['AllocationOpportunityObserver', 'AllocationOutcomeObserver'] as $class) {
-        $file = $moduleDir . '/src/Application/Allocation/' . $class . '.php';
+        $file = twiza_allocation_dir() . '/src/Application/Allocation/' . $class . '.php';
         $code = strip_php_comments((string) file_get_contents($file));
 
         /* NO OPERATIONAL WRITE. Not stock, not orders, not reservations.
@@ -25086,7 +25095,7 @@ function (TestRunner $r) use ($moduleDir) {
        other assertion in this suite. */
     foreach (['AllocationOpportunityObserver', 'AllocationOutcomeObserver'] as $class) {
         $code = strip_php_comments((string) file_get_contents(
-            $moduleDir . '/src/Application/Allocation/' . $class . '.php'));
+            twiza_allocation_dir() . '/src/Application/Allocation/' . $class . '.php'));
 
         foreach (['firstname', 'lastname', '`email`', '`phone`', 'phone_mobile',
                   'address1', 'address2', '`city`', 'dni', 'vat_number'] as $pii) {
@@ -25096,7 +25105,7 @@ function (TestRunner $r) use ($moduleDir) {
     }
 
     /* The status hook is wrapped too. */
-    $statusHook = php_method_body($main, 'hookActionOrderStatusPostUpdate');
+    $statusHook = php_method_body((string) file_get_contents(twiza_allocation_dir() . '/twizaallocation.php'), 'hookActionOrderStatusPostUpdate');
     $r->assert(strpos($statusHook, 'catch (\Throwable') !== false,
         'the order-status hook cannot fail an order state change');
 });
@@ -25260,8 +25269,8 @@ function (TestRunner $r) {
        │  looking exactly right. The same lesson as topics 620, 624, 636  │
        │  and 637, arriving once more.                                    │
        └──────────────────────────────────────────────────────────────────┘ */
-    $Obs = \Twiza\Solidarity\Application\Allocation\AllocationOpportunityObserver::class;
-    $Repo = \Twiza\Solidarity\Infrastructure\Persistence\AllocationOpportunityRepository::class;
+    $Obs = \Twiza\Allocation\Application\Allocation\AllocationOpportunityObserver::class;
+    $Repo = \Twiza\Allocation\Infrastructure\Persistence\AllocationOpportunityRepository::class;
     $Canon = \Twiza\Solidarity\Domain\Offer\OfferSupplyEligibility::class;
 
     /* One approved+verified offer and one whose cooperative is unverified. */
@@ -25356,7 +25365,7 @@ function (TestRunner $r) {
     }
 
     /* M5 — NO CLASS IN THE ALLOCATION NAMESPACE CAN BE ASKED TO ASSIGN. */
-    foreach ([$Obs, \Twiza\Solidarity\Application\Allocation\AllocationOutcomeObserver::class, $Repo] as $class) {
+    foreach ([$Obs, \Twiza\Allocation\Application\Allocation\AllocationOutcomeObserver::class, $Repo] as $class) {
         foreach (get_class_methods($class) as $method) {
             $r->assert(preg_match('/^(assign|allocate|select|choose|decide)/i', $method) !== 1,
                 $class . ' has no method named ' . $method);
@@ -25369,7 +25378,7 @@ function (TestRunner $r) {
     foreach (['AllocationOpportunityObserver' => ['observeOrder', 'observeLine'],
               'AllocationOutcomeObserver' => ['observeStateChange']] as $class => $methods) {
         $code = strip_php_comments((string) file_get_contents(
-            $moduleDir . '/src/Application/Allocation/' . $class . '.php'));
+            twiza_allocation_dir() . '/src/Application/Allocation/' . $class . '.php'));
 
         foreach ($methods as $method) {
             $body = php_method_body($code, $method);
@@ -25386,10 +25395,10 @@ function (TestRunner $r) {
           configuration key and restoring it is the only way to prove that a
           switched-off observer writes nothing, because the guard is a
           runtime read rather than a shape. ── */
-    $key = \Twiza\Solidarity\Application\Allocation\AllocationOpportunityObserver::CFG_MODE;
+    $key = \Twiza\Allocation\Application\Allocation\AllocationOpportunityObserver::CFG_MODE;
     $restore = \Configuration::get($key);
 
-    \Configuration::updateValue($key, \Twiza\Solidarity\Domain\Allocation\ObservationMode::OFF);
+    \Configuration::updateValue($key, \Twiza\Allocation\Domain\Allocation\ObservationMode::OFF);
     $offDb = new P17BScriptedDb($offers);
     $offDb->orderLines = [['id_order_detail' => 1, 'product_id' => 1253, 'product_attribute_id' => 0,
         'product_quantity' => 1, 'total_price_tax_excl' => '10.000000']];
@@ -25400,14 +25409,14 @@ function (TestRunner $r) {
     $r->assertSame([], $offDb->written, 'and NOT ONE ROW reached the database');
 
     /* ── M11 / M15 — WHAT ACTUALLY REACHES THE HEADER ROW. ── */
-    \Configuration::updateValue($key, \Twiza\Solidarity\Domain\Allocation\ObservationMode::OBSERVE);
+    \Configuration::updateValue($key, \Twiza\Allocation\Domain\Allocation\ObservationMode::OBSERVE);
     $onDb = new P17BScriptedDb([]);
     /* order line, then geography, then the offers, then prior counts. */
     $onDb->rows = $offers;
     $onDb->orderLines = [['id_order_detail' => 5501, 'product_id' => 1253,
         'product_attribute_id' => 0, 'product_quantity' => 1, 'total_price_tax_excl' => '100.000000']];
     (new $Obs($onDb, null, null, null, null, new \Twiza\Solidarity\Infrastructure\Allocation\CoreAllocationInputs($onDb)))->observeOrder(1406);
-    $headers = $onDb->writesTo(\Twiza\Solidarity\Infrastructure\Persistence\AllocationOpportunityRepository::TABLE);
+    $headers = $onDb->writesTo(\Twiza\Allocation\Infrastructure\Persistence\AllocationOpportunityRepository::TABLE);
 
     $r->assert($headers !== [], 'an enabled observer writes a header');
     $header = $headers[0];
@@ -25423,7 +25432,7 @@ function (TestRunner $r) {
     $r->assertSame('observe', $header['observation_mode'],
         'and the mode it was written under, so a row can never claim it was written while off');
 
-    \Configuration::updateValue($key, $restore === false ? \Twiza\Solidarity\Domain\Allocation\ObservationMode::OFF : $restore);
+    \Configuration::updateValue($key, $restore === false ? \Twiza\Allocation\Domain\Allocation\ObservationMode::OFF : $restore);
 
     /* ── M12 — THE OUTCOME IS WRITE-ONCE, and the `IS NULL` is what makes it
           so. A second confirmation must not be able to move the first
@@ -25431,7 +25440,7 @@ function (TestRunner $r) {
     $outDb = new P17BScriptedDb([]);
     $outDb->opportunities = [['id_ts_allocation_opportunity' => 9, 'stage' => 'demand_seen']];
     $outRepo = new $Repo($outDb);
-    $outRepo->recordOutcome(1406, \Twiza\Solidarity\Domain\Allocation\ObservationStage::DEMAND_CONFIRMED, 2);
+    $outRepo->recordOutcome(1406, \Twiza\Allocation\Domain\Allocation\ObservationStage::DEMAND_CONFIRMED, 2);
 
     $updates = array_values(array_filter($outDb->seen,
         static function ($sql) { return stripos($sql, 'UPDATE') === 0 || stripos($sql, 'UPDATE') !== false; }));
@@ -25446,7 +25455,7 @@ function (TestRunner $r) {
     $r->assert($found, 'the outcome UPDATE carries `IS NULL`, so it can fill but never rewrite');
 
     /* ── M13 — AN IMPOSSIBLE STAGE SEQUENCE IS REFUSED. ── */
-    $S = \Twiza\Solidarity\Domain\Allocation\ObservationStage::class;
+    $S = \Twiza\Allocation\Domain\Allocation\ObservationStage::class;
     $r->assert($S::canFollow($S::DEMAND_SEEN, $S::DEMAND_CONFIRMED), 'seen → confirmed is possible');
     $r->assert($S::canFollow($S::DEMAND_CONFIRMED, $S::DEMAND_DELIVERED), 'confirmed → delivered is possible');
     $r->assert($S::canFollow($S::DEMAND_CONFIRMED, $S::DEMAND_CANCELLED),
@@ -26215,7 +26224,7 @@ function (TestRunner $r) {
         'and a city with no region behind it is dropped too — no half-answers');
 
     /* ── §18 — the same-region fact, which is a FACT and not a ranking. ── */
-    $Fact = \Twiza\Solidarity\Domain\Allocation\LocalityFact::class;
+    $Fact = \Twiza\Allocation\Domain\Allocation\LocalityFact::class;
     $r->assertSame($Fact::SAME_REGION, $Fact::compare(4, 4), 'same region');
     $r->assertSame($Fact::DIFFERENT_REGION, $Fact::compare(4, 6), 'different region');
     $r->assertSame($Fact::CUSTOMER_UNRESOLVED, $Fact::compare(null, 6), 'customer unknown');
@@ -26236,8 +26245,8 @@ function (TestRunner $r) {
 
 $r->test('659. Behaviour: the observer records locality, and never depends on it',
 function (TestRunner $r) {
-    $Obs = \Twiza\Solidarity\Application\Allocation\AllocationOpportunityObserver::class;
-    $Repo = \Twiza\Solidarity\Infrastructure\Persistence\AllocationOpportunityRepository::class;
+    $Obs = \Twiza\Allocation\Application\Allocation\AllocationOpportunityObserver::class;
+    $Repo = \Twiza\Allocation\Infrastructure\Persistence\AllocationOpportunityRepository::class;
     $Res = \Twiza\Universe\Geography\Application\CustomerLocalityResolver::class;
 
     $offers = [
@@ -26305,7 +26314,7 @@ function (TestRunner $r) {
 
     /* The candidate row is where the two sides meet, and the seller is in
        region 6 too — so the FACT is same_region, and it is only a fact. */
-    $candidates = $resolvedDb->writesTo(\Twiza\Solidarity\Infrastructure\Persistence\AllocationOpportunityRepository::TABLE_CANDIDATE);
+    $candidates = $resolvedDb->writesTo(\Twiza\Allocation\Infrastructure\Persistence\AllocationOpportunityRepository::TABLE_CANDIDATE);
     $r->assertSame(1, count($candidates), 'one candidate was snapshotted');
     $r->assertSame('same_region', $candidates[0]['locality_fact'],
         'and the customer/seller comparison lives on the CANDIDATE, not the header');
@@ -26340,7 +26349,7 @@ function (TestRunner $r) {
     (new $Obs($forgeDb, new $Repo($forgeDb), null, 'observe', new $Res($forgeGeo), new \Twiza\Solidarity\Infrastructure\Allocation\CoreAllocationInputs($forgeDb)))
         ->observeOrder(1409);
 
-    $forged = $forgeDb->writesTo(\Twiza\Solidarity\Infrastructure\Persistence\AllocationOpportunityRepository::TABLE_CANDIDATE);
+    $forged = $forgeDb->writesTo(\Twiza\Allocation\Infrastructure\Persistence\AllocationOpportunityRepository::TABLE_CANDIDATE);
     $r->assertSame(6, $forged[0]['snapshot_seller_region'],
         'the seller region is the one on the OFFER ROW, not the one in the request');
     $r->assert($forged[0]['snapshot_seller_region'] !== 999,
@@ -27495,8 +27504,8 @@ function (TestRunner $r) use ($moduleDir) {
     $outcomeNames = ['OrderStateOutcomeMap', 'OutcomeFact', 'AttributionParty',
         'AttributionEvidence', 'OrderOutcomeRepository', 'OrderOutcomeObserver'];
 
-    $directories = [$moduleDir . '/src/Simulation', $moduleDir . '/src/Application/Allocation',
-        $moduleDir . '/src/Domain/Allocation'];
+    $directories = [twiza_allocation_dir() . '/src/Simulation', twiza_allocation_dir() . '/src/Application/Allocation',
+        twiza_allocation_dir() . '/src/Domain/Allocation'];
 
     /* P17-E4 narrowed this by exactly one file, and the narrowing is the
        point rather than an exception to it.
@@ -27533,7 +27542,7 @@ function (TestRunner $r) use ($moduleDir) {
        reach an attribution — who was to blame is a settlement question — and
        the outcome must not appear anywhere near a sort. */
     $allocator = strip_php_comments((string) file_get_contents(
-        $moduleDir . '/src/Application/Allocation/' . $mayGate));
+        twiza_allocation_dir() . '/src/Application/Allocation/' . $mayGate));
 
     foreach (['AttributionParty', 'AttributionEvidence', 'OrderOutcomeRepository',
               'OrderOutcomeObserver'] as $forbidden) {
@@ -27996,8 +28005,8 @@ function (TestRunner $r) use ($moduleDir) {
     $names = ['CancellationReason', 'ReasonPartyPolicy', 'ReasonEvidenceKind',
         'OutcomeDecisionRepository', 'CancellationDecisionService'];
 
-    foreach ([$moduleDir . '/src/Simulation', $moduleDir . '/src/Simulation/Policy',
-        $moduleDir . '/src/Application/Allocation', $moduleDir . '/src/Domain/Allocation'] as $directory) {
+    foreach ([twiza_allocation_dir() . '/src/Simulation', twiza_allocation_dir() . '/src/Simulation/Policy',
+        twiza_allocation_dir() . '/src/Application/Allocation', twiza_allocation_dir() . '/src/Domain/Allocation'] as $directory) {
         foreach (glob($directory . '/*.php') ?: [] as $path) {
             $code = strip_php_comments((string) file_get_contents($path));
 
@@ -28426,9 +28435,9 @@ function (TestRunner $r) use ($moduleDir) {
     $names = ['OrderLineAssignmentRepository', 'OrderLineAssignmentService',
         'AssignmentPolicy', 'AssignmentStatus', 'ts_order_line_assignment'];
 
-    $directories = [$moduleDir . '/src/Application/Allocation', $moduleDir . '/src/Domain/Allocation',
-        $moduleDir . '/src/Simulation', $moduleDir . '/src/Simulation/Policy',
-        $moduleDir . '/src/Simulation/Domain'];
+    $directories = [twiza_allocation_dir() . '/src/Application/Allocation', twiza_allocation_dir() . '/src/Domain/Allocation',
+        twiza_allocation_dir() . '/src/Simulation', twiza_allocation_dir() . '/src/Simulation/Policy',
+        twiza_allocation_dir() . '/src/Simulation/Domain'];
 
     /* The title still holds: OBSERVATION and SIMULATION cannot create
        assignments. P17-E4 added a third thing to these directories which is
@@ -28459,7 +28468,7 @@ function (TestRunner $r) use ($moduleDir) {
        allocation file names the assignment layer at all: the one write goes
        through the partner core's port, as `assignAsSystem(`. */
     $exempted = array_values(array_filter(
-        glob($moduleDir . '/src/Application/Allocation/*.php') ?: [],
+        glob(twiza_allocation_dir() . '/src/Application/Allocation/*.php') ?: [],
         static function (string $p) use ($names): bool {
             $c = strip_php_comments((string) file_get_contents($p));
             foreach (array_merge($names, ['assignAsSystem(']) as $n) {
@@ -28475,7 +28484,7 @@ function (TestRunner $r) use ($moduleDir) {
        service, so the revalidation a human's assignment gets is the same
        revalidation the automatic one gets. */
     $allocator = strip_php_comments((string) file_get_contents(
-        $moduleDir . '/src/Application/Allocation/' . $mayAssign));
+        twiza_allocation_dir() . '/src/Application/Allocation/' . $mayAssign));
     $r->assert(strpos($allocator, 'INSERT') === false
         && strpos($allocator, 'UPDATE `') === false,
         'the allocator writes no assignment SQL of its own');
@@ -30197,7 +30206,7 @@ function (TestRunner $r) use ($moduleDir) {
     }
 
     /* And the observation firewall is untouched. */
-    $r->assertSame([], \Twiza\Solidarity\Domain\Allocation\ObservationMode::operationalModes(),
+    $r->assertSame([], \Twiza\Allocation\Domain\Allocation\ObservationMode::operationalModes(),
         'no mode exists in which the module chooses a seller for a real order');
 });
 
@@ -30408,7 +30417,9 @@ function (TestRunner $r) {
 /* ── E/F/G/H/I. The governed pipeline, end to end in source ─────────────── */
 $r->test('790. Offer, revision and assignment each carry it, and only once',
 function (TestRunner $r) use ($moduleDir) {
-    $sql = (string) file_get_contents($moduleDir . '/sql/install.sql');
+    /* ADR-343 — the decision record's table is twizaallocation's. */
+    $sql = (string) file_get_contents($moduleDir . '/sql/install.sql')
+        . (string) file_get_contents(twiza_allocation_dir() . '/sql/install.sql');
 
     /* E — nullable, never defaulted. A DEFAULT would let the schema choose
        the business model (§11).
@@ -30547,7 +30558,7 @@ function (TestRunner $r) use ($moduleDir) {
     }
 
     /* And the allocation firewall is where it was. */
-    $r->assertSame([], \Twiza\Solidarity\Domain\Allocation\ObservationMode::operationalModes(),
+    $r->assertSame([], \Twiza\Allocation\Domain\Allocation\ObservationMode::operationalModes(),
         'no mode exists in which the module chooses a seller for a real order');
 });
 
@@ -30713,7 +30724,7 @@ function (TestRunner $r) {
     $M = \Twiza\Solidarity\Domain\Fulfillment\FulfilmentExecutionMode::class;
     $r->assert(!$M::mayInferFromStock(),
         'stock arriving at TWIZA still implies no execution mode');
-    $r->assertSame([], \Twiza\Solidarity\Domain\Allocation\ObservationMode::operationalModes(),
+    $r->assertSame([], \Twiza\Allocation\Domain\Allocation\ObservationMode::operationalModes(),
         'no mode exists in which the module chooses a seller for a real order');
 });
 
@@ -31303,7 +31314,7 @@ function (TestRunner $r) use ($moduleDir) {
     }
 
     /* AH/AI/AJ — the standing firewalls. */
-    $r->assertSame([], \Twiza\Solidarity\Domain\Allocation\ObservationMode::operationalModes(),
+    $r->assertSame([], \Twiza\Allocation\Domain\Allocation\ObservationMode::operationalModes(),
         'no allocator became operational');
 });
 
@@ -31599,7 +31610,7 @@ function (TestRunner $r) use ($moduleDir) {
     }
 
     /* AB/AC/AD. */
-    $r->assertSame([], \Twiza\Solidarity\Domain\Allocation\ObservationMode::operationalModes(),
+    $r->assertSame([], \Twiza\Allocation\Domain\Allocation\ObservationMode::operationalModes(),
         'and no allocator became operational');
 });
 
@@ -31718,8 +31729,8 @@ function (TestRunner $r) {
 
 $r->test('824. A feature cannot declare itself admissible',
 function (TestRunner $r) {
-    $F = \Twiza\Solidarity\Domain\Policy\AllocationFeature::class;
-    $A = \Twiza\Solidarity\Domain\Policy\FeatureAdmissibility::class;
+    $F = \Twiza\Allocation\Domain\Policy\AllocationFeature::class;
+    $A = \Twiza\Allocation\Domain\Policy\FeatureAdmissibility::class;
     $C = \Twiza\Solidarity\Domain\Facts\SellerFactCatalogue::class;
 
     /* The registry entry carries no verdict of its own. If it ever does, an
@@ -31746,7 +31757,7 @@ function (TestRunner $r) {
 
 $r->test('825. Unknown and zero are different answers',
 function (TestRunner $r) {
-    $A = \Twiza\Solidarity\Domain\Policy\FeatureAdmissibility::class;
+    $A = \Twiza\Allocation\Domain\Policy\FeatureAdmissibility::class;
 
     /* assignments_recorded: absence IS zero — a cooperative with no
        allocations has zero allocations, and the number is small, not
@@ -31777,8 +31788,8 @@ function (TestRunner $r) {
 
 $r->test('826. Performance and reputation are refused for V1',
 function (TestRunner $r) {
-    $V = \Twiza\Solidarity\Domain\Policy\SolidarityAllocationPolicyV1::class;
-    $A = \Twiza\Solidarity\Domain\Policy\FeatureAdmissibility::class;
+    $V = \Twiza\Allocation\Domain\Policy\SolidarityAllocationPolicyV1::class;
+    $A = \Twiza\Allocation\Domain\Policy\FeatureAdmissibility::class;
 
     /* The finding of the phase, asserted rather than described. Each of
        these rests on a fact this installation cannot produce, and every one
@@ -31804,8 +31815,8 @@ function (TestRunner $r) {
 
 $r->test('827. Fairness signals ARE available, and rest on governed zeros',
 function (TestRunner $r) {
-    $V = \Twiza\Solidarity\Domain\Policy\SolidarityAllocationPolicyV1::class;
-    $A = \Twiza\Solidarity\Domain\Policy\FeatureAdmissibility::class;
+    $V = \Twiza\Allocation\Domain\Policy\SolidarityAllocationPolicyV1::class;
+    $A = \Twiza\Allocation\Domain\Policy\FeatureAdmissibility::class;
 
     /* The other half of the finding: refusing performance does not leave V1
        with nothing. Turn-taking, value share and being passed over are all
@@ -31830,9 +31841,9 @@ function (TestRunner $r) {
 
 $r->test('828. Hard constraints never rest on history, and never abstain',
 function (TestRunner $r) {
-    $F = \Twiza\Solidarity\Domain\Policy\AllocationFeature::class;
-    $A = \Twiza\Solidarity\Domain\Policy\FeatureAdmissibility::class;
-    $V = \Twiza\Solidarity\Domain\Policy\SolidarityAllocationPolicyV1::class;
+    $F = \Twiza\Allocation\Domain\Policy\AllocationFeature::class;
+    $A = \Twiza\Allocation\Domain\Policy\FeatureAdmissibility::class;
+    $V = \Twiza\Allocation\Domain\Policy\SolidarityAllocationPolicyV1::class;
 
     $r->assertSame([], $F::hardFeaturesRestingOnFacts(),
         'an eligibility rule reading a behavioural fact would refuse every '
@@ -31854,9 +31865,9 @@ function (TestRunner $r) {
 
 $r->test('829. The registry is closed, and its sources exist',
 function (TestRunner $r) {
-    $F = \Twiza\Solidarity\Domain\Policy\AllocationFeature::class;
-    $A = \Twiza\Solidarity\Domain\Policy\FeatureAdmissibility::class;
-    $V = \Twiza\Solidarity\Domain\Policy\SolidarityAllocationPolicyV1::class;
+    $F = \Twiza\Allocation\Domain\Policy\AllocationFeature::class;
+    $A = \Twiza\Allocation\Domain\Policy\FeatureAdmissibility::class;
+    $V = \Twiza\Allocation\Domain\Policy\SolidarityAllocationPolicyV1::class;
 
     $r->assertSame([], $F::danglingSources(),
         'every soft feature names a published fact and every hard one a source');
@@ -31883,7 +31894,7 @@ function (TestRunner $r) {
 
 $r->test('830. Nothing in P17-E0 can allocate anything',
 function (TestRunner $r) {
-    $V = \Twiza\Solidarity\Domain\Policy\SolidarityAllocationPolicyV1::class;
+    $V = \Twiza\Allocation\Domain\Policy\SolidarityAllocationPolicyV1::class;
 
     $r->assert(!$V::isOperational(), 'V1 is a specification, not an allocator');
     $r->assert(!$V::mayRunOnRequestPath(), 'and never runs where a customer waits');
@@ -31909,7 +31920,7 @@ function (TestRunner $r) {
 
 $r->test('831. The gate is wired into diagnostics and can actually fire',
 function (TestRunner $r) {
-    $R = new \Twiza\Solidarity\Infrastructure\Persistence\AllocationPolicyIntegrityRepository();
+    $R = new \Twiza\Allocation\Infrastructure\Persistence\AllocationPolicyIntegrityRepository();
     $checks = $R->runAll();
 
     $r->assertSame(7, count($checks), 'seven checks guard the vocabulary');
@@ -31942,7 +31953,7 @@ function (TestRunner $r) {
 
 $r->test('832. A missing measurement cannot become a number',
 function (TestRunner $r) {
-    $F = \Twiza\Solidarity\Domain\Policy\V1\FeatureValue::class;
+    $F = \Twiza\Allocation\Domain\Policy\V1\FeatureValue::class;
 
     $r->assert($F::measured(7)->isComparable(), 'a measurement is comparable');
     $r->assert($F::governedZero()->isComparable(), 'and so is a governed zero');
@@ -31971,8 +31982,8 @@ function (TestRunner $r) {
 
 $r->test('833. Exposure changes who is behind (§5)',
 function (TestRunner $r) {
-    $C = \Twiza\Solidarity\Domain\Policy\V1\AllocationCandidate::class;
-    $D = \Twiza\Solidarity\Domain\Policy\V1\DeficitFormula::class;
+    $C = \Twiza\Allocation\Domain\Policy\V1\AllocationCandidate::class;
+    $D = \Twiza\Allocation\Domain\Policy\V1\DeficitFormula::class;
 
     /* A won half of the two chances it ever had; B won five of a hundred.
        Raw count says A is behind, which would keep handing orders to the
@@ -32006,15 +32017,15 @@ function (TestRunner $r) {
     $threw = false;
 
     try {
-        $D::deficit($D::RAW_COUNT, new \Twiza\Solidarity\Domain\Policy\V1\AllocationCandidate(
-            'X', 'X-1', \Twiza\Solidarity\Domain\Policy\V1\FeatureValue::abstain(),
-            \Twiza\Solidarity\Domain\Policy\V1\FeatureValue::governedZero(),
-            \Twiza\Solidarity\Domain\Policy\V1\FeatureValue::abstain(),
-            \Twiza\Solidarity\Domain\Policy\V1\FeatureValue::abstain(),
-            \Twiza\Solidarity\Domain\Policy\V1\FeatureValue::abstain(),
-            \Twiza\Solidarity\Domain\Policy\V1\FeatureValue::abstain(),
-            \Twiza\Solidarity\Domain\Policy\V1\FeatureValue::abstain(),
-            \Twiza\Solidarity\Domain\Policy\V1\FeatureValue::measured(10)), []);
+        $D::deficit($D::RAW_COUNT, new \Twiza\Allocation\Domain\Policy\V1\AllocationCandidate(
+            'X', 'X-1', \Twiza\Allocation\Domain\Policy\V1\FeatureValue::abstain(),
+            \Twiza\Allocation\Domain\Policy\V1\FeatureValue::governedZero(),
+            \Twiza\Allocation\Domain\Policy\V1\FeatureValue::abstain(),
+            \Twiza\Allocation\Domain\Policy\V1\FeatureValue::abstain(),
+            \Twiza\Allocation\Domain\Policy\V1\FeatureValue::abstain(),
+            \Twiza\Allocation\Domain\Policy\V1\FeatureValue::abstain(),
+            \Twiza\Allocation\Domain\Policy\V1\FeatureValue::abstain(),
+            \Twiza\Allocation\Domain\Policy\V1\FeatureValue::measured(10)), []);
     } catch (\LogicException $e) {
         $threw = true;
     }
@@ -32024,9 +32035,9 @@ function (TestRunner $r) {
 
 $r->test('834. Unknown geography abstains and is never penalised (E-D)',
 function (TestRunner $r) {
-    $C = \Twiza\Solidarity\Domain\Policy\V1\AllocationCandidate::class;
-    $L = \Twiza\Solidarity\Domain\Policy\V1\LocalityLadder::class;
-    $O = \Twiza\Solidarity\Domain\Policy\V1\AllocationOpportunity::class;
+    $C = \Twiza\Allocation\Domain\Policy\V1\AllocationCandidate::class;
+    $L = \Twiza\Allocation\Domain\Policy\V1\LocalityLadder::class;
+    $O = \Twiza\Allocation\Domain\Policy\V1\AllocationOpportunity::class;
 
     $o = new $O('T834', 'P1', 1, 'CITY-1', 'PROV-1', 'REG-1');
 
@@ -32055,9 +32066,9 @@ function (TestRunner $r) {
 
 $r->test('835. Hard eligibility fails closed; soft signals never rescue',
 function (TestRunner $r) {
-    $C = \Twiza\Solidarity\Domain\Policy\V1\AllocationCandidate::class;
-    $O = \Twiza\Solidarity\Domain\Policy\V1\AllocationOpportunity::class;
-    $P = new \Twiza\Solidarity\Domain\Policy\V1\SolidarityV1Policy();
+    $C = \Twiza\Allocation\Domain\Policy\V1\AllocationCandidate::class;
+    $O = \Twiza\Allocation\Domain\Policy\V1\AllocationOpportunity::class;
+    $P = new \Twiza\Allocation\Domain\Policy\V1\SolidarityV1Policy();
 
     $o = new $O('T835', 'P1', 5, 'CITY-1', 'PROV-1', 'REG-1');
 
@@ -32077,10 +32088,10 @@ function (TestRunner $r) {
 
 $r->test('836. The tie-break is stable, positional-blind and not a seniority rule',
 function (TestRunner $r) {
-    $C = \Twiza\Solidarity\Domain\Policy\V1\AllocationCandidate::class;
-    $O = \Twiza\Solidarity\Domain\Policy\V1\AllocationOpportunity::class;
-    $T = \Twiza\Solidarity\Domain\Policy\V1\StableTieBreak::class;
-    $V = \Twiza\Solidarity\Domain\Policy\V1\SolidarityV1Policy::VERSION;
+    $C = \Twiza\Allocation\Domain\Policy\V1\AllocationCandidate::class;
+    $O = \Twiza\Allocation\Domain\Policy\V1\AllocationOpportunity::class;
+    $T = \Twiza\Allocation\Domain\Policy\V1\StableTieBreak::class;
+    $V = \Twiza\Allocation\Domain\Policy\V1\SolidarityV1Policy::VERSION;
 
     $candidates = [];
 
@@ -32117,9 +32128,9 @@ function (TestRunner $r) {
 
 $r->test('837. A run is reproducible and order-invariant (§15)',
 function (TestRunner $r) {
-    $S = \Twiza\Solidarity\Simulation\V1\ScenarioLibrary::class;
-    $R = \Twiza\Solidarity\Simulation\V1\SimulationRun::class;
-    $P = \Twiza\Solidarity\Domain\Policy\V1\SolidarityV1Policy::class;
+    $S = \Twiza\Allocation\Simulation\V1\ScenarioLibrary::class;
+    $R = \Twiza\Allocation\Simulation\V1\SimulationRun::class;
+    $P = \Twiza\Allocation\Domain\Policy\V1\SolidarityV1Policy::class;
 
     foreach (['S2', 'S17', 'S20', 'S21'] as $name) {
         $sc = $S::get($name);
@@ -32139,8 +32150,8 @@ function (TestRunner $r) {
 
 $r->test('838. The policy never mutates what it was given',
 function (TestRunner $r) {
-    $S = \Twiza\Solidarity\Simulation\V1\ScenarioLibrary::class;
-    $P = new \Twiza\Solidarity\Domain\Policy\V1\SolidarityV1Policy();
+    $S = \Twiza\Allocation\Simulation\V1\ScenarioLibrary::class;
+    $P = new \Twiza\Allocation\Domain\Policy\V1\SolidarityV1Policy();
 
     $sc = $S::get('S3');
     $before = json_encode(array_map(static function ($c) {
@@ -32160,7 +32171,7 @@ function (TestRunner $r) {
     $r->assertSame($before, $after, 'ten decisions later the candidates are untouched');
 
     /* History advances by producing a NEW candidate, never by editing one. */
-    $c = \Twiza\Solidarity\Domain\Policy\V1\AllocationCandidate::of('A', 2, 4, 1);
+    $c = \Twiza\Allocation\Domain\Policy\V1\AllocationCandidate::of('A', 2, 4, 1);
     $next = $c->withAllocation(9);
     $r->assertSame(2, $c->assignments->value(), 'the original still reads two');
     $r->assertSame(3, $next->assignments->value(), 'and the copy reads three');
@@ -32168,9 +32179,9 @@ function (TestRunner $r) {
 
 $r->test('839. Duplicate offers buy nothing (§16)',
 function (TestRunner $r) {
-    $C = \Twiza\Solidarity\Domain\Policy\V1\AllocationCandidate::class;
-    $O = \Twiza\Solidarity\Domain\Policy\V1\AllocationOpportunity::class;
-    $P = new \Twiza\Solidarity\Domain\Policy\V1\SolidarityV1Policy();
+    $C = \Twiza\Allocation\Domain\Policy\V1\AllocationCandidate::class;
+    $O = \Twiza\Allocation\Domain\Policy\V1\AllocationOpportunity::class;
+    $P = new \Twiza\Allocation\Domain\Policy\V1\SolidarityV1Policy();
 
     $world = [
         $C::of('DUP', 0, 0, null, 'CITY-1', 'PROV-1', 'REG-1', 2, 10, 'DUP-1'),
@@ -32198,9 +32209,9 @@ function (TestRunner $r) {
 
 $r->test('840. Cold start requires exposure, and refused facts stay out (E-C, §10)',
 function (TestRunner $r) {
-    $C = \Twiza\Solidarity\Domain\Policy\V1\AllocationCandidate::class;
-    $O = \Twiza\Solidarity\Domain\Policy\V1\AllocationOpportunity::class;
-    $Pc = \Twiza\Solidarity\Domain\Policy\V1\SolidarityV1Policy::class;
+    $C = \Twiza\Allocation\Domain\Policy\V1\AllocationCandidate::class;
+    $O = \Twiza\Allocation\Domain\Policy\V1\AllocationOpportunity::class;
+    $Pc = \Twiza\Allocation\Domain\Policy\V1\SolidarityV1Policy::class;
 
     $o = new $O('T840', 'P1', 1, 'CITY-1', 'PROV-1', 'REG-1');
 
@@ -32227,8 +32238,7 @@ function (TestRunner $r) {
     }
 
     /* §10: the refused features are absent from the policy's whole vocabulary. */
-    $source = file_get_contents(_PS_MODULE_DIR_
-        . 'twizasolidarity/src/Domain/Policy/V1/SolidarityV1Policy.php');
+    $source = file_get_contents(_PS_MODULE_DIR_ . 'twizaallocation/src/Domain/Policy/V1/SolidarityV1Policy.php');
     $stripped = preg_replace('!/\*.*?\*/!s', '', $source);
 
     foreach (['execution_' . 'reliability', 'acceptance_' . 'rate', 'seller_fault_' . 'rate',
@@ -32240,10 +32250,10 @@ function (TestRunner $r) {
 
 $r->test('841. Every scenario and every baseline runs, and the metrics agree',
 function (TestRunner $r) {
-    $S = \Twiza\Solidarity\Simulation\V1\ScenarioLibrary::class;
-    $R = \Twiza\Solidarity\Simulation\V1\SimulationRun::class;
-    $B = \Twiza\Solidarity\Simulation\V1\BaselinePolicy::class;
-    $P = \Twiza\Solidarity\Domain\Policy\V1\SolidarityV1Policy::class;
+    $S = \Twiza\Allocation\Simulation\V1\ScenarioLibrary::class;
+    $R = \Twiza\Allocation\Simulation\V1\SimulationRun::class;
+    $B = \Twiza\Allocation\Simulation\V1\BaselinePolicy::class;
+    $P = \Twiza\Allocation\Domain\Policy\V1\SolidarityV1Policy::class;
 
     $r->assertSame(25, count($S::all()), 'twenty-five scenarios');
     $r->assertSame(6, count($B::all()), 'and six baselines to beat');
@@ -32279,7 +32289,7 @@ function (TestRunner $r) {
 
 $r->test('842. The policy version moves when its meaning moves (§21)',
 function (TestRunner $r) {
-    $P = \Twiza\Solidarity\Domain\Policy\V1\SolidarityV1Policy::class;
+    $P = \Twiza\Allocation\Domain\Policy\V1\SolidarityV1Policy::class;
 
     $r->assertSame('solidarity-v1-offline-1', $P::VERSION, 'the shadow version is explicit');
     $r->assert(strpos((new $P())->identity(), $P::VERSION) === 0, 'and every result carries it');
@@ -32297,7 +32307,7 @@ function (TestRunner $r) {
 
 $r->test('843. Nothing offline can allocate, write or reserve anything (§22, §31)',
 function (TestRunner $r) {
-    $checks = (new \Twiza\Solidarity\Infrastructure\Persistence\SimulationPolicyIntegrityRepository())
+    $checks = (new \Twiza\Allocation\Infrastructure\Persistence\SimulationPolicyIntegrityRepository())
         ->runAll();
 
     $r->assertSame(10, count($checks), 'ten checks guard the offline policy');
@@ -32317,9 +32327,9 @@ function (TestRunner $r) {
 
 $r->test('844. The approved stage ordering is fairness-first, and cannot flip quietly',
 function (TestRunner $r) {
-    $C = \Twiza\Solidarity\Domain\Policy\V1\AllocationCandidate::class;
-    $O = \Twiza\Solidarity\Domain\Policy\V1\AllocationOpportunity::class;
-    $P = \Twiza\Solidarity\Domain\Policy\V1\SolidarityV1Policy::class;
+    $C = \Twiza\Allocation\Domain\Policy\V1\AllocationCandidate::class;
+    $O = \Twiza\Allocation\Domain\Policy\V1\AllocationOpportunity::class;
+    $P = \Twiza\Allocation\Domain\Policy\V1\SolidarityV1Policy::class;
 
     /* §7: "Do not silently change the approved ordering." A mutation that
        promoted locality above fairness survived every other test in this
@@ -32348,9 +32358,9 @@ function (TestRunner $r) {
 
 $r->test('845. The least-recently-allocated stage actually decides something',
 function (TestRunner $r) {
-    $C = \Twiza\Solidarity\Domain\Policy\V1\AllocationCandidate::class;
-    $O = \Twiza\Solidarity\Domain\Policy\V1\AllocationOpportunity::class;
-    $P = \Twiza\Solidarity\Domain\Policy\V1\SolidarityV1Policy::class;
+    $C = \Twiza\Allocation\Domain\Policy\V1\AllocationCandidate::class;
+    $O = \Twiza\Allocation\Domain\Policy\V1\AllocationOpportunity::class;
+    $P = \Twiza\Allocation\Domain\Policy\V1\SolidarityV1Policy::class;
 
     /* Deleting this stage entirely survived the suite: fairness usually
        decides first, and when it ties the hash resolves it, so no test ever
@@ -32388,7 +32398,7 @@ function (TestRunner $r) {
 
 $r->test('846. The simulation guard still consults the SAPI',
 function (TestRunner $r) {
-    $G = \Twiza\Solidarity\Simulation\SimulationGuard::class;
+    $G = \Twiza\Allocation\Simulation\SimulationGuard::class;
 
     /* ┌──────────────────────────────────────────────────────────────────┐
        │  WHY THIS ONE IS SOURCE-SHAPED, AND SAYS SO.                     │
@@ -32402,7 +32412,7 @@ function (TestRunner $r) {
     $r->assert($G::isAllowedContext(), 'the CLI is permitted, which is where tests run');
 
     $source = preg_replace('!/\*.*?\*/!s', '',
-        file_get_contents(_PS_MODULE_DIR_ . 'twizasolidarity/src/Simulation/SimulationGuard.php'));
+        file_get_contents(_PS_MODULE_DIR_ . 'twizaallocation/src/Simulation/SimulationGuard.php'));
 
     $r->assert(strpos($source, 'PHP_' . 'SAPI') !== false,
         'and the guard decides by asking the SAPI, not by agreeing with everybody');
@@ -32413,9 +32423,9 @@ function (TestRunner $r) {
 });
 $r->test('847. A rolling fairness window forgets an inherited imbalance (E7)',
 function (TestRunner $r) {
-    $S = \Twiza\Solidarity\Simulation\V1\ScenarioLibrary::class;
-    $R = \Twiza\Solidarity\Simulation\V1\SimulationRun::class;
-    $P = \Twiza\Solidarity\Domain\Policy\V1\SolidarityV1Policy::class;
+    $S = \Twiza\Allocation\Simulation\V1\ScenarioLibrary::class;
+    $R = \Twiza\Allocation\Simulation\V1\SimulationRun::class;
+    $P = \Twiza\Allocation\Domain\Policy\V1\SolidarityV1Policy::class;
 
     /* S5 seeds a cooperative that was eligible forty times and chosen none,
        beside one that won twenty. Under LIFETIME counters the policy spends
@@ -32460,9 +32470,9 @@ function (TestRunner $r) {
    ══════════════════════════════════════════════════════════════════════════ */
 $r->test('852. GEO-2F — the locality ladder grades distance by borders crossed',
 function (TestRunner $r) {
-    $C = \Twiza\Solidarity\Domain\Policy\V1\AllocationCandidate::class;
-    $O = \Twiza\Solidarity\Domain\Policy\V1\AllocationOpportunity::class;
-    $L = \Twiza\Solidarity\Domain\Policy\V1\LocalityLadder::class;
+    $C = \Twiza\Allocation\Domain\Policy\V1\AllocationCandidate::class;
+    $O = \Twiza\Allocation\Domain\Policy\V1\AllocationOpportunity::class;
+    $L = \Twiza\Allocation\Domain\Policy\V1\LocalityLadder::class;
     $A = \Twiza\Universe\Geography\Domain\RegionAdjacency::class;
 
     /* Customer in Casablanca-Settat, region 6. */
@@ -32541,9 +32551,9 @@ function (TestRunner $r) {
 
 $r->test('853. Grading never disturbs a candidate that already matched',
 function (TestRunner $r) {
-    $C = \Twiza\Solidarity\Domain\Policy\V1\AllocationCandidate::class;
-    $O = \Twiza\Solidarity\Domain\Policy\V1\AllocationOpportunity::class;
-    $L = \Twiza\Solidarity\Domain\Policy\V1\LocalityLadder::class;
+    $C = \Twiza\Allocation\Domain\Policy\V1\AllocationCandidate::class;
+    $O = \Twiza\Allocation\Domain\Policy\V1\AllocationOpportunity::class;
+    $L = \Twiza\Allocation\Domain\Policy\V1\LocalityLadder::class;
 
     $o = new $O('T853', 'P1', 1, 'CITY-1', 'PROV-1', '6');
 
@@ -32817,7 +32827,7 @@ function e2offer(int $coop, int $offer, bool $eligible = true, string $reason = 
 
 $r->test('859. Reason codes are identifiers, never sentences',
 function (TestRunner $r) {
-    $C = \Twiza\Solidarity\Domain\Allocation\CandidateReason::class;
+    $C = \Twiza\Allocation\Domain\Allocation\CandidateReason::class;
 
     $r->assert(count($C::all()) >= 18, 'the vocabulary is populated');
 
@@ -32843,9 +32853,9 @@ function (TestRunner $r) {
 
 $r->test('860. A snapshot is immutable and cooperative-grained',
 function (TestRunner $r) {
-    $S = \Twiza\Solidarity\Domain\Allocation\CandidateSnapshot::class;
-    $O = \Twiza\Solidarity\Domain\Allocation\OpportunityInput::class;
-    $C = \Twiza\Solidarity\Domain\Allocation\CandidateReason::class;
+    $S = \Twiza\Allocation\Domain\Allocation\CandidateSnapshot::class;
+    $O = \Twiza\Allocation\Domain\Allocation\OpportunityInput::class;
+    $C = \Twiza\Allocation\Domain\Allocation\CandidateReason::class;
     $MV = \Twiza\Solidarity\Domain\Facts\MeasuredValue::class;
 
     $facts = ['x' => $MV::measured(1, null, 'test', 'lifetime')];
@@ -32880,8 +32890,8 @@ function (TestRunner $r) {
 
 $r->test('861. Zero, one and many are all valid results',
 function (TestRunner $r) {
-    $M = new \Twiza\Solidarity\Application\Allocation\CandidateMaterialiser(null, new \Twiza\Solidarity\Infrastructure\Allocation\CoreAllocationInputs());
-    $C = \Twiza\Solidarity\Domain\Allocation\CandidateReason::class;
+    $M = new \Twiza\Allocation\Application\Allocation\CandidateMaterialiser(null, new \Twiza\Solidarity\Infrastructure\Allocation\CoreAllocationInputs());
+    $C = \Twiza\Allocation\Domain\Allocation\CandidateReason::class;
     $syn = $C::SOURCE_SYNTHETIC;
 
     /* ZERO — a legitimate answer, not a failure and not a reason to invent
@@ -32911,8 +32921,8 @@ function (TestRunner $r) {
 
 $r->test('862. Duplicate offers buy no extra fairness identity',
 function (TestRunner $r) {
-    $M = new \Twiza\Solidarity\Application\Allocation\CandidateMaterialiser(null, new \Twiza\Solidarity\Infrastructure\Allocation\CoreAllocationInputs());
-    $C = \Twiza\Solidarity\Domain\Allocation\CandidateReason::class;
+    $M = new \Twiza\Allocation\Application\Allocation\CandidateMaterialiser(null, new \Twiza\Solidarity\Infrastructure\Allocation\CoreAllocationInputs());
+    $C = \Twiza\Allocation\Domain\Allocation\CandidateReason::class;
 
     /* One cooperative, ten equivalent offers, against one with a single
        offer. The candidate count must be two, not eleven. */
@@ -32932,16 +32942,15 @@ function (TestRunner $r) {
     $r->assertSame(1, $byId[20]->supportingOfferCount(), 'for both');
 
     /* The count is evidence, never weight — no policy stage may read it. */
-    $policy = file_get_contents(_PS_MODULE_DIR_
-        . 'twizasolidarity/src/Domain/Policy/V1/SolidarityV1Policy.php');
+    $policy = file_get_contents(_PS_MODULE_DIR_ . 'twizaallocation/src/Domain/Policy/V1/SolidarityV1Policy.php');
     $r->assert(strpos($policy, 'supportingOfferCount') === false,
         'no policy stage reads the offer count');
 });
 
 $r->test('863. Hard eligibility fails closed, and every exclusion names a code',
 function (TestRunner $r) {
-    $M = new \Twiza\Solidarity\Application\Allocation\CandidateMaterialiser(null, new \Twiza\Solidarity\Infrastructure\Allocation\CoreAllocationInputs());
-    $C = \Twiza\Solidarity\Domain\Allocation\CandidateReason::class;
+    $M = new \Twiza\Allocation\Application\Allocation\CandidateMaterialiser(null, new \Twiza\Solidarity\Infrastructure\Allocation\CoreAllocationInputs());
+    $C = \Twiza\Allocation\Domain\Allocation\CandidateReason::class;
     $syn = $C::SOURCE_SYNTHETIC;
 
     /* Sellable below demand. */
@@ -32973,9 +32982,9 @@ function (TestRunner $r) {
 
 $r->test('864. Unknown is never a zero, and the state survives loading',
 function (TestRunner $r) {
-    $M = new \Twiza\Solidarity\Application\Allocation\CandidateMaterialiser(null, new \Twiza\Solidarity\Infrastructure\Allocation\CoreAllocationInputs());
-    $C = \Twiza\Solidarity\Domain\Allocation\CandidateReason::class;
-    $Mat = \Twiza\Solidarity\Application\Allocation\CandidateMaterialiser::class;
+    $M = new \Twiza\Allocation\Application\Allocation\CandidateMaterialiser(null, new \Twiza\Solidarity\Infrastructure\Allocation\CoreAllocationInputs());
+    $C = \Twiza\Allocation\Domain\Allocation\CandidateReason::class;
+    $Mat = \Twiza\Allocation\Application\Allocation\CandidateMaterialiser::class;
 
     $in = $M->materialiseFrom([e2offer(40, 400)], 0, 'n', 1, 0, 1, 6, null, null, 2,
         $C::SOURCE_SYNTHETIC, [40 => [400 => 5]], []);
@@ -33006,8 +33015,8 @@ function (TestRunner $r) {
 
 $r->test('865. The snapshot does not depend on the order rows arrived in',
 function (TestRunner $r) {
-    $M = new \Twiza\Solidarity\Application\Allocation\CandidateMaterialiser(null, new \Twiza\Solidarity\Infrastructure\Allocation\CoreAllocationInputs());
-    $C = \Twiza\Solidarity\Domain\Allocation\CandidateReason::class;
+    $M = new \Twiza\Allocation\Application\Allocation\CandidateMaterialiser(null, new \Twiza\Solidarity\Infrastructure\Allocation\CoreAllocationInputs());
+    $C = \Twiza\Allocation\Domain\Allocation\CandidateReason::class;
 
     $rows = []; $stock = [];
     foreach ([7, 3, 11, 5] as $coop) {
@@ -33028,7 +33037,7 @@ function (TestRunner $r) {
 
 $r->test('866. E2 writes nothing and the policy reads nothing',
 function (TestRunner $r) {
-    $dir = _PS_MODULE_DIR_ . 'twizasolidarity/src/';
+    $dir = _PS_MODULE_DIR_ . 'twizaallocation/src/';
     $strip = static function (string $p) {
         return preg_replace('!//.*!', '', preg_replace('!/\*.*?\*/!s', '',
             file_get_contents($p))); };
@@ -33082,8 +33091,7 @@ function (TestRunner $r) {
        │  be exercised here. What CAN be asserted is that the production   │
        │  path reaches the governed repository and not something else.     │
        └──────────────────────────────────────────────────────────────────┘ */
-    $code = preg_replace('!/\*.*?\*/!s', '', file_get_contents(_PS_MODULE_DIR_
-        . 'twizasolidarity/src/Application/Allocation/CandidateMaterialiser.php'));
+    $code = preg_replace('!/\*.*?\*/!s', '', file_get_contents(_PS_MODULE_DIR_ . 'twizaallocation/src/Application/Allocation/CandidateMaterialiser.php'));
 
     /* ADR-343 — the partner core answers, through the port. */
     $core = preg_replace('!/\*.*?\*/!s', '', file_get_contents(_PS_MODULE_DIR_
@@ -33109,12 +33117,12 @@ function (TestRunner $r) {
 });
 $r->test('867. The approved policy identity is unchanged by E2',
 function (TestRunner $r) {
-    $V = \Twiza\Solidarity\Domain\Policy\V1\SolidarityV1Policy::class;
+    $V = \Twiza\Allocation\Domain\Policy\V1\SolidarityV1Policy::class;
 
     /* If loading ever changes policy semantics, this is where it shows. */
     $r->assertSame('solidarity-v1-offline-1/1743361d8a95', (new $V())->identity(),
         'the owner-approved fingerprint still holds after E2');
-    $r->assert(!\Twiza\Solidarity\Domain\Policy\SolidarityAllocationPolicyV1::isOperational(),
+    $r->assert(!\Twiza\Allocation\Domain\Policy\SolidarityAllocationPolicyV1::isOperational(),
         'and nothing became operational — the spec class, not the simulation policy');
 });
 /* ══════════════════════════════════════════════════════════════════════════
@@ -33126,8 +33134,8 @@ function (TestRunner $r) {
 
 function e3snapshot(array $coops, int $quantity = 1, string $key = 'E3-KEY'): object
 {
-    $M = new \Twiza\Solidarity\Application\Allocation\CandidateMaterialiser(null, new \Twiza\Solidarity\Infrastructure\Allocation\CoreAllocationInputs());
-    $C = \Twiza\Solidarity\Domain\Allocation\CandidateReason::class;
+    $M = new \Twiza\Allocation\Application\Allocation\CandidateMaterialiser(null, new \Twiza\Solidarity\Infrastructure\Allocation\CoreAllocationInputs());
+    $C = \Twiza\Allocation\Domain\Allocation\CandidateReason::class;
     $rows = []; $stock = []; $geo = [];
 
     foreach ($coops as $id => $spec) {
@@ -33146,8 +33154,8 @@ function e3snapshot(array $coops, int $quantity = 1, string $key = 'E3-KEY'): ob
 
 $r->test('869. Shadow answers zero, one and many honestly',
 function (TestRunner $r) {
-    $R = new \Twiza\Solidarity\Simulation\V1\ShadowRunner();
-    $S = \Twiza\Solidarity\Simulation\V1\ShadowRunner::class;
+    $R = new \Twiza\Allocation\Simulation\V1\ShadowRunner();
+    $S = \Twiza\Allocation\Simulation\V1\ShadowRunner::class;
 
     /* ZERO — not an error, not a fabricated seller. */
     $zero = $R->evaluate(e3snapshot([]));
@@ -33185,7 +33193,7 @@ function (TestRunner $r) {
 
 $r->test('870. Every result carries the approved policy identity',
 function (TestRunner $r) {
-    $R = new \Twiza\Solidarity\Simulation\V1\ShadowRunner();
+    $R = new \Twiza\Allocation\Simulation\V1\ShadowRunner();
 
     foreach ([[], [501 => []], [501 => [], 502 => []]] as $coops) {
         $out = $R->evaluate(e3snapshot($coops));
@@ -33200,7 +33208,7 @@ function (TestRunner $r) {
 
 $r->test('871. The snapshot fingerprint is deterministic and order-independent',
 function (TestRunner $r) {
-    $R = new \Twiza\Solidarity\Simulation\V1\ShadowRunner();
+    $R = new \Twiza\Allocation\Simulation\V1\ShadowRunner();
     $coops = [503 => [], 501 => [], 502 => []];
 
     $a = $R->evaluate(e3snapshot($coops));
@@ -33224,9 +33232,9 @@ function (TestRunner $r) {
 
 $r->test('872. Unknown stays unknown all the way through the adapter',
 function (TestRunner $r) {
-    $A = \Twiza\Solidarity\Domain\Policy\V1\ProductionSnapshotAdapter::class;
-    $M = \Twiza\Solidarity\Application\Allocation\CandidateMaterialiser::class;
-    $F = \Twiza\Solidarity\Domain\Policy\V1\FeatureValue::class;
+    $A = \Twiza\Allocation\Domain\Policy\V1\ProductionSnapshotAdapter::class;
+    $M = \Twiza\Allocation\Application\Allocation\CandidateMaterialiser::class;
+    $F = \Twiza\Allocation\Domain\Policy\V1\FeatureValue::class;
     $MV = \Twiza\Solidarity\Domain\Facts\MeasuredValue::class;
     $MS = \Twiza\Solidarity\Domain\Facts\MeasurementState::class;
 
@@ -33269,10 +33277,10 @@ function (TestRunner $r) {
         }
     };
 
-    $out = (new \Twiza\Solidarity\Simulation\V1\ShadowRunner($exploding))
+    $out = (new \Twiza\Allocation\Simulation\V1\ShadowRunner($exploding))
         ->evaluate(e3snapshot([501 => [], 502 => []]));
 
-    $r->assertSame(\Twiza\Solidarity\Simulation\V1\ShadowRunner::SHADOW_FAILED,
+    $r->assertSame(\Twiza\Allocation\Simulation\V1\ShadowRunner::SHADOW_FAILED,
         $out['outcome'], 'the failure is classified, not thrown');
     $r->assertSame(null, $out['selected'], 'and nobody is selected');
     $r->assert(in_array('ERROR.RUNTIMEEXCEPTION', $out['reasons'], true),
@@ -33284,7 +33292,7 @@ function (TestRunner $r) {
 
 $r->test('874. Shadow is evidence, never authority',
 function (TestRunner $r) {
-    $checks = (new \Twiza\Solidarity\Infrastructure\Persistence\ShadowIntegrityRepository())->runAll();
+    $checks = (new \Twiza\Allocation\Infrastructure\Persistence\ShadowIntegrityRepository())->runAll();
     $r->assertSame(6, count($checks), 'six checks guard the boundary');
 
     $byKey = [];
@@ -33300,7 +33308,7 @@ function (TestRunner $r) {
 
     /* The explanation column is varchar(255); a trace must be compacted, not
        silently truncated into a broken token. */
-    $R = new \Twiza\Solidarity\Simulation\V1\ShadowRunner();
+    $R = new \Twiza\Allocation\Simulation\V1\ShadowRunner();
     foreach ([[], [501 => []], [501 => [], 502 => [], 503 => []]] as $coops) {
         $out = $R->evaluate(e3snapshot($coops));
         $r->assert(strlen($out['explanation']) <= 255,
@@ -33314,8 +33322,7 @@ function (TestRunner $r) {
        the live branch below cannot fire here. The source assertions run
        unconditionally so this test cannot report health without having
        checked anything. */
-    $code = preg_replace('!/\*.*?\*/!s', '', file_get_contents(_PS_MODULE_DIR_
-        . 'twizasolidarity/src/Infrastructure/Persistence/ShadowObservationRepository.php'));
+    $code = preg_replace('!/\*.*?\*/!s', '', file_get_contents(_PS_MODULE_DIR_ . 'twizaallocation/src/Infrastructure/Persistence/ShadowObservationRepository.php'));
 
     /* Gini must never appear under a bare name that could be quoted as a
        fairness verdict; P17-E1 measured it reporting an exposure-normalised
@@ -33358,7 +33365,7 @@ function (TestRunner $r) {
     $r->assert(preg_match("/RESULT\.NON_COMPETITIVE'\)\s*!==\s*false\)\s*\{\s*\+\+\\\$nonCompetitive/", $code) === 0,
         'and does not re-derive the marker test inline beside it');
 
-    $m = (new \Twiza\Solidarity\Infrastructure\Persistence\ShadowObservationRepository())
+    $m = (new \Twiza\Allocation\Infrastructure\Persistence\ShadowObservationRepository())
         ->metrics();
 
     if (empty($m['available'])) {
@@ -33382,7 +33389,7 @@ function (TestRunner $r) {
 $r->test('876. The shadow CLI refuses a drifted policy and never writes on its own',
 function (TestRunner $r) {
     $cli = preg_replace('!/\*.*?\*/!s', '', file_get_contents(
-        _PS_MODULE_DIR_ . 'twizasolidarity/cli/shadow-v1.php'));
+        _PS_MODULE_DIR_ . 'twizaallocation/cli/shadow-v1.php'));
 
     /* A shadow row is worthless unless it can be proved to have come from the
        approved parameter set, so drift refuses rather than recording under a
@@ -33420,7 +33427,7 @@ function (TestRunner $r) {
        must show is that it consumes that behaviour instead of
        reimplementing it, and that the trace survives into the record. */
     $runner = preg_replace('!/\*.*?\*/!s', '', file_get_contents(
-        _PS_MODULE_DIR_ . 'twizasolidarity/src/Simulation/V1/ShadowRunner.php'));
+        _PS_MODULE_DIR_ . 'twizaallocation/src/Simulation/V1/ShadowRunner.php'));
 
     foreach (['COLD_START', 'FAIRNESS_DEFICIT', 'LOCALITY', 'expected_shortfall',
               'cold_start_threshold'] as $reimplemented) {
@@ -33432,7 +33439,7 @@ function (TestRunner $r) {
         'it prefixes and preserves whatever stages the policy reports');
 
     /* And the trace does reach the result for a real decision. */
-    $out = (new \Twiza\Solidarity\Simulation\V1\ShadowRunner())
+    $out = (new \Twiza\Allocation\Simulation\V1\ShadowRunner())
         ->evaluate(e3snapshot([601 => [], 602 => []]));
     $stages = array_filter($out['reasons'], static function (string $x): bool {
         return strpos($x, 'STAGE.') === 0;
@@ -33442,7 +33449,7 @@ function (TestRunner $r) {
 });
 $r->test('878. A foregone conclusion is not evidence about fairness',
 function (TestRunner $r) {
-    $C = '\Twiza\Solidarity\Infrastructure\Persistence\ShadowObservationRepository';
+    $C = '\Twiza\Allocation\Infrastructure\Persistence\ShadowObservationRepository';
 
     /* This is the headline number an owner would read to decide whether V1
        has been validated, so it is asserted behaviourally rather than by
@@ -33476,12 +33483,12 @@ function (TestRunner $r) {
 /** A candidate with everything measured unless the caller says otherwise. */
 function e4_candidate(string $id, array $o = [])
 {
-    $F = '\Twiza\Solidarity\Domain\Policy\V1\FeatureValue';
+    $F = '\Twiza\Allocation\Domain\Policy\V1\FeatureValue';
     $v = static function ($x) use ($F) {
         return $x === null ? $F::abstain() : $F::measured($x);
     };
 
-    return new \Twiza\Solidarity\Domain\Policy\V1\AllocationCandidate(
+    return new \Twiza\Allocation\Domain\Policy\V1\AllocationCandidate(
         $id, 'offer-' . $id,
         $v($o['assignments'] ?? 0),
         $v($o['exposure'] ?? 0),
@@ -33492,15 +33499,15 @@ function e4_candidate(string $id, array $o = [])
 
 function e4_opportunity(array $o = [])
 {
-    return new \Twiza\Solidarity\Domain\Policy\V1\AllocationOpportunity(
+    return new \Twiza\Allocation\Domain\Policy\V1\AllocationOpportunity(
         $o['key'] ?? 'op-1', $o['product'] ?? 'p-1', $o['qty'] ?? 1,
         $o['city'] ?? null, $o['province'] ?? null, $o['region'] ?? null);
 }
 
 $r->test('879. The operational allocator runs the frozen policy, unchanged',
 function (TestRunner $r) {
-    $S = '\Twiza\Solidarity\Application\Allocation\OperationalAllocationService';
-    $policy = new \Twiza\Solidarity\Domain\Policy\V1\SolidarityV1Policy();
+    $S = '\Twiza\Allocation\Application\Allocation\OperationalAllocationService';
+    $policy = new \Twiza\Allocation\Domain\Policy\V1\SolidarityV1Policy();
 
     /* The identity the allocator refuses to run without is the identity the
        policy actually has. A constant that drifted from the object it guards
@@ -33521,16 +33528,16 @@ function (TestRunner $r) {
     $r->assertSame(false, $p['use_capacity_margin'], 'E5: capacity margin is excluded');
 
     /* share_gap exists, and is not what runs. */
-    $r->assert(in_array('share_gap', \Twiza\Solidarity\Domain\Policy\V1\DeficitFormula::all(), true),
+    $r->assert(in_array('share_gap', \Twiza\Allocation\Domain\Policy\V1\DeficitFormula::all(), true),
         'share_gap is still available as a diagnostic');
     $r->assertSame('expected_shortfall',
-        \Twiza\Solidarity\Domain\Policy\V1\DeficitFormula::recommended(),
+        \Twiza\Allocation\Domain\Policy\V1\DeficitFormula::recommended(),
         'but expected_shortfall is the recommended one');
 });
 
 $r->test('880. D/E  Fairness deficit picks the cooperative that has been served least',
 function (TestRunner $r) {
-    $policy = new \Twiza\Solidarity\Domain\Policy\V1\SolidarityV1Policy();
+    $policy = new \Twiza\Allocation\Domain\Policy\V1\SolidarityV1Policy();
 
     /* Both past cold start, so the fairness stage is what speaks. B has been
        exposed as often as A but allocated far less: its expected shortfall is
@@ -33548,7 +33555,7 @@ function (TestRunner $r) {
 
 $r->test('881. F  Locality never speaks before fairness has finished',
 function (TestRunner $r) {
-    $policy = new \Twiza\Solidarity\Domain\Policy\V1\SolidarityV1Policy();
+    $policy = new \Twiza\Allocation\Domain\Policy\V1\SolidarityV1Policy();
 
     /* A is in the customer's own region and would win any proximity contest.
        B is a region away and carries the larger shortfall. Fairness first
@@ -33578,7 +33585,7 @@ function (TestRunner $r) {
 
 $r->test('882. Unknown geography abstains — neither rewarded nor punished',
 function (TestRunner $r) {
-    $policy = new \Twiza\Solidarity\Domain\Policy\V1\SolidarityV1Policy();
+    $policy = new \Twiza\Allocation\Domain\Policy\V1\SolidarityV1Policy();
 
     /* A has no region on file; B is in the customer's own region.
        I expected B to win outright. The ladder deliberately does something
@@ -33605,7 +33612,7 @@ function (TestRunner $r) {
         'and the decision falls to the deterministic tie-break');
 
     /* And an abstainer is not silently dropped from consideration. */
-    $ladder = \Twiza\Solidarity\Domain\Policy\V1\LocalityLadder::narrow([
+    $ladder = \Twiza\Allocation\Domain\Policy\V1\LocalityLadder::narrow([
         e4_candidate('A', ['region' => null]),
         e4_candidate('B', ['region' => 'R1']),
     ], e4_opportunity(['region' => 'R1']));
@@ -33616,7 +33623,7 @@ function (TestRunner $r) {
 
 $r->test('883. G/H  A tie falls to least-recently-allocated, then to a stable hash',
 function (TestRunner $r) {
-    $policy = new \Twiza\Solidarity\Domain\Policy\V1\SolidarityV1Policy();
+    $policy = new \Twiza\Allocation\Domain\Policy\V1\SolidarityV1Policy();
 
     /* Identical on fairness and locality; A was served more recently. */
     $lra = $policy->choose([
@@ -33652,7 +33659,7 @@ function (TestRunner $r) {
 
 $r->test('884. E  Cold start lifts the passed-over, never the merely absent',
 function (TestRunner $r) {
-    $policy = new \Twiza\Solidarity\Domain\Policy\V1\SolidarityV1Policy();
+    $policy = new \Twiza\Allocation\Domain\Policy\V1\SolidarityV1Policy();
 
     /* B has been eligible three times and served none. A has been exposed
        nine times and served eight.
@@ -33691,7 +33698,7 @@ function (TestRunner $r) {
 });
 $r->test('885. Only a committed allocation may become fairness history',
 function (TestRunner $r) {
-    $O = '\Twiza\Solidarity\Domain\Allocation\OperationalOutcome';
+    $O = '\Twiza\Allocation\Domain\Allocation\OperationalOutcome';
 
     /* The whole point of the vocabulary: two outcomes wrote something, and
        twelve did not. If a failed attempt could count, a cooperative could be
@@ -33738,8 +33745,8 @@ function (TestRunner $r) {
 
 $r->test('886. Both locks default closed, and the second one admits nobody',
 function (TestRunner $r) {
-    $G = '\Twiza\Solidarity\Domain\Allocation\OperationalAllocationGate';
-    $O = '\Twiza\Solidarity\Domain\Allocation\OperationalOutcome';
+    $G = '\Twiza\Allocation\Domain\Allocation\OperationalAllocationGate';
+    $O = '\Twiza\Allocation\Domain\Allocation\OperationalOutcome';
 
     /* Off is what a missing configuration row means, and off is what anything
        that is not exactly '1' means. A switch that reads 'true' as enabled
@@ -33803,16 +33810,15 @@ function (TestRunner $r) {
         'and an absent mode list is the proved mode alone');
 
     /* It is NOT the observation switch. */
-    $r->assertSame([], \Twiza\Solidarity\Domain\Allocation\ObservationMode::operationalModes(),
+    $r->assertSame([], \Twiza\Allocation\Domain\Allocation\ObservationMode::operationalModes(),
         'observation still has no mode that allocates');
-    $r->assert($G::CFG_ENABLED !== \Twiza\Solidarity\Application\Allocation\AllocationOpportunityObserver::CFG_MODE,
+    $r->assert($G::CFG_ENABLED !== \Twiza\Allocation\Application\Allocation\AllocationOpportunityObserver::CFG_MODE,
         'and the two switches are different keys');
 });
 
 $r->test('887. The allocator cannot read shadow, and shadow cannot assign',
 function (TestRunner $r) {
-    $code = strip_php_comments((string) file_get_contents(_PS_MODULE_DIR_
-        . 'twizasolidarity/src/Application/Allocation/OperationalAllocationService.php'));
+    $code = strip_php_comments((string) file_get_contents(_PS_MODULE_DIR_ . 'twizaallocation/src/Application/Allocation/OperationalAllocationService.php'));
 
     /* §8 — operational selection comes from current governed facts, never from
        what a policy once said it would have done. Assembled from parts so this
@@ -33831,8 +33837,7 @@ function (TestRunner $r) {
         'it uses the promoted domain policy');
 
     /* The shadow runner, conversely, still cannot assign. */
-    $shadow = strip_php_comments((string) file_get_contents(_PS_MODULE_DIR_
-        . 'twizasolidarity/src/Simulation/V1/ShadowRunner.php'));
+    $shadow = strip_php_comments((string) file_get_contents(_PS_MODULE_DIR_ . 'twizaallocation/src/Simulation/V1/ShadowRunner.php'));
 
     foreach (['OrderLineAssignment', 'ts_order_line' . '_assignment',
               'ts_allocation' . '_decision'] as $needle) {
@@ -33844,7 +33849,7 @@ function (TestRunner $r) {
 
 $r->test('888. The third lock narrows to what was proved, and never widens',
 function (TestRunner $r) {
-    $G = '\Twiza\Solidarity\Domain\Allocation\OperationalAllocationGate';
+    $G = '\Twiza\Allocation\Domain\Allocation\OperationalAllocationGate';
     $M = '\Twiza\Solidarity\Domain\Fulfillment\FulfilmentExecutionMode';
 
     /* P17-E4 proved twiza_stock end to end: governed sellable, scarcity
@@ -33880,7 +33885,7 @@ function (TestRunner $r) {
 
 $r->test('889. The rollout state is derived, never stored',
 function (TestRunner $r) {
-    $G = '\Twiza\Solidarity\Domain\Allocation\OperationalAllocationGate';
+    $G = '\Twiza\Allocation\Domain\Allocation\OperationalAllocationGate';
 
     /* A persisted state would be a second source of truth that could disagree
        with the switches it claims to describe — and the disagreement would
@@ -33892,16 +33897,14 @@ function (TestRunner $r) {
     $r->assertSame($G::STATE_PILOT, $G::state('1', ''), 'so is an empty one — it admits nobody');
     $r->assertSame($G::STATE_GENERAL, $G::state('1', '*'), 'only the wildcard is general');
 
-    $code = strip_php_comments((string) file_get_contents(_PS_MODULE_DIR_
-        . 'twizasolidarity/src/Domain/Allocation/OperationalAllocationGate.php'));
+    $code = strip_php_comments((string) file_get_contents(_PS_MODULE_DIR_ . 'twizaallocation/src/Domain/Allocation/OperationalAllocationGate.php'));
     $r->assert(strpos($code, 'CFG_STATE') === false,
         'there is no configuration key holding a state to drift');
 });
 
 $r->test('890. Rollout control refuses, records, and cannot allocate',
 function (TestRunner $r) {
-    $code = strip_php_comments((string) file_get_contents(_PS_MODULE_DIR_
-        . 'twizasolidarity/src/Application/Allocation/RolloutControlService.php'));
+    $code = strip_php_comments((string) file_get_contents(_PS_MODULE_DIR_ . 'twizaallocation/src/Application/Allocation/RolloutControlService.php'));
 
     /* The surface that opens the gate must never also be able to walk
        through it. Assembled from parts so this assertion is not the thing it
@@ -33935,8 +33938,7 @@ function (TestRunner $r) {
 
 $r->test('891. Monitoring reads; it never writes, ranks or decides',
 function (TestRunner $r) {
-    $path = _PS_MODULE_DIR_
-        . 'twizasolidarity/src/Infrastructure/Persistence/OperationalHealthRepository.php';
+    $path = _PS_MODULE_DIR_ . 'twizaallocation/src/Infrastructure/Persistence/OperationalHealthRepository.php';
     $code = strip_php_comments((string) file_get_contents($path));
 
     /* A monitoring query that created an exposure row would change the facts
@@ -33979,8 +33981,7 @@ function (TestRunner $r) {
 
 $r->test('892. A shadow/operational difference is reported, never corrected',
 function (TestRunner $r) {
-    $code = strip_php_comments((string) file_get_contents(_PS_MODULE_DIR_
-        . 'twizasolidarity/src/Infrastructure/Persistence/OperationalHealthRepository.php'));
+    $code = strip_php_comments((string) file_get_contents(_PS_MODULE_DIR_ . 'twizaallocation/src/Infrastructure/Persistence/OperationalHealthRepository.php'));
 
     /* Comparison exists and classifies. */
     foreach (['MATCH', 'DIFFER', 'NOT_COMPARABLE'] as $verdict) {
@@ -44620,12 +44621,12 @@ $r->test('1005. A demonstration partner is never chosen automatically — neithe
        of 2026-09-30 with the allocator OFF: four real-shaped opportunities
        « would select » DEMO-C02. A manual choice stays an employee's. */
     $call = "PublicVisibility::notDemoSql('c')";
-    $observer = strip_php_comments((string) file_get_contents($moduleDir . '/src/Application/Allocation/AllocationOpportunityObserver.php'));
+    $observer = strip_php_comments((string) file_get_contents(twiza_allocation_dir() . '/src/Application/Allocation/AllocationOpportunityObserver.php'));
     /* ADR-343 — the read is the partner core's now, answered through the port. */
     $core = strip_php_comments((string) file_get_contents($moduleDir . '/src/Infrastructure/Allocation/CoreAllocationInputs.php'));
     $r->assertSame(1, substr_count($core, $call), 'the allocator\'s one candidate read refuses the demo marker');
     $r->assertSame(1, substr_count($observer, '$this->inputs->offerRows('), 'and the observer reads its candidates through it');
-    $materialiser = strip_php_comments((string) file_get_contents($moduleDir . '/src/Application/Allocation/CandidateMaterialiser.php'));
+    $materialiser = strip_php_comments((string) file_get_contents(twiza_allocation_dir() . '/src/Application/Allocation/CandidateMaterialiser.php'));
     $r->assert(strpos($materialiser, '$observer->discoverCandidates(') !== false, 'and the operational materialiser reads its candidates there too');
     $r->assert(preg_match('~(FROM|JOIN)\s+`\x27\s*\.\s*_DB_PREFIX_\s*\.\s*\x27ts_cooperative_product_offer~', $materialiser) !== 1, 'with no second offer query of its own that could forget it');
     $repl = strip_php_comments((string) file_get_contents($moduleDir . '/src/Application/Replenishment/ReplenishmentOfferSelectionService.php'));
@@ -45162,8 +45163,9 @@ $r->test('1021. The back office speaks Arabic and French — a service sentence 
         }
     }
 
-    /* ADR-327: about 120 badge literals left with the badges for twizabadges. */
-    $r->assert(count($found['Admin']) > 1650 && count($found['Shop']) > 480,
+    /* ADR-327: about 120 badge literals left with the badges for twizabadges.
+       ADR-343: the observation panel's left with the allocator. */
+    $r->assert(count($found['Admin']) > 1620 && count($found['Shop']) > 480,
         'the literals are found (' . count($found['Admin']) . ' Admin, ' . count($found['Shop']) . ' Shop)');
     $r->assertSame([], array_slice($missing, 0, 10), 'every one has a French and an Arabic unit (' . count($missing) . ' missing)');
 
@@ -45934,7 +45936,7 @@ $r->test('1028. Two products, two competitions — a gating badge admits only it
         'controllers/admin/AdminTsCooperativeOffersController.php' => 'BadgesModule::supplierRefusal(',
         'src/Application/Receiving/ReceivingCommitService.php' => 'BadgesModule::supplierRefusal(',
         /* ADR-343 — the allocator asks through the port; the core asks the gate. */
-        'src/Application/Allocation/AllocationOpportunityObserver.php' => '$this->inputs->supplierRefusal(',
+        '../twizaallocation/src/Application/Allocation/AllocationOpportunityObserver.php' => '$this->inputs->supplierRefusal(',
         'src/Infrastructure/Allocation/CoreAllocationInputs.php' => 'BadgesModule::supplierRefusal(',
         'src/Application/Replenishment/ReplenishmentOfferSelectionService.php' => 'BadgesModule::supplierRefusal(',
     ];
@@ -45944,7 +45946,7 @@ $r->test('1028. Two products, two competitions — a gating badge admits only it
     $offers = $read($moduleDir . '/controllers/admin/AdminTsCooperativeOffersController.php');
     $r->assertSame(2, substr_count($offers, 'BadgesModule::supplierRefusal('),
         'both doors to an approved offer are gated — the form and the status action');
-    $allocator = $read($moduleDir . '/src/Application/Allocation/AllocationOpportunityObserver.php');
+    $allocator = $read(twiza_allocation_dir() . '/src/Application/Allocation/AllocationOpportunityObserver.php');
     $r->assert(preg_match("~\\\$verdict\['eligible'\] && \(int\) \\\$stock <= 0~", $allocator) === 1,
         'the allocator keeps a partner that already holds SELLABLE stock — received while its certificate was valid');
     $r->assert(strpos($allocator, "'reason' => 'badge_requirement_unmet'") !== false,
@@ -45956,9 +45958,9 @@ $r->test('1028. Two products, two competitions — a gating badge admits only it
 
 /* ── 1029. ADR-327 §4 — a preferring badge tips a near tie, never decides ── */
 $r->test('1029. A preferring badge tips a near tie and never decides — and the approved policy is untouched', function (TestRunner $r) use ($moduleDir) {
-    $P = '\\Twiza\\Solidarity\\Domain\\Policy\\V1\\SolidarityV1Policy';
-    $C = '\\Twiza\\Solidarity\\Domain\\Policy\\V1\\AllocationCandidate';
-    $O = '\\Twiza\\Solidarity\\Domain\\Policy\\V1\\AllocationOpportunity';
+    $P = '\\Twiza\\Allocation\\Domain\\Policy\\V1\\SolidarityV1Policy';
+    $C = '\\Twiza\\Allocation\\Domain\\Policy\\V1\\AllocationCandidate';
+    $O = '\\Twiza\\Allocation\\Domain\\Policy\\V1\\AllocationOpportunity';
     $o = new $O('op-badge', '1', 1, null, null, null, 0, 0.0);
     $band = new $P(['badge_band' => $P::BADGE_BAND_NARROW]);
     $win = static function ($policy, array $cs) use ($o): array {
@@ -45997,10 +45999,10 @@ $r->test('1029. A preferring badge tips a near tie and never decides — and the
         'and fairness, not the badge, is recorded as deciding');
 
     /* ── 5. A THRESHOLD, NEVER A WEIGHT; A FACT, NEVER A SCORE ── */
-    $policy = strip_php_comments((string) file_get_contents($moduleDir . '/src/Domain/Policy/V1/SolidarityV1Policy.php'));
+    $policy = strip_php_comments((string) file_get_contents(twiza_allocation_dir() . '/src/Domain/Policy/V1/SolidarityV1Policy.php'));
     $r->assert(strpos($policy, '($best - $deficits[$i]) < $band - 1e-9') !== false,
         'the band is a comparison against the best deficit — nothing is multiplied or added');
-    $materialiser = strip_php_comments((string) file_get_contents($moduleDir . '/src/Application/Allocation/CandidateMaterialiser.php'));
+    $materialiser = strip_php_comments((string) file_get_contents(twiza_allocation_dir() . '/src/Application/Allocation/CandidateMaterialiser.php'));
     $r->assert(strpos($materialiser, "MeasuredValue::measured(\$preferred ? 1 : 0, null, 'ts_badge', 'current')") !== false,
         'the preference reaches the policy as a measured 1 or 0');
     $core = strip_php_comments((string) file_get_contents($moduleDir . '/src/Infrastructure/Allocation/CoreAllocationInputs.php'));
@@ -46009,12 +46011,12 @@ $r->test('1029. A preferring badge tips a near tie and never decides — and the
         'asked once per opportunity, of twizabadges');
 
     /* ── 6. OBSERVED IN THE SHADOW, NEVER WRITTEN THERE ── */
-    $cli = (string) file_get_contents($moduleDir . '/cli/shadow-v1.php');
+    $cli = (string) file_get_contents(twiza_allocation_dir() . '/cli/shadow-v1.php');
     $r->assert(strpos($cli, "'compare-badge-band'") !== false
         && strpos($cli, 'a comparison is never written to the shadow ledger') !== false,
         'the shadow comparison runs both policies and writes nothing');
     $r->assertSame('solidarity-v1-offline-1/1743361d8a95',
-        \Twiza\Solidarity\Application\Allocation\OperationalAllocationService::APPROVED_POLICY_IDENTITY,
+        \Twiza\Allocation\Application\Allocation\OperationalAllocationService::APPROVED_POLICY_IDENTITY,
         'and real orders still run only the approved policy until the owner approves the new identity');
 });
 
@@ -46137,7 +46139,7 @@ $r->test('1037. The geography is twizauniverse\'s, with a locality level under t
         'the crosswalk is found from its new place');
     $r->assert(strpos((string) file_get_contents($moduleDir . '/config/autoload.php'), "'/twizauniverse/config/autoload.php'") !== false,
         'twizasolidarity reaches twizauniverse\'s classes');
-    $r->assert(strpos((string) file_get_contents($moduleDir . '/src/Domain/Policy/V1/LocalityLadder.php'), 'Twiza\Universe\Geography\Domain\RegionAdjacency') !== false,
+    $r->assert(strpos((string) file_get_contents(twiza_allocation_dir() . '/src/Domain/Policy/V1/LocalityLadder.php'), 'Twiza\Universe\Geography\Domain\RegionAdjacency') !== false,
         'the allocator\'s ladder reads the region adjacency from twizauniverse');
     $r->assert(is_file($moduleDir . '/src/Domain/Geography/OfferProximity.php') && is_file($moduleDir . '/src/Domain/Geography/DeletionOutcome.php'),
         'what belongs to the allocator and the shared deletion outcome stay');
@@ -46586,26 +46588,26 @@ $r->test('1074. « Add a speciality » lists the trades and their kinds of work 
     $r->assert(in_array($R::REFUSED_CATEGORY, $R::refuse($R::REMOVE, 9, '', [5, 6], []), true), 'an unlisted one not held stays refused');
 });
 
-$r->test('1113. The fair allocator and the partner core ask each other through two ports, and read none of each other\'s tables (ADR-343, step 2)', function (TestRunner $r) {
+$r->test('1113. The fair allocator and the partner core ask each other through two ports, and read none of each other\'s tables (ADR-343, steps 2–3)', function (TestRunner $r) {
     $moduleDir = dirname(__DIR__);
 
     /* ── 1. WHAT IS THE ALLOCATOR'S ── the files that leave for twizaallocation. */
     $allocator = array_merge(
-        glob($moduleDir . '/src/Domain/Allocation/*.php') ?: [],
-        glob($moduleDir . '/src/Domain/Allocation/Port/*.php') ?: [],
-        glob($moduleDir . '/src/Application/Allocation/*.php') ?: [],
-        glob($moduleDir . '/src/Domain/Policy/*.php') ?: [],
-        glob($moduleDir . '/src/Domain/Policy/V1/*.php') ?: [],
-        glob($moduleDir . '/src/Simulation/*.php') ?: [],
-        glob($moduleDir . '/src/Simulation/*/*.php') ?: []);
+        glob(twiza_allocation_dir() . '/src/Domain/Allocation/*.php') ?: [],
+        glob(twiza_allocation_dir() . '/src/Domain/Allocation/Port/*.php') ?: [],
+        glob(twiza_allocation_dir() . '/src/Application/Allocation/*.php') ?: [],
+        glob(twiza_allocation_dir() . '/src/Domain/Policy/*.php') ?: [],
+        glob(twiza_allocation_dir() . '/src/Domain/Policy/V1/*.php') ?: [],
+        glob(twiza_allocation_dir() . '/src/Simulation/*.php') ?: [],
+        glob(twiza_allocation_dir() . '/src/Simulation/*/*.php') ?: []);
     foreach (['AllocationOpportunityRepository', 'AllocationDecisionRepository', 'ShadowObservationRepository',
               'OperationalHealthRepository', 'AllocationPolicyIntegrityRepository', 'ShadowIntegrityRepository',
               'SimulationPolicyIntegrityRepository', 'AllocationEvidenceRepository'] as $repo) {
-        $allocator[] = $moduleDir . '/src/Infrastructure/Persistence/' . $repo . '.php';
+        $allocator[] = twiza_allocation_dir() . '/src/Infrastructure/Persistence/' . $repo . '.php';
     }
     foreach (['allocation-health', 'allocation-operational', 'allocation-shadow', 'allocation-simulation',
               'shadow-v1', 'solidarity-v1-simulation'] as $cli) {
-        $allocator[] = $moduleDir . '/cli/' . $cli . '.php';
+        $allocator[] = twiza_allocation_dir() . '/cli/' . $cli . '.php';
     }
     $r->assert(count($allocator) >= 60, 'the allocator is the sixty-odd files of the step 1 inventory');
 
@@ -46615,8 +46617,10 @@ $r->test('1113. The fair allocator and the partner core ask each other through t
        database is asked through AllocationInputs. */
     $coreTables = '/_DB_PREFIX_\s*\.\s*\'(ts_(?!allocation_)[a-z_]+)/';
     $allowedCore = static function (string $class): bool {
-        foreach (['Domain\Allocation\\', 'Domain\Policy\\', 'Domain\Offer\\', 'Domain\Facts\\', 'Domain\Fulfillment\\',
-                  'Domain\Outcome\\', 'Application\Allocation\\', 'Simulation\\'] as $prefix) {
+        if (strpos($class, 'Twiza\Allocation\\') === 0) {
+            return true;
+        }
+        foreach (['Domain\Offer\\', 'Domain\Facts\\', 'Domain\Fulfillment\\', 'Domain\Outcome\\'] as $prefix) {
             if (strpos($class, 'Twiza\Solidarity\\' . $prefix) === 0) {
                 return true;
             }
@@ -46624,11 +46628,7 @@ $r->test('1113. The fair allocator and the partner core ask each other through t
 
         return in_array(substr($class, strlen('Twiza\Solidarity\\')), [
             'Domain\Cooperative\CooperativeStatus', 'Domain\Cooperative\VerificationStatus',
-            'Extension\AllocationEvidence', 'Infrastructure\PrestaShop\Logger', 'Infrastructure\Source\ModuleSourceIndex',
-            'Infrastructure\Persistence\AllocationOpportunityRepository', 'Infrastructure\Persistence\AllocationDecisionRepository',
-            'Infrastructure\Persistence\ShadowObservationRepository', 'Infrastructure\Persistence\OperationalHealthRepository',
-            'Infrastructure\Persistence\AllocationPolicyIntegrityRepository', 'Infrastructure\Persistence\ShadowIntegrityRepository',
-            'Infrastructure\Persistence\SimulationPolicyIntegrityRepository'], true);
+            'Extension\AllocationEvidence', 'Infrastructure\PrestaShop\Logger', 'Infrastructure\Source\ModuleSourceIndex'], true);
     };
     $offenders = [];
     foreach ($allocator as $f) {
@@ -46674,32 +46674,34 @@ $r->test('1113. The fair allocator and the partner core ask each other through t
     $main = strip_php_comments((string) file_get_contents($moduleDir . '/twizasolidarity.php'));
     $r->assert(strpos($main, 'return [new \Twiza\Solidarity\Infrastructure\Allocation\CoreAllocationInputs()];') !== false,
         'the core answers actionTwizaAllocationInputs');
-    $r->assert(strpos($main, 'return [new \Twiza\Solidarity\Infrastructure\Persistence\AllocationEvidenceRepository()];') !== false,
-        'and, until the allocator leaves, actionTwizaAllocationEvidence');
+    $alloc = strip_php_comments((string) file_get_contents(twiza_allocation_dir() . '/twizaallocation.php'));
+    $r->assert(strpos($alloc, 'return [new AllocationEvidenceRepository()];') !== false
+        && strpos($main, 'hookActionTwizaAllocationEvidence') === false,
+        'and since 1.78.0 twizaallocation answers actionTwizaAllocationEvidence, not the core');
     $up = (string) file_get_contents($moduleDir . '/upgrade/upgrade-1.77.0.php');
     $r->assert(strpos($up, "['actionTwizaAllocationInputs', 'actionTwizaAllocationEvidence']") !== false
         && strpos($up, 'registerHook(') !== false && stripos($up, 'Configuration::updateValue(\'TS_ALLOCATION') === false,
         'upgrade 1.77.0 registers the two hooks and changes no allocator setting');
-    $r->assertSame(\Twiza\Solidarity\Application\Allocation\Inputs::HOOK, 'actionTwizaAllocationInputs', 'the inputs hook name');
+    $r->assertSame(\Twiza\Allocation\Application\Allocation\Inputs::HOOK, 'actionTwizaAllocationInputs', 'the inputs hook name');
     $r->assertSame(\Twiza\Solidarity\Extension\Evidence::HOOK, 'actionTwizaAllocationEvidence', 'the evidence hook name');
 
     /* ── 5. NOBODY ANSWERING IS NEVER "NOBODY CAN SERVE" ── */
-    \Twiza\Solidarity\Application\Allocation\Inputs::override(null);
-    $obs = new \Twiza\Solidarity\Application\Allocation\AllocationOpportunityObserver(
+    \Twiza\Allocation\Application\Allocation\Inputs::override(null);
+    $obs = new \Twiza\Allocation\Application\Allocation\AllocationOpportunityObserver(
         new P17BScriptedDb([]), null, null, 'observe');
     $res = $obs->observeOrder(1406);
-    $r->assertSame(\Twiza\Solidarity\Application\Allocation\Inputs::UNANSWERED, $res['reason'],
+    $r->assertSame(\Twiza\Allocation\Application\Allocation\Inputs::UNANSWERED, $res['reason'],
         'the observer records nothing and says the core did not answer');
     $threw = '';
     try {
-        (new \Twiza\Solidarity\Application\Allocation\CandidateMaterialiser(new P17BScriptedDb([])))
+        (new \Twiza\Allocation\Application\Allocation\CandidateMaterialiser(new P17BScriptedDb([])))
             ->build(1, 'k', 5, 0, 1, null, null, null);
     } catch (\RuntimeException $e) {
         $threw = $e->getMessage();
     }
-    $r->assertSame(\Twiza\Solidarity\Application\Allocation\Inputs::UNANSWERED, $threw,
+    $r->assertSame(\Twiza\Allocation\Application\Allocation\Inputs::UNANSWERED, $threw,
         'the materialiser refuses rather than return zero candidates');
-    $r->assertSame([], (new \Twiza\Solidarity\Infrastructure\Persistence\OperationalHealthRepository(new P17BScriptedDb([])))->assignments(),
+    $r->assertSame([], (new \Twiza\Allocation\Infrastructure\Persistence\OperationalHealthRepository(new P17BScriptedDb([])))->assignments(),
         'monitoring reports no assignment counts rather than zeros');
 
     /* ── 6. THE SELLER FACTS COUNT WHAT THE JOIN COUNTED ──

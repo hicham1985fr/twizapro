@@ -16,15 +16,15 @@
 
 declare(strict_types=1);
 
-namespace Twiza\Solidarity\Simulation;
+namespace Twiza\Allocation\Simulation;
 
-use Twiza\Solidarity\Simulation\Domain\SimulationState;
-use Twiza\Solidarity\Simulation\Policy\AllocationPolicyInterface;
+use Twiza\Allocation\Simulation\Domain\SimulationState;
+use Twiza\Allocation\Simulation\Policy\AllocationPolicyInterface;
 
 final class PolicyComparison
 {
     /**
-     * @param array<int, \Twiza\Solidarity\Simulation\Domain\SimDemand> $demands
+     * @param array<int, \Twiza\Allocation\Simulation\Domain\SimDemand> $demands
      * @param array<int, AllocationPolicyInterface>                     $policies
      *
      * @return array<string, mixed>

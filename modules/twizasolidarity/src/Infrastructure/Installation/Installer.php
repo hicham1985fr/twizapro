@@ -129,16 +129,9 @@ class Installer
                        cooperative membership and an empty string for everybody
                        else — which is the whole of its behaviour. */
                     'displayCustomerAccount',
-                    /* P17-B. The shop tells us what became of a demand it
-                       already recorded. It fills an outcome timestamp on an
-                       observation and returns; it changes no order, and with
-                       observation OFF — the installed default — it does not
-                       even do that (ADR-228).
-
-                       Listed here as well as in upgrade-1.12.0 so a fresh
-                       install and an upgraded one end with the same hook set,
-                       which is the parity P5.75 exists to protect. */
-                    'actionOrderStatusPostUpdate',
+                    /* P17-B's actionOrderStatusPostUpdate left with the
+                       observation for twizaallocation (ADR-343): this module
+                       had nothing else to do on an order state change. */
 
                     /* P17-B.1RU. The operator capture panel on the order
                        page. A PrestaShop-provided module hook, so the panel
@@ -176,10 +169,10 @@ class Installer
                     'actionTwizaPublicFigures',
 
                     /* 1.77.0 (ADR-343). The fair allocator asks this module
-                       for partners, offers, stock and assignments; this module
-                       asks the allocator for its observation log. */
-                    'actionTwizaAllocationInputs',
-                    'actionTwizaAllocationEvidence'];
+                       for partners, offers, stock and assignments. (This module
+                       asks twizaallocation for its observation log through
+                       actionTwizaAllocationEvidence, which that module answers.) */
+                    'actionTwizaAllocationInputs'];
 
                 /* ADR-328. A product's save no longer reconciles main tags
                    here: inheritance is retired, and the shelves that follow a

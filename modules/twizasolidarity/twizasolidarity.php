@@ -48,8 +48,6 @@ use Twiza\Solidarity\Infrastructure\Installation\ConfigurationInstaller;
 use Twiza\Solidarity\Infrastructure\Installation\Installer;
 use Twiza\Solidarity\Infrastructure\Installation\TabInstaller;
 use Twiza\Solidarity\Application\Access\CooperativeContextService;
-use Twiza\Solidarity\Application\Allocation\AllocationOpportunityObserver;
-use Twiza\Solidarity\Application\Allocation\AllocationOutcomeObserver;
 use Twiza\Solidarity\Infrastructure\PrestaShop\Logger;
 use Twiza\Solidarity\Infrastructure\PrestaShop\PlanTokenChannel;
 
@@ -60,7 +58,7 @@ class TwizaSolidarity extends Module
      * Kept deliberately separate from SCHEMA_VERSION: code can change without
      * the database changing, and vice versa.
      */
-    public const MODULE_VERSION = '1.77.0';
+    public const MODULE_VERSION = '1.78.0';
 
     /**
      * Schema version — the database structure revision.
@@ -703,24 +701,9 @@ class TwizaSolidarity extends Module
      */
     public function hookActionValidateOrder($params)
     {
-        /* ── P17-B: OBSERVE, FIRST AND SEPARATELY ────────────────────────
-
-           Its own try/catch, before anything else, because it must run for
-           EVERY order — including the overwhelming majority that carry no
-           TWIZA plan token and return below. And because an observation
-           failure must never be able to reach the reservation and
-           fulfilment logic that follows: a research record is not worth one
-           broken order (ADR-228). */
-        try {
-            $observedOrder = $params['order'] ?? null;
-
-            if (is_object($observedOrder) && (int) $observedOrder->id > 0) {
-                (new AllocationOpportunityObserver())->observeOrder((int) $observedOrder->id);
-            }
-        } catch (\Throwable $observationError) {
-            /* Swallowed HERE and logged INSIDE the observer. Rethrowing would
-               make the module the reason a paid order failed. */
-        }
+        /* P17-B's observation of every order is twizaallocation's now
+           (ADR-343). It is registered BEFORE this module on this hook, so it
+           still sees the stock as it was before the reservation below. */
 
         /* ADR-315 — the order keeps the revendeur's code the customer
            followed, if one is remembered and still live. Its own try/catch,
@@ -1175,24 +1158,6 @@ class TwizaSolidarity extends Module
         return $this->t($labels[$kind] ?? $kind);
     }
 
-    public function hookActionOrderStatusPostUpdate($params)
-    {
-        try {
-            $order = $params['id_order'] ?? null;
-            $status = $params['newOrderStatus'] ?? null;
-
-            $idOrder = (int) (is_object($order) ? $order->id : $order);
-            $idState = is_object($status) ? (int) $status->id : 0;
-
-            if ($idOrder > 0 && $idState > 0) {
-                (new AllocationOutcomeObserver())->observeStateChange($idOrder, $idState);
-            }
-        } catch (\Throwable $e) {
-            /* An order state change must never fail because a research record
-               could not be written. */
-        }
-    }
-
     /**
      * The cooperative's way in, shown only to somebody who has one.
      *
@@ -1435,27 +1400,15 @@ class TwizaSolidarity extends Module
      * ADR-343 — the fair allocator asks the partner core for partners,
      * offers, stock and assignments; this module answers.
      *
-     * @return \Twiza\Solidarity\Domain\Allocation\Port\AllocationInputs[]
+     * @return \Twiza\Allocation\Domain\Allocation\Port\AllocationInputs[]
      */
     public function hookActionTwizaAllocationInputs($params)
     {
-        if (!interface_exists('\\Twiza\\Solidarity\\Domain\\Allocation\\Port\\AllocationInputs')) {
+        if (!interface_exists('\\Twiza\\Allocation\\Domain\\Allocation\\Port\\AllocationInputs')) {
             return [];
         }
 
         return [new \Twiza\Solidarity\Infrastructure\Allocation\CoreAllocationInputs()];
-    }
-
-    /**
-     * ADR-343 — the partner core asks the fair allocator for its observation
-     * log and its integrity checks. Answered here while the allocator still
-     * lives in this module; twizaallocation answers once it leaves.
-     *
-     * @return \Twiza\Solidarity\Extension\AllocationEvidence[]
-     */
-    public function hookActionTwizaAllocationEvidence($params)
-    {
-        return [new \Twiza\Solidarity\Infrastructure\Persistence\AllocationEvidenceRepository()];
     }
 
     public function hookActionPresentProductListing($params)

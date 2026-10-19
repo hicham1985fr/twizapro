@@ -24,13 +24,13 @@ if (PHP_SAPI !== 'cli') {
 }
 
 require dirname(__DIR__, 3) . '/config/config.inc.php';
-require_once dirname(__DIR__) . '/twizasolidarity.php';
+require_once dirname(__DIR__) . '/twizaallocation.php';
 
-use Twiza\Solidarity\Application\Allocation\Inputs;
-use Twiza\Solidarity\Application\Allocation\OperationalAllocationService;
-use Twiza\Solidarity\Domain\Allocation\OperationalAllocationGate;
-use Twiza\Solidarity\Domain\Allocation\OperationalOutcome;
-use Twiza\Solidarity\Infrastructure\Persistence\AllocationDecisionRepository;
+use Twiza\Allocation\Application\Allocation\Inputs;
+use Twiza\Allocation\Application\Allocation\OperationalAllocationService;
+use Twiza\Allocation\Domain\Allocation\OperationalAllocationGate;
+use Twiza\Allocation\Domain\Allocation\OperationalOutcome;
+use Twiza\Allocation\Infrastructure\Persistence\AllocationDecisionRepository;
 
 $opts = getopt('', ['opportunity:', 'dry-run', 'commit', 'lang:', 'status']);
 

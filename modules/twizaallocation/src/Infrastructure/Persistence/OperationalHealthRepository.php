@@ -25,10 +25,10 @@
 
 declare(strict_types=1);
 
-namespace Twiza\Solidarity\Infrastructure\Persistence;
+namespace Twiza\Allocation\Infrastructure\Persistence;
 
-use Twiza\Solidarity\Domain\Allocation\OperationalAllocationGate;
-use Twiza\Solidarity\Domain\Allocation\OperationalOutcome;
+use Twiza\Allocation\Domain\Allocation\OperationalAllocationGate;
+use Twiza\Allocation\Domain\Allocation\OperationalOutcome;
 
 final class OperationalHealthRepository
 {
@@ -37,10 +37,10 @@ final class OperationalHealthRepository
     /** @var \Db */
     private $db;
 
-    /** @var \Twiza\Solidarity\Domain\Allocation\Port\AllocationInputs|null|false false = not asked yet */
+    /** @var \Twiza\Allocation\Domain\Allocation\Port\AllocationInputs|null|false false = not asked yet */
     private $inputs = false;
 
-    public function __construct(?\Db $db = null, ?\Twiza\Solidarity\Domain\Allocation\Port\AllocationInputs $inputs = null)
+    public function __construct(?\Db $db = null, ?\Twiza\Allocation\Domain\Allocation\Port\AllocationInputs $inputs = null)
     {
         $this->db = $db ?: \Db::getInstance();
 
@@ -50,10 +50,10 @@ final class OperationalHealthRepository
     }
 
     /** The partner core's answers (ADR-343), asked on first use; NULL = nobody answered. */
-    private function inputs(): ?\Twiza\Solidarity\Domain\Allocation\Port\AllocationInputs
+    private function inputs(): ?\Twiza\Allocation\Domain\Allocation\Port\AllocationInputs
     {
         if ($this->inputs === false) {
-            $this->inputs = \Twiza\Solidarity\Application\Allocation\Inputs::provider();
+            $this->inputs = \Twiza\Allocation\Application\Allocation\Inputs::provider();
         }
 
         return $this->inputs;
@@ -82,9 +82,9 @@ final class OperationalHealthRepository
 
         return [
             'policy' => [
-                'identity' => \Twiza\Solidarity\Application\Allocation\OperationalAllocationService
+                'identity' => \Twiza\Allocation\Application\Allocation\OperationalAllocationService
                     ::APPROVED_POLICY_IDENTITY,
-                'running' => (new \Twiza\Solidarity\Domain\Policy\V1\SolidarityV1Policy())->identity(),
+                'running' => (new \Twiza\Allocation\Domain\Policy\V1\SolidarityV1Policy())->identity(),
             ],
             'rollout' => [
                 'state' => OperationalAllocationGate::state($enabled, $pilot),

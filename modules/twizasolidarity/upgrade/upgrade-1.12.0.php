@@ -1,4 +1,6 @@
 <?php
+/* ADR-343 — the allocator's classes left for twizaallocation: this historical
+   upgrade names its tables and its default in literals now. */
 /**
  * TWIZA Solidarity — schema 21 → 22 (P17-B, the real allocation opportunity record).
  *
@@ -28,10 +30,8 @@
 
 declare(strict_types=1);
 
-use Twiza\Solidarity\Domain\Allocation\ObservationMode;
 use Twiza\Solidarity\Infrastructure\Installation\InstallJournal;
 use Twiza\Solidarity\Infrastructure\Installation\TabInstaller;
-use Twiza\Solidarity\Infrastructure\Persistence\AllocationOpportunityRepository;
 use Twiza\Solidarity\Infrastructure\Persistence\SchemaVersionRepository;
 use Twiza\Solidarity\Infrastructure\PrestaShop\Logger;
 
@@ -56,9 +56,9 @@ function upgrade_module_1_12_0($module)
     $targetSchema = '22';
     $moduleVersion = '1.12.0';
 
-    $opportunity = _DB_PREFIX_ . AllocationOpportunityRepository::TABLE;
-    $candidate = _DB_PREFIX_ . AllocationOpportunityRepository::TABLE_CANDIDATE;
-    $shadow = _DB_PREFIX_ . AllocationOpportunityRepository::TABLE_SHADOW;
+    $opportunity = _DB_PREFIX_ . 'ts_allocation_opportunity';
+    $candidate = _DB_PREFIX_ . 'ts_allocation_candidate';
+    $shadow = _DB_PREFIX_ . 'ts_allocation_shadow';
 
     /* ── Step 0: an opportunity points at an offer and a cooperative ───── */
 
@@ -222,7 +222,7 @@ function upgrade_module_1_12_0($module)
     /* ── Step 4: the observer is installed OFF ─────────────────────────── */
 
     if (\Configuration::get('TS_ALLOCATION_OBSERVATION_MODE') === false) {
-        \Configuration::updateValue('TS_ALLOCATION_OBSERVATION_MODE', ObservationMode::OFF);
+        \Configuration::updateValue('TS_ALLOCATION_OBSERVATION_MODE', 'off');
     }
 
     if (\Configuration::get('TS_ALLOCATION_SHADOW_POLICIES') === false) {

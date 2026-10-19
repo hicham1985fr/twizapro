@@ -16,9 +16,9 @@
 
 declare(strict_types=1);
 
-namespace Twiza\Solidarity\Application\Allocation;
+namespace Twiza\Allocation\Application\Allocation;
 
-use Twiza\Solidarity\Domain\Allocation\Port\AllocationInputs;
+use Twiza\Allocation\Domain\Allocation\Port\AllocationInputs;
 
 final class Inputs
 {

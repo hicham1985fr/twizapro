@@ -19,7 +19,7 @@
 
 declare(strict_types=1);
 
-namespace Twiza\Solidarity\Simulation\Domain;
+namespace Twiza\Allocation\Simulation\Domain;
 
 final class SimulationClock
 {

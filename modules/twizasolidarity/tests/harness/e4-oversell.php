@@ -21,7 +21,7 @@ if (isset($opts['worker'])) {
 
     while (microtime(true) < (float) $opts['at']) { /* spin to the instant */ }
 
-    $r = (new \Twiza\Solidarity\Application\Allocation\OperationalAllocationService())
+    $r = (new \Twiza\Allocation\Application\Allocation\OperationalAllocationService())
         ->allocateOrderLine((int) $opts['opportunity'], true);
 
     echo json_encode(['opportunity' => (int) $opts['opportunity'], 'outcome' => $r['outcome'],

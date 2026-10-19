@@ -29,7 +29,6 @@
 
 declare(strict_types=1);
 
-use Twiza\Solidarity\Domain\Allocation\OperationalAllocationGate;
 use Twiza\Solidarity\Infrastructure\Persistence\SchemaVersionRepository;
 use Twiza\Solidarity\Infrastructure\PrestaShop\Logger;
 
@@ -91,7 +90,10 @@ function upgrade_module_1_22_0($module): bool
        allocating, and a missing row already resolves to off — these are
        written so the state is visible in the configuration inventory rather
        than merely absent. */
-    foreach (OperationalAllocationGate::safeDefaults() as $key => $value) {
+    /* ADR-343 — OperationalAllocationGate::safeDefaults(), in literals: the
+       gate left for twizaallocation. */
+    foreach (['TS_ALLOCATION_OPERATIONAL_ENABLED' => '0', 'TS_ALLOCATION_OPERATIONAL_PILOT' => '',
+              'TS_ALLOCATION_OPERATIONAL_MODES' => 'twiza_stock'] as $key => $value) {
         if (Configuration::get($key) === false) {
             Configuration::updateValue($key, $value);
         }

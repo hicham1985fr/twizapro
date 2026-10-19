@@ -20,9 +20,9 @@
 
 declare(strict_types=1);
 
-namespace Twiza\Solidarity\Simulation\V1;
+namespace Twiza\Allocation\Simulation\V1;
 
-use Twiza\Solidarity\Simulation\SimulationMetrics;
+use Twiza\Allocation\Simulation\SimulationMetrics;
 
 final class FairnessMetrics
 {

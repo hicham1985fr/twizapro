@@ -46,6 +46,12 @@ if (!defined('_PS_MODE_DEV_')) {
 /* Register the module's own PSR-4 autoloader — the object under test. */
 require_once dirname(__DIR__) . '/config/autoload.php';
 
+/* ADR-343 — the fair allocator is twizaallocation's; its classes are still
+   exercised here until its topics move to that module's own suite. */
+if (is_file(dirname(__DIR__, 2) . '/twizaallocation/config/autoload.php')) {
+    require_once dirname(__DIR__, 2) . '/twizaallocation/config/autoload.php';
+}
+
 /**
  * Minimal stand-ins so that classes referencing PrestaShop's API can be loaded
  * and reflected upon. They are deliberately inert: none performs I/O.

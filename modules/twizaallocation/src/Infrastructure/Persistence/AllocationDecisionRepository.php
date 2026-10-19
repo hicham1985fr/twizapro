@@ -19,9 +19,9 @@
 
 declare(strict_types=1);
 
-namespace Twiza\Solidarity\Infrastructure\Persistence;
+namespace Twiza\Allocation\Infrastructure\Persistence;
 
-use Twiza\Solidarity\Domain\Allocation\OperationalOutcome;
+use Twiza\Allocation\Domain\Allocation\OperationalOutcome;
 
 final class AllocationDecisionRepository
 {

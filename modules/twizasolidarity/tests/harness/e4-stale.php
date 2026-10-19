@@ -17,8 +17,8 @@ $root = '/home/u811419378/domains/twiza.pro/public_html';
 require $root . '/config/config.inc.php';
 require_once $root . '/modules/twizasolidarity/twizasolidarity.php';
 
-use Twiza\Solidarity\Application\Allocation\CandidateMaterialiser;
-use Twiza\Solidarity\Application\Allocation\OperationalAllocationService;
+use Twiza\Allocation\Application\Allocation\CandidateMaterialiser;
+use Twiza\Allocation\Application\Allocation\OperationalAllocationService;
 
 $opts = getopt('', ['opportunity:']);
 $idOpportunity = (int) ($opts['opportunity'] ?? 0);

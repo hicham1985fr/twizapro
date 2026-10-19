@@ -39,7 +39,7 @@ if (isset($opts['worker'])) {
     $started = microtime(true);
 
     try {
-        $r = (new \Twiza\Solidarity\Application\Allocation\OperationalAllocationService())
+        $r = (new \Twiza\Allocation\Application\Allocation\OperationalAllocationService())
             ->allocateOrderLine($idOpportunity, true);
         echo json_encode(['pid' => getmypid(), 'outcome' => $r['outcome'],
             'assignment' => $r['id_assignment'], 'selected' => $r['selected'],

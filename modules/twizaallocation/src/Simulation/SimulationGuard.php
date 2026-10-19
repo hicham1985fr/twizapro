@@ -25,7 +25,7 @@
 
 declare(strict_types=1);
 
-namespace Twiza\Solidarity\Simulation;
+namespace Twiza\Allocation\Simulation;
 
 final class SimulationGuard
 {

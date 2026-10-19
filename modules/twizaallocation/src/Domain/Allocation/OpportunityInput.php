@@ -30,7 +30,7 @@
 
 declare(strict_types=1);
 
-namespace Twiza\Solidarity\Domain\Allocation;
+namespace Twiza\Allocation\Domain\Allocation;
 
 final class OpportunityInput
 {

@@ -26,9 +26,9 @@
 
 declare(strict_types=1);
 
-namespace Twiza\Solidarity\Application\Allocation;
+namespace Twiza\Allocation\Application\Allocation;
 
-use Twiza\Solidarity\Domain\Allocation\OperationalAllocationGate;
+use Twiza\Allocation\Domain\Allocation\OperationalAllocationGate;
 use Twiza\Solidarity\Domain\Fulfillment\FulfilmentExecutionMode;
 use Twiza\Solidarity\Infrastructure\PrestaShop\Logger;
 

@@ -31,7 +31,7 @@
 
 declare(strict_types=1);
 
-namespace Twiza\Solidarity\Infrastructure\Persistence;
+namespace Twiza\Allocation\Infrastructure\Persistence;
 
 final class ShadowObservationRepository
 {

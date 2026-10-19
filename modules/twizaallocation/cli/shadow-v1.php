@@ -23,10 +23,10 @@
  * would have been the alternative, and §5 of the brief rules it out.
  *
  * Usage:
- *   php modules/twizasolidarity/cli/shadow-v1.php --opportunity=6
- *   php modules/twizasolidarity/cli/shadow-v1.php --all-observed
- *   php modules/twizasolidarity/cli/shadow-v1.php --all-observed --write
- *   php modules/twizasolidarity/cli/shadow-v1.php --all-observed --compare-badge-band
+ *   php modules/twizaallocation/cli/shadow-v1.php --opportunity=6
+ *   php modules/twizaallocation/cli/shadow-v1.php --all-observed
+ *   php modules/twizaallocation/cli/shadow-v1.php --all-observed --write
+ *   php modules/twizaallocation/cli/shadow-v1.php --all-observed --compare-badge-band
  *
  * --compare-badge-band (ADR-327 §4) evaluates every opportunity twice — with
  * the APPROVED policy and with the badge near-tie band the owner chose — and
@@ -48,13 +48,13 @@ if (!defined('_PS_ADMIN_DIR_')) {
 }
 
 require $root . '/config/config.inc.php';
-require_once _PS_MODULE_DIR_ . 'twizasolidarity/twizasolidarity.php';
+require_once _PS_MODULE_DIR_ . 'twizaallocation/twizaallocation.php';
 
-use Twiza\Solidarity\Application\Allocation\CandidateMaterialiser;
-use Twiza\Solidarity\Infrastructure\Persistence\AllocationOpportunityRepository;
-use Twiza\Solidarity\Simulation\SimulationGuard;
-use Twiza\Solidarity\Simulation\V1\ShadowRunner;
-use Twiza\Solidarity\Domain\Policy\V1\SolidarityV1Policy;
+use Twiza\Allocation\Application\Allocation\CandidateMaterialiser;
+use Twiza\Allocation\Infrastructure\Persistence\AllocationOpportunityRepository;
+use Twiza\Allocation\Simulation\SimulationGuard;
+use Twiza\Allocation\Simulation\V1\ShadowRunner;
+use Twiza\Allocation\Domain\Policy\V1\SolidarityV1Policy;
 
 SimulationGuard::assertAllowed();
 
@@ -92,7 +92,7 @@ printf("  mode     : %s\n\n", $write
 
 /* ── metrics: read the shadow ledger, change nothing ──────────────── */
 if (isset($opts['metrics'])) {
-    $m = (new \Twiza\Solidarity\Infrastructure\Persistence\ShadowObservationRepository())
+    $m = (new \Twiza\Allocation\Infrastructure\Persistence\ShadowObservationRepository())
         ->metrics($approved);
 
     if (empty($m['available'])) {

@@ -24,10 +24,10 @@
 
 declare(strict_types=1);
 
-namespace Twiza\Solidarity\Simulation\Policy;
+namespace Twiza\Allocation\Simulation\Policy;
 
-use Twiza\Solidarity\Simulation\Domain\SimDemand;
-use Twiza\Solidarity\Simulation\Domain\SimulationState;
+use Twiza\Allocation\Simulation\Domain\SimDemand;
+use Twiza\Allocation\Simulation\Domain\SimulationState;
 
 final class ValueDeficitPolicy implements AllocationPolicyInterface
 {

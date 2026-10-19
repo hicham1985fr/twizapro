@@ -31,11 +31,11 @@
 
 declare(strict_types=1);
 
-namespace Twiza\Solidarity\Application\Allocation;
+namespace Twiza\Allocation\Application\Allocation;
 
-use Twiza\Solidarity\Domain\Allocation\ObservationMode;
-use Twiza\Solidarity\Domain\Allocation\ObservationStage;
-use Twiza\Solidarity\Infrastructure\Persistence\AllocationOpportunityRepository;
+use Twiza\Allocation\Domain\Allocation\ObservationMode;
+use Twiza\Allocation\Domain\Allocation\ObservationStage;
+use Twiza\Allocation\Infrastructure\Persistence\AllocationOpportunityRepository;
 use Twiza\Solidarity\Infrastructure\PrestaShop\Logger;
 
 final class AllocationOutcomeObserver

@@ -20,9 +20,9 @@ $root = '/home/u811419378/domains/twiza.pro/public_html';
 require $root . '/config/config.inc.php';
 require_once $root . '/modules/twizasolidarity/twizasolidarity.php';
 
-use Twiza\Solidarity\Application\Allocation\OperationalAllocationService;
-use Twiza\Solidarity\Domain\Allocation\OperationalAllocationGate;
-use Twiza\Solidarity\Infrastructure\Persistence\AllocationDecisionRepository;
+use Twiza\Allocation\Application\Allocation\OperationalAllocationService;
+use Twiza\Allocation\Domain\Allocation\OperationalAllocationGate;
+use Twiza\Allocation\Infrastructure\Persistence\AllocationDecisionRepository;
 
 $db = Db::getInstance();
 $p = _DB_PREFIX_;
@@ -190,7 +190,7 @@ $id = $build();
 /* Same class, same version, DIFFERENT parameters — so a different identity.
    This is the shape a real drift takes: somebody edits a threshold and the
    allocator keeps running under a name the owner approved for something else. */
-$drifted = new \Twiza\Solidarity\Domain\Policy\V1\SolidarityV1Policy([
+$drifted = new \Twiza\Allocation\Domain\Policy\V1\SolidarityV1Policy([
     'cold_start_threshold' => 7,
 ]);
 

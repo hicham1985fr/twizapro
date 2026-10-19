@@ -14,10 +14,10 @@
 
 declare(strict_types=1);
 
-namespace Twiza\Solidarity\Infrastructure\Persistence;
+namespace Twiza\Allocation\Infrastructure\Persistence;
 
-use Twiza\Solidarity\Application\Allocation\Inputs;
-use Twiza\Solidarity\Domain\Allocation\Port\AllocationInputs;
+use Twiza\Allocation\Application\Allocation\Inputs;
+use Twiza\Allocation\Domain\Allocation\Port\AllocationInputs;
 use Twiza\Solidarity\Extension\AllocationEvidence;
 
 final class AllocationEvidenceRepository implements AllocationEvidence

@@ -19,7 +19,7 @@
 
 declare(strict_types=1);
 
-namespace Twiza\Solidarity\Infrastructure\Persistence;
+namespace Twiza\Allocation\Infrastructure\Persistence;
 
 use Twiza\Solidarity\Infrastructure\Source\ModuleSourceIndex;
 
@@ -184,7 +184,7 @@ final class ShadowIntegrityRepository
     /** Has an operational allocation mode appeared? */
     private function operationalModeReachable(): array
     {
-        $modes = \Twiza\Solidarity\Domain\Allocation\ObservationMode::operationalModes();
+        $modes = \Twiza\Allocation\Domain\Allocation\ObservationMode::operationalModes();
 
         return $this->result('shadow_operational_mode_reachable', self::SEVERITY_ERROR,
             count($modes), implode(', ', $modes));

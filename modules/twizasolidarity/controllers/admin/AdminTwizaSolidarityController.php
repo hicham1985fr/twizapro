@@ -22,9 +22,6 @@ use Twiza\Solidarity\Domain\Coexistence\StockAvailableCoexistencePolicy;
 use Twiza\Solidarity\Domain\Coexistence\PublicationRecoveryPolicy;
 use Twiza\Solidarity\Domain\Coexistence\StockPublicationPolicy;
 use Twiza\Solidarity\Domain\Coexistence\StockPublicationStatus;
-use Twiza\Solidarity\Application\Allocation\AllocationOpportunityObserver;
-use Twiza\Solidarity\Domain\Allocation\ObservationMode;
-use Twiza\Solidarity\Infrastructure\Persistence\AllocationOpportunityRepository;
 use Twiza\Solidarity\Infrastructure\Installation\UninstallPolicy;
 use Twiza\Solidarity\Infrastructure\Persistence\StockParityRepository;
 use Twiza\Solidarity\Infrastructure\Persistence\StockPublicationRepository;
@@ -486,71 +483,6 @@ class AdminTwizaSolidarityController extends ModuleAdminController
         return $out;
     }
 
-    /**
-     * P17-B — the most recent real allocation opportunities.
-     *
-     * ┌──────────────────────────────────────────────────────────────┐
-     * │  READ-ONLY, AND DELIBERATELY WITHOUT A SINGLE ACTION.        │
-     * │                                                              │
-     * │  There is no button to assign the recommended seller, because │
-     * │  nothing here recommends one operationally. An operator can   │
-     * │  see what was observed; they cannot act on it (ADR-226).      │
-     * └──────────────────────────────────────────────────────────────┘
-     *
-     * @return array<string, mixed>
-     */
-    private function opportunityPanel(): array
-    {
-        $repository = new AllocationOpportunityRepository();
-
-        if (!$repository->tableExists()) {
-            return ['available' => false, 'mode' => ObservationMode::OFF, 'rows' => []];
-        }
-
-        $rows = [];
-
-        foreach ($repository->recent(20) as $opportunity) {
-            $id = (int) $opportunity['id_ts_allocation_opportunity'];
-            $candidates = $repository->candidatesFor($id);
-            $excluded = [];
-
-            foreach ($candidates as $candidate) {
-                if ((int) $candidate['is_eligible'] === 1) {
-                    continue;
-                }
-
-                /* The reason, verbatim from SSP-3A. An operator asking
-                   "why not that cooperative" gets the rule's own word. */
-                $excluded[] = (int) $candidate['id_ts_cooperative']
-                    . ': ' . (string) $candidate['eligibility_reason'];
-            }
-
-            $rows[] = [
-                'id' => $id,
-                'source' => (string) $opportunity['source_type'],
-                'id_order' => (int) $opportunity['id_order'],
-                'id_order_detail' => (int) $opportunity['id_order_detail'],
-                'id_product' => (int) $opportunity['id_product'],
-                'quantity' => (int) $opportunity['requested_quantity'],
-                'candidates' => (int) $opportunity['candidate_count'],
-                'eligible' => (int) $opportunity['eligible_count'],
-                'serveable' => (int) $opportunity['serveable_count'],
-                'excluded' => implode(', ', $excluded),
-                'locality' => (string) $opportunity['locality_resolution'],
-                'stage' => (string) $opportunity['stage'],
-                'seen_at' => (string) $opportunity['demand_seen_at'],
-                'confirmed_at' => (string) $opportunity['confirmed_at'],
-                'shadow' => count($repository->shadowsFor($id)),
-            ];
-        }
-
-        return [
-            'available' => true,
-            'mode' => ObservationMode::normalise((string) \Configuration::get(
-                AllocationOpportunityObserver::CFG_MODE)),
-            'rows' => $rows,
-        ];
-    }
 
     /**
      * How many checks found nothing.
@@ -652,9 +584,8 @@ class AdminTwizaSolidarityController extends ModuleAdminController
                nothing, to either system. */
             'ts_coexistence' => $this->coexistencePanel(),
             'ts_publication' => $this->publicationPanel(),
-            /* P17-B — observed allocation opportunities. Read-only,
-               and with no action of any kind. */
-            'ts_opportunities' => $this->opportunityPanel(),
+            /* P17-B's observed allocation opportunities moved to
+               twizaallocation's screen (ADR-343). */
         ]);
 
         return $this->context->smarty->fetch(

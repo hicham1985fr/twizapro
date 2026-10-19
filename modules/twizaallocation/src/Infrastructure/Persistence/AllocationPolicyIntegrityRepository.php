@@ -21,11 +21,11 @@
 
 declare(strict_types=1);
 
-namespace Twiza\Solidarity\Infrastructure\Persistence;
+namespace Twiza\Allocation\Infrastructure\Persistence;
 
-use Twiza\Solidarity\Domain\Policy\AllocationFeature;
-use Twiza\Solidarity\Domain\Policy\FeatureAdmissibility;
-use Twiza\Solidarity\Domain\Policy\SolidarityAllocationPolicyV1;
+use Twiza\Allocation\Domain\Policy\AllocationFeature;
+use Twiza\Allocation\Domain\Policy\FeatureAdmissibility;
+use Twiza\Allocation\Domain\Policy\SolidarityAllocationPolicyV1;
 use Twiza\Solidarity\Infrastructure\Source\ModuleSourceIndex;
 
 final class AllocationPolicyIntegrityRepository

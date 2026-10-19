@@ -25,8 +25,8 @@
  * policy evaluation is not.
  *
  * Usage:
- *   php modules/twizasolidarity/cli/allocation-shadow.php --limit=50
- *   php modules/twizasolidarity/cli/allocation-shadow.php --dry-run
+ *   php modules/twizaallocation/cli/allocation-shadow.php --limit=50
+ *   php modules/twizaallocation/cli/allocation-shadow.php --dry-run
  *
  * @license Proprietary
  */
@@ -43,20 +43,20 @@ if (!defined('_PS_ADMIN_DIR_')) {
 }
 
 require $root . '/config/config.inc.php';
-require_once _PS_MODULE_DIR_ . 'twizasolidarity/twizasolidarity.php';
+require_once _PS_MODULE_DIR_ . 'twizaallocation/twizaallocation.php';
 
-use Twiza\Solidarity\Domain\Allocation\CandidateOutcome;
-use Twiza\Solidarity\Infrastructure\Persistence\AllocationOpportunityRepository;
-use Twiza\Solidarity\Simulation\Domain\SimDemand;
-use Twiza\Solidarity\Simulation\Domain\SimulationClock;
-use Twiza\Solidarity\Simulation\Domain\SimulationState;
-use Twiza\Solidarity\Simulation\Policy\DeficitRoundRobinPolicy;
-use Twiza\Solidarity\Simulation\Policy\LeastServedPolicy;
-use Twiza\Solidarity\Simulation\Policy\LexicographicSolidarityPolicy;
-use Twiza\Solidarity\Simulation\Policy\NaiveBestPerformancePolicy;
-use Twiza\Solidarity\Simulation\Policy\ValueDeficitPolicy;
-use Twiza\Solidarity\Simulation\ScenarioCatalogue;
-use Twiza\Solidarity\Simulation\SimulationGuard;
+use Twiza\Allocation\Domain\Allocation\CandidateOutcome;
+use Twiza\Allocation\Infrastructure\Persistence\AllocationOpportunityRepository;
+use Twiza\Allocation\Simulation\Domain\SimDemand;
+use Twiza\Allocation\Simulation\Domain\SimulationClock;
+use Twiza\Allocation\Simulation\Domain\SimulationState;
+use Twiza\Allocation\Simulation\Policy\DeficitRoundRobinPolicy;
+use Twiza\Allocation\Simulation\Policy\LeastServedPolicy;
+use Twiza\Allocation\Simulation\Policy\LexicographicSolidarityPolicy;
+use Twiza\Allocation\Simulation\Policy\NaiveBestPerformancePolicy;
+use Twiza\Allocation\Simulation\Policy\ValueDeficitPolicy;
+use Twiza\Allocation\Simulation\ScenarioCatalogue;
+use Twiza\Allocation\Simulation\SimulationGuard;
 
 /** A policy could not be asked, because the real facts do not exist. */
 const INSUFFICIENT_REAL_DATA = 'INSUFFICIENT_REAL_DATA';

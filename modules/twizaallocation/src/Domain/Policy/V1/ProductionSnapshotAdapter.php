@@ -33,11 +33,11 @@
 
 declare(strict_types=1);
 
-namespace Twiza\Solidarity\Domain\Policy\V1;
+namespace Twiza\Allocation\Domain\Policy\V1;
 
-use Twiza\Solidarity\Application\Allocation\CandidateMaterialiser;
-use Twiza\Solidarity\Domain\Allocation\CandidateSnapshot;
-use Twiza\Solidarity\Domain\Allocation\OpportunityInput;
+use Twiza\Allocation\Application\Allocation\CandidateMaterialiser;
+use Twiza\Allocation\Domain\Allocation\CandidateSnapshot;
+use Twiza\Allocation\Domain\Allocation\OpportunityInput;
 use Twiza\Solidarity\Domain\Facts\MeasuredValue;
 use Twiza\Solidarity\Domain\Facts\MeasurementState;
 use Twiza\Solidarity\Domain\Facts\SellerFactCatalogue;

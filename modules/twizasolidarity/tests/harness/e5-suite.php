@@ -19,10 +19,10 @@ $root = '/home/u811419378/domains/twiza.pro/public_html';
 require $root . '/config/config.inc.php';
 require_once $root . '/modules/twizasolidarity/twizasolidarity.php';
 
-use Twiza\Solidarity\Application\Allocation\OperationalAllocationService;
-use Twiza\Solidarity\Application\Allocation\RolloutControlService;
-use Twiza\Solidarity\Domain\Allocation\OperationalAllocationGate as Gate;
-use Twiza\Solidarity\Infrastructure\Persistence\OperationalHealthRepository;
+use Twiza\Allocation\Application\Allocation\OperationalAllocationService;
+use Twiza\Allocation\Application\Allocation\RolloutControlService;
+use Twiza\Allocation\Domain\Allocation\OperationalAllocationGate as Gate;
+use Twiza\Allocation\Infrastructure\Persistence\OperationalHealthRepository;
 
 $db = Db::getInstance();
 $p = _DB_PREFIX_;
@@ -274,14 +274,14 @@ $check('synthetic competition is not reported as natural calibration',
 
 $h = $build();
 $control->setScope((string) $h['opportunity'], $employee);
-$drifted = new \Twiza\Solidarity\Domain\Policy\V1\SolidarityV1Policy(['cold_start_threshold' => 9]);
+$drifted = new \Twiza\Allocation\Domain\Policy\V1\SolidarityV1Policy(['cold_start_threshold' => 9]);
 $out = (new OperationalAllocationService(null, null, null, null, $drifted))
     ->allocateOrderLine($h['opportunity'], true);
 
 $check('a drifted policy cannot allocate',
     $out['id_assignment'] === 0 && $active($h['line']) === 0, $out['outcome']);
 $check('and the running policy is still the approved one',
-    (new \Twiza\Solidarity\Domain\Policy\V1\SolidarityV1Policy())->identity()
+    (new \Twiza\Allocation\Domain\Policy\V1\SolidarityV1Policy())->identity()
         === OperationalAllocationService::APPROVED_POLICY_IDENTITY);
 
 /* ── restore, and prove the reset works ──────────────────────────────────── */

@@ -29,18 +29,18 @@
 
 declare(strict_types=1);
 
-namespace Twiza\Solidarity\Application\Allocation;
+namespace Twiza\Allocation\Application\Allocation;
 
 use Twiza\Universe\Geography\Application\CustomerLocalityResolver;
-use Twiza\Solidarity\Domain\Allocation\CandidateOutcome;
-use Twiza\Solidarity\Domain\Allocation\LocalityFact;
-use Twiza\Solidarity\Domain\Allocation\ObservationMode;
-use Twiza\Solidarity\Domain\Allocation\ObservationStage;
-use Twiza\Solidarity\Domain\Allocation\Port\AllocationInputs;
+use Twiza\Allocation\Domain\Allocation\CandidateOutcome;
+use Twiza\Allocation\Domain\Allocation\LocalityFact;
+use Twiza\Allocation\Domain\Allocation\ObservationMode;
+use Twiza\Allocation\Domain\Allocation\ObservationStage;
+use Twiza\Allocation\Domain\Allocation\Port\AllocationInputs;
 use Twiza\Universe\Geography\Domain\LocalityResolution;
 use Twiza\Solidarity\Domain\Offer\OfferSupplyEligibility;
 use Twiza\Solidarity\Domain\Offer\SupplyMode;
-use Twiza\Solidarity\Infrastructure\Persistence\AllocationOpportunityRepository;
+use Twiza\Allocation\Infrastructure\Persistence\AllocationOpportunityRepository;
 use Twiza\Solidarity\Infrastructure\PrestaShop\Logger;
 
 final class AllocationOpportunityObserver

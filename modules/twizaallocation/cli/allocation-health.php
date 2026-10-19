@@ -24,10 +24,10 @@ if (PHP_SAPI !== 'cli') {
 }
 
 require dirname(__DIR__, 3) . '/config/config.inc.php';
-require_once dirname(__DIR__) . '/twizasolidarity.php';
+require_once dirname(__DIR__) . '/twizaallocation.php';
 
-use Twiza\Solidarity\Application\Allocation\RolloutControlService;
-use Twiza\Solidarity\Infrastructure\Persistence\OperationalHealthRepository;
+use Twiza\Allocation\Application\Allocation\RolloutControlService;
+use Twiza\Allocation\Infrastructure\Persistence\OperationalHealthRepository;
 
 $opts = getopt('', ['json', 'compare', 'enable', 'disable', 'scope:', 'modes:', 'reset', 'employee:']);
 $health = new OperationalHealthRepository();

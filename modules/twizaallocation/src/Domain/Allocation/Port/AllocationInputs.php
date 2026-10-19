@@ -23,7 +23,7 @@
 
 declare(strict_types=1);
 
-namespace Twiza\Solidarity\Domain\Allocation\Port;
+namespace Twiza\Allocation\Domain\Allocation\Port;
 
 interface AllocationInputs
 {
