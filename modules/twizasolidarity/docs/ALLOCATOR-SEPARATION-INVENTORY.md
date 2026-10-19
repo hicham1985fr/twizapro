@@ -264,3 +264,13 @@ Le répartiteur et le cœur ne lisent plus les tables l'un de l'autre. Ils se de
 3. **Réinstallation.** Tout est identique : tables, réglages, le répartiteur en position 4 avant twizasolidarity en 5, et l'écran.
 
 Un premier essai sans le noyau Symfony démarré s'était arrêté en silence au milieu de l'installation, laissant le module enregistré sans crochets ni écran. L'état a été rétabli aussitôt. Le chemin réel, par `cli/upgrade.php` ou par le back-office, démarre le noyau.
+
+## Étape 5 — la documentation (2026-10-19)
+
+- **ADR-343** dans `docs/DECISIONS.md`.
+- **Le récapitulatif** `docs/RECAP-ADR-343.md`.
+- **Le guide en arabe** `modules/twizaallocation/docs/guide-allocation-ar.md`.
+- **Les huit documents de conception du répartiteur** ont été déplacés dans `modules/twizaallocation/docs/` avec `git mv`. Leurs commandes, écrites relativement au module, y restent justes. Ce sont P17B, P17C et P17E0 à P17E5.
+- **Les renvois** de `ROADMAP.md`, `P17D1_…` et `TWIZASOLIDARITY_CURRENT_STATE.md` ont été mis à jour.
+
+**La séparation est terminée.** Seuls les harnais vivants attendent la décision du propriétaire.
