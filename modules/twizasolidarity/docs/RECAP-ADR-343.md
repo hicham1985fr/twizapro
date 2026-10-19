@@ -9,7 +9,7 @@ Le 2026-10-19, le propriétaire a demandé de sortir le répartiteur équitable 
    - ce qu'a montré l'aller-retour de désinstallation et de réinstallation ;
    - les commits.
 2. **Avec l'écran des critères :** voir le point 6. Le propriétaire avait demandé une page qui montre sur quoi le répartiteur décide.
-3. **Cette relecture :**
+3. **Première relecture :**
    - les commits de documentation manquants ;
    - les sujets de test 1115 et 1116 dans le tableau des fichiers ;
    - ce qu'apporte le guide en arabe ;
@@ -19,6 +19,11 @@ Le 2026-10-19, le propriétaire a demandé de sortir le répartiteur équitable 
    - les quatre tables, avec les mêmes lignes et les mêmes checksums ;
    - le répartiteur en position 4, avant twizasolidarity en 5 ;
    - les 8 suites passent.
+4. **Après l'enrichissement du guide en arabe :**
+   - ce que le guide contient désormais (point 5) ;
+   - ses deux commits.
+
+   L'état de twiza.pro a de nouveau été recontrôlé, et les quatre tables gardent les mêmes lignes et les mêmes checksums.
 
 **Ce qui ne change pas :**
 - aucune donnée n'a bougé ;
@@ -79,10 +84,19 @@ Le 2026-10-19, le propriétaire a demandé de sortir le répartiteur équitable 
    - Ce récapitulatif.
    - **Un guide en arabe pour qui administre la boutique :** `modules/twizaallocation/docs/guide-allocation-ar.md`. Il contient :
      - ce qui se passe quand une commande arrive ;
-     - l'écran colonne par colonne ;
+     - les deux sections de l'écran : les critères, puis les opportunités colonne par colonne, avec les couleurs des badges ;
+     - **une vraie ligne lue pas à pas,** l'opportunité 314 :
+       - trois partenaires offrent le produit, et l'un est exclu (offre inactive) ;
+       - un autre est éligible, mais la quantité est sous le minimum de son offre ;
+       - un seul pouvait servir, donc il n'y avait aucune concurrence à trancher ;
      - le sens de chaque code affiché (motifs d'exclusion, étape, localité) ;
-     - des questions fréquentes ;
-     - pour le responsable technique : les scripts, les cinq réglages, l'ordre des crochets et le piège de l'installation sans le noyau Symfony.
+     - des questions fréquentes, dont « puis-je changer un critère ici ? » et le badge rouge ;
+     - pour le responsable technique :
+       - les commandes qui lisent, séparées de celles qui écrivent dans les réglages ;
+       - la comparaison de la préférence de badge dans l'ombre (`--compare-badge-band`) ;
+       - les trois mesures à faire avant toute décision sur un critère (`--formulas`, `--thresholds`, `--ordering`, sur données synthétiques), essayées et sans effet sur les tables ;
+       - l'ordre des crochets et le piège de l'installation sans le noyau Symfony.
+     - **Toutes ses citations de l'écran ont été vérifiées** contre la traduction arabe : 12 sur 12. Un changement de réglage est journalisé avec l'ancienne valeur, la nouvelle et le numéro de l'employé, vérifié dans le code.
    - Les huit documents de conception du répartiteur (P17B, P17C, P17E0–E5) déplacés dans `modules/twizaallocation/docs/`, avec leurs renvois.
 
 6. **L'écran des critères** (demande du propriétaire du 2026-10-19 : « أريد شاشة في الإدارة تعرض المعايير وحالتها »). Trois étapes, chacune approuvée.
@@ -165,7 +179,9 @@ Le 2026-10-19, le propriétaire a demandé de sortir le répartiteur équitable 
 | Écran des critères — 1, la description | `1768ccf5`, `dea0309f` |
 | Écran des critères — 2, l'écran | `b7de1cbd`, `6ee89a2a`, `71755165` |
 | Écran des critères — 3, la documentation | `da482e73`, `c025946c`, `60298404` |
-| Cette relecture | le commit qui porte ce texte |
+| Première relecture du récapitulatif | `c1a80b41` |
+| Guide en arabe enrichi (ligne lue pas à pas, commandes, mesures) | `3244ad9a`, `5dfae3be` |
+| Ce récapitulatif, mis à jour | le commit qui porte ce texte |
 
 ## Limites
 
