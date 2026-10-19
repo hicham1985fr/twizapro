@@ -233,3 +233,34 @@ Le répartiteur et le cœur ne lisent plus les tables l'un de l'autre. Ils se de
 - **Les tests du répartiteur** (89 sujets) tournent encore dans la suite de twizasolidarity. Ils lisent les fichiers de twizaallocation par `twiza_allocation_dir()`.
 - **Les harnais `tests/harness/e4-*` et `e5-suite.php`** sont encore dans twizasolidarity. Ils ne sont pas lancés.
 - **Le simulateur d'installation à neuf** n'a pas encore été lancé sur les deux modules.
+
+## Étape 4 — la suite du répartiteur, ses harnais, l'installation à neuf (2026-10-19)
+
+**Le répartiteur a sa propre suite :** `modules/twizaallocation/tests/run-tests.php`.
+- **77 sujets y sont passés**, avec leurs numéros :
+  - 638–650, 658, 659 et 727 (P17-B, P17-C) ;
+  - 824–892 (P17-E0…E5, GEO-2F) ;
+  - 1029.
+- **Un sujet nouveau, 1114 :** personne ne répond, et le répartiteur n'enregistre rien, refuse et ne rapporte rien. C'est la partie de 1113 qui portait sur le répartiteur.
+- **Ce qui reste dans la suite de twizasolidarity :** les sujets qui testent comment le cœur se sert du répartiteur. Ce sont 361, 701, 714, 783, 790, 792, 797, 811, 820, 953, 1005, 1028, 1037 et 1113, selon la règle déjà suivie pour les autres modules.
+- **Les doublures de test sont copiées là où elles servent.** `P17BScriptedDb` reste dans les deux suites ; `GeoScriptedDb`, `ts_geo_reset` et `e2offer` sont dans celle du répartiteur.
+- **Résultat :** 23 206 + 4 843 = 28 049 assertions. C'est exactement le total d'avant la séparation, et toutes passent.
+- `../twiza-tools/run-all-tests.sh` lance maintenant les 8 suites.
+
+**Les harnais vivants ont déménagé** dans `twizaallocation/tests/harness`, avec `git mv`. Ils chargent les deux modules. Ils n'ont pas été lancés : ils créent des commandes de test dans la base et ouvrent la barrière opérationnelle le temps de leur exécution.
+
+**Le simulateur d'installation à neuf** (`../twiza-tools/fresh-install-sim.php`) connaît maintenant twizaallocation. Résultat :
+- 0 erreur et 0 différence pour les six modules ;
+- twizasolidarity crée 92 tables et twizaallocation 4 ;
+- aucune table temporaire ne reste.
+
+**L'aller-retour a été fait sur twiza.pro**, chaque phase dans son propre processus, avec le noyau Symfony démarré :
+1. **Désinstallation.** Les quatre tables et les cinq réglages restent intacts.
+2. **twizasolidarity seul.**
+   - Personne ne répond à Evidence.
+   - Les faits du vendeur se lisent « sans observation ».
+   - Le diagnostic donne 829 contrôles : les 29 du répartiteur ne sont pas listés. Ses 4 erreurs existaient déjà avant la séparation (prix initial, catalogue, règlement, lot).
+   - twizasolidarity reste seul sur `actionValidateOrder`.
+3. **Réinstallation.** Tout est identique : tables, réglages, le répartiteur en position 4 avant twizasolidarity en 5, et l'écran.
+
+Un premier essai sans le noyau Symfony démarré s'était arrêté en silence au milieu de l'installation, laissant le module enregistré sans crochets ni écran. L'état a été rétabli aussitôt. Le chemin réel, par `cli/upgrade.php` ou par le back-office, démarre le noyau.
