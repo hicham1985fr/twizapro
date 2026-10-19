@@ -60,7 +60,7 @@ class TwizaSolidarity extends Module
      * Kept deliberately separate from SCHEMA_VERSION: code can change without
      * the database changing, and vice versa.
      */
-    public const MODULE_VERSION = '1.76.0';
+    public const MODULE_VERSION = '1.77.0';
 
     /**
      * Schema version — the database structure revision.
@@ -1429,6 +1429,33 @@ class TwizaSolidarity extends Module
         } catch (\Throwable $e) {
             return [];
         }
+    }
+
+    /**
+     * ADR-343 — the fair allocator asks the partner core for partners,
+     * offers, stock and assignments; this module answers.
+     *
+     * @return \Twiza\Solidarity\Domain\Allocation\Port\AllocationInputs[]
+     */
+    public function hookActionTwizaAllocationInputs($params)
+    {
+        if (!interface_exists('\\Twiza\\Solidarity\\Domain\\Allocation\\Port\\AllocationInputs')) {
+            return [];
+        }
+
+        return [new \Twiza\Solidarity\Infrastructure\Allocation\CoreAllocationInputs()];
+    }
+
+    /**
+     * ADR-343 — the partner core asks the fair allocator for its observation
+     * log and its integrity checks. Answered here while the allocator still
+     * lives in this module; twizaallocation answers once it leaves.
+     *
+     * @return \Twiza\Solidarity\Extension\AllocationEvidence[]
+     */
+    public function hookActionTwizaAllocationEvidence($params)
+    {
+        return [new \Twiza\Solidarity\Infrastructure\Persistence\AllocationEvidenceRepository()];
     }
 
     public function hookActionPresentProductListing($params)

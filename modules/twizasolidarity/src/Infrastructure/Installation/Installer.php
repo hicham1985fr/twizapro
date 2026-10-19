@@ -173,7 +173,13 @@ class Installer
                        this module answers with PartnerUniverseProvider; and
                        twizacontent asks for the public figures. */
                     'actionTwizaUniversePartners',
-                    'actionTwizaPublicFigures'];
+                    'actionTwizaPublicFigures',
+
+                    /* 1.77.0 (ADR-343). The fair allocator asks this module
+                       for partners, offers, stock and assignments; this module
+                       asks the allocator for its observation log. */
+                    'actionTwizaAllocationInputs',
+                    'actionTwizaAllocationEvidence'];
 
                 /* ADR-328. A product's save no longer reconciles main tags
                    here: inheritance is retired, and the shelves that follow a

@@ -834,6 +834,8 @@ $r->test('13. P1 contains no business behaviour', function (TestRunner $r) use (
             'hookActionOrderStatusPostUpdate', 'hookActionPresentProduct',
             'hookActionPresentProductListing',
             'hookActionQuickOrderBeforeValidateOrder',
+            /* ADR-343: the fair allocator's two ports. */
+            'hookActionTwizaAllocationEvidence', 'hookActionTwizaAllocationInputs',
             /* ADR-327: badges left for twizabadges; the provider answers for a partner. */
             'hookActionTwizaBadgesProviders',
             /* 1.75.0: the two questions other modules ask this one. */
@@ -1769,6 +1771,8 @@ $r->test('36. No P6 entity, hook or front-office output has appeared', function 
             'hookActionOrderStatusPostUpdate', 'hookActionPresentProduct',
             'hookActionPresentProductListing',
             'hookActionQuickOrderBeforeValidateOrder',
+            /* ADR-343: the fair allocator's two ports. */
+            'hookActionTwizaAllocationEvidence', 'hookActionTwizaAllocationInputs',
             /* ADR-327: badges left for twizabadges; the provider answers for a partner. */
             'hookActionTwizaBadgesProviders',
             /* 1.75.0: the two questions other modules ask this one. */
@@ -1936,6 +1940,12 @@ function p85_declared_hooks(): array
            files. Both answers are read-only and draw nothing. */
         'actionTwizaUniversePartners',
         'actionTwizaPublicFigures',
+
+        /* 1.77.0 (ADR-343). The fair allocator asks for partners, offers,
+           stock and assignments; the core asks the allocator for its
+           observation log. Both return an object and draw nothing. */
+        'actionTwizaAllocationInputs',
+        'actionTwizaAllocationEvidence',
 
         /* ADR-323's two product-save hooks left with the main tags for
            twizatags (ADR-328). */
@@ -2304,6 +2314,9 @@ function accepted_module_hooks(): array
 
 
         'actionQuickOrderBeforeValidateOrder',
+        /* ADR-343: the fair allocator's two ports. */
+        'actionTwizaAllocationEvidence',
+        'actionTwizaAllocationInputs',
         /* ADR-327: badges left for twizabadges; the provider answers for a partner. */
         'actionTwizaBadgesProviders',
         /* 1.75.0: twizacontent asks for the public figures, twizauniverse for the partners. */
@@ -13923,6 +13936,8 @@ $r->test('361. P10 stays inside its boundaries', function (TestRunner $r) use ($
             'ActionOrderStatusPostUpdate', 'ActionPresentProduct',
             'ActionPresentProductListing',
             'ActionQuickOrderBeforeValidateOrder',
+            /* ADR-343: the fair allocator's two ports. */
+            'ActionTwizaAllocationEvidence', 'ActionTwizaAllocationInputs',
             /* ADR-327: badges left for twizabadges; the provider answers for a partner. */
             'ActionTwizaBadgesProviders',
             /* 1.75.0: the two questions other modules ask this one. */
@@ -20613,6 +20628,8 @@ function (TestRunner $r) use ($moduleDir) {
             'ActionOrderStatusPostUpdate', 'ActionPresentProduct',
             'ActionPresentProductListing',
             'ActionQuickOrderBeforeValidateOrder',
+            /* ADR-343: the fair allocator's two ports. */
+            'ActionTwizaAllocationEvidence', 'ActionTwizaAllocationInputs',
             /* ADR-327: badges left for twizabadges; the provider answers for a partner. */
             'ActionTwizaBadgesProviders',
             /* 1.75.0: the two questions other modules ask this one. */
