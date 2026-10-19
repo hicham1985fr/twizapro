@@ -5,25 +5,117 @@
       <tool tool-id="twizaallocation" tool-name="TWIZA Allocation"/>
     </header>
     <body>
+      <trans-unit id="6f47ccc3898d5baaaeb723e76157cad5d017e16e" resname="A partner in the same city, province or region as the customer comes first. An unknown address neither helps nor harms anyone.">
+        <source>A partner in the same city, province or region as the customer comes first. An unknown address neither helps nor harms anyone.</source>
+        <target>Le partenaire de la même ville, province ou région que le client passe devant. Une adresse inconnue n’avantage ni ne pénalise personne.</target>
+      </trans-unit>
+      <trans-unit id="74234cc74c4da3bc7e7eb73d5e616f302b3c423e" resname="A partner that was eligible and has never been chosen comes first. Being new is not enough: it must have been eligible before.">
+        <source>A partner that was eligible and has never been chosen comes first. Being new is not enough: it must have been eligible before.</source>
+        <target>Un partenaire qui a été éligible et n’a jamais été choisi passe devant. Être nouveau ne suffit pas : il faut avoir déjà été éligible.</target>
+      </trans-unit>
+      <trans-unit id="2ee0826ca206bd9766782f43ccabdf23213764fc" resname="A partner with several offers on the product is still one candidate.">
+        <source>A partner with several offers on the product is still one candidate.</source>
+        <target>Un partenaire qui a plusieurs offres sur le produit reste un seul candidat.</target>
+      </trans-unit>
       <trans-unit id="5027d589dc9e62fabbb2fda40da6c6baf0ff5770" resname="A record of which cooperatives could have supplied a real customer demand, and why each of the others could not. Nothing here assigns an order: no cooperative was chosen, and this panel offers no action that would choose one.">
         <source>A record of which cooperatives could have supplied a real customer demand, and why each of the others could not. Nothing here assigns an order: no cooperative was chosen, and this panel offers no action that would choose one.</source>
         <target>Un relevé des partenaires qui auraient pu fournir une demande client réelle, et pourquoi chacun des autres ne le pouvait pas. Rien ici n'attribue une commande : aucun partenaire n'a été choisi, et ce panneau n'offre aucune action qui en choisirait un.</target>
+      </trans-unit>
+      <trans-unit id="91dc10576c6bc62f7f6d1ecd1cc26f14f6c0badb" resname="After fairness">
+        <source>After fairness</source>
+        <target>Après l’équité</target>
+      </trans-unit>
+      <trans-unit id="eea19b85a2e4ba071d54a0f458c9777e0cb80d84" resname="Allocation criteria">
+        <source>Allocation criteria</source>
+        <target>Critères de répartition</target>
+      </trans-unit>
+      <trans-unit id="56459a494129f6e82102cff0dc9629b9317cf211" resname="Always applied">
+        <source>Always applied</source>
+        <target>Toujours appliqué</target>
+      </trans-unit>
+      <trans-unit id="4d5e3662e285090a0ab23b83ddcaa16fd862a2c1" resname="Approved policy in force">
+        <source>Approved policy in force</source>
+        <target>Politique approuvée en vigueur</target>
+      </trans-unit>
+      <trans-unit id="031bb1b6c14e29faf1da911a0d1560effa0ea191" resname="Badge preference">
+        <source>Badge preference</source>
+        <target>Préférence de badge</target>
+      </trans-unit>
+      <trans-unit id="272744b0517dd9353f5fe7c1721a3db9e5ac4b8b" resname="Band (orders owed): %band%">
+        <source>Band (orders owed): %band%</source>
+        <target>Marge (commandes dues) : %band%</target>
+      </trans-unit>
+      <trans-unit id="edcc7de31fea582b45104921c0e24e7e10311cb1" resname="Before fairness">
+        <source>Before fairness</source>
+        <target>Avant l’équité</target>
       </trans-unit>
       <trans-unit id="b5bf8067cfe9fae06ca54aa5e92ec9269a2b4baa" resname="Candidates">
         <source>Candidates</source>
         <target>Candidats</target>
       </trans-unit>
+      <trans-unit id="2f6a804471e88624e0681b1c0f5950bbd0666b3e" resname="Cold start">
+        <source>Cold start</source>
+        <target>Démarrage à zéro</target>
+      </trans-unit>
       <trans-unit id="f738231ade135f651e9fbe736139e30740c0318a" resname="Could serve">
         <source>Could serve</source>
         <target>Pouvaient servir</target>
+      </trans-unit>
+      <trans-unit id="5c8283a4bacd9fee928a3fe7ec119656180cd9f6" resname="Criterion">
+        <source>Criterion</source>
+        <target>Critère</target>
+      </trans-unit>
+      <trans-unit id="2899b8d18622cabb20e8b4cf224db1fc529a08de" resname="Customer satisfaction">
+        <source>Customer satisfaction</source>
+        <target>Satisfaction des clients</target>
+      </trans-unit>
+      <trans-unit id="19554bd86764277bf9d35ec874f1cd5ed2cc378e" resname="Declared preparation time">
+        <source>Declared preparation time</source>
+        <target>Délai de préparation déclaré</target>
+      </trans-unit>
+      <trans-unit id="b7c9b8005f4c71256f8ed882e9965eac90d4f7fb" resname="Delivery speed">
+        <source>Delivery speed</source>
+        <target>Rapidité de livraison</target>
+      </trans-unit>
+      <trans-unit id="8fbd796d2b763f6a3bad9f1a9de218313f8308ef" resname="Differs from the approved policy">
+        <source>Differs from the approved policy</source>
+        <target>Diffère de la politique approuvée</target>
+      </trans-unit>
+      <trans-unit id="d7609b40337c40c67550e468f8dfd7a6ad650114" resname="Dispatch speed">
+        <source>Dispatch speed</source>
+        <target>Rapidité d’expédition</target>
+      </trans-unit>
+      <trans-unit id="5271fdc2c225b5656b30dbf5f8e361cfa71204d9" resname="Each of these would judge a partner by its performance or its sales. The owner refused them: the allocator shares out the opportunities, it does not rank the partners.">
+        <source>Each of these would judge a partner by its performance or its sales. The owner refused them: the allocator shares out the opportunities, it does not rank the partners.</source>
+        <target>Chacun de ces critères jugerait un partenaire sur ses performances ou ses ventes. Le propriétaire les a refusés : le répartiteur partage les opportunités, il ne classe pas les partenaires.</target>
+      </trans-unit>
+      <trans-unit id="31fabe6859ff443340e5202f1789dc492ebb4461" resname="Eligibility">
+        <source>Eligibility</source>
+        <target>Éligibilité</target>
       </trans-unit>
       <trans-unit id="3e7a6e9cac736a1d27701015ab0fcc85cbc08895" resname="Eligible">
         <source>Eligible</source>
         <target>Éligible</target>
       </trans-unit>
+      <trans-unit id="3615231a86628f15cfebf10c3001bda6a932da90" resname="Every opportunity">
+        <source>Every opportunity</source>
+        <target>Toutes les opportunités</target>
+      </trans-unit>
       <trans-unit id="6ee5bbfc2f6b928ed270c90ce04dd6621d33cfc1" resname="Excluded, and why">
         <source>Excluded, and why</source>
         <target>Exclues, et pourquoi</target>
+      </trans-unit>
+      <trans-unit id="9a507f0e5168c6ed30b03a96ee64617f5b05c7fe" resname="Fairness">
+        <source>Fairness</source>
+        <target>Équité</target>
+      </trans-unit>
+      <trans-unit id="84544bdecdb850fa6282b1d19befdb3b6798691b" resname="Gap between the share of orders and the share of opportunities">
+        <source>Gap between the share of orders and the share of opportunities</source>
+        <target>Écart entre la part des commandes et la part des opportunités</target>
+      </trans-unit>
+      <trans-unit id="0644a6f6bdbfeacb808372671f13f72b5487040d" resname="Kinds of fulfilment allowed">
+        <source>Kinds of fulfilment allowed</source>
+        <target>Modes d’exécution autorisés</target>
       </trans-unit>
       <trans-unit id="ea9676003762818513c636984faeaa0ae356839a" resname="Line">
         <source>Line</source>
@@ -33,9 +125,25 @@
         <source>Locality</source>
         <target>Localité</target>
       </trans-unit>
+      <trans-unit id="097013f5be30f34c4a9640929317ab8d07549c31" resname="Nearness">
+        <source>Nearness</source>
+        <target>Proximité</target>
+      </trans-unit>
+      <trans-unit id="fa12d97189998a44e47f6f2c6ff470d5bf120690" resname="Never automatic: it is run by hand. Its setting is reserved, and nothing reads it (value: %value%).">
+        <source>Never automatic: it is run by hand. Its setting is reserved, and nothing reads it (value: %value%).</source>
+        <target>Jamais automatique : il se lance à la main. Son réglage est réservé, et rien ne le lit (valeur : %value%).</target>
+      </trans-unit>
+      <trans-unit id="9ba109e80d532fd5e7246cc7b63f0e388ef88a32" resname="Never used to choose a partner">
+        <source>Never used to choose a partner</source>
+        <target>Jamais utilisés pour choisir un partenaire</target>
+      </trans-unit>
       <trans-unit id="ffb160a3ecb6d82622a3dcda54a7f04333d1220a" resname="No opportunity has been observed yet.">
         <source>No opportunity has been observed yet.</source>
         <target>Aucune opportunité n'a encore été observée.</target>
+      </trans-unit>
+      <trans-unit id="6eef6648406c333a4035cd5e60d0bf2ecf2606d7" resname="None">
+        <source>None</source>
+        <target>Aucune opportunité</target>
       </trans-unit>
       <trans-unit id="ccde022a5baa799b84c8309fef86656d7f01c699" resname="Not recording">
         <source>Not recording</source>
@@ -45,13 +153,61 @@
         <source>Observation is switched off. Nothing is being recorded, and the rows below are historical.</source>
         <target>L'observation est désactivée. Rien n'est enregistré, et les lignes ci-dessous sont historiques.</target>
       </trans-unit>
+      <trans-unit id="fb3a764d682b4efad2a1283fa08d05e0b53737e8" resname="Observation of orders">
+        <source>Observation of orders</source>
+        <target>Observation des commandes</target>
+      </trans-unit>
       <trans-unit id="a7654063de0d36a3b235ee8d3137d7887650e729" resname="Observed allocation opportunities">
         <source>Observed allocation opportunities</source>
         <target>Opportunités d'allocation observées</target>
       </trans-unit>
+      <trans-unit id="bc565972b56cdb5047221b02cb7961eb2ea886c1" resname="Observed opportunities: %count%">
+        <source>Observed opportunities: %count%</source>
+        <target>Opportunités observées : %count%</target>
+      </trans-unit>
+      <trans-unit id="e3de5ab0ca4c69dbf00e86d2558843e8d806bb49" resname="Off">
+        <source>Off</source>
+        <target>Désactivé</target>
+      </trans-unit>
+      <trans-unit id="0e4d552fe95bd82771d2f25400ffa734a12d3635" resname="Off: no order is assigned automatically">
+        <source>Off: no order is assigned automatically</source>
+        <target>Désactivé : aucune commande n’est attribuée automatiquement</target>
+      </trans-unit>
+      <trans-unit id="e0049a66519cae71159800bb77a35007bc2d76d3" resname="On">
+        <source>On</source>
+        <target>Activé</target>
+      </trans-unit>
+      <trans-unit id="5065756ff1d55b24dad75c77f937bdd350a4123c" resname="On: it assigns orders">
+        <source>On: it assigns orders</source>
+        <target>Activé : il attribue des commandes</target>
+      </trans-unit>
+      <trans-unit id="1a4251f3b06fad1e1973ee478f8e0e270a2aef60" resname="One partner counts once">
+        <source>One partner counts once</source>
+        <target>Un partenaire compte une fois</target>
+      </trans-unit>
+      <trans-unit id="ddcaf20cfe57a703e434a466c5d0aeb31ba75eb5" resname="Operational allocator">
+        <source>Operational allocator</source>
+        <target>Répartiteur opérationnel</target>
+      </trans-unit>
+      <trans-unit id="565cda759d9839f9988cc60ed966a16faa14f636" resname="Opportunities: %ids%">
+        <source>Opportunities: %ids%</source>
+        <target>Opportunités : %ids%</target>
+      </trans-unit>
       <trans-unit id="1d75774c0f96b6ee44eb6643c9fea71b50b90ea8" resname="Order">
         <source>Order</source>
         <target>Commande</target>
+      </trans-unit>
+      <trans-unit id="31b5d4505288eca8da3928da27f5326ceb75b9cf" resname="Orders per eligible opportunity">
+        <source>Orders per eligible opportunity</source>
+        <target>Commandes par opportunité éligible</target>
+      </trans-unit>
+      <trans-unit id="46d331d4f804cdd04bedbeeee7b38531d02b45d1" resname="Orders received, without regard to opportunities">
+        <source>Orders received, without regard to opportunities</source>
+        <target>Commandes reçues, sans tenir compte des opportunités</target>
+      </trans-unit>
+      <trans-unit id="25ab78d4d5cddbfcf05f339b8d46db039b4c4098" resname="Policy in force:">
+        <source>Policy in force:</source>
+        <target>Politique en vigueur :</target>
       </trans-unit>
       <trans-unit id="dd3b86d1ef21b9fb2e1edc30f524e7afb491b1ad" resname="Product">
         <source>Product</source>
@@ -61,37 +217,169 @@
         <source>Qty</source>
         <target>Qté</target>
       </trans-unit>
+      <trans-unit id="05742f44b96a7fbc82b0a316bdfa69543e0029bb" resname="Rate of faults blamed on the seller">
+        <source>Rate of faults blamed on the seller</source>
+        <target>Taux de fautes imputées au vendeur</target>
+      </trans-unit>
+      <trans-unit id="332db698de0f4ad899a358a450f24c3cc619f724" resname="Rate of orders accepted">
+        <source>Rate of orders accepted</source>
+        <target>Taux de commandes acceptées</target>
+      </trans-unit>
       <trans-unit id="9b98e1a0008e6dc21c64e9b98854c5b018cd0f46" resname="Recording">
         <source>Recording</source>
         <target>Enregistrement en cours</target>
+      </trans-unit>
+      <trans-unit id="0f5fdc38f10259994bcfeb3813a1e17e3a60cf68" resname="Reliability in carrying out orders">
+        <source>Reliability in carrying out orders</source>
+        <target>Fiabilité dans l’exécution des commandes</target>
       </trans-unit>
       <trans-unit id="56564dcb2a15c30e0817c3d6c0d124827af84d9a" resname="Seen">
         <source>Seen</source>
         <target>Vue</target>
       </trans-unit>
+      <trans-unit id="c86b952e4a908d5d36d2e3b1dcd1382a72210f4f" resname="Sent directly by the partner">
+        <source>Sent directly by the partner</source>
+        <target>Envoyé directement par le partenaire</target>
+      </trans-unit>
       <trans-unit id="aa0e7e86b7aa21e9851b9db8b752998918d2b608" resname="Shadow">
         <source>Shadow</source>
         <target>Ombre</target>
+      </trans-unit>
+      <trans-unit id="f1b84e39761025f9166978704cdce47dd8f94fad" resname="Shadow replay">
+        <source>Shadow replay</source>
+        <target>Rejeu dans l’ombre</target>
+      </trans-unit>
+      <trans-unit id="8ac3ff3b209214ab200f9016b19d2b5e34be8f41" resname="Shortfall against the expected share">
+        <source>Shortfall against the expected share</source>
+        <target>Retard sur la part attendue</target>
+      </trans-unit>
+      <trans-unit id="530768a04beb51a48771ba1976f433c58b6895a3" resname="Spare capacity">
+        <source>Spare capacity</source>
+        <target>Capacité disponible</target>
       </trans-unit>
       <trans-unit id="ca6d0e3aaa7d6cc0e9d9fe14eed28587f7ee1133" resname="Stage">
         <source>Stage</source>
         <target>Étape</target>
       </trans-unit>
+      <trans-unit id="a72502067518684f9deeec70cf119fd26326cd33" resname="State">
+        <source>State</source>
+        <target>État</target>
+      </trans-unit>
+      <trans-unit id="dc416e1088e4bf094dfc9abe0210e0288f5a169e" resname="Step">
+        <source>Step</source>
+        <target>Étape</target>
+      </trans-unit>
+      <trans-unit id="1505b321b666d88e67e1eaba9896ce7f0b19bdca" resname="Still level: the partner chosen least recently, then a fixed draw that gives the same answer every time.">
+        <source>Still level: the partner chosen least recently, then a fixed draw that gives the same answer every time.</source>
+        <target>Toujours à égalité : le partenaire choisi il y a le plus longtemps, puis un tirage fixe qui donne chaque fois la même réponse.</target>
+      </trans-unit>
+      <trans-unit id="602801f3550ca729c10b7e1ba8a028db2bd82758" resname="Stock held by TWIZA">
+        <source>Stock held by TWIZA</source>
+        <target>Stock détenu par TWIZA</target>
+      </trans-unit>
       <trans-unit id="c256069b6385ef8b3175b0790b26cfdaa342c401" resname="TWIZA Allocation">
         <source>TWIZA Allocation</source>
         <target>TWIZA Répartition</target>
+      </trans-unit>
+      <trans-unit id="0ba46d0f4e5bf0720bb13928240e6fd68e96c820" resname="The criteria are the solidarity policy the owner approved. They apply in order: each step keeps the best placed partners and hands them to the next. No score is added up, so the reason a partner was not chosen can always be told. This screen shows them; it changes nothing. Changing a criterion is a new version of the policy, decided by the owner.">
+        <source>The criteria are the solidarity policy the owner approved. They apply in order: each step keeps the best placed partners and hands them to the next. No score is added up, so the reason a partner was not chosen can always be told. This screen shows them; it changes nothing. Changing a criterion is a new version of the policy, decided by the owner.</source>
+        <target>Les critères sont la politique solidaire approuvée par le propriétaire. Ils s’appliquent dans l’ordre : chaque étape garde les partenaires les mieux placés et les passe à la suivante. Aucun score n’est additionné, si bien qu’on peut toujours dire pourquoi un partenaire n’a pas été choisi. Cet écran les montre ; il ne change rien. Changer un critère, c’est une nouvelle version de la politique, décidée par le propriétaire.</target>
+      </trans-unit>
+      <trans-unit id="09a558aa395ce9f57cdd1b2390fd50df06930f1f" resname="The criteria only change who is chosen where several eligible partners compete.">
+        <source>The criteria only change who is chosen where several eligible partners compete.</source>
+        <target>Les critères ne changent le choix que là où plusieurs partenaires éligibles sont en concurrence.</target>
+      </trans-unit>
+      <trans-unit id="0c978fae56667cda0bc5925b6875d23daa7a0a1d" resname="The criteria, in the order they apply">
+        <source>The criteria, in the order they apply</source>
+        <target>Les critères, dans l’ordre où ils s’appliquent</target>
       </trans-unit>
       <trans-unit id="289c3224fc8bb1e39bbc8fedad76303a6f6d0135" resname="The fair allocator: which partners could have served each real order, the frozen solidarity policy replayed in the shadow, and the operational allocator, off until the owner opens it.">
         <source>The fair allocator: which partners could have served each real order, the frozen solidarity policy replayed in the shadow, and the operational allocator, off until the owner opens it.</source>
         <target>Le répartiteur équitable : quels partenaires auraient pu servir chaque vraie commande, la politique solidaire figée rejouée dans l’ombre, et le répartiteur opérationnel, éteint tant que le propriétaire ne l’ouvre pas.</target>
       </trans-unit>
+      <trans-unit id="be463c460c12fe4be58acb35893c2183511b7cdb" resname="The five settings">
+        <source>The five settings</source>
+        <target>Les cinq réglages</target>
+      </trans-unit>
+      <trans-unit id="98a6704f8b9db6b8c996fe2c70eba7dc45b50df7" resname="The main rule: the partner most behind its fair share comes first — the orders it should have had, given the opportunities it was eligible for, minus those it had.">
+        <source>The main rule: the partner most behind its fair share comes first — the orders it should have had, given the opportunities it was eligible for, minus those it had.</source>
+        <target>La règle principale : le partenaire le plus en retard sur sa juste part passe devant — les commandes qu’il aurait dû avoir, au vu des opportunités où il était éligible, moins celles qu’il a eues.</target>
+      </trans-unit>
       <trans-unit id="0941d884e8e254567cedd5a304a425ffd2c2caf2" resname="The observation tables are missing: reinstall the module to create them.">
         <source>The observation tables are missing: reinstall the module to create them.</source>
         <target>Les tables de l’observation sont absentes : réinstallez le module pour les créer.</target>
       </trans-unit>
+      <trans-unit id="8947905a0d5176608deed59c798b2f41f78153d2" resname="The offer, the partner and the product are active and approved, the partner is verified, and holds any badge the product requires. A condition, never traded off.">
+        <source>The offer, the partner and the product are active and approved, the partner is verified, and holds any badge the product requires. A condition, never traded off.</source>
+        <target>L’offre, le partenaire et le produit sont actifs et approuvés, le partenaire est vérifié et détient tout badge que le produit exige. Une condition, jamais négociée.</target>
+      </trans-unit>
+      <trans-unit id="5d1ab96545640cab099b678b29f04cb825e99cd5" resname="The partner that declared the shorter preparation time comes first.">
+        <source>The partner that declared the shorter preparation time comes first.</source>
+        <target>Le partenaire qui a déclaré le délai de préparation le plus court passe devant.</target>
+      </trans-unit>
+      <trans-unit id="c9c67b9561c18a7ab47ca22ed8fabb97843da28c" resname="The partner with the most capacity beyond the quantity asked comes first.">
+        <source>The partner with the most capacity beyond the quantity asked comes first.</source>
+        <target>Le partenaire qui a le plus de capacité au-delà de la quantité demandée passe devant.</target>
+      </trans-unit>
+      <trans-unit id="34ab8bdb682bf253c7bec3e987430a4e64099e1d" resname="The policy running now is not the approved one: the operational allocator refuses to allocate until they match again.">
+        <source>The policy running now is not the approved one: the operational allocator refuses to allocate until they match again.</source>
+        <target>La politique qui tourne n’est pas celle qui a été approuvée : le répartiteur opérationnel refuse de répartir tant qu’elles ne concordent pas.</target>
+      </trans-unit>
+      <trans-unit id="f6f9985835037a18828910eb141c0070c7a1b914" resname="Threshold (eligible opportunities): %count%">
+        <source>Threshold (eligible opportunities): %count%</source>
+        <target>Seuil (opportunités éligibles) : %count%</target>
+      </trans-unit>
+      <trans-unit id="ecb400ca0a6bb7ff4e60bbbd0105c25ab4ce6914" resname="Tie break">
+        <source>Tie break</source>
+        <target>Départage</target>
+      </trans-unit>
+      <trans-unit id="bd1dbeb201a0263deb4abc7a59ad255c3791c7a5" resname="Trial scope">
+        <source>Trial scope</source>
+        <target>Périmètre d’essai</target>
+      </trans-unit>
+      <trans-unit id="b917fb19d7daeb33cab2670269a469d0f19a5d54" resname="Turnover achieved">
+        <source>Turnover achieved</source>
+        <target>Chiffre d’affaires réalisé</target>
+      </trans-unit>
       <trans-unit id="e96e77b7b3a75b91ad1e6d74ecce703ba456c073" resname="Uninstalling removes the screen and the hooks only: orders are no longer observed. Every observation, recommendation and decision is kept. Continue?">
         <source>Uninstalling removes the screen and the hooks only: orders are no longer observed. Every observation, recommendation and decision is kept. Continue?</source>
         <target>La désinstallation retire seulement l’écran et les crochets : les commandes ne sont plus observées. Chaque observation, recommandation et décision est conservée. Continuer ?</target>
+      </trans-unit>
+      <trans-unit id="ca032b5844df22ede2117e0697547ac14af77ed3" resname="What it does">
+        <source>What it does</source>
+        <target>Ce qu’il fait</target>
+      </trans-unit>
+      <trans-unit id="36fa9ba50eb2b76b2ab95ca3736c774707a2fd7a" resname="What they decide: when the allocator works and on what — never how it chooses">
+        <source>What they decide: when the allocator works and on what — never how it chooses</source>
+        <target>Ce qu’ils décident : quand le répartiteur travaille et sur quoi — jamais comment il choisit</target>
+      </trans-unit>
+      <trans-unit id="29c2af8496d6a1023f7d96c47e8c9c8c77cf222b" resname="When partners are almost level on fairness, a holder of a preferring badge comes first. It never overturns a clear gap.">
+        <source>When partners are almost level on fairness, a holder of a preferring badge comes first. It never overturns a clear gap.</source>
+        <target>Quand des partenaires sont presque à égalité sur l’équité, le détenteur d’un badge préférentiel passe devant. Cela ne renverse jamais un écart net.</target>
+      </trans-unit>
+      <trans-unit id="f2587084f95493afc87c9cd75085b687e2c99fbc" resname="Where the criteria make a difference">
+        <source>Where the criteria make a difference</source>
+        <target>Là où les critères font une différence</target>
+      </trans-unit>
+      <trans-unit id="f32d6788cb1569e03475c2fe8848ecc1e39946d1" resname="With no eligible partner: %count%">
+        <source>With no eligible partner: %count%</source>
+        <target>Sans partenaire éligible : %count%</target>
+      </trans-unit>
+      <trans-unit id="635dc7cce19ff2ccac7cc0cd8152637c2eb3784f" resname="With one eligible partner: %count%">
+        <source>With one eligible partner: %count%</source>
+        <target>Avec un seul partenaire éligible : %count%</target>
+      </trans-unit>
+      <trans-unit id="29021aede1a1b8bf7737c5e2f5df21468c28758b" resname="With several eligible partners: %count%">
+        <source>With several eligible partners: %count%</source>
+        <target>Avec plusieurs partenaires éligibles : %count%</target>
+      </trans-unit>
+      <trans-unit id="ed718450401068ec1937425b3af60650c5bb422d" resname="approved:">
+        <source>approved:</source>
+        <target>approuvée :</target>
+      </trans-unit>
+      <trans-unit id="f7db228ba7419ec8277f9a90fae267e547b2c1cd" resname="compared in the shadow only">
+        <source>compared in the shadow only</source>
+        <target>comparé dans l’ombre seulement</target>
       </trans-unit>
     </body>
   </file>
