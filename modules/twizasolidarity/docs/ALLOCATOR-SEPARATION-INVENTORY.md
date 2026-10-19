@@ -186,3 +186,50 @@ Le répartiteur et le cœur ne lisent plus les tables l'un de l'autre. Ils se de
 
   Ils devront suivre les fichiers dans twizaallocation.
 - **Les harnais `tests/harness/e4-*` et `e5-suite.php`** ont reçu le nouvel ordre des arguments de `OperationalAllocationService`, mais n'ont pas été lancés. Ils créent des commandes de test dans la base et ouvrent la barrière opérationnelle le temps de leur exécution.
+
+## Étape 3 — twizaallocation 1.0.0, twizasolidarity 1.78.0 (2026-10-19)
+
+**Le répartiteur est un module à lui :** `modules/twizaallocation`.
+
+**Les 64 fichiers ont été déplacés par `git mv`, sans changer leur chemin relatif.**
+- Dossiers : `src/Domain/Allocation`, `src/Domain/Policy`, `src/Application/Allocation`, `src/Simulation`, les huit dépôts de `src/Infrastructure/Persistence` et les six scripts de `cli/`.
+- Espace de noms : `Twiza\Solidarity\…` devient `Twiza\Allocation\…`.
+- Les scripts se lancent maintenant par `php modules/twizaallocation/cli/<script>.php`.
+
+**Le module s'installe, puis prend ses tables et ses réglages sans les toucher.**
+- `sql/install.sql` contient les quatre tables, à l'identique. Grâce à `IF NOT EXISTS`, les tables existantes sont adoptées avec leurs lignes.
+- Les cinq réglages ne reçoivent une valeur par défaut que s'ils n'en ont aucune, et cette valeur est fermée.
+- Il crée le crochet `actionTwizaAllocationInputs`.
+- Il observe `actionValidateOrder` **avant twizasolidarity** : position 4 contre 5 sur twiza.pro. Cet ordre est imposé par `orderHooks()`.
+- Il observe aussi `actionOrderStatusPostUpdate`, et répond à `actionTwizaAllocationEvidence`.
+- Il dépend de twizasolidarity et de twizauniverse.
+- Désinstaller ne supprime aucune table.
+
+**L'écran « Répartiteur équitable » / « الموزّع العادل »** se trouve sous Configuration TWIZA. Il contient le panneau des opportunités observées, déplacé tel quel depuis l'écran de diagnostic TWIZA.
+- Traduction en français et en arabe : 22 unités, dont 18 reprises de twizasolidarity.
+- Droits d'accès : ceux de l'écran TWIZA.
+
+**Ce qui a changé dans twizasolidarity 1.78.0 :**
+- La mise à jour installe twizaallocation.
+- Le module quitte `actionOrderStatusPostUpdate`, où il ne faisait qu'observer, et `actionTwizaAllocationEvidence`.
+- Il n'observe plus rien dans `actionValidateOrder`.
+- Ses listes de schéma ne portent plus les quatre tables. Leur DDL est remplacé par une ligne de renvoi, comme pour la géographie et les mots-clés.
+- Les mises à jour historiques 1.12.0 et 1.22.0 nomment désormais leurs tables et leurs valeurs par défaut en littéraux.
+
+**L'index des sources lit les deux arbres.** `ModuleSourceIndex`, dans sa forme par défaut, parcourt aussi `twizaallocation/` aux mêmes chemins relatifs. Les contrôles du cœur qui lisaient le code du répartiteur, comme les gardes d'affectation, de simulation et de décision, lisent donc toujours le même code.
+
+### Vérifié sur twiza.pro, après la mise à jour
+
+- **Données inchangées :** les quatre tables (lignes et checksum) et les cinq réglages sont identiques au point de référence de l'étape 1.
+- **Sorties identiques :** `allocation-simulation`, `solidarity-v1-simulation --suite`, `shadow-v1 --all-observed` et `allocation-health`, lancés depuis leur nouvel emplacement.
+- **Faits et contrôles identiques**, comparés à l'état d'avant l'étape 2 :
+  - les faits du vendeur des 206 partenaires ;
+  - les 858 contrôles du diagnostic, dans le même ordre.
+- **Écrans :** le nouvel écran se rend en français et en arabe, avec les vraies lignes. L'écran de diagnostic TWIZA se rend sans le panneau.
+- **Tests :** les 7 suites passent. Celle de twizasolidarity compte 28 049 assertions. Le chiffre baisse parce que les boucles qui parcouraient les fichiers du répartiteur ne les trouvent plus dans le cœur. L'étape 4 donne au répartiteur sa propre suite.
+
+### Laissé à l'étape 4
+
+- **Les tests du répartiteur** (89 sujets) tournent encore dans la suite de twizasolidarity. Ils lisent les fichiers de twizaallocation par `twiza_allocation_dir()`.
+- **Les harnais `tests/harness/e4-*` et `e5-suite.php`** sont encore dans twizasolidarity. Ils ne sont pas lancés.
+- **Le simulateur d'installation à neuf** n'a pas encore été lancé sur les deux modules.
