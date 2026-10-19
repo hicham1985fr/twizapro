@@ -4370,4 +4370,51 @@ $r->test('1115. The criteria screen describes the policy that decides, read from
     $r->assertSame(false, $d['settings']['shadow_automatic'], 'so the description says the shadow is never automatic');
 });
 
+$r->test('1116. The criteria screen speaks French and Arabic, offers no control, and takes every state from the description (owner, 2026-10-19)', function (TestRunner $r) {
+    $tpl = (string) file_get_contents(twiza_allocation_dir() . '/views/templates/admin/allocation.tpl');
+    preg_match_all("/\\{l s='((?:[^'\\\\\\\\]|\\\\\\\\.)*)' d='Modules\\.Twizaallocation\\.Admin'/", $tpl, $m);
+    $sources = array_values(array_unique($m[1]));
+    $r->assert(count($sources) > 80, 'the screen\'s strings are found (' . count($sources) . ')');
+    $r->assertSame([], array_values(array_filter($sources, static function (string $x): bool {
+        return strpos($x, "\\'") !== false; })), 'no source string escapes an apostrophe (the translation check cannot see those)');
+    foreach (['fr-FR', 'ar-SA'] as $locale) {
+        $xlf = (string) file_get_contents(twiza_allocation_dir() . '/translations/' . $locale . '/ModulesTwizaallocationAdmin.' . $locale . '.xlf');
+        $missing = [];
+        foreach ($sources as $src) {
+            $id = sha1($src);
+            if (!preg_match('/<trans-unit id="' . $id . '"[^>]*>\s*<source>[^<]*<\/source>\s*<target>[^<]+<\/target>/', $xlf)) {
+                $missing[] = $src;
+            }
+        }
+        $r->assertSame([], array_slice($missing, 0, 5), 'every string has a ' . $locale . ' unit (' . count($missing) . ' missing)');
+    }
+
+    /* The criteria section: read-only, no control of any kind. */
+    $start = strpos($tpl, 'id="ts-allocation-criteria"');
+    $end = strpos($tpl, 'P17-B — OBSERVED ALLOCATION OPPORTUNITIES');
+    $section = $start === false || $end === false ? '' : substr($tpl, $start, $end - $start);
+    $r->assert($section !== '', 'the criteria section exists, above the opportunities panel');
+    foreach (['<form', '<input', '<button', '<select', '<textarea', 'href='] as $control) {
+        $r->assert(stripos($section, $control) === false, 'the criteria section has no ' . trim($control, '<='));
+    }
+    /* Every state is the description's: no « On »/« Off » outside a state branch. */
+    foreach (['policy.matches', 'st.state', 'st.value', 'settings.observation', 'settings.operational', 'settings.pilot_unbounded',
+              'settings.modes', 'settings.shadow_policies_value', 'refused', 'opportunities.competitive'] as $key) {
+        $r->assert(strpos($section, '$ts_criteria.' . $key) !== false || strpos($section, '$' . $key) !== false, 'the section reads ' . $key);
+    }
+
+    $ctl = strip_php_comments((string) file_get_contents(twiza_allocation_dir() . '/controllers/admin/AdminTwizaAllocationController.php'));
+    $r->assert(strpos($ctl, '(new PolicyDescription())->describe()') !== false && strpos($ctl, "'ts_criteria' => \$criteria") !== false,
+        'the controller assigns the live description');
+    $r->assert(strpos($ctl, 'postProcess') === false && strpos($ctl, 'Tools::isSubmit') === false && strpos($ctl, 'updateValue') === false,
+        'and handles no submission');
+
+    /* The contrast fixes are scoped to this screen. */
+    $css = (string) file_get_contents(twiza_allocation_dir() . '/views/css/admin.css');
+    preg_match_all('/(^|\})\s*([^{}@]+)\{/', preg_replace('!/\*.*?\*/!s', '', $css), $sel);
+    $unscoped = array_values(array_filter(array_map('trim', explode(',', implode(',', $sel[2]))), static function (string $x): bool {
+        return $x !== '' && strpos($x, '.ts-alloc') === false; }));
+    $r->assertSame([], $unscoped, 'every CSS rule is scoped to .ts-alloc');
+});
+
 exit($r->summary());
