@@ -240,7 +240,7 @@
 | `php modules/twizaallocation/cli/solidarity-v1-simulation.php --suite` | محاكاة على سيناريوهات ثابتة |
 | `php modules/twizaallocation/cli/allocation-simulation.php` | مقارنة السياسات على بيانات اصطناعية |
 
-**تكتب في الإعدادات،** ويحتاج كلٌّ منها رقم الموظّف (`--employee=<الرقم>`)، ويُسجَّل كل تغيير في سجلّ PrestaShop مع اسم الموظّف:
+**تكتب في الإعدادات،** ويحتاج كلٌّ منها رقم الموظّف (`--employee=<الرقم>`)، ويُسجَّل كل تغيير في سجلّ PrestaShop: القيمة القديمة، والجديدة، ورقم الموظّف:
 
 | الأمر | ما يفعله |
 |---|---|
