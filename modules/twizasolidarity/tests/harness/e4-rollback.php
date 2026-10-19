@@ -66,7 +66,7 @@ printf("before: assignments=%d active=%d decisions=%d\n",
     $before['assignments'], $before['active'], $before['decisions']);
 
 $stub = new FailsTheCommit(new AllocationDecisionRepository());
-$result = (new OperationalAllocationService(null, null, null, null, $stub))
+$result = (new OperationalAllocationService(null, null, null, $stub))
     ->allocateOrderLine($idOpportunity, true);
 
 $after = [

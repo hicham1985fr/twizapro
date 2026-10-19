@@ -26,16 +26,26 @@ if (PHP_SAPI !== 'cli') {
 require dirname(__DIR__, 3) . '/config/config.inc.php';
 require_once dirname(__DIR__) . '/twizasolidarity.php';
 
+use Twiza\Solidarity\Application\Allocation\Inputs;
 use Twiza\Solidarity\Application\Allocation\OperationalAllocationService;
 use Twiza\Solidarity\Domain\Allocation\OperationalAllocationGate;
 use Twiza\Solidarity\Domain\Allocation\OperationalOutcome;
 use Twiza\Solidarity\Infrastructure\Persistence\AllocationDecisionRepository;
-use Twiza\Solidarity\Infrastructure\Persistence\OrderLineAssignmentRepository;
 
 $opts = getopt('', ['opportunity:', 'dry-run', 'commit', 'lang:', 'status']);
 
 $service = new OperationalAllocationService();
-$assignments = new OrderLineAssignmentRepository();
+/* The assignment ledger is the partner core's: counted through the port
+   (ADR-343). -1 says nobody answered — never a zero nobody measured. */
+$assignments = new class {
+    public function count(): int
+    {
+        $inputs = Inputs::provider();
+        $counts = $inputs === null ? null : $inputs->assignmentCounts();
+
+        return $counts === null ? -1 : (int) ($counts['total'] ?? 0);
+    }
+};
 $decisions = new AllocationDecisionRepository();
 
 $enabled = Configuration::get(OperationalAllocationGate::CFG_ENABLED);

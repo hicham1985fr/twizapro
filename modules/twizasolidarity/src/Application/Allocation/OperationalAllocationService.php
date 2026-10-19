@@ -34,17 +34,16 @@ declare(strict_types=1);
 
 namespace Twiza\Solidarity\Application\Allocation;
 
-use Twiza\Solidarity\Application\Assignment\OrderLineAssignmentService;
 use Twiza\Solidarity\Domain\Allocation\OperationalAllocationGate;
 use Twiza\Solidarity\Domain\Allocation\OperationalOutcome;
 use Twiza\Solidarity\Domain\Allocation\OpportunityInput;
+use Twiza\Solidarity\Domain\Allocation\Port\AllocationInputs;
 use Twiza\Solidarity\Domain\Outcome\OrderStateOutcomeMap;
 use Twiza\Solidarity\Domain\Outcome\OutcomeFact;
 use Twiza\Solidarity\Domain\Policy\V1\ProductionSnapshotAdapter;
 use Twiza\Solidarity\Domain\Policy\V1\SolidarityV1Policy;
 use Twiza\Solidarity\Infrastructure\Persistence\AllocationDecisionRepository;
 use Twiza\Solidarity\Infrastructure\Persistence\AllocationOpportunityRepository;
-use Twiza\Solidarity\Infrastructure\Persistence\OrderLineAssignmentRepository;
 
 final class OperationalAllocationService
 {
@@ -75,11 +74,13 @@ final class OperationalAllocationService
      */
     private $materialiser;
 
-    /** @var OrderLineAssignmentService */
-    private $assignmentService;
-
-    /** @var OrderLineAssignmentRepository */
-    private $assignments;
+    /**
+     * @var AllocationInputs|null the partner core's answers (ADR-343); NULL = nobody answered
+     *
+     * The line's assignment, the offer, the stock and the one write outside
+     * this module's tables — the automatic assignment — all go through it.
+     */
+    private $inputs;
 
     /** @var AllocationOpportunityRepository */
     private $opportunities;
@@ -95,9 +96,6 @@ final class OperationalAllocationService
      */
     private $decisions;
 
-    /** @var mixed the governed sellable source, built on first use */
-    private $inventory;
-
     /** @var mixed the frozen policy; untyped because it is final and stubs replace it */
     private $policy;
 
@@ -107,17 +105,15 @@ final class OperationalAllocationService
      */
     public function __construct(
         $materialiser = null,
-        ?OrderLineAssignmentService $assignmentService = null,
-        ?OrderLineAssignmentRepository $assignments = null,
+        ?AllocationInputs $inputs = null,
         ?AllocationOpportunityRepository $opportunities = null,
         $decisions = null,
         $policy = null,
         ?\Db $db = null
     ) {
         $this->db = $db ?: \Db::getInstance();
-        $this->materialiser = $materialiser ?: new CandidateMaterialiser();
-        $this->assignmentService = $assignmentService ?: new OrderLineAssignmentService();
-        $this->assignments = $assignments ?: new OrderLineAssignmentRepository();
+        $this->inputs = $inputs ?? Inputs::provider();
+        $this->materialiser = $materialiser ?: new CandidateMaterialiser(null, $this->inputs);
         $this->opportunities = $opportunities ?: new AllocationOpportunityRepository();
         $this->decisions = $decisions ?: new AllocationDecisionRepository();
         $this->policy = $policy ?: new SolidarityV1Policy();
@@ -180,6 +176,14 @@ final class OperationalAllocationService
                     'RUNNING.' . $this->policyIdentity()]] + $result;
         }
 
+        /* ── the partner core, or nothing (ADR-343) ──────────────────────
+           Without it there is no offer, no stock and no way to write the
+           assignment; "nobody answered" is never "nobody can serve". */
+        if ($this->inputs === null) {
+            return ['outcome' => OperationalOutcome::LINE_NOT_ALLOCATABLE,
+                'reasons' => ['REFUSED.' . strtoupper(Inputs::UNANSWERED)]] + $result;
+        }
+
         $opportunity = $this->opportunities->findById($idOpportunity);
 
         if ($opportunity === null) {
@@ -205,7 +209,7 @@ final class OperationalAllocationService
 
         /* ── already held? asked before any work is done, and asked AGAIN
               inside the transaction, because this answer can change. ────── */
-        if ($this->assignments->activeForLine($idOrderDetail) !== null) {
+        if ($this->inputs->activeAssignmentForLine($idOrderDetail) !== null) {
             return ['outcome' => OperationalOutcome::ALREADY_ASSIGNED,
                 'reasons' => ['REFUSED.LINE_ALREADY_HELD']] + $result;
         }
@@ -365,7 +369,7 @@ final class OperationalAllocationService
         try {
             /* Asked again, inside the transaction. The check before the loop
                was a courtesy; this one is part of the decision. */
-            if ($this->assignments->activeForLine($idOrderDetail) !== null) {
+            if ($this->inputs->activeAssignmentForLine($idOrderDetail) !== null) {
                 $this->db->execute('ROLLBACK');
 
                 return $this->recordRefusal(
@@ -398,7 +402,7 @@ final class OperationalAllocationService
                     $idOpportunity, $idOrder, $idOrderDetail, $attempt);
             }
 
-            $written = $this->assignmentService->assignAsSystem(
+            $written = $this->inputs->assignAsSystem(
                 $idOrderDetail, $idCooperative, $idOffer, $quantity);
 
             if (empty($written['assigned']) || (int) $written['id'] <= 0) {
@@ -488,12 +492,9 @@ final class OperationalAllocationService
      */
     private function stockRefusal(int $idCooperative, int $idOffer, int $quantity, int $idLang): ?string
     {
-        $offer = $this->db->getRow('SELECT `id_product`, `id_product_attribute`,
-                `fulfilment_execution_mode`
-            FROM `' . _DB_PREFIX_ . 'ts_cooperative_product_offer`
-            WHERE `id_ts_cooperative_product_offer` = ' . $idOffer);
+        $offer = $this->inputs->offerTerms($idOffer);
 
-        if (!is_array($offer) || $offer === []) {
+        if ($offer === null) {
             return 'REFUSED.OFFER_VANISHED';
         }
 
@@ -517,13 +518,11 @@ final class OperationalAllocationService
             return null;
         }
 
-        $this->db->executeS('SELECT `id_ts_stock_batch`
-            FROM `' . _DB_PREFIX_ . 'ts_stock_batch`
-            WHERE `id_ts_cooperative_snapshot` = ' . $idCooperative . ' FOR UPDATE');
+        $this->inputs->lockCooperativeStock($idCooperative);
 
         $sellable = 0;
 
-        foreach ($this->inventory()->sellableByPoint($idCooperative, $idLang) as $row) {
+        foreach ($this->inputs->governedSellable($idCooperative, $idLang) as $row) {
             if ((int) $row['id_product'] !== (int) $offer['id_product']
                 || (int) $row['id_product_attribute'] !== (int) $offer['id_product_attribute']) {
                 continue;
@@ -532,23 +531,8 @@ final class OperationalAllocationService
             $sellable += (int) $row['public_sellable'];
         }
 
-        $statuses = [];
-
-        foreach (\Twiza\Solidarity\Domain\Assignment\AssignmentStatus::all() as $status) {
-            if (\Twiza\Solidarity\Domain\Assignment\AssignmentStatus::isActive($status)) {
-                $statuses[] = '"' . pSQL($status) . '"';
-            }
-        }
-
-        $owed = (int) $this->db->getValue(
-            'SELECT COALESCE(SUM(a.`assigned_quantity`), 0)
-               FROM `' . _DB_PREFIX_ . 'ts_order_line_assignment` a
-              INNER JOIN `' . _DB_PREFIX_ . 'ts_cooperative_product_offer` o
-                 ON o.`id_ts_cooperative_product_offer` = a.`id_ts_cooperative_product_offer`
-              WHERE a.`id_ts_cooperative` = ' . $idCooperative . '
-                AND a.`assignment_status` IN (' . implode(',', $statuses) . ')
-                AND o.`id_product` = ' . (int) $offer['id_product'] . '
-                AND o.`id_product_attribute` = ' . (int) $offer['id_product_attribute']);
+        $owed = $this->inputs->owedQuantity($idCooperative,
+            (int) $offer['id_product'], (int) $offer['id_product_attribute']);
 
         if ($sellable - $owed < $quantity) {
             return 'REFUSED.STOCK_ALREADY_COMMITTED.' . $sellable . '-' . $owed . '<' . $quantity;
@@ -557,15 +541,6 @@ final class OperationalAllocationService
         return null;
     }
 
-    /** @return \Twiza\Solidarity\Infrastructure\Persistence\CooperativeInventoryRepository */
-    private function inventory()
-    {
-        if ($this->inventory === null) {
-            $this->inventory = new \Twiza\Solidarity\Infrastructure\Persistence\CooperativeInventoryRepository();
-        }
-
-        return $this->inventory;
-    }
     /**
      * Turn the assignment service's refusal into a governed outcome.
      *

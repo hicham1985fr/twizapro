@@ -25287,7 +25287,7 @@ function (TestRunner $r) {
     ];
 
     $db = new P17BScriptedDb($offers);
-    $observer = new $Obs($db);
+    $observer = new $Obs($db, null, null, null, null, new \Twiza\Solidarity\Infrastructure\Allocation\CoreAllocationInputs($db));
     $candidates = $observer->discoverCandidates(1253, 0, 1, null);
 
     $r->assertSame(2, count($candidates), 'both offers were considered');
@@ -25393,7 +25393,7 @@ function (TestRunner $r) {
     $offDb = new P17BScriptedDb($offers);
     $offDb->orderLines = [['id_order_detail' => 1, 'product_id' => 1253, 'product_attribute_id' => 0,
         'product_quantity' => 1, 'total_price_tax_excl' => '10.000000']];
-    $offResult = (new $Obs($offDb))->observeOrder(1406);
+    $offResult = (new $Obs($offDb, null, null, null, null, new \Twiza\Solidarity\Infrastructure\Allocation\CoreAllocationInputs($offDb)))->observeOrder(1406);
 
     $r->assertSame(0, (int) $offResult['observed'], 'a switched-off observer observes nothing');
     $r->assertSame('observation_off', $offResult['reason'], 'and says why');
@@ -25406,7 +25406,7 @@ function (TestRunner $r) {
     $onDb->rows = $offers;
     $onDb->orderLines = [['id_order_detail' => 5501, 'product_id' => 1253,
         'product_attribute_id' => 0, 'product_quantity' => 1, 'total_price_tax_excl' => '100.000000']];
-    (new $Obs($onDb))->observeOrder(1406);
+    (new $Obs($onDb, null, null, null, null, new \Twiza\Solidarity\Infrastructure\Allocation\CoreAllocationInputs($onDb)))->observeOrder(1406);
     $headers = $onDb->writesTo(\Twiza\Solidarity\Infrastructure\Persistence\AllocationOpportunityRepository::TABLE);
 
     $r->assert($headers !== [], 'an enabled observer writes a header');
@@ -26266,7 +26266,7 @@ function (TestRunner $r) {
     $geoDb = GeoScriptedDb::withReference();
     $geoDb->addresses = [['id_country' => 151, 'postcode' => '00000', 'city' => '-']];
 
-    $observer = new $Obs($obsDb, new $Repo($obsDb), null, 'observe', new $Res($geoDb));
+    $observer = new $Obs($obsDb, new $Repo($obsDb), null, 'observe', new $Res($geoDb), new \Twiza\Solidarity\Infrastructure\Allocation\CoreAllocationInputs($obsDb));
     $result = $observer->observeOrder(1406);
 
     $r->assertSame(1, $result['observed'], 'an order whose locality is unknown IS observed');
@@ -26293,7 +26293,7 @@ function (TestRunner $r) {
     $geoDb2 = GeoScriptedDb::withReference();
     $geoDb2->addresses = [['id_country' => 151, 'postcode' => '20000', 'city' => 'Casablanca']];
 
-    (new $Obs($resolvedDb, new $Repo($resolvedDb), null, 'observe', new $Res($geoDb2)))
+    (new $Obs($resolvedDb, new $Repo($resolvedDb), null, 'observe', new $Res($geoDb2), new \Twiza\Solidarity\Infrastructure\Allocation\CoreAllocationInputs($resolvedDb)))
         ->observeOrder(1407);
 
     $resolvedHeader = $resolvedDb->writesTo($Repo::TABLE)[0];
@@ -26337,7 +26337,7 @@ function (TestRunner $r) {
     $forgeGeo = GeoScriptedDb::withReference();
     $forgeGeo->addresses = [['id_country' => 151, 'postcode' => '20000', 'city' => 'Casablanca']];
 
-    (new $Obs($forgeDb, new $Repo($forgeDb), null, 'observe', new $Res($forgeGeo)))
+    (new $Obs($forgeDb, new $Repo($forgeDb), null, 'observe', new $Res($forgeGeo), new \Twiza\Solidarity\Infrastructure\Allocation\CoreAllocationInputs($forgeDb)))
         ->observeOrder(1409);
 
     $forged = $forgeDb->writesTo(\Twiza\Solidarity\Infrastructure\Persistence\AllocationOpportunityRepository::TABLE_CANDIDATE);
@@ -26363,7 +26363,7 @@ function (TestRunner $r) {
     $explodingDb = GeoScriptedDb::withReference();
     $explodingDb->throwOn = 'id_address_delivery';
 
-    $survivor = (new $Obs($throwDb, new $Repo($throwDb), null, 'observe', new $Res($explodingDb)))
+    $survivor = (new $Obs($throwDb, new $Repo($throwDb), null, 'observe', new $Res($explodingDb), new \Twiza\Solidarity\Infrastructure\Allocation\CoreAllocationInputs($throwDb)))
         ->observeOrder(1408);
 
     $r->assertSame(1, $survivor['observed'],
@@ -28455,12 +28455,14 @@ function (TestRunner $r) use ($moduleDir) {
         }
     }
 
-    /* Exactly one file holds it, and it is the one named. */
+    /* Exactly one file holds it, and it is the one named. Since ADR-343 no
+       allocation file names the assignment layer at all: the one write goes
+       through the partner core's port, as `assignAsSystem(`. */
     $exempted = array_values(array_filter(
         glob($moduleDir . '/src/Application/Allocation/*.php') ?: [],
         static function (string $p) use ($names): bool {
             $c = strip_php_comments((string) file_get_contents($p));
-            foreach ($names as $n) {
+            foreach (array_merge($names, ['assignAsSystem(']) as $n) {
                 if (strpos($c, $n) !== false) { return true; }
             }
             return false;
@@ -32878,7 +32880,7 @@ function (TestRunner $r) {
 
 $r->test('861. Zero, one and many are all valid results',
 function (TestRunner $r) {
-    $M = new \Twiza\Solidarity\Application\Allocation\CandidateMaterialiser();
+    $M = new \Twiza\Solidarity\Application\Allocation\CandidateMaterialiser(null, new \Twiza\Solidarity\Infrastructure\Allocation\CoreAllocationInputs());
     $C = \Twiza\Solidarity\Domain\Allocation\CandidateReason::class;
     $syn = $C::SOURCE_SYNTHETIC;
 
@@ -32909,7 +32911,7 @@ function (TestRunner $r) {
 
 $r->test('862. Duplicate offers buy no extra fairness identity',
 function (TestRunner $r) {
-    $M = new \Twiza\Solidarity\Application\Allocation\CandidateMaterialiser();
+    $M = new \Twiza\Solidarity\Application\Allocation\CandidateMaterialiser(null, new \Twiza\Solidarity\Infrastructure\Allocation\CoreAllocationInputs());
     $C = \Twiza\Solidarity\Domain\Allocation\CandidateReason::class;
 
     /* One cooperative, ten equivalent offers, against one with a single
@@ -32938,7 +32940,7 @@ function (TestRunner $r) {
 
 $r->test('863. Hard eligibility fails closed, and every exclusion names a code',
 function (TestRunner $r) {
-    $M = new \Twiza\Solidarity\Application\Allocation\CandidateMaterialiser();
+    $M = new \Twiza\Solidarity\Application\Allocation\CandidateMaterialiser(null, new \Twiza\Solidarity\Infrastructure\Allocation\CoreAllocationInputs());
     $C = \Twiza\Solidarity\Domain\Allocation\CandidateReason::class;
     $syn = $C::SOURCE_SYNTHETIC;
 
@@ -32971,7 +32973,7 @@ function (TestRunner $r) {
 
 $r->test('864. Unknown is never a zero, and the state survives loading',
 function (TestRunner $r) {
-    $M = new \Twiza\Solidarity\Application\Allocation\CandidateMaterialiser();
+    $M = new \Twiza\Solidarity\Application\Allocation\CandidateMaterialiser(null, new \Twiza\Solidarity\Infrastructure\Allocation\CoreAllocationInputs());
     $C = \Twiza\Solidarity\Domain\Allocation\CandidateReason::class;
     $Mat = \Twiza\Solidarity\Application\Allocation\CandidateMaterialiser::class;
 
@@ -33004,7 +33006,7 @@ function (TestRunner $r) {
 
 $r->test('865. The snapshot does not depend on the order rows arrived in',
 function (TestRunner $r) {
-    $M = new \Twiza\Solidarity\Application\Allocation\CandidateMaterialiser();
+    $M = new \Twiza\Solidarity\Application\Allocation\CandidateMaterialiser(null, new \Twiza\Solidarity\Infrastructure\Allocation\CoreAllocationInputs());
     $C = \Twiza\Solidarity\Domain\Allocation\CandidateReason::class;
 
     $rows = []; $stock = [];
@@ -33083,7 +33085,11 @@ function (TestRunner $r) {
     $code = preg_replace('!/\*.*?\*/!s', '', file_get_contents(_PS_MODULE_DIR_
         . 'twizasolidarity/src/Application/Allocation/CandidateMaterialiser.php'));
 
-    $r->assert(strpos($code, '$this->inventory->sellableByPoint(') !== false,
+    /* ADR-343 — the partner core answers, through the port. */
+    $core = preg_replace('!/\*.*?\*/!s', '', file_get_contents(_PS_MODULE_DIR_
+        . 'twizasolidarity/src/Infrastructure/Allocation/CoreAllocationInputs.php'));
+    $r->assert(strpos($code, '$this->inputs()->governedSellable(') !== false
+        && strpos($core, '$this->inventory->sellableByPoint(') !== false,
         'the production path calls the governed sellableByPoint (P17-D8.1)');
     $r->assert(strpos($code, '$this->sellableFor($cooperativeId, $idLang)') !== false,
         'and the materialiser actually invokes it when no override is supplied');
@@ -33120,7 +33126,7 @@ function (TestRunner $r) {
 
 function e3snapshot(array $coops, int $quantity = 1, string $key = 'E3-KEY'): object
 {
-    $M = new \Twiza\Solidarity\Application\Allocation\CandidateMaterialiser();
+    $M = new \Twiza\Solidarity\Application\Allocation\CandidateMaterialiser(null, new \Twiza\Solidarity\Infrastructure\Allocation\CoreAllocationInputs());
     $C = \Twiza\Solidarity\Domain\Allocation\CandidateReason::class;
     $rows = []; $stock = []; $geo = [];
 
@@ -33961,7 +33967,9 @@ function (TestRunner $r) {
 
     /* Natural calibration must exclude fixtures. This once read SUFFICIENT
        because a test had just run. */
-    $r->assert(strpos($code, 'TEST-%') !== false,
+    $core = strip_php_comments((string) file_get_contents(_PS_MODULE_DIR_
+        . 'twizasolidarity/src/Infrastructure/Allocation/CoreAllocationInputs.php'));
+    $r->assert(strpos($code, 'testCooperativeIds()') !== false && strpos($core, 'TEST-%') !== false,
         'fixture cooperatives are excluded from natural calibration');
     $r->assert(strpos($code, 'competitiveNatural') !== false,
         'and the natural count has its own method rather than reusing the raw one');
@@ -44613,7 +44621,10 @@ $r->test('1005. A demonstration partner is never chosen automatically — neithe
        « would select » DEMO-C02. A manual choice stays an employee's. */
     $call = "PublicVisibility::notDemoSql('c')";
     $observer = strip_php_comments((string) file_get_contents($moduleDir . '/src/Application/Allocation/AllocationOpportunityObserver.php'));
-    $r->assertSame(1, substr_count($observer, $call), 'the allocator\'s one candidate read refuses the demo marker');
+    /* ADR-343 — the read is the partner core's now, answered through the port. */
+    $core = strip_php_comments((string) file_get_contents($moduleDir . '/src/Infrastructure/Allocation/CoreAllocationInputs.php'));
+    $r->assertSame(1, substr_count($core, $call), 'the allocator\'s one candidate read refuses the demo marker');
+    $r->assertSame(1, substr_count($observer, '$this->inputs->offerRows('), 'and the observer reads its candidates through it');
     $materialiser = strip_php_comments((string) file_get_contents($moduleDir . '/src/Application/Allocation/CandidateMaterialiser.php'));
     $r->assert(strpos($materialiser, '$observer->discoverCandidates(') !== false, 'and the operational materialiser reads its candidates there too');
     $r->assert(preg_match('~(FROM|JOIN)\s+`\x27\s*\.\s*_DB_PREFIX_\s*\.\s*\x27ts_cooperative_product_offer~', $materialiser) !== 1, 'with no second offer query of its own that could forget it');
@@ -45922,7 +45933,9 @@ $r->test('1028. Two products, two competitions — a gating badge admits only it
         'controllers/admin/AdminTsSupplyCallsController.php' => 'BadgesModule::admitted(',
         'controllers/admin/AdminTsCooperativeOffersController.php' => 'BadgesModule::supplierRefusal(',
         'src/Application/Receiving/ReceivingCommitService.php' => 'BadgesModule::supplierRefusal(',
-        'src/Application/Allocation/AllocationOpportunityObserver.php' => 'BadgesModule::supplierRefusal(',
+        /* ADR-343 — the allocator asks through the port; the core asks the gate. */
+        'src/Application/Allocation/AllocationOpportunityObserver.php' => '$this->inputs->supplierRefusal(',
+        'src/Infrastructure/Allocation/CoreAllocationInputs.php' => 'BadgesModule::supplierRefusal(',
         'src/Application/Replenishment/ReplenishmentOfferSelectionService.php' => 'BadgesModule::supplierRefusal(',
     ];
     foreach ($doors as $file => $call) {
@@ -45990,7 +46003,9 @@ $r->test('1029. A preferring badge tips a near tie and never decides — and the
     $materialiser = strip_php_comments((string) file_get_contents($moduleDir . '/src/Application/Allocation/CandidateMaterialiser.php'));
     $r->assert(strpos($materialiser, "MeasuredValue::measured(\$preferred ? 1 : 0, null, 'ts_badge', 'current')") !== false,
         'the preference reaches the policy as a measured 1 or 0');
-    $r->assert(strpos($materialiser, 'BadgesModule::preferred($idProduct,') !== false,
+    $core = strip_php_comments((string) file_get_contents($moduleDir . '/src/Infrastructure/Allocation/CoreAllocationInputs.php'));
+    $r->assert(strpos($materialiser, '$this->inputs()->badgePreferred($idProduct,') !== false
+        && strpos($core, 'BadgesModule::preferred(') !== false,
         'asked once per opportunity, of twizabadges');
 
     /* ── 6. OBSERVED IN THE SHADOW, NEVER WRITTEN THERE ── */

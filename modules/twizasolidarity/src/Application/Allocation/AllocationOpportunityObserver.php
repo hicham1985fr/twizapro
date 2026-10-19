@@ -36,6 +36,7 @@ use Twiza\Solidarity\Domain\Allocation\CandidateOutcome;
 use Twiza\Solidarity\Domain\Allocation\LocalityFact;
 use Twiza\Solidarity\Domain\Allocation\ObservationMode;
 use Twiza\Solidarity\Domain\Allocation\ObservationStage;
+use Twiza\Solidarity\Domain\Allocation\Port\AllocationInputs;
 use Twiza\Universe\Geography\Domain\LocalityResolution;
 use Twiza\Solidarity\Domain\Offer\OfferSupplyEligibility;
 use Twiza\Solidarity\Domain\Offer\SupplyMode;
@@ -64,18 +65,23 @@ final class AllocationOpportunityObserver
     /** @var CustomerLocalityResolver|null built on first use */
     private $resolver;
 
+    /** @var AllocationInputs|null the partner core's answers (ADR-343); NULL = nobody answered */
+    private $inputs;
+
     public function __construct(
         ?\Db $db = null,
         ?AllocationOpportunityRepository $repository = null,
         ?Logger $logger = null,
         ?string $modeOverride = null,
-        ?CustomerLocalityResolver $resolver = null
+        ?CustomerLocalityResolver $resolver = null,
+        ?AllocationInputs $inputs = null
     ) {
         $this->db = $db ?: \Db::getInstance();
         $this->repository = $repository ?: new AllocationOpportunityRepository($this->db);
         $this->logger = $logger ?: new Logger();
         $this->modeOverride = $modeOverride;
         $this->resolver = $resolver;
+        $this->inputs = $inputs ?? Inputs::provider();
     }
 
     /** Conservative: anything unknown, absent or misspelled means off. */
@@ -117,6 +123,13 @@ final class AllocationOpportunityObserver
         try {
             if (!$this->repository->tableExists()) {
                 return ['observed' => 0, 'skipped' => 0, 'reason' => 'table_missing'];
+            }
+
+            /* ADR-343 — nobody told us who the partners are. Recording an
+               opportunity with no candidates would claim "nobody could serve
+               it", which nobody established. */
+            if ($this->inputs === null) {
+                return ['observed' => 0, 'skipped' => 0, 'reason' => Inputs::UNANSWERED];
             }
 
             $lines = (array) $this->db->executeS(
@@ -262,32 +275,16 @@ final class AllocationOpportunityObserver
      */
     public function discoverCandidates(int $idProduct, int $idAttribute, int $quantity, ?int $customerRegion): array
     {
-        $rows = (array) $this->db->executeS(
-            'SELECT o.`id_ts_cooperative_product_offer`, o.`id_ts_cooperative`, o.`active` AS `offer_active`,
-                    o.`status` AS `offer_status`, o.`eligibility_status` AS `offer_eligibility_status`,
-                    o.`purchase_price`, o.`default_supply_mode`, o.`minimum_quantity`, o.`maximum_quantity`,
-                    o.`preparation_days_min`, o.`preparation_days_max`,
-                    o.`production_capacity_quantity`, o.`production_capacity_period`,
-                    c.`active` AS `cooperative_active`, c.`status` AS `cooperative_status`,
-                    c.`verification_status` AS `cooperative_verification_status`,
-                    c.`id_ts_geo_region` AS `seller_region`,
-                    p.`id_product` AS `product_found`, p.`active` AS `product_active`
-               FROM `' . _DB_PREFIX_ . 'ts_cooperative_product_offer` o
-               INNER JOIN `' . _DB_PREFIX_ . 'ts_cooperative` c
-                   ON c.`id_ts_cooperative` = o.`id_ts_cooperative`
-               LEFT JOIN `' . _DB_PREFIX_ . 'product` p ON p.`id_product` = o.`id_product`
-              WHERE o.`id_product` = ' . (int) $idProduct . '
-                AND o.`id_product_attribute` = ' . (int) $idAttribute
-                /* ADR-311 — a DEMONSTRATION partner is never a candidate for an
-                   automatic allocation. ADR-303 made the demo partners active so
-                   their spaces open, which also made their approved offers pass
-                   the eligibility rule: switched on, the allocator could have given
-                   a real customer's order to a demo partner. Found in the shadow
-                   run of 2026-09-30, while the allocator was off. The observer and
-                   the operational materialiser both read candidates here, so one
-                   clause covers both; a MANUAL assignment stays an employee's. */
-                . \Twiza\Solidarity\Domain\Cooperative\PublicVisibility::notDemoSql('c') . '
-              ORDER BY o.`id_ts_cooperative_product_offer` ASC');
+        /* Never reached with no answer: observeOrder() stops first, and the
+           materialiser refuses before it asks. An observer throws nothing at
+           its caller, so this stays a silent empty read. */
+        if ($this->inputs === null) {
+            return [];
+        }
+
+        /* The partner core's offers on this product, demonstration partners
+           already excluded (ADR-311) — CoreAllocationInputs::offerRows(). */
+        $rows = $this->inputs->offerRows($idProduct, $idAttribute);
 
         $out = [];
         $order = 0;
@@ -307,14 +304,14 @@ final class AllocationOpportunityObserver
 
             $prior = $this->repository->priorFor((int) $row['id_ts_cooperative']);
             $sellerRegion = $row['seller_region'] === null ? null : (int) $row['seller_region'];
-            $stock = $this->sellableStockFor((int) $row['id_ts_cooperative_product_offer']);
+            $stock = $this->inputs->movementStock((int) $row['id_ts_cooperative_product_offer']);
 
             /* ADR-327 §4 — a product carrying a gating badge is allocated only
                to a partner holding it, valid — or one already holding SELLABLE
                stock of it at a TWIZA facility, received while its certificate
                was valid (that stock stays sellable). */
             if ($verdict['eligible'] && (int) $stock <= 0
-                && \Twiza\Solidarity\Infrastructure\Badges\BadgesModule::supplierRefusal($idProduct, (int) $row['id_ts_cooperative']) !== '') {
+                && $this->inputs->supplierRefusal($idProduct, (int) $row['id_ts_cooperative']) !== '') {
                 $verdict = ['eligible' => false, 'reason' => 'badge_requirement_unmet'];
             }
 
@@ -408,19 +405,6 @@ final class AllocationOpportunityObserver
     }
 
     /**
-     * Units the ledger holds for this offer's open batches.
-     *
-     * A batch carries no quantity column — the ledger does, and that is the
-     * point of ADR-005: stock is the sum of movements, never a stored number
-     * somebody could edit. NULL means the fact could not be read, which the
-     * candidate row records as `fact_unavailable` rather than as zero.
-     *
-     * This is a COARSE snapshot, not `AvailabilityService`'s ten-quantity
-     * answer (P7A). Running the full policy per candidate inside checkout
-     * would be the N+1 §18 warns about, and the observer needs an order of
-     * magnitude, not a sellable-stock ruling it has no authority to make.
-     */
-    /**
      * The currency the shop recorded on the order.
      *
      * Read rather than assumed: one opportunity's value is comparable to
@@ -434,23 +418,6 @@ final class AllocationOpportunityObserver
              WHERE o.`id_order` = ' . (int) $idOrder);
 
         return ($iso === false || $iso === null || $iso === '') ? 'MAD' : (string) $iso;
-    }
-
-    private function sellableStockFor(int $idOffer): ?int
-    {
-        try {
-            $value = $this->db->getValue(
-                'SELECT COALESCE(SUM(m.`quantity_delta`), 0)
-                   FROM `' . _DB_PREFIX_ . 'ts_stock_movement` m
-                   INNER JOIN `' . _DB_PREFIX_ . 'ts_stock_batch` b
-                       ON b.`id_ts_stock_batch` = m.`id_ts_stock_batch`
-                  WHERE b.`id_ts_cooperative_product_offer` = ' . (int) $idOffer . '
-                    AND b.`status` = \'open\'');
-
-            return $value === false || $value === null ? null : max(0, (int) $value);
-        } catch (\Throwable $e) {
-            return null;
-        }
     }
 
     /**

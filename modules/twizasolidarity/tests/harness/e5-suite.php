@@ -275,7 +275,7 @@ $check('synthetic competition is not reported as natural calibration',
 $h = $build();
 $control->setScope((string) $h['opportunity'], $employee);
 $drifted = new \Twiza\Solidarity\Domain\Policy\V1\SolidarityV1Policy(['cold_start_threshold' => 9]);
-$out = (new OperationalAllocationService(null, null, null, null, null, $drifted))
+$out = (new OperationalAllocationService(null, null, null, null, $drifted))
     ->allocateOrderLine($h['opportunity'], true);
 
 $check('a drifted policy cannot allocate',

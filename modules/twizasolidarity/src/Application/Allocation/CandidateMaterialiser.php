@@ -47,11 +47,10 @@ namespace Twiza\Solidarity\Application\Allocation;
 use Twiza\Solidarity\Domain\Allocation\CandidateReason;
 use Twiza\Solidarity\Domain\Allocation\CandidateSnapshot;
 use Twiza\Solidarity\Domain\Allocation\OpportunityInput;
-use Twiza\Solidarity\Application\Facts\SellerFactService;
 use Twiza\Solidarity\Domain\Facts\FactWindow;
 use Twiza\Solidarity\Domain\Facts\MeasuredValue;
 use Twiza\Solidarity\Domain\Facts\MeasurementState;
-use Twiza\Solidarity\Infrastructure\Persistence\CooperativeInventoryRepository;
+use Twiza\Solidarity\Domain\Allocation\Port\AllocationInputs;
 
 final class CandidateMaterialiser
 {
@@ -71,20 +70,29 @@ final class CandidateMaterialiser
     /** @var \Db */
     private $db;
 
-    /** @var CooperativeInventoryRepository */
-    private $inventory;
+    /** @var AllocationInputs|null the partner core's answers (ADR-343); NULL = nobody answered */
+    private $inputs;
 
-    /** @var SellerFactService the governed publisher of seller facts */
-    private $facts;
-
-    public function __construct(
-        ?\Db $db = null,
-        ?CooperativeInventoryRepository $inventory = null,
-        ?SellerFactService $facts = null
-    ) {
+    public function __construct(?\Db $db = null, ?AllocationInputs $inputs = null)
+    {
         $this->db = $db ?? \Db::getInstance();
-        $this->inventory = $inventory ?? new CooperativeInventoryRepository();
-        $this->facts = $facts ?? new SellerFactService();
+        $this->inputs = $inputs ?? Inputs::provider();
+    }
+
+    /**
+     * The partner core, or a refusal to go on without it.
+     *
+     * Thrown rather than answered with zero candidates: an empty set is a
+     * legitimate answer here (ADR-277), and "nobody answered" must never be
+     * mistaken for it.
+     */
+    private function inputs(): AllocationInputs
+    {
+        if ($this->inputs === null) {
+            throw new \RuntimeException(Inputs::UNANSWERED);
+        }
+
+        return $this->inputs;
     }
 
     /**
@@ -198,13 +206,13 @@ final class CandidateMaterialiser
            └──────────────────────────────────────────────────────────────┘ */
         $governed = $byCooperative === []
             ? []
-            : $this->facts->factsForCooperatives(
+            : $this->inputs()->sellerFacts(
                 array_map('intval', array_keys($byCooperative)), FactWindow::LIFETIME);
 
         /* ADR-327 §4 — who holds, valid, a badge that prefers it for this
            product. One batched question; an override means DO NOT QUERY. */
         $preferred = $preferenceOverride ?? ($byCooperative === [] ? []
-            : \Twiza\Solidarity\Infrastructure\Badges\BadgesModule::preferred($idProduct,
+            : $this->inputs()->badgePreferred($idProduct,
                 array_map('intval', array_keys($byCooperative))));
 
         $sellable = [];
@@ -410,23 +418,15 @@ final class CandidateMaterialiser
 
         return $facts;
     }
-    /** @return array{region:?int,province:?int,city:?int} */
+    /**
+     * Read from the partner record rather than from the fact catalogue,
+     * because the catalogue publishes only whether the REGION is known.
+     *
+     * @return array{region:?int,province:?int,city:?int}
+     */
     private function geographyFor(int $cooperativeId): array
     {
-        $row = $this->db->getRow(
-            'SELECT `id_ts_geo_region`, `id_ts_geo_province`, `id_ts_geo_city`
-               FROM `' . _DB_PREFIX_ . 'ts_cooperative`
-              WHERE `id_ts_cooperative` = ' . (int) $cooperativeId);
-
-        if (!is_array($row) || $row === []) {
-            return ['region' => null, 'province' => null, 'city' => null];
-        }
-
-        return [
-            'region' => $this->intOrNull($row['id_ts_geo_region']),
-            'province' => $this->intOrNull($row['id_ts_geo_province']),
-            'city' => $this->intOrNull($row['id_ts_geo_city']),
-        ];
+        return $this->inputs()->cooperativeGeography($cooperativeId);
     }
 
     /**
@@ -439,7 +439,7 @@ final class CandidateMaterialiser
     {
         $out = [];
 
-        foreach ($this->inventory->sellableByPoint($cooperativeId, $idLang) as $row) {
+        foreach ($this->inputs()->governedSellable($cooperativeId, $idLang) as $row) {
             $offerId = (int) $row['id_ts_cooperative_product_offer'];
             /* Best single sales point, never the sum — see candidateFor(). */
             $value = (int) $row['public_sellable'];
@@ -460,7 +460,7 @@ final class CandidateMaterialiser
      */
     private function offerRows(int $idProduct, int $idAttribute): array
     {
-        $observer = new AllocationOpportunityObserver($this->db);
+        $observer = new AllocationOpportunityObserver($this->db, null, null, null, null, $this->inputs());
 
         /* discoverCandidates() is the READ half. record() is never called —
            writing candidate rows here would inflate the exposure denominator

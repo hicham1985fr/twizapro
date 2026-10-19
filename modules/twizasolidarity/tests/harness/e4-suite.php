@@ -144,7 +144,7 @@ final class E4SuiteFailingWriter
 }
 
 $id = $build();
-$rolled = (new OperationalAllocationService(null, null, null, null,
+$rolled = (new OperationalAllocationService(null, null, null,
     new E4SuiteFailingWriter(new AllocationDecisionRepository())))->allocateOrderLine($id, true);
 $check('a failure after the insert rolls the assignment away', $activeFor($id) === 0,
     'active=' . $activeFor($id));
@@ -194,7 +194,7 @@ $drifted = new \Twiza\Solidarity\Domain\Policy\V1\SolidarityV1Policy([
     'cold_start_threshold' => 7,
 ]);
 
-$out = (new OperationalAllocationService(null, null, null, null, null, $drifted))
+$out = (new OperationalAllocationService(null, null, null, null, $drifted))
     ->allocateOrderLine($id, true);
 
 $check('a drifted policy identity refuses to allocate',
@@ -210,7 +210,7 @@ $check('the approved identity is still the frozen one',
 /* ── 9. the retry is bounded ─────────────────────────────────────────────── */
 
 $id = $build();
-$bounded = (new OperationalAllocationService(null, null, null, null,
+$bounded = (new OperationalAllocationService(null, null, null,
     new E4SuiteFailingWriter(new AllocationDecisionRepository())))->allocateOrderLine($id, true);
 
 /* A permanently failing commit must stop, not grind. Three attempts is the

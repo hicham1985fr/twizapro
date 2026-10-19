@@ -37,9 +37,26 @@ final class OperationalHealthRepository
     /** @var \Db */
     private $db;
 
-    public function __construct(?\Db $db = null)
+    /** @var \Twiza\Solidarity\Domain\Allocation\Port\AllocationInputs|null|false false = not asked yet */
+    private $inputs = false;
+
+    public function __construct(?\Db $db = null, ?\Twiza\Solidarity\Domain\Allocation\Port\AllocationInputs $inputs = null)
     {
         $this->db = $db ?: \Db::getInstance();
+
+        if ($inputs !== null) {
+            $this->inputs = $inputs;
+        }
+    }
+
+    /** The partner core's answers (ADR-343), asked on first use; NULL = nobody answered. */
+    private function inputs(): ?\Twiza\Solidarity\Domain\Allocation\Port\AllocationInputs
+    {
+        if ($this->inputs === false) {
+            $this->inputs = \Twiza\Solidarity\Application\Allocation\Inputs::provider();
+        }
+
+        return $this->inputs;
     }
 
     private function table(string $name): string
@@ -190,21 +207,11 @@ final class OperationalHealthRepository
      */
     public function assignments(): array
     {
-        if (!$this->exists('ts_order_line_assignment')) {
-            return [];
-        }
+        /* The assignment ledger is the partner core's: asked, not read
+           (ADR-343). Nobody answering reports nothing, as a missing ledger did. */
+        $inputs = $this->inputs();
 
-        $t = $this->table('ts_order_line_assignment');
-
-        return [
-            'total' => (int) $this->db->getValue('SELECT COUNT(*) FROM `' . $t . '`'),
-            'active' => (int) $this->db->getValue(
-                'SELECT COUNT(*) FROM `' . $t . '` WHERE `active_line_key` IS NOT NULL'),
-            'automatic' => (int) $this->db->getValue(
-                'SELECT COUNT(*) FROM `' . $t . '` WHERE `created_by_actor_type` = "system"'),
-            'manual' => (int) $this->db->getValue(
-                'SELECT COUNT(*) FROM `' . $t . '` WHERE `created_by_actor_type` = "employee"'),
-        ];
+        return $inputs === null ? [] : $inputs->assignmentCounts();
     }
 
     /**
@@ -376,22 +383,28 @@ final class OperationalHealthRepository
             return 0;
         }
 
-        if (!$this->exists('ts_allocation_candidate') || !$this->exists('ts_cooperative')) {
-            /* Without the candidate evidence, synthetic rows cannot be told
+        $inputs = $this->inputs();
+        $fixtures = $inputs === null ? null : $inputs->testCooperativeIds();
+
+        if (!$this->exists('ts_allocation_candidate') || $fixtures === null) {
+            /* Without the candidate evidence, or without the partner core to
+               say which partners are fixtures, synthetic rows cannot be told
                apart. Report none rather than risk reporting a fixture as
                natural: under-claiming is recoverable, over-claiming is not. */
             return 0;
         }
 
-        return (int) $this->db->getValue(
-            'SELECT COUNT(*) FROM `' . $this->table('ts_allocation_opportunity') . '` o
-              WHERE o.`eligible_count` >= 2
+        /* The TEST-… partners come from the partner core (ADR-343); the
+           question is otherwise the one this method always asked. */
+        $synthetic = $fixtures === [] ? '' : '
                 AND NOT EXISTS (
                     SELECT 1 FROM `' . $this->table('ts_allocation_candidate') . '` c
-                     INNER JOIN `' . $this->table('ts_cooperative') . '` t
-                        ON t.`id_ts_cooperative` = c.`id_ts_cooperative`
                      WHERE c.`id_ts_allocation_opportunity` = o.`id_ts_allocation_opportunity`
-                       AND t.`code` LIKE "TEST-%")');
+                       AND c.`id_ts_cooperative` IN (' . implode(',', array_map('intval', $fixtures)) . '))';
+
+        return (int) $this->db->getValue(
+            'SELECT COUNT(*) FROM `' . $this->table('ts_allocation_opportunity') . '` o
+              WHERE o.`eligible_count` >= 2' . $synthetic);
     }
     /**
      * Is there enough natural competition to say anything about fairness?
