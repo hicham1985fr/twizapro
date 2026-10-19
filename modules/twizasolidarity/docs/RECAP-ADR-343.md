@@ -8,6 +8,8 @@ Le 2026-10-19, le propriétaire a demandé de sortir le répartiteur équitable 
 - ce qu'a montré l'aller-retour de désinstallation et de réinstallation ;
 - les commits.
 
+**Mis à jour le 2026-10-19, avec l'écran des critères :** voir le point 6, le propriétaire ayant demandé une page qui montre sur quoi le répartiteur décide.
+
 **Ce qui ne change pas :**
 - aucune donnée n'a bougé ;
 - aucun réglage n'a changé ;
@@ -68,6 +70,21 @@ Le 2026-10-19, le propriétaire a demandé de sortir le répartiteur équitable 
    - Un guide en arabe : `modules/twizaallocation/docs/guide-allocation-ar.md`.
    - Les huit documents de conception du répartiteur (P17B, P17C, P17E0–E5) déplacés dans `modules/twizaallocation/docs/`, avec leurs renvois.
 
+6. **L'écran des critères** (demande du propriétaire du 2026-10-19 : « أريد شاشة في الإدارة تعرض المعايير وحالتها »). Trois étapes, chacune approuvée.
+   - **Où :** en haut de « Répartiteur équitable », la section « Critères de répartition » / « معايير التوزيع ».
+   - **Ce qu'elle montre :**
+     - si la politique en vigueur est la politique approuvée (badge vert), ou si elle en diffère (badge rouge et alerte : le répartiteur opérationnel refuse alors de répartir) ;
+     - les neuf étapes dans l'ordre, chacune avec son nom, ce qu'elle fait et son état du jour. Par exemple : seuil de démarrage à 1, équité « Retard sur la part attendue », préférence de badge désactivée, proximité après l'équité ;
+     - les sept critères refusés ;
+     - les cinq réglages en mots ;
+     - là où les critères font une différence : 8 opportunités sur 42 ont plusieurs partenaires éligibles.
+   - **Montrés, jamais réglés :** aucun formulaire, aucun bouton, aucun champ. Changer un critère reste une nouvelle version de la politique : simulée, comparée dans l'ombre, puis décidée par le propriétaire.
+   - **Lus, jamais écrits :** chaque état vient de la politique que le répartiteur exécute (`PolicyDescription`). Un paramètre que la description ne connaît pas fait échouer le test 1115.
+   - **Un réglage réservé, dit tel quel :** `TS_ALLOCATION_SHADOW_POLICIES` n'est lu par aucun code, et l'ombre ne tourne qu'à la main. L'écran le dit, et le test 1115 échouera le jour où quelque chose le lira.
+   - **Lisible :** axe-core ne trouve aucune violation, en FR et en AR. Les couleurs pâles de PrestaShop sont foncées sur cet écran seulement.
+   - **Traduction :** 72 unités en français et en arabe.
+   - **Documentation :** le guide en arabe a une partie « معايير التوزيع », et l'ADR-343 a un addendum.
+
 ## Fichiers
 
 | Fichier | Rôle |
@@ -78,6 +95,8 @@ Le 2026-10-19, le propriétaire a demandé de sortir le répartiteur équitable 
 | `modules/twizaallocation/controllers/admin/AdminTwizaAllocationController.php`, `views/templates/admin/allocation.tpl` | l'écran « Répartiteur équitable », FR et AR |
 | `modules/twizaallocation/tests/` | sa suite (77 sujets + 1114) et les harnais vivants |
 | `modules/twizaallocation/docs/` | le guide en arabe et les documents de conception P17B, P17C, P17E0–E5 |
+| `modules/twizaallocation/src/Application/Allocation/PolicyDescription.php` | **nouveau** : les critères et leur état, lus dans la politique en vigueur |
+| `modules/twizaallocation/views/css/admin.css` | **nouveau** : les contrastes de cet écran (`.ts-alloc`) |
 | `modules/twizasolidarity/src/Infrastructure/Allocation/CoreAllocationInputs.php` | la réponse du cœur au répartiteur |
 | `modules/twizasolidarity/src/Extension/` | ce que le cœur demande au répartiteur |
 | `modules/twizasolidarity/src/Infrastructure/Source/ModuleSourceIndex.php` | les contrôles du code lisent les deux modules |
@@ -97,7 +116,12 @@ Le 2026-10-19, le propriétaire a demandé de sortir le répartiteur équitable 
      - le diagnostic donne 829 contrôles au lieu de 858, car les 29 du répartiteur ne sont pas listés ;
      - les 4 erreurs qu'il montre existaient déjà avant la séparation (prix initial, catalogue, règlement, lot).
   3. **Réinstallation :** tout est identique, y compris l'ordre des crochets et l'écran.
-- **Tests :** les 8 suites passent. 28 049 assertions : 23 206 pour twizasolidarity et 4 843 pour twizaallocation, soit autant qu'avant la séparation.
+- **Tests :** les 8 suites passent.
+  - **À la séparation :** 28 049 assertions, 23 206 pour twizasolidarity et 4 843 pour twizaallocation, soit autant qu'avant.
+  - **Avec l'écran des critères :** 23 217 et 4 901.
+    - Les sujets 1115 et 1116 sont nouveaux.
+    - Les 11 assertions de plus du cœur viennent de ses contrôles du code, qui lisent le nouveau fichier du répartiteur.
+- **L'écran des critères,** rendu sur twiza.pro avec les vraies données, en FR et en AR : aucune violation axe-core, aucun contrôle de formulaire.
 - **Les écrans** se rendent en français et en arabe, avec les vraies lignes.
 
 ## Points à tester à la main
@@ -106,7 +130,12 @@ Le 2026-10-19, le propriétaire a demandé de sortir le répartiteur équitable 
    - le panneau « Opportunités d'allocation observées » avec ses dernières lignes ;
    - l'état « Enregistrement en cours », en FR et en AR.
 2. **L'écran de diagnostic TWIZA** ne montre plus ce panneau. Les contrôles du répartiteur y figurent toujours.
-3. **Après la prochaine vraie commande :** une nouvelle ligne apparaît dans le panneau. Elle ne s'accompagne d'aucune affectation automatique.
+3. **La section « Critères de répartition »**, en FR et en AR :
+   - le badge vert « Politique approuvée en vigueur » ;
+   - les neuf étapes et leur état ;
+   - la ligne « Rejeu dans l'ombre », qui dit « Jamais automatique » ;
+   - aucun bouton.
+4. **Après la prochaine vraie commande :** une nouvelle ligne apparaît dans le panneau. Elle ne s'accompagne d'aucune affectation automatique.
 
 ## Commits
 
@@ -117,6 +146,9 @@ Le 2026-10-19, le propriétaire a demandé de sortir le répartiteur équitable 
 | 3 — module | `c0352748`, `720c92cf`, `3bab6898` |
 | 4 — suite, harnais, installation à neuf | `22f7db5a`, `7b89d79a`, `312ee215` |
 | 5 — documentation | `e282ca74` → `54f10fa3` (6) |
+| Écran des critères — 1, la description | `1768ccf5`, `dea0309f` |
+| Écran des critères — 2, l'écran | `b7de1cbd`, `6ee89a2a`, `71755165` |
+| Écran des critères — 3, la documentation | `da482e73`, `c025946c`, et ce récapitulatif |
 
 ## Limites
 
