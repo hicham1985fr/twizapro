@@ -59,6 +59,19 @@ final class ModuleSourceIndex
     /** @var string */
     private $base;
 
+    /**
+     * Every module tree the scanners read, the first being `$base`.
+     *
+     * ADR-343 — the fair allocator left for twizaallocation with the same
+     * layout (src/Application/Allocation, src/Simulation, cli/…). The checks
+     * that guarded it from here still read it, at the same relative paths,
+     * so a diagnostic concludes exactly what it concluded when both trees
+     * were one. Reading source is an audit, never a runtime dependency.
+     *
+     * @var string[]
+     */
+    private $bases;
+
     /** @var array<string, string[]> directory => absolute paths */
     private $paths = [];
 
@@ -88,6 +101,25 @@ final class ModuleSourceIndex
     public function __construct(?string $base = null)
     {
         $this->base = rtrim($base ?: (_PS_MODULE_DIR_ . 'twizasolidarity'), '/');
+        $this->bases = [$this->base];
+
+        /* Only the default index spans both trees: a caller naming its own
+           base asked about that tree alone. */
+        if ($base === null && is_dir(_PS_MODULE_DIR_ . 'twizaallocation/src')) {
+            $this->bases[] = rtrim(_PS_MODULE_DIR_ . 'twizaallocation', '/');
+        }
+    }
+
+    /** The file at this module-relative path, in whichever tree holds it; '' when none does. */
+    public function locate(string $relative): string
+    {
+        foreach ($this->bases as $base) {
+            if (is_file($base . '/' . ltrim($relative, '/'))) {
+                return $base . '/' . ltrim($relative, '/');
+            }
+        }
+
+        return '';
     }
 
     /**
@@ -145,7 +177,7 @@ final class ModuleSourceIndex
             $key = trim($directory, '/');
 
             if (!isset($this->paths[$key])) {
-                $this->paths[$key] = $this->walk($this->base . '/' . $key);
+                $this->paths[$key] = $this->walkAll($key);
             }
 
             foreach ($this->paths[$key] as $path) {
@@ -241,9 +273,31 @@ final class ModuleSourceIndex
     /**
      * @return string[]
      */
-    private function walk(string $directory): array
+    /**
+     * One directory, in every tree, as one sorted list — ordered by the path
+     * INSIDE its module, so a file keeps its place whichever tree holds it.
+     *
+     * @return string[]
+     */
+    private function walkAll(string $key): array
     {
         ++$this->directoryWalks;
+
+        $byRelative = [];
+
+        foreach ($this->bases as $rank => $base) {
+            foreach ($this->walk($base . '/' . $key) as $path) {
+                $byRelative[substr($path, strlen($base)) . "\0" . $rank] = $path;
+            }
+        }
+
+        ksort($byRelative, SORT_STRING);
+
+        return array_values($byRelative);
+    }
+
+    private function walk(string $directory): array
+    {
 
         if (!is_dir($directory)) {
             return [];

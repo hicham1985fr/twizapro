@@ -401,9 +401,10 @@ final class GeographyIntegrityRepository
     {
         $offenders = [];
 
-        $path = $this->source->base() . '/src/Application/Allocation/AllocationOpportunityObserver.php';
+        /* ADR-343 — in whichever tree holds the observer now. */
+        $path = $this->source->locate('src/Application/Allocation/AllocationOpportunityObserver.php');
 
-        if (is_file($path)) {
+        if ($path !== '') {
             $code = $this->source->withoutComments($path);
             $collapsed = (string) preg_replace('/\s+/', ' ', $code);
 
