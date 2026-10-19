@@ -127,3 +127,62 @@ Enregistré le 2026-10-19 dans `../twiza-tools/baselines/adr343-step1/` (hors du
   - twizaallocation dépend de twizasolidarity et de twizauniverse ;
   - il se place avant twizasolidarity sur `actionValidateOrder`.
 - **Rien n'a été copié sur twiza.ma.**
+
+## Étape 2 — les deux ports (twizasolidarity 1.77.0, 2026-10-19)
+
+Le répartiteur et le cœur ne lisent plus les tables l'un de l'autre. Ils se demandent tout par deux crochets, auxquels twizasolidarity répond pour l'instant.
+
+**1. `actionTwizaAllocationInputs` : le répartiteur demande au cœur.**
+- Interface : `src/Domain/Allocation/Port/AllocationInputs.php` ; registre : `Application/Allocation/Inputs.php`.
+- Réponse : `src/Infrastructure/Allocation/CoreAllocationInputs.php`, qui reste dans le cœur. On y trouve, déplacés sans changement :
+  - les offres d'un produit, partenaires de démonstration exclus ;
+  - le stock du registre et le stock gouverné ;
+  - la barrière et la préférence des badges ;
+  - la géographie du partenaire et ses faits de vendeur ;
+  - l'affectation active d'une ligne, et l'écriture de l'affectation automatique ;
+  - le verrou `FOR UPDATE` et les unités déjà promises ;
+  - les compteurs d'affectations, les partenaires TEST-… et l'existence d'un partenaire.
+
+**2. `actionTwizaAllocationEvidence` : le cœur demande au répartiteur.**
+- Interface : `src/Extension/AllocationEvidence.php` ; registre : `Extension/Evidence.php`.
+- Réponse : `src/Infrastructure/Persistence/AllocationEvidenceRepository.php`, qui partira avec le répartiteur.
+- Ce qu'il fournit :
+  - les candidatures, pour les faits du vendeur ;
+  - les régions observées ;
+  - le nombre de lignes du journal ;
+  - les contrôles d'intégrité du répartiteur, par groupe : `observation`, `locality`, `policy`, `simulation` et `shadow`. Ils restent listés à leur place habituelle sur la page de diagnostic.
+
+**Si personne ne répond, ce n'est jamais « personne ne peut servir ».**
+- L'observateur n'enregistre rien et donne la raison `allocation_inputs_unanswered`.
+- Le matérialiseur refuse.
+- Le répartiteur opérationnel refuse la ligne.
+- Les faits du vendeur se lisent comme avant l'existence du journal.
+- Les contrôles du répartiteur ne sont pas listés.
+
+### Vérifié
+
+- **Les 7 suites passent.** twizasolidarity compte 28 625 assertions, dont le nouveau test 1113 :
+  - aucune table ni aucun service du cœur dans le répartiteur ;
+  - aucune table du répartiteur dans le cœur ;
+  - les deux crochets déclarés et répondus ;
+  - le cas sans réponse ;
+  - les faits recalculés à l'identique.
+- **Une mutation dans chaque sens fait échouer le test 1113.**
+- **Après la mise à jour 1.77.0 sur twiza.pro**, tout est identique au point de référence de l'étape 1 :
+  - les quatre tables (lignes et checksum), les cinq réglages et les positions des crochets ;
+  - les sorties de `allocation-simulation`, `solidarity-v1-simulation --suite`, `shadow-v1 --all-observed` et `allocation-health`.
+- **Comparé à l'ancien code**, dans deux processus séparés :
+  - les faits du vendeur des 206 partenaires, `opportunityFacts`, `localityFacts` et `evidenceRowCounts` sont identiques ;
+  - les 858 contrôles du diagnostic sont identiques, dans le même ordre.
+
+### Laissé à l'étape 3
+
+- **Les crochets d'observation :** `twizasolidarity.php` appelle encore les deux observateurs dans `actionValidateOrder` et `actionOrderStatusPostUpdate`.
+- **Le panneau** « mode d'observation » d'`AdminTwizaSolidarityController`.
+- **Le schéma :** `SchemaInstaller` crée encore les quatre tables.
+- **Les contrôles du cœur qui lisent le code source du répartiteur par son chemin :**
+  - `observation_behaves_like_allocation`, `simulation_reachable_from_production`, `geo_observer_requires_locality` ;
+  - et les gardes d'affectation.
+
+  Ils devront suivre les fichiers dans twizaallocation.
+- **Les harnais `tests/harness/e4-*` et `e5-suite.php`** ont reçu le nouvel ordre des arguments de `OperationalAllocationService`, mais n'ont pas été lancés. Ils créent des commandes de test dans la base et ouvrent la barrière opérationnelle le temps de leur exécution.
