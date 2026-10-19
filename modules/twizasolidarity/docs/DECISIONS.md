@@ -10742,3 +10742,56 @@ was restored within minutes.
   run, so the owner decides.
 - **The operational allocator stays OFF.** Observation stays `observe`.
 - **Nothing went to twiza.ma.**
+
+### ADR-343 addendum — the criteria shown, never set (2026-10-19)
+
+**The request.** The owner asked how to set the allocation criteria. The
+answer was that they are not settings: they are the frozen SOLIDARITY_V1
+policy. The owner then asked for a back-office screen that shows the
+criteria and their state (« أريد شاشة في الإدارة تعرض المعايير وحالتها »).
+It was done in three approved steps.
+
+**Decisions.**
+1. **Shown, never set.** The section on « Répartiteur équitable » has no
+   form, no button, no field and no link (test 1116). Changing a criterion
+   stays what it was:
+   - a new policy version, with a new identity;
+   - simulated, then compared in the shadow, then decided by the owner.
+
+   A screen that could flip a criterion would let the basis of fairness
+   change with one click. The approved-identity gate exists to refuse
+   exactly that.
+2. **Read, never written down.** `PolicyDescription` describes the very
+   `SolidarityV1Policy` the operational allocator constructs. It reads:
+   - its parameters and identity, against `APPROVED_POLICY_IDENTITY`;
+   - the refused features, from `FeatureAdmissibility::refusedCodes()`;
+   - the five settings, normalised as the allocator normalises them;
+   - the opportunity counts, from `OperationalHealthRepository`.
+
+   Test 1115 holds this:
+   - a moved parameter changes the description;
+   - a parameter the policy declares or reads but the description does
+     not describe fails the suite (proved by mutation).
+3. **The shadow flag is reserved, and the screen says so.**
+   `TS_ALLOCATION_SHADOW_POLICIES` is read by no code. P17-E3 added no
+   hook, so the shadow never runs on its own whatever its value. The screen
+   shows the raw value and says « never automatic ». Test 1115 fails the
+   day something starts reading the flag, so the sentence cannot go stale.
+4. **Where it makes a difference.** The section counts the observed
+   opportunities on twiza.pro on 2026-10-19: 42 in all, 11 with no eligible
+   partner, 23 with one and 8 with several. The criteria only change the
+   outcome in the last case.
+
+**Accessibility.** axe-core found no violation on the whole screen, in
+French and in Arabic. To get there:
+- PrestaShop's help text (2.99:1) and badges (2.16:1) were darkened on this
+  screen only, by `views/css/admin.css` scoped to `.ts-alloc`, which test
+  1116 holds;
+- the sub-headings are `h2`.
+
+**Translations.** 72 new units in French and in Arabic; 94 in all.
+PrestaShop's cached fr-FR and ar-SA catalogues were cleared so the new
+units show.
+
+**Not changed.** No criterion, no parameter and no setting. The
+operational allocator stays OFF. **Nothing went to twiza.ma.**
