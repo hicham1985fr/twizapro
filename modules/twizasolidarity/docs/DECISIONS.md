@@ -10627,3 +10627,118 @@ left the list (1 held, 4 declarations, all under trades). Even so,
 `SpecialityRules::refuse()` now lets a partner give back a HELD
 speciality whose category has left the list; adding still requires a
 listed category. Test 1074.
+
+### ADR-343 — The fair allocator becomes its own module, twizaallocation (2026-10-19)
+
+**The request.** The owner asked what could still be separated from
+twizasolidarity. A coupling measure named the allocator first: 22 files in
+`Allocation`/`Assignment`, 18 dependencies out and 4 in. The owner answered:
+« نعم، ابدأ بخطة فصل الموزّع العادل ». The work ran in five steps, each
+approved before it began. The record of each step, with its measurements,
+is in `docs/ALLOCATOR-SEPARATION-INVENTORY.md`.
+
+**What left.** 64 files:
+- the observation;
+- the frozen SOLIDARITY_V1 policy;
+- the simulation laboratory;
+- the shadow runner;
+- the operational allocator and its rollout control;
+- eight repositories;
+- six CLI scripts.
+
+It also took four tables (`ts_allocation_opportunity`, `_candidate`,
+`_shadow` and `_decision`), five `TS_ALLOCATION_*` settings, the
+observation panel and 77 test topics.
+
+**What stayed in the core.**
+- **`Assignment`**, the supply responses. The partner space and the order
+  page use it.
+- **`ts_batch_allocation` and `ts_fulfillment_allocation`**: stock tables
+  despite their names.
+- **`ts_order_outcome_decision`**, which belongs to after-sale.
+- **The allocator never appears in the partner space**, so it needed no
+  section hook.
+
+**Decisions.**
+1. **Two ports, and no answer is never « nobody ».**
+   - **`actionTwizaAllocationInputs`**: the allocator asks the core. Its
+     interface is the allocator's, and the core answers with
+     `CoreAllocationInputs`. It covers the offers (demo partners excluded),
+     the stock, the badge gate and preference, a partner's geography and
+     seller facts, the active assignment, the one automatic write, the
+     stock lock, the units owed, the fixtures and existence.
+   - **`actionTwizaAllocationEvidence`**: the core asks the allocator. Its
+     interface is the core's, `Twiza\Solidarity\Extension\AllocationEvidence`.
+     It answers with the candidacies and observed regions for the seller
+     facts, the candidate count, and the allocator's integrity checks by
+     group.
+   - **With nobody answering:**
+     - the observer records nothing (`allocation_inputs_unanswered`);
+     - the materialiser and the operational allocator refuse;
+     - the seller facts read as before the log existed;
+     - the allocator's checks are not listed.
+   - Each query moved unchanged. Equivalence was measured in two
+     processes, old code against new: the seller facts of 206 partners and
+     the 858 diagnostics checks came out identical.
+2. **A declared dependency, on pure rules only.**
+   - twizaallocation depends on twizasolidarity and twizauniverse, and
+     loads their autoloaders.
+   - From the core it uses value types and pure rules only:
+     `OfferSupplyEligibility`, the status lists, the fact catalogue,
+     `FulfilmentExecutionMode`, `OrderStateOutcomeMap`, the logger and the
+     source index.
+   - Every table and every service is asked through the port.
+   - Test 1113 holds both directions, and a mutation in each direction
+     fails it.
+3. **The hook order is a decision, not an accident.** The observer
+   measures sellable stock. twizasolidarity then confirms the reservation
+   on the same `actionValidateOrder` and writes stock movements. So
+   twizaallocation sits before it: `orderHooks()`, position 4 against 5.
+4. **Same tables, same rows, same settings.**
+   - `CREATE TABLE IF NOT EXISTS` adopted the existing tables.
+   - A setting is written only where none is set, and its default is
+     closed.
+   - The core's schema lists name the tables as twizaallocation's, as for
+     the geography and the keywords.
+   - An uninstall drops nothing.
+5. **The source checks still read the allocator.** By default,
+   `ModuleSourceIndex` walks both trees at the same relative paths. Every
+   assignment, simulation, decision and observation guard written against
+   the allocator's code still reads it. This is an audit, never a runtime
+   dependency.
+6. **Its own screen and its own suite.**
+   - **The screen:** « Répartiteur équitable » / « الموزّع العادل », under
+     the TWIZA settings, with the observation panel moved unchanged and
+     its FR and AR units. Access rights are those of the TWIZA screen.
+   - **The suite:** 77 topics moved with their numbers, plus 1114.
+     twizasolidarity keeps the topics on how it uses the allocator. The
+     total is 28 049, as before the split.
+   - **The live harnesses** and the eight allocator design documents moved
+     with it.
+
+**Versions.**
+- twizasolidarity 1.77.0 added the ports.
+- twizasolidarity 1.78.0 installs twizaallocation 1.0.0 and leaves
+  `actionOrderStatusPostUpdate` and `actionTwizaAllocationEvidence`.
+
+**Verified on twiza.pro.** At every step, the following were identical to
+the step-1 baseline:
+- the four tables (rows and `CHECKSUM`);
+- the five settings;
+- `allocation-simulation`, `solidarity-v1-simulation --suite`,
+  `shadow-v1 --all-observed` and `allocation-health`.
+
+The fresh-install simulator found no error and no difference. An uninstall
+and a reinstall gave back the same state.
+
+**A trap.** A CLI that calls `Module::install()` without booting `AppKernel`
+stops in silence halfway: the module row is written, with no hooks and no
+tab. The real paths (`cli/upgrade.php`, the back office) boot it. The state
+was restored within minutes.
+
+**Not done.**
+- **The live harnesses `tests/harness/e4-*` and `e5-suite.php` were not
+  run.** They write fixture orders and open the operational gate while they
+  run, so the owner decides.
+- **The operational allocator stays OFF.** Observation stays `observe`.
+- **Nothing went to twiza.ma.**
