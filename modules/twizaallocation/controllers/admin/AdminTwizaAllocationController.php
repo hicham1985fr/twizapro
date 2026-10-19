@@ -1,6 +1,6 @@
 <?php
 /**
- * TWIZA Allocation — « Répartiteur équitable », the observed opportunities.
+ * TWIZA Allocation — « Répartiteur équitable »: the criteria, then the observed opportunities.
  *
  * The panel moved here from the TWIZA diagnostics screen with the allocator
  * (ADR-343), unchanged: the most recent real opportunities, which partners
@@ -12,6 +12,7 @@
 declare(strict_types=1);
 
 use Twiza\Allocation\Application\Allocation\AllocationOpportunityObserver;
+use Twiza\Allocation\Application\Allocation\PolicyDescription;
 use Twiza\Allocation\Domain\Allocation\ObservationMode;
 use Twiza\Allocation\Infrastructure\Persistence\AllocationOpportunityRepository;
 
@@ -30,9 +31,22 @@ class AdminTwizaAllocationController extends ModuleAdminController
         parent::__construct();
     }
 
+    public function setMedia($isNewTheme = false)
+    {
+        parent::setMedia($isNewTheme);
+        /* The contrast fixes for this screen only (.ts-alloc). */
+        $this->addCSS(_MODULE_DIR_ . 'twizaallocation/views/css/admin.css');
+    }
+
     public function initContent()
     {
+        /* The criteria and their state — read from the policy that decides
+           (PolicyDescription), never written in the template. */
+        $criteria = (new PolicyDescription())->describe();
+        $criteria['pilot_text'] = implode(', ', array_map('intval', $criteria['settings']['pilot_ids']));
+
         $this->context->smarty->assign([
+            'ts_criteria' => $criteria,
             'ts_opportunities' => $this->opportunityPanel(),
         ]);
 

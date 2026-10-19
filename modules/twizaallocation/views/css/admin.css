@@ -1,0 +1,14 @@
+/**
+ * TWIZA Allocation — the « Répartiteur équitable » screen.
+ *
+ * PrestaShop's own help text (#959595, 2.99:1) and badges (white on #72c279,
+ * 2.16:1) fall short of WCAG 2.2 AA. They are darkened on THIS screen only
+ * (.ts-alloc), in the same soft tones as the Univers screen.
+ */
+.ts-alloc .help-block { color: #5f6b72; }
+.ts-alloc .badge, .bootstrap .ts-alloc .badge { background: #eef3f6; border: 1px solid #c3d3dc; color: #3c5866; font-weight: 600; }
+.ts-alloc .badge.badge-success, .bootstrap .ts-alloc .badge.badge-success { background: #e5f5e8; border-color: #a7d8b3; color: #1f7a3d; }
+.ts-alloc .badge.badge-warning, .bootstrap .ts-alloc .badge.badge-warning { background: #fdf3e3; border-color: #f0cf95; color: #8a5d0d; }
+.ts-alloc .badge.badge-danger, .bootstrap .ts-alloc .badge.badge-danger { background: #fbe9e9; border-color: #eeb3b3; color: #a12626; }
+.ts-alloc caption { color: #3c5866; caption-side: top; font-weight: 600; }
+.ts-alloc h2.ts-alloc-sub { font-size: 14px; margin: 18px 0 6px; }
