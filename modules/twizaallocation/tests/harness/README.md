@@ -22,9 +22,9 @@ one of those scans by architecture, not by exemption.
 ## Running them
 
 ```
-php tests/harness/e4-suite.php        # 25 checks — the E4 transaction path
-php tests/harness/e5-suite.php        # 40 checks — E5 rollout governance
-php tests/harness/e4-scarcity-suite.php   # the scarcity race, repeated
+php modules/twizaallocation/tests/harness/e4-suite.php        # 25 checks — the E4 transaction path
+php modules/twizaallocation/tests/harness/e5-suite.php        # 40 checks — E5 rollout governance
+php modules/twizaallocation/tests/harness/e4-scarcity-suite.php   # the scarcity race, repeated
 ```
 
 Each rebuilds its own fixtures and restores the safe operational default when
@@ -47,7 +47,7 @@ it finishes. Run them on a development environment only.
 ## Using them as mutation targets
 
 ```
-MUTATE_SUITE=modules/twizasolidarity/tests/harness/e4-suite.php \
+MUTATE_SUITE=modules/twizaallocation/tests/harness/e4-suite.php \
   bash mutate1.sh <file> <needle> <replacement> <label>
 ```
 

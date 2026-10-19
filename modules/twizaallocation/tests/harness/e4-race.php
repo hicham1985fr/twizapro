@@ -26,6 +26,7 @@ if ($idOpportunity <= 0) { exit("--opportunity=<id> required\n"); }
 if (isset($opts['worker'])) {
     require $root . '/config/config.inc.php';
     require_once $root . '/modules/twizasolidarity/twizasolidarity.php';
+require_once $root . '/modules/twizaallocation/twizaallocation.php';
 
     $at = (float) ($opts['at'] ?? 0);
 
@@ -57,6 +58,7 @@ if (isset($opts['worker'])) {
 
 require $root . '/config/config.inc.php';
 require_once $root . '/modules/twizasolidarity/twizasolidarity.php';
+require_once $root . '/modules/twizaallocation/twizaallocation.php';
 
 $db = Db::getInstance();
 $p = _DB_PREFIX_;

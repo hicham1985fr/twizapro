@@ -18,6 +18,7 @@ $opts = getopt('', ['worker', 'opportunity:', 'at:', 'a:', 'b:']);
 if (isset($opts['worker'])) {
     require $root . '/config/config.inc.php';
     require_once $root . '/modules/twizasolidarity/twizasolidarity.php';
+require_once $root . '/modules/twizaallocation/twizaallocation.php';
 
     while (microtime(true) < (float) $opts['at']) { /* spin to the instant */ }
 
@@ -32,6 +33,7 @@ if (isset($opts['worker'])) {
 
 require $root . '/config/config.inc.php';
 require_once $root . '/modules/twizasolidarity/twizasolidarity.php';
+require_once $root . '/modules/twizaallocation/twizaallocation.php';
 
 $db = Db::getInstance();
 $p = _DB_PREFIX_;

@@ -7,7 +7,7 @@
  * the real database, because none of it can be seen from the stub suite.
  *
  * Prints "Failed: N" so the hardened mutation harness can read it:
- *   MUTATE_SUITE=modules/twizasolidarity/tests/harness/e5-suite.php \
+ *   MUTATE_SUITE=modules/twizaallocation/tests/harness/e5-suite.php \
  *     bash mutate1.sh <file> <needle> <replacement> <label>
  */
 
@@ -18,6 +18,7 @@ if (PHP_SAPI !== 'cli') { exit("CLI only.\n"); }
 $root = '/home/u811419378/domains/twiza.pro/public_html';
 require $root . '/config/config.inc.php';
 require_once $root . '/modules/twizasolidarity/twizasolidarity.php';
+require_once $root . '/modules/twizaallocation/twizaallocation.php';
 
 use Twiza\Allocation\Application\Allocation\OperationalAllocationService;
 use Twiza\Allocation\Application\Allocation\RolloutControlService;

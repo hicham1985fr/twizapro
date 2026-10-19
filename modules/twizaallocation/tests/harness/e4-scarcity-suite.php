@@ -14,6 +14,7 @@ if (PHP_SAPI !== 'cli') { exit("CLI only.\n"); }
 $root = '/home/u811419378/domains/twiza.pro/public_html';
 require $root . '/config/config.inc.php';
 require_once $root . '/modules/twizasolidarity/twizasolidarity.php';
+require_once $root . '/modules/twizaallocation/twizaallocation.php';
 
 use Twiza\Allocation\Domain\Allocation\OperationalAllocationGate;
 

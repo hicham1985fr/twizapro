@@ -38,6 +38,7 @@ $root = '/home/u811419378/domains/twiza.pro/public_html';
 
 require $root . '/config/config.inc.php';
 require_once $root . '/modules/twizasolidarity/twizasolidarity.php';
+require_once $root . '/modules/twizaallocation/twizaallocation.php';
 
 use Twiza\Allocation\Application\Allocation\AllocationOpportunityObserver;
 
