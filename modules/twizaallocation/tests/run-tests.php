@@ -4290,4 +4290,84 @@ $r->test('1114. The allocator, with nobody answering: it records nothing, refuse
 
 });
 
+$r->test('1115. The criteria screen describes the policy that decides, read from it — never written down (owner, 2026-10-19)', function (TestRunner $r) {
+    $D = \Twiza\Allocation\Application\Allocation\PolicyDescription::class;
+    $P = \Twiza\Allocation\Domain\Policy\V1\SolidarityV1Policy::class;
+    $settings = ['TS_ALLOCATION_OBSERVATION_MODE' => 'observe', 'TS_ALLOCATION_OPERATIONAL_ENABLED' => '0',
+        'TS_ALLOCATION_OPERATIONAL_PILOT' => '', 'TS_ALLOCATION_OPERATIONAL_MODES' => 'twiza_stock',
+        'TS_ALLOCATION_SHADOW_POLICIES' => '0'];
+    $read = static function (array $values) {
+        return static function (string $key) use ($values) { return $values[$key] ?? false; };
+    };
+    $counts = ['total' => 42, 'zero_candidate' => 11, 'one_candidate' => 23, 'competitive' => 8];
+
+    /* ── 1. THE APPROVED POLICY, AS IT IS ── */
+    $d = (new $D(null, $read($settings), $counts))->describe();
+    $r->assert($d['policy']['matches'] && $d['policy']['running'] === $d['policy']['approved'],
+        'the running policy is the approved one, and the description says so');
+    $states = [];
+    foreach ($d['stages'] as $st) {
+        $states[$st['key']] = [$st['order'], $st['state'], $st['value']];
+    }
+    $r->assertSame(['eligibility', 'duplicate_collapse', 'cold_start', 'fairness', 'badge_band', 'locality',
+        'lead_time', 'capacity_margin', 'tie_break'], array_keys($states), 'the stages, in the order the policy applies them');
+    $r->assertSame(['1', 'value', 1], $states['cold_start'], 'cold start: one eligible opportunity');
+    $r->assertSame(['2', 'value', 'expected_shortfall'], $states['fairness'], 'fairness: the expected shortfall');
+    $r->assertSame('off', $states['badge_band'][1], 'the badge band is off in the approved policy');
+    $r->assertSame('after_fairness', $states['locality'][1], 'locality comes after fairness');
+    $r->assertSame('off', $states['lead_time'][1], 'declared lead time: off');
+    $r->assertSame('off', $states['capacity_margin'][1], 'capacity margin: off');
+    $r->assertSame(\Twiza\Allocation\Domain\Policy\FeatureAdmissibility::refusedCodes(), $d['refused'],
+        'the refused features are the registry\'s');
+    $r->assertSame(7, count($d['refused']), 'seven of them');
+    $r->assertSame('observe', $d['settings']['observation'], 'observation: recording');
+    $r->assert($d['settings']['operational'] === false && $d['settings']['pilot_ids'] === []
+        && $d['settings']['pilot_unbounded'] === false, 'operational off, nobody in the pilot');
+    $r->assertSame(['twiza_stock'], $d['settings']['modes'], 'TWIZA-held stock only');
+    $r->assertSame($counts, $d['opportunities'], 'the opportunity counts are passed through');
+
+    /* ── 2. CHANGE A PARAMETER, AND THE DESCRIPTION FOLLOWS ── */
+    $moved = (new $D(new $P(['use_lead_time' => true, 'use_capacity_margin' => true, 'badge_band' => $P::BADGE_BAND_NARROW,
+        'locality_before_fairness' => true, 'cold_start_threshold' => 3, 'deficit_formula' => 'share_gap']),
+        $read(['TS_ALLOCATION_OPERATIONAL_ENABLED' => '1', 'TS_ALLOCATION_OPERATIONAL_PILOT' => '12,13'] + $settings), $counts))->describe();
+    $m = [];
+    foreach ($moved['stages'] as $st) {
+        $m[$st['key']] = [$st['state'], $st['value']];
+    }
+    $r->assertSame(false, $moved['policy']['matches'], 'a moved parameter is no longer the approved policy — and the screen can say so');
+    $r->assertSame([['value', 3], ['value', 'share_gap'], ['on', 1.0], ['before_fairness', null], ['on', null], ['on', null]],
+        [$m['cold_start'], $m['fairness'], $m['badge_band'], $m['locality'], $m['lead_time'], $m['capacity_margin']],
+        'every stage reads its parameter');
+    $r->assert($moved['settings']['operational'] === true && $moved['settings']['pilot_ids'] === [12, 13],
+        'and the settings are read, not assumed');
+
+    /* ── 3. A PARAMETER IT DOES NOT DESCRIBE FAILS HERE ── */
+    $policy = strip_php_comments((string) file_get_contents(twiza_allocation_dir() . '/src/Domain/Policy/V1/SolidarityV1Policy.php'));
+    preg_match_all("/\\\$this->params\\['([a-z_]+)'\\]|array_key_exists\\('([a-z_]+)', \\\$this->params\\)/", $policy, $pm);
+    $read = array_values(array_unique(array_filter(array_merge($pm[1], $pm[2]))));
+    $r->assertSame([], array_values(array_diff(array_merge(array_keys((new $P())->parameters()), $read), $D::DESCRIBED_PARAMETERS)),
+        'every parameter the policy declares or reads is described (' . implode(', ', $read) . ')');
+
+    /* ── 4. IT READS, AND NOTHING ELSE ── */
+    $src = strip_php_comments((string) file_get_contents(twiza_allocation_dir() . '/src/Application/Allocation/PolicyDescription.php'));
+    foreach (['updateValue', '->insert(', '->update(', '->execute(', 'DELETE', 'INSERT', 'UPDATE ', 'assignAsSystem', 'allocateOrderLine'] as $w) {
+        $r->assert(strpos($src, $w) === false, 'the description never ' . trim($w));
+    }
+
+    /* ── 5. THE SHADOW FLAG IS RESERVED — UNTIL SOMETHING READS IT ── */
+    $readers = [];
+    foreach ([twiza_allocation_dir() . '/src', twiza_allocation_dir() . '/cli', twiza_allocation_dir() . '/controllers', twiza_solidarity_dir() . '/src'] as $dir) {
+        foreach (ts_source_files_under($dir) as $f) {
+            $c = strip_php_comments((string) file_get_contents($f));
+            if (preg_match('/CFG_SHADOW\b|TS_ALLOCATION_SHADOW_POLICIES/', $c)) {
+                $readers[] = basename($f);
+            }
+        }
+    }
+    sort($readers);
+    $r->assertSame(['AllocationOpportunityObserver.php', 'PolicyDescription.php'], $readers,
+        'only the constant and this description name the shadow flag: nothing runs the shadow on its own');
+    $r->assertSame(false, $d['settings']['shadow_automatic'], 'so the description says the shadow is never automatic');
+});
+
 exit($r->summary());
