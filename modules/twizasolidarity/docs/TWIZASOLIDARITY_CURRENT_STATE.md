@@ -152,8 +152,8 @@ accumulation, the backup cron registration.
 | Phase | Purpose |
 |---|---|
 | ~~**ENV-1**~~ | ~~Isolated Test Environment~~ — **waived as a separate phase by the owner**, 2026-09-04; the current environment is owner-declared DEVELOPMENT |
-| ~~**P17-E4**~~ | ~~Governed Operational Allocator~~ — ✅ **COMPLETE**, see `P17E4_OPERATIONAL_ALLOCATOR.md` |
-| ~~**P17-E5**~~ | ~~Progressive production rollout~~ — ✅ **COMPLETE**, see `P17E5_ROLLOUT_GOVERNANCE.md` |
+| ~~**P17-E4**~~ | ~~Governed Operational Allocator~~ — ✅ **COMPLETE**, see `modules/twizaallocation/docs/P17E4_OPERATIONAL_ALLOCATOR.md` |
+| ~~**P17-E5**~~ | ~~Progressive production rollout~~ — ✅ **COMPLETE**, see `modules/twizaallocation/docs/P17E5_ROLLOUT_GOVERNANCE.md` |
 | **— none —** | **No further engineering phase is PLANNED.** |
 | **POS-CASH** | ✅ **COMPLETE** 2026-09-14 — unplanned; the counter, the till and the Z report |
 | **POS-TERMINAL** | ✅ **T1–T7 COMPLETE** 2026-09-20, T8 waiting on hardware — unplanned |
@@ -297,7 +297,7 @@ arranged by hand, to solve a problem nobody reported.
 |---|---|---|
 | **Operational** | Register the backup cron | The script exists and works (`/home/u811419378/bin-twiza-backup.sh`, 5 backups held). `crontab` is a restricted alias on this host; the schedule must be added from hPanel: `17 2 * * * /bin/bash /home/u811419378/bin-twiza-backup.sh` |
 | **Operational** | Run the first `twiza_stock` pilot | Needs an owner decision and a narrow scope, not code |
-| **Operational** | Review operational health, expand scope on evidence | `php cli/allocation-health.php` |
+| **Operational** | Review operational health, expand scope on evidence | `php modules/twizaallocation/cli/allocation-health.php` |
 | **Business / data maturity** | **ONBOARD-1** — a second genuine cooperative with eligible offers | Onboarding a real vendor. Faking it would defeat the purpose |
 | **Business / data maturity** | Collect natural 2+ candidate observations | Happens as real demand arrives |
 | **Optional enhancement** | `direct_cooperative` capacity commitment ledger | Rollout limitation, recorded in ADR-281/283. Excluded from rollout by default; `twiza_stock` is unaffected |

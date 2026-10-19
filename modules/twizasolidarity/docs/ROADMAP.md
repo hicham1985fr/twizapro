@@ -1794,7 +1794,7 @@ real order, no geography, no rating, no `quickorder` proof. **Not started.**
 
 **A laboratory, not an allocator.** No schema, no version bump, no migration, no
 production hook, no allocation table, no business-data write. **1.11.0 / 21**
-unchanged. See [P17C_ALLOCATION_SIMULATION.md](P17C_ALLOCATION_SIMULATION.md).
+unchanged. See [P17C_ALLOCATION_SIMULATION.md](../../twizaallocation/docs/P17C_ALLOCATION_SIMULATION.md).
 
 **Five experimental policies compared on identical clones** of the same baseline
 over the same seeded demand stream — least-served, value-deficit, deficit round
@@ -1845,7 +1845,7 @@ were eligible for a *real* order. **Not started.**
 
 **Schema 22 · module 1.12.0 · three append-only tables · observation installed
 OFF.** No order routed, no seller chosen, no stock moved, no button that would
-change that. See [P17B_REAL_OPPORTUNITY_OBSERVATION.md](P17B_REAL_OPPORTUNITY_OBSERVATION.md).
+change that. See [P17B_REAL_OPPORTUNITY_OBSERVATION.md](../../twizaallocation/docs/P17B_REAL_OPPORTUNITY_OBSERVATION.md).
 
 **The observation point was traced, not invented.** `actionValidateOrder` is the
 only place with real volume — and the module's existing handler **returns early**
@@ -2699,7 +2699,7 @@ exercised the production loader) · **zero production writes** · schema, versio
 and modes unchanged · policy identity `solidarity-v1-offline-1/1743361d8a95`
 unchanged.
 
-[P17E2_CANDIDATE_MATERIALISATION.md](P17E2_CANDIDATE_MATERIALISATION.md) ·
+[P17E2_CANDIDATE_MATERIALISATION.md](../../twizaallocation/docs/P17E2_CANDIDATE_MATERIALISATION.md) ·
 ADR-278.
 
 ## P17-E3 — Shadow policy runner & natural observation ✅ (2026-09-03)
@@ -2732,7 +2732,7 @@ caught** · policy identity unchanged.
 **Technically shadow-ready, not yet naturally calibrated** — zero competitive
 decisions have ever occurred.
 
-[P17E3_SHADOW_POLICY_RUNNER.md](P17E3_SHADOW_POLICY_RUNNER.md)
+[P17E3_SHADOW_POLICY_RUNNER.md](../../twizaallocation/docs/P17E3_SHADOW_POLICY_RUNNER.md)
 
 ## P17-E4 — Governed operational allocator ✅ (2026-09-04)
 
