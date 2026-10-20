@@ -10995,3 +10995,60 @@ allocator still runs the frozen V1 and stays OFF.
 decides without a new activation. It is logged, but it is not reviewed.
 Whether changing such a value should also be the owner's alone is an open
 question, put to the owner with this step.
+
+#### ADR-344, step 4 — the policy editor (2026-10-20, twizaallocation 1.3.0)
+
+**The screen.** « Politiques de répartition / سياسات التوزيع » sits beside
+« Répartiteur équitable » and « Facteurs de répartition », with the same
+rights. It lists the policies. A new policy starts from the starter policy
+(eligibility, one partner counts once, fairness, then the two tie breaks) or
+from a copy of any published version. A policy's page shows its names, its
+versions, the active version step by step, where it applies, and its draft.
+
+**The draft editor.** Each step is a row: a kind, a criterion, and only the
+fields that criterion uses. These fields are a threshold, a fairness formula
+and badge band, bounds, quota targets, or a score written as weights or as a
+formula. Buttons add, remove and move a step. The JSON is editable too, for
+what the form cannot say. The draft's faults are shown in words, step by
+step. A performance criterion is not hidden: it shows the owner's warning
+(step 1 decision). `PolicyForm` turns rows into a definition and back. It is
+pure, and what it produces is still checked by `PolicyDefinition::errors()`.
+SOLIDARITY_V1 through the form and back keeps its identity.
+
+**Only a draft is written.** `PolicyEditRepository` puts `status = 'draft'` in
+the WHERE of every UPDATE and DELETE on a version. A published version
+cannot be changed even if a caller aims at it, and a real POST at v1 proved
+it. There is one draft per policy at a time. A scope is written only while
+the policy is not the default and has no active version. Once a policy
+applies to orders, where it applies is the owner's (step 6). Nothing here
+publishes or activates.
+
+**Two firewalls kept as they are.**
+- `allocation_refused_feature_consumed` reads module code for the seven
+  performance codes. Their names therefore live in a template
+  (`_performance_name.tpl`), shared with the criteria screen, and not in PHP.
+- `proposal_module_writes_catalogue` saw `new Product(`. A product scope is
+  now checked with `Product::existsInDatabase()`.
+
+**Checks.**
+- **The five views:** list, add, the default policy, its draft and a trial
+  policy, rendered in FR and AR. axe-core found 0 violations once links inside
+  a line of text were underlined.
+- **The write path:** 18 real POSTs inside a rolled-back transaction:
+  - bad and duplicate codes are refused;
+  - create from V1 keeps the definition;
+  - form saves, add, move and remove work;
+  - bad JSON is refused;
+  - a scope with a period is added, and a backwards period is refused;
+  - the default policy's scope is refused;
+  - a second draft is refused;
+  - `updateDraft` and `deleteDraft` aimed at the published v1 leave it intact;
+  - a GET is refused;
+  - after the rollback the DB is as before.
+- **Tests:** 1120. All 8 suites pass. The fresh-install simulator found
+  0 differences, and the 858 diagnostics are unchanged.
+
+**Not changed.** The allocator still runs the frozen V1 and stays OFF.
+
+**Still open for the owner.** Whether a factor value used by an active
+policy is the owner's alone (step 3).
