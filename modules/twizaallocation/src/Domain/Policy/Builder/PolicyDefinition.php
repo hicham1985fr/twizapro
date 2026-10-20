@@ -120,6 +120,12 @@ final class PolicyDefinition
             foreach ((array) ($step['terms'] ?? []) as $term) {
                 $out[] = (string) $term['criterion'];
             }
+
+            if (isset($step['formula'])) {
+                foreach (Formula::parse((string) $step['formula'])->criteria() as $c) {
+                    $out[] = $c;
+                }
+            }
         }
 
         return array_values(array_unique($out));
@@ -178,6 +184,14 @@ final class PolicyDefinition
 
                 if ($formula !== null && (!is_string($formula) || trim($formula) === '')) {
                     $errors[] = $at . 'formula_empty';
+                } elseif ($formula !== null) {
+                    /* Parsed now, so a broken formula is refused when it is
+                       written — never when an order arrives. */
+                    try {
+                        Formula::parse($formula);
+                    } catch (\InvalidArgumentException $e) {
+                        $errors[] = $at . $e->getMessage();
+                    }
                 }
 
                 foreach ((array) $terms as $j => $term) {
