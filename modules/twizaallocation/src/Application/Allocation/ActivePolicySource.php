@@ -25,6 +25,7 @@ declare(strict_types=1);
 
 namespace Twiza\Allocation\Application\Allocation;
 
+use Twiza\Allocation\Domain\Policy\Builder\CriterionCatalogue;
 use Twiza\Allocation\Domain\Policy\Builder\PolicyDefinition;
 use Twiza\Allocation\Domain\Policy\Builder\PolicyResolver;
 use Twiza\Allocation\Domain\Policy\Builder\V1Definition;
@@ -72,6 +73,34 @@ final class ActivePolicySource
         }
 
         return self::build(PolicyResolver::choose($active, $scopes, $idProduct, ($this->categoriesOf)($idProduct), $when), $this->factors);
+    }
+
+    /**
+     * The factors a version in force reads: changing one of their values
+     * changes what an active policy decides, so it is the owner's (owner,
+     * 2026-10-20).
+     *
+     * @return string[] factor codes
+     */
+    public function factorCodesInForce(): array
+    {
+        $codes = [];
+
+        foreach ($this->policies->activeVersions() as $row) {
+            $data = json_decode((string) $row['definition'], true);
+
+            if (!is_array($data) || PolicyDefinition::errors($data) !== []) {
+                continue;
+            }
+
+            foreach (PolicyDefinition::fromArray($data)->criteria() as $criterion) {
+                if (strpos($criterion, CriterionCatalogue::FACTOR_PREFIX) === 0) {
+                    $codes[substr($criterion, strlen(CriterionCatalogue::FACTOR_PREFIX))] = true;
+                }
+            }
+        }
+
+        return array_keys($codes);
     }
 
     /**
