@@ -4803,4 +4803,109 @@ $r->test('1120. The policy editor — a draft is the only thing written, a form 
         'the 1.3.0 upgrade adds it');
 });
 
+$r->test('1121. Trying a policy on the observed demands — read only, the allocator\'s own path, the scope as the gate will read it (ADR-344 step 5, owner 2026-10-20)', function (TestRunner $r) {
+    require_once twiza_solidarity_dir() . '/tests/InMemoryDb.php';
+    $S = \Twiza\Allocation\Domain\Policy\Builder\ScopeMatch::class;
+    $Def = \Twiza\Allocation\Domain\Policy\Builder\PolicyDefinition::class;
+
+    /* ── 1. WHAT A SCOPE COVERS ── */
+    $when = '2027-03-01 10:00:00';
+    $r->assert($S::covers(['scope_type' => 'all', 'active' => 1], 5, [], $when), 'all covers every demand');
+    $r->assert($S::covers(['scope_type' => 'category', 'id_target' => 12, 'active' => 1], 5, [2, 12], $when)
+        && !$S::covers(['scope_type' => 'category', 'id_target' => 12, 'active' => 1], 5, [2, 13], $when), 'a category covers its products only');
+    $r->assert($S::covers(['scope_type' => 'product', 'id_target' => 5, 'active' => 1], 5, [], $when)
+        && !$S::covers(['scope_type' => 'product', 'id_target' => 6, 'active' => 1], 5, [], $when), 'a product covers itself only');
+    $period = ['scope_type' => 'all', 'active' => 1, 'date_from' => '2027-02-15 00:00:00', 'date_to' => '2027-03-20 23:59:59'];
+    $r->assert($S::covers($period, 5, [], $when) && $S::covers($period, 5, [], '2027-03-20 23:59:59')
+        && !$S::covers($period, 5, [], '2027-03-21 00:00:00') && !$S::covers($period, 5, [], '2027-02-14 23:59:59'),
+        'a period is closed at both ends');
+    $r->assert(!$S::covers(['scope_type' => 'all', 'active' => 0], 5, [], $when), 'an inactive scope covers nothing');
+    $r->assert(!$S::covers(['scope_type' => 'region', 'id_target' => 1, 'active' => 1], 5, [], $when)
+        && !$S::covers(['scope_type' => 'category', 'id_target' => 0, 'active' => 1], 5, [0], $when), 'an unknown or empty scope covers nothing');
+    $r->assert(!$S::coversAny([], 5, [], $when) && $S::coversAny([['scope_type' => 'product', 'id_target' => 6], ['scope_type' => 'all']], 5, [], $when),
+        'several scopes: any one is enough');
+    $src = strip_php_comments((string) file_get_contents(twiza_allocation_dir() . '/src/Domain/Policy/Builder/ScopeMatch.php'));
+    $r->assert(strpos($src, '\\Db') === false && strpos($src, 'Db::') === false && strpos($src, '\\Product') === false && strpos($src, 'Tools::') === false,
+        'pure: the caller reads the categories');
+
+    /* ── 2. THE REPLAY ON SYNTHETIC DEMANDS ── */
+    $M = new \Twiza\Allocation\Application\Allocation\CandidateMaterialiser(null, new \Twiza\Solidarity\Infrastructure\Allocation\CoreAllocationInputs());
+    $syn = \Twiza\Allocation\Domain\Allocation\CandidateReason::SOURCE_SYNTHETIC;
+    $inputs = [
+        1 => $M->materialiseFrom([], 1, 'a', 7, 0, 1, 6, null, null, 2, $syn, [], []),
+        2 => $M->materialiseFrom([e2offer(11, 101)], 2, 'b', 7, 0, 1, 6, null, null, 2, $syn, [11 => [101 => 5]], []),
+        3 => $M->materialiseFrom([e2offer(11, 101), e2offer(12, 102)], 3, 'c', 8, 0, 1, 6, null, null, 2, $syn, [11 => [101 => 5], 12 => [102 => 5]], []),
+        4 => $M->materialiseFrom([e2offer(11, 101), e2offer(12, 102)], 4, 'd', 8, 0, 1, 6, null, null, 2, $syn, [11 => [101 => 5], 12 => [102 => 5]], []),
+    ];
+    $asked = [];
+    $fake = new class($inputs, $asked) {
+        private $inputs; public $asked;
+        public function __construct(array $inputs, array &$asked) { $this->inputs = $inputs; $this->asked = &$asked; }
+        public function forOpportunity(int $id, int $idLang = 2) { $this->asked[] = $id; return $this->inputs[$id] ?? null; }
+    };
+    $db = new \InMemoryDb();
+    $db->seed('FROM `' . _DB_PREFIX_ . 'ts_allocation_opportunity`', [
+        ['id' => 4, 'id_product' => 8, 'seen' => '2027-03-01 10:00:00'], ['id' => 3, 'id_product' => 8, 'seen' => '2026-10-01 10:00:00'],
+        ['id' => 2, 'id_product' => 7, 'seen' => '2026-10-01 10:00:00'], ['id' => 1, 'id_product' => 7, 'seen' => '2026-10-01 10:00:00']]);
+    $replay = new \Twiza\Allocation\Application\Allocation\PolicyReplay($fake, $db, new \Twiza\Allocation\Infrastructure\Persistence\FactorRepository($db),
+        static function (int $p): array { return $p === 8 ? [2, 40] : [2]; });
+    $v1 = \Twiza\Allocation\Domain\Policy\Builder\V1Definition::from();
+    $hashA = $Def::fromArray(['schema' => 1, 'steps' => [['kind' => 'filter', 'criterion' => 'eligibility'],
+        ['kind' => 'tie_break', 'criterion' => 'stable_hash', 'params' => ['salt' => 'a']]]]);
+
+    $same = $replay->compare($v1, $v1, null, 2);
+    $r->assertSame([4, 1, 1, 2, 3, 0, 0], [$same['tried'], $same['no_eligible'], $same['single'], $same['competitive'], $same['same'], $same['different'], $same['errors']],
+        'a policy beside itself: every demand counted, none differs');
+    $r->assertSame($same['single'] + $same['competitive'], $same['same'] + $same['different'] + $same['errors'], 'every demand with a partner is compared');
+    $r->assertSame(3, $same['partners'][11]['eligible'] ?? null, 'a partner\'s chances are counted where it could supply');
+    $r->assertSame(array_sum(array_column($same['partners'], 'base')), array_sum(array_column($same['partners'], 'trial')),
+        'and both sides hand out the same number of demands');
+    $r->assertSame([], $db->writes(), 'nothing is written');
+    $found = false;
+    foreach ($db->statements() as $sql) {
+        $found = $found || preg_match('/^\s*(INSERT|UPDATE|DELETE|REPLACE|CREATE|DROP|ALTER|TRUNCATE)\b/i', $sql) === 1;
+    }
+    $r->assert(!$found, 'not even by a raw statement');
+
+    $scoped = $replay->compare($v1, $hashA, [['scope_type' => 'category', 'id_target' => 40, 'active' => 1, 'date_from' => '2027-01-01 00:00:00']], 2);
+    $r->assertSame([1, 3], [$scoped['tried'], $scoped['out_of_scope']], 'a scope tries only what it covers: category and period');
+    $r->assertSame($scoped['tried'], $scoped['no_eligible'] + $scoped['single'] + $scoped['competitive'], 'and the counts still add up');
+    $diffs = 0;
+    foreach (['a', 'b', 'c', 'd', 'e', 'f'] as $salt) {
+        $h = $Def::fromArray(['schema' => 1, 'steps' => [['kind' => 'filter', 'criterion' => 'eligibility'],
+            ['kind' => 'tie_break', 'criterion' => 'stable_hash', 'params' => ['salt' => $salt]]]]);
+        $x = $replay->compare($v1, $h, null, 2);
+        $diffs += $x['different'];
+        foreach ($x['differences'] as $d) {
+            $r->assert($d['base'] !== $d['trial'] && $d['eligible'] >= 2, 'a listed difference names two different partners, where there was a choice');
+        }
+    }
+    $r->assert($diffs > 0, 'a different policy is seen to differ (' . $diffs . ' over six draws)');
+
+    /* ── 3. THE SOURCE ── */
+    $rp = strip_php_comments((string) file_get_contents(twiza_allocation_dir() . '/src/Application/Allocation/PolicyReplay.php'));
+    $r->assert(strpos($rp, 'Simulation' . '\\') === false, 'it does not name the laboratory (ADR-278): it runs where the allocator runs');
+    $r->assert(strpos($rp, 'ProductionSnapshotAdapter::candidates(') !== false && strpos($rp, 'forOpportunity(') !== false,
+        'and through the allocator\'s own path: the materialiser, then the snapshot adapter');
+    foreach (['->insert(', '->update(', '->delete(', '->execute(', 'INSERT', 'UPDATE `', 'DELETE', 'Configuration::updateValue', 'addLog'] as $w) {
+        $r->assert(strpos($rp, $w) === false, 'it never writes (' . $w . ')');
+    }
+    $r->assert(strpos($rp, 'LIMIT \' . self::LIMIT') !== false, 'and it reads a bounded number of demands');
+
+    /* ── 4. THE SCREEN ── */
+    $ctl = strip_php_comments((string) file_get_contents(twiza_allocation_dir() . '/controllers/admin/AdminTwizaAllocationPoliciesController.php'));
+    $body = php_method_body($ctl, 'replay');
+    $r->assert(strpos($body, "(int) \$version['id_ts_allocation_policy'] !== \$idPolicy") !== false, 'only a version of this policy is tried');
+    $r->assert(strpos($body, 'PolicyDefinition::errors($data)') !== false && strpos($body, "'faults'") !== false, 'a faulty version is refused, with its faults');
+    $r->assert(strpos($body, '$this->read->findDefault()') !== false, 'beside the policy in force: its own active version, or the default policy\'s');
+    $r->assert(strpos($body, "(int) \$policy['is_default'] === 1 || \$scopes === []") !== false, 'the default policy, or one without a scope, is tried everywhere');
+    $r->assert(strpos($ctl, "Tools::isSubmit('tstry')") === false && strpos($body, 'redirect_after') === false, 'trying is a plain read: no submit, no redirect');
+    $repo = strip_php_comments((string) file_get_contents(twiza_allocation_dir() . '/src/Infrastructure/Persistence/PolicyRepository.php'));
+    $r->assert(strpos(php_method_body($repo, 'findDefault'), '`is_default` = 1') !== false, 'the default policy is the one marked so');
+    $tpl = (string) file_get_contents(twiza_allocation_dir() . '/views/templates/admin/policies.tpl');
+    $r->assert(strpos($tpl, 'id="ts-try"') !== false && strpos($tpl, "today’s catalogue, stock and history") !== false,
+        'the screen says the candidates are today\'s');
+    $r->assert(strpos($tpl, "there is nothing to compare") !== false, 'and does not call « the same » what could not be compared');
+});
+
 exit($r->summary());
