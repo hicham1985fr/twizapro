@@ -22,3 +22,7 @@ html body .ts-alloc .btn.btn-default:not(:disabled):focus { background-color: #e
 html body .ts-alloc .btn.btn-primary:not(:disabled) { background-color: #0f6b80; border-color: #0f6b80; color: #fff; }
 html body .ts-alloc .btn.btn-primary:not(:disabled):hover,
 html body .ts-alloc .btn.btn-primary:not(:disabled):focus { background-color: #0b5465; border-color: #0b5465; color: #fff; }
+
+/* A link inside a line of text is told apart by more than its colour
+   (WCAG 1.4.1): underlined. */
+html body .ts-alloc p a:not(.btn), html body .ts-alloc li a:not(.btn) { text-decoration: underline; }
