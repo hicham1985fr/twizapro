@@ -10873,3 +10873,62 @@ apply:
 5. simulation and comparison in the back office;
 6. publishing, owner-only activation and rollback;
 7. tests, documentation and the Arabic guide.
+
+#### ADR-344, step 2 — the engine and the formula language (2026-10-20)
+
+**The owner approved the two proposals of step 1** with « نعم، ابدأ بالخطوة 2 »:
+- every policy begins with eligibility;
+- an unknown value counts as neutral by default.
+
+**The engine.** `PolicyEngine` runs any definition. It is pure: no database,
+no clock, no randomness.
+- **V1's criteria:** cold start, fairness and its badge band, locality, lead
+  time, capacity margin, least recently allocated and the stable hash are
+  SOLIDARITY_V1's stages, reproduced line for line. `SolidarityV1Policy` is
+  not touched, and its identity is still the approved one.
+- **Beyond V1:** TWIZA factors (`factor:<code>`), quotas (target shares) and
+  the badge preference as a criterion. A performance criterion with no
+  measurement decides nothing.
+- **Steps:**
+  - a `filter` step that would leave nobody is recorded and leaves the field
+    unchanged: an order is never left without a supplier because a condition
+    matched no one;
+  - a `score` step adds weights, optionally normalised per pool, or evaluates
+    a formula.
+- **Unknown values:**
+  - **neutral:** in a rank, an unknown is kept beside the best, as V1's
+    locality does; in a score, it takes the median of the known values;
+  - **exclude:** the step drops it, unless nobody has a value;
+  - **last:** it is kept only if nobody has a value.
+- **Determinism:** a policy that leaves partners level is settled by a stable
+  hash salted with its identity, so every policy decides deterministically.
+- **Adapter:** `DefinedPolicy` gives a definition the shape `SimulationRun`
+  and `ShadowRunner` take, so a draft is simulated and shadowed exactly where
+  V1 is.
+
+**The formula language** (`Formula`). It parses into a tree and evaluates the
+tree, and nothing else. The grammar has:
+- numbers;
+- criterion names, with `factor_x` for `factor:x`;
+- `+ − × ÷ ^` and brackets;
+- `min`, `max`, `abs`, `sqrt`, `log` and `if`.
+
+It is never passed to `eval` or a callable. A division by zero or a log of a
+negative is unknown, never a number. A broken formula is refused when the
+policy is written.
+
+**Parity, proved.**
+- **Scenarios:** 25 scenarios × 15 parameter variants × 2 fairness windows,
+  that is 51 870 decisions. Every round gave the same winner and the same
+  reasons as V1, with 0 differences.
+- **The check catches a fault:** one changed comparison in the engine gave
+  349 differences.
+- **The 42 observed opportunities on twiza.pro,** read only: the same
+  outcome, selection, competition, reasons, explanation and snapshot
+  fingerprint, 30 of them with a selection, 0 differences.
+- **What differs by design:** only the policy identity each result is
+  stamped with, which is the definition's sha256.
+- **Test 1118** keeps 5 variants of the scenario parity in the suite.
+
+**Not changed.** The operational allocator still runs the frozen V1 and
+stays OFF. No table, setting or row changed.
