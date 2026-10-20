@@ -199,7 +199,13 @@ final class AllocationPolicyIntegrityRepository
         $hits = [];
 
         foreach ($this->source->paths(['src']) as $path) {
+            /* ADR-344 — the owner decided on 2026-10-19 that TWIZA composes its
+               own policies, weights and formulas included. That decision is
+               the one this check was waiting for, and it covers the policy
+               BUILDER only: SOLIDARITY_V1 itself stays lexicographic (E-B), so
+               a weight anywhere else under Domain/Policy still fires. */
             if (strpos($path, '/Domain/Policy/') === false
+                || strpos($path, '/Domain/Policy/Builder/') !== false
                 || in_array(basename($path), self::GOVERNANCE_FILES, true)) {
                 continue;
             }
