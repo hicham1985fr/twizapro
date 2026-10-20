@@ -15,7 +15,9 @@
 
 declare(strict_types=1);
 
+use Twiza\Allocation\Application\Allocation\Inputs;
 use Twiza\Allocation\Application\Allocation\PolicyForm;
+use Twiza\Allocation\Application\Allocation\PolicyReplay;
 use Twiza\Allocation\Domain\Policy\Builder\CriterionCatalogue;
 use Twiza\Allocation\Domain\Policy\Builder\PolicyDefinition;
 use Twiza\Allocation\Infrastructure\Persistence\FactorRepository;
@@ -476,6 +478,13 @@ class AdminTwizaAllocationPoliciesController extends ModuleAdminController
                 'ts_performance_text' => implode(', ', array_map([$this, 'performanceName'], $warnings)),
                 'ts_active_steps' => $active === null ? [] : (array) (json_decode((string) $active['definition'], true)['steps'] ?? []),
             ];
+
+            $try = (int) Tools::getValue('tstry');
+            $assign += [
+                'ts_try_versions' => $this->tryVersions($id),
+                'ts_try' => $try,
+                'ts_replay' => $try > 0 ? $this->replay($policy, $try, $idLang) : null,
+            ];
         }
 
         $this->context->smarty->assign($assign);
@@ -514,6 +523,107 @@ class AdminTwizaAllocationPoliciesController extends ModuleAdminController
         }
 
         return $out;
+    }
+
+    /* ═══════════════════════════ trying a version ═══════════════════════════ */
+
+    /** @return array<int, array<string, mixed>> the versions that can be tried: the draft and the published ones */
+    private function tryVersions(int $idPolicy): array
+    {
+        $out = [];
+
+        foreach ($this->read->versions($idPolicy) as $v) {
+            if (in_array((string) $v['status'], [PolicyRepository::STATUS_DRAFT, PolicyRepository::STATUS_PUBLISHED], true)) {
+                $out[] = ['id' => (int) $v['id_ts_allocation_policy_version'], 'number' => (int) $v['version_number'],
+                    'status' => (string) $v['status'],
+                    'url' => $this->url(['id_ts_allocation_policy' => $idPolicy, 'tstry' => (int) $v['id_ts_allocation_policy_version']]) . '#ts-try'];
+            }
+        }
+
+        return $out;
+    }
+
+    /**
+     * What a version would have chosen on the observed demands, beside the
+     * policy in force. Read only: PolicyReplay writes nothing.
+     *
+     * @param array<string, mixed> $policy
+     *
+     * @return array<string, mixed>
+     */
+    private function replay(array $policy, int $idVersion, int $idLang): array
+    {
+        $idPolicy = (int) $policy['id_ts_allocation_policy'];
+        $version = $this->edit->version($idVersion);
+
+        if ($version === null || (int) $version['id_ts_allocation_policy'] !== $idPolicy) {
+            return ['refusal' => $this->module->t('This version does not belong to this policy.')];
+        }
+
+        $data = json_decode((string) $version['definition'], true);
+        $errors = is_array($data) ? PolicyDefinition::errors($data) : ['definition_not_json'];
+
+        if ($errors !== []) {
+            return ['refusal' => $this->module->t('This version cannot be tried yet: correct its faults first.'),
+                'faults' => array_map([$this, 'errorText'], $errors)];
+        }
+
+        /* Compared with what applies today: this policy's active version, or
+           the default policy's when this one is not active. */
+        $base = $this->read->activeVersion($idPolicy);
+        $baseOwner = $policy;
+
+        if ($base === null && ($default = $this->read->findDefault()) !== null) {
+            $base = $this->read->activeVersion((int) $default['id_ts_allocation_policy']);
+            $baseOwner = $this->edit->policy((int) $default['id_ts_allocation_policy']) ?? $default;
+        }
+
+        if ($base === null) {
+            return ['refusal' => $this->module->t('No policy is active, so there is nothing to compare with.')];
+        }
+
+        $scopes = $this->read->scopes($idPolicy);
+        $everywhere = (int) $policy['is_default'] === 1 || $scopes === [];
+        $result = (new PolicyReplay())->compare(PolicyDefinition::fromJson((string) $base['definition']),
+            PolicyDefinition::fromArray($data), $everywhere ? null : $scopes, $idLang);
+
+        $names = [];
+        $inputs = Inputs::provider();
+
+        foreach ($inputs === null ? [] : $inputs->partners($idLang) as $p) {
+            $names[(int) $p['id']] = (string) $p['name'];
+        }
+
+        $name = static function (?int $id) use ($names): string {
+            return $id === null ? '—' : ($names[$id] ?? ('#' . $id));
+        };
+        $partners = [];
+
+        foreach ($result['partners'] as $idPartner => $p) {
+            $partners[] = $p + ['name' => $name((int) $idPartner), 'delta' => $p['trial'] - $p['base']];
+        }
+
+        $differences = [];
+
+        foreach ($result['differences'] as $d) {
+            $differences[] = $d + ['product_name' => (string) Product::getProductName($d['product'], null, $idLang),
+                'base_name' => $name($d['base']), 'trial_name' => $name($d['trial'])];
+        }
+
+        return ['refusal' => '', 'result' => $result, 'limit' => PolicyReplay::LIMIT, 'partners' => $partners, 'differences' => $differences,
+            'tried' => (int) $version['version_number'], 'tried_status' => (string) $version['status'],
+            'base' => (int) $base['version_number'], 'base_name' => $this->policyName($baseOwner, $idLang),
+            'base_is_this' => (int) $base['id_ts_allocation_policy'] === $idPolicy,
+            'everywhere' => $everywhere, 'no_scope' => (int) $policy['is_default'] !== 1 && $scopes === []];
+    }
+
+    /** @param array<string, mixed> $policy */
+    private function policyName(array $policy, int $idLang): string
+    {
+        $names = (array) ($policy['names'] ?? []);
+        $default = (int) Configuration::get('PS_LANG_DEFAULT');
+
+        return (string) (($names[$idLang] ?? '') !== '' ? $names[$idLang] : ($names[$default] ?? $policy['code']));
     }
 
     /**

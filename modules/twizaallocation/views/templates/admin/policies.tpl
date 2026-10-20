@@ -396,6 +396,104 @@
   {/if}
 </div>
 
+<div class="panel ts-alloc" id="ts-try">
+  <div class="panel-heading"><i class="icon-play"></i> {l s='Try it on the observed demands' d='Modules.Twizaallocation.Admin'}</div>
+  <p class="help-block">{l s='Each demand TWIZA has observed is put to two policies: the version you choose, and the one in force. Nothing is written, nobody is told, no order changes hands.' d='Modules.Twizaallocation.Admin'}</p>
+  <p class="help-block">{l s='The candidates are those of today — today’s catalogue, stock and history: the same demands, as if they arrived now.' d='Modules.Twizaallocation.Admin'}</p>
+  {if $ts_try_versions|@count > 0}
+  <ul class="list-inline">
+    {foreach from=$ts_try_versions item=tv}
+      <li><a class="btn btn-default{if $ts_try == $tv.id} active{/if}" href="{$tv.url|escape:'html':'UTF-8'}"{if $ts_try == $tv.id} aria-current="true"{/if}>{if $tv.status == 'draft'}{l s='Try the draft' d='Modules.Twizaallocation.Admin'}{else}{l s='Try version' d='Modules.Twizaallocation.Admin'}{/if} v{$tv.number|intval}</a></li>
+    {/foreach}
+  </ul>
+  {/if}
+
+  {if $ts_replay}
+    {if $ts_replay.refusal != ''}
+      <div class="alert alert-warning" role="status">
+        <p>{$ts_replay.refusal|escape:'html':'UTF-8'}</p>
+        {if isset($ts_replay.faults)}<ul>{foreach from=$ts_replay.faults item=f}<li>{$f|escape:'html':'UTF-8'}</li>{/foreach}</ul>{/if}
+      </div>
+    {else}
+      {assign var=R value=$ts_replay.result}
+      <h2 class="ts-alloc-sub">{l s='Version %tried% beside %base% v%n%' d='Modules.Twizaallocation.Admin' sprintf=['%tried%' => $ts_replay.tried, '%base%' => $ts_replay.base_name, '%n%' => $ts_replay.base]}</h2>
+      {if $ts_replay.no_scope}<p class="help-block">{l s='This policy does not say yet where it applies: it is tried on every demand.' d='Modules.Twizaallocation.Admin'}</p>
+      {elseif !$ts_replay.everywhere}<p class="help-block">{l s='Only the demands its scope covers are tried: %n% others are left out.' d='Modules.Twizaallocation.Admin' sprintf=['%n%' => $R.out_of_scope]}</p>{/if}
+      {if $R.truncated}<p class="help-block">{l s='Only the %n% most recent demands are tried.' d='Modules.Twizaallocation.Admin' sprintf=['%n%' => $ts_replay.limit]}</p>{/if}
+      {if $R.tried == 0}
+        <div class="alert alert-info" role="status">{l s='No observed demand falls where this policy applies: there is nothing to compare.' d='Modules.Twizaallocation.Admin'}</div>
+      {elseif $R.same + $R.different == 0}
+        <div class="alert alert-info" role="status">{l s='None of these demands had a partner able to supply it: there is nothing to compare.' d='Modules.Twizaallocation.Admin'}</div>
+      {elseif $R.different == 0 && $R.errors == 0}
+        <div class="alert alert-info" role="status">{l s='On these demands, the two choose exactly the same partners.' d='Modules.Twizaallocation.Admin'}</div>
+      {/if}
+      <table class="table ts-try-summary">
+        <caption class="sr-only">{l s='Summary' d='Modules.Twizaallocation.Admin'}</caption>
+        <tbody>
+          <tr><th scope="row">{l s='Demands tried' d='Modules.Twizaallocation.Admin'}</th><td>{$R.tried|intval}</td></tr>
+          <tr><th scope="row">{l s='With no partner able to supply' d='Modules.Twizaallocation.Admin'}</th><td>{$R.no_eligible|intval}</td></tr>
+          <tr><th scope="row">{l s='With a single possible partner' d='Modules.Twizaallocation.Admin'}</th><td>{$R.single|intval}</td></tr>
+          <tr><th scope="row">{l s='With several possible partners' d='Modules.Twizaallocation.Admin'}</th><td>{$R.competitive|intval}</td></tr>
+          <tr><th scope="row">{l s='Same partner chosen' d='Modules.Twizaallocation.Admin'}</th><td>{$R.same|intval}</td></tr>
+          <tr><th scope="row"><strong>{l s='A different partner chosen' d='Modules.Twizaallocation.Admin'}</strong></th><td><strong>{$R.different|intval}</strong></td></tr>
+          {if $R.errors > 0}<tr><th scope="row">{l s='The policy failed' d='Modules.Twizaallocation.Admin'}</th><td>{$R.errors|intval}</td></tr>{/if}
+        </tbody>
+      </table>
+
+      {if $ts_replay.partners|@count > 0}
+      <h3>{l s='Who would receive what' d='Modules.Twizaallocation.Admin'}</h3>
+      <table class="table">
+        <caption class="sr-only">{l s='Who would receive what' d='Modules.Twizaallocation.Admin'}</caption>
+        <thead><tr>
+          <th scope="col">{l s='Partner' d='Modules.Twizaallocation.Admin'}</th>
+          <th scope="col">{l s='Could supply' d='Modules.Twizaallocation.Admin'}</th>
+          <th scope="col">{l s='In force' d='Modules.Twizaallocation.Admin'}</th>
+          <th scope="col">{l s='Tried' d='Modules.Twizaallocation.Admin'}</th>
+          <th scope="col">{l s='Change' d='Modules.Twizaallocation.Admin'}</th>
+        </tr></thead>
+        <tbody>
+          {foreach from=$ts_replay.partners item=p}
+          <tr>
+            <th scope="row">{$p.name|escape:'html':'UTF-8'}</th>
+            <td>{$p.eligible|intval}</td>
+            <td>{$p.base|intval}</td>
+            <td>{$p.trial|intval}</td>
+            <td dir="ltr">{if $p.delta > 0}+{$p.delta|intval}{elseif $p.delta < 0}−{$p.delta * -1}{else}0{/if}</td>
+          </tr>
+          {/foreach}
+        </tbody>
+      </table>
+      {/if}
+
+      {if $ts_replay.differences|@count > 0}
+      <h3>{l s='The demands where they differ' d='Modules.Twizaallocation.Admin'}</h3>
+      <table class="table">
+        <caption class="sr-only">{l s='The demands where they differ' d='Modules.Twizaallocation.Admin'}</caption>
+        <thead><tr>
+          <th scope="col">{l s='Demand' d='Modules.Twizaallocation.Admin'}</th>
+          <th scope="col">{l s='Product' d='Modules.Twizaallocation.Admin'}</th>
+          <th scope="col">{l s='Possible partners' d='Modules.Twizaallocation.Admin'}</th>
+          <th scope="col">{l s='In force' d='Modules.Twizaallocation.Admin'}</th>
+          <th scope="col">{l s='Tried' d='Modules.Twizaallocation.Admin'}</th>
+        </tr></thead>
+        <tbody>
+          {foreach from=$ts_replay.differences item=d}
+          <tr>
+            <th scope="row">#{$d.opportunity|intval} <small>{$d.seen|escape:'html':'UTF-8'}</small></th>
+            <td>{$d.product_name|escape:'html':'UTF-8'} <small>(#{$d.product|intval})</small></td>
+            <td>{$d.eligible|intval}</td>
+            <td>{$d.base_name|escape:'html':'UTF-8'}</td>
+            <td>{$d.trial_name|escape:'html':'UTF-8'}</td>
+          </tr>
+          {/foreach}
+        </tbody>
+      </table>
+      {if $R.different > $ts_replay.differences|@count}<p class="help-block">{l s='The first %n% are listed.' d='Modules.Twizaallocation.Admin' sprintf=['%n%' => $ts_replay.differences|@count]}</p>{/if}
+      {/if}
+    {/if}
+  {/if}
+</div>
+
 <script>
   (function () {
     /* Shows only the fields a step uses. Without this script, every field is
