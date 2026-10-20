@@ -216,6 +216,12 @@ final class PolicyDefinition
             } elseif (!CriterionCatalogue::allows($criterion, $kind)) {
                 $errors[] = $at . 'criterion_not_allowed_in_kind';
             }
+
+            if ($criterion === 'quota') {
+                foreach (self::quotaErrors($step['params']['targets'] ?? null) as $e) {
+                    $errors[] = $at . $e;
+                }
+            }
         }
 
         $first = $steps[0]['kind'] ?? null;
@@ -229,6 +235,45 @@ final class PolicyDefinition
         }
 
         return $errors;
+    }
+
+    /**
+     * A quota names target shares: partner id (a number in the shop, a letter
+     * in a simulated scenario) => a share between 0 and 1,
+     * adding up to no more than 1 (ADR-344 step 3). Kept in the definition,
+     * so a changed quota is a new version.
+     *
+     * @param mixed $targets
+     *
+     * @return string[]
+     */
+    public static function quotaErrors($targets): array
+    {
+        if (!is_array($targets) || $targets === []) {
+            return ['quota_targets_missing'];
+        }
+
+        $errors = [];
+        $sum = 0.0;
+
+        foreach ($targets as $partner => $share) {
+            if (!preg_match('/^[A-Za-z0-9][A-Za-z0-9_-]{0,31}$/', (string) $partner)) {
+                $errors[] = 'quota_partner_invalid';
+            }
+
+            if (!is_numeric($share) || (float) $share < 0 || (float) $share > 1) {
+                $errors[] = 'quota_share_not_between_0_and_1';
+                continue;
+            }
+
+            $sum += (float) $share;
+        }
+
+        if ($sum > 1 + 1e-9) {
+            $errors[] = 'quota_shares_above_100_percent';
+        }
+
+        return array_values(array_unique($errors));
     }
 
     /**
