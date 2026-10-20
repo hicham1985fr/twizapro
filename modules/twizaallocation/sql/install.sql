@@ -358,6 +358,7 @@ CREATE TABLE IF NOT EXISTS `PREFIX_ts_allocation_policy_activation` (
   `reason` TEXT NULL,
   `deactivated_by_employee` INT UNSIGNED NULL DEFAULT NULL,
   `deactivated_at` DATETIME NULL DEFAULT NULL,
+  `deactivation_reason` TEXT NULL,
   PRIMARY KEY (`id_ts_allocation_policy_activation`),
   KEY `idx_ts_policy_activation_policy` (`id_ts_allocation_policy`, `deactivated_at`)
 ) ENGINE=ENGINE_TYPE DEFAULT CHARSET=utf8mb4;

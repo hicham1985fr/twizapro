@@ -39,7 +39,7 @@ use Twiza\Allocation\Infrastructure\Persistence\PolicyRepository;
 
 class TwizaAllocation extends Module
 {
-    public const MODULE_VERSION = '1.3.0';
+    public const MODULE_VERSION = '1.4.0';
 
     public const TAB_CLASS = 'AdminTwizaAllocation';
 
