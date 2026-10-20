@@ -96,6 +96,23 @@ final class PolicyRepository
         return is_array($row) && $row !== [] ? $row : null;
     }
 
+    /**
+     * Every version in force, one per active policy, with its policy's
+     * default flag — what the gate chooses from.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public function activeVersions(): array
+    {
+        return (array) $this->db->executeS('SELECT v.*, p.`is_default`, p.`code`, a.`id_ts_allocation_policy_activation`, a.`activated_at`
+            FROM `' . _DB_PREFIX_ . self::TABLE_ACTIVATION . '` a
+            INNER JOIN `' . _DB_PREFIX_ . self::TABLE_VERSION . '` v
+                ON v.`id_ts_allocation_policy_version` = a.`id_ts_allocation_policy_version`
+            INNER JOIN `' . _DB_PREFIX_ . self::TABLE . '` p ON p.`id_ts_allocation_policy` = a.`id_ts_allocation_policy`
+            WHERE a.`deactivated_at` IS NULL
+            ORDER BY a.`id_ts_allocation_policy_activation` DESC');
+    }
+
     /** @return array<int, array<string, mixed>> */
     public function scopes(int $idPolicy): array
     {
