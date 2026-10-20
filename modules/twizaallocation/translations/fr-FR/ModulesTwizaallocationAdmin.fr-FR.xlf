@@ -5,13 +5,29 @@
       <tool tool-id="twizaallocation" tool-name="TWIZA Allocation"/>
     </header>
     <body>
+      <trans-unit id="954bbadd8393d5b2540a075ffcb33f45b762962d" resname="A copy of">
+        <source>A copy of</source>
+        <target>Une copie de</target>
+      </trans-unit>
+      <trans-unit id="73a4f6cd640e6ff28d3c68c0e502fa9f054ed61a" resname="A draft decides nothing: it can be saved incomplete, tried and compared. Only the owner can publish and activate a version.">
+        <source>A draft decides nothing: it can be saved incomplete, tried and compared. Only the owner can publish and activate a version.</source>
+        <target>Un brouillon ne décide rien : il peut être enregistré incomplet, essayé et comparé. Seul le propriétaire peut publier et activer une version.</target>
+      </trans-unit>
       <trans-unit id="6d5aa597ebd8a2b1b2bd112862cb0448d4276fde" resname="A factor is what the system cannot know and TWIZA can: a priority, a special support for a season, a women’s cooperative… Give it a value for each partner, then use it in a policy.">
         <source>A factor is what the system cannot know and TWIZA can: a priority, a special support for a season, a women’s cooperative… Give it a value for each partner, then use it in a policy.</source>
         <target>Un facteur, c’est ce que le système ne peut pas savoir et que TWIZA sait : une priorité, un soutien particulier pour une saison, une coopérative de femmes… Donnez-lui une valeur pour chaque partenaire, puis utilisez-le dans une politique.</target>
       </trans-unit>
+      <trans-unit id="84e14f94e537eedcf02200c1541efc871b267c5e" resname="A formula">
+        <source>A formula</source>
+        <target>Une formule</target>
+      </trans-unit>
       <trans-unit id="ae1894b6e43107145ed11f11d41e666c22bf1cd3" resname="A name is required for the store default language.">
         <source>A name is required for the store default language.</source>
         <target>Un nom est obligatoire dans la langue par défaut de la boutique.</target>
+      </trans-unit>
+      <trans-unit id="3c9066a2f39b674f352aba417834eae262255856" resname="A new draft was made from this version.">
+        <source>A new draft was made from this version.</source>
+        <target>Un nouveau brouillon a été créé à partir de cette version.</target>
       </trans-unit>
       <trans-unit id="6f47ccc3898d5baaaeb723e76157cad5d017e16e" resname="A partner in the same city, province or region as the customer comes first. An unknown address neither helps nor harms anyone.">
         <source>A partner in the same city, province or region as the customer comes first. An unknown address neither helps nor harms anyone.</source>
@@ -21,17 +37,77 @@
         <source>A partner that was eligible and has never been chosen comes first. Being new is not enough: it must have been eligible before.</source>
         <target>Un partenaire qui a été éligible et n’a jamais été choisi passe devant. Être nouveau ne suffit pas : il faut avoir déjà été éligible.</target>
       </trans-unit>
+      <trans-unit id="bf34af26b723f28adea0ae0bcf2c19c5a0ad0520" resname="A partner whose value is unknown">
+        <source>A partner whose value is unknown</source>
+        <target>Un partenaire dont la valeur est inconnue</target>
+      </trans-unit>
       <trans-unit id="2ee0826ca206bd9766782f43ccabdf23213764fc" resname="A partner with several offers on the product is still one candidate.">
         <source>A partner with several offers on the product is still one candidate.</source>
         <target>Un partenaire qui a plusieurs offres sur le produit reste un seul candidat.</target>
+      </trans-unit>
+      <trans-unit id="ef4adf24f591bf1bcfb46ca7cd97f7d65ef2a929" resname="A policy is a list of steps that decides which partner receives an order. Compose it here as a draft; a draft decides nothing. A version applies to orders only once the owner publishes and activates it.">
+        <source>A policy is a list of steps that decides which partner receives an order. Compose it here as a draft; a draft decides nothing. A version applies to orders only once the owner publishes and activates it.</source>
+        <target>Une politique est une liste d’étapes qui décide quel partenaire reçoit une commande. Composez-la ici en brouillon ; un brouillon ne décide rien. Une version ne s’applique aux commandes qu’une fois publiée et activée par le propriétaire.</target>
+      </trans-unit>
+      <trans-unit id="dcf4c025f7947d604ccdbd28021e0b491fcf2b88" resname="A policy needs at least one step.">
+        <source>A policy needs at least one step.</source>
+        <target>Une politique a besoin d’au moins une étape.</target>
+      </trans-unit>
+      <trans-unit id="31349f0bbd5c55880c371bd2031c38db9133ab8a" resname="A published version never changes: a change is a new version. Every decision carries the identity of the version that made it.">
+        <source>A published version never changes: a change is a new version. Every decision carries the identity of the version that made it.</source>
+        <target>Une version publiée ne change jamais : un changement est une nouvelle version. Chaque décision porte l’identité de la version qui l’a prise.</target>
+      </trans-unit>
+      <trans-unit id="acc8641654e4fa2e9bd66ee403d775c06d9a05ac" resname="A quota names a partner that is not a partner number.">
+        <source>A quota names a partner that is not a partner number.</source>
+        <target>Un quota désigne un partenaire qui n’est pas un numéro de partenaire.</target>
+      </trans-unit>
+      <trans-unit id="71ed06743023d90a598f128d7d25f157e01b1e3f" resname="A quota needs at least one partner and its share.">
+        <source>A quota needs at least one partner and its share.</source>
+        <target>Un quota a besoin d’au moins un partenaire et de sa part.</target>
+      </trans-unit>
+      <trans-unit id="441d758fb83c943356cc7d0b25746eec4f2290a8" resname="A quota share must be between 0 and 100%.">
+        <source>A quota share must be between 0 and 100%.</source>
+        <target>Une part de quota doit être entre 0 et 100 %.</target>
       </trans-unit>
       <trans-unit id="5027d589dc9e62fabbb2fda40da6c6baf0ff5770" resname="A record of which cooperatives could have supplied a real customer demand, and why each of the others could not. Nothing here assigns an order: no cooperative was chosen, and this panel offers no action that would choose one.">
         <source>A record of which cooperatives could have supplied a real customer demand, and why each of the others could not. Nothing here assigns an order: no cooperative was chosen, and this panel offers no action that would choose one.</source>
         <target>Un relevé des partenaires qui auraient pu fournir une demande client réelle, et pourquoi chacun des autres ne le pouvait pas. Rien ici n'attribue une commande : aucun partenaire n'a été choisi, et ce panneau n'offre aucune action qui en choisirait un.</target>
       </trans-unit>
+      <trans-unit id="0e4c4e648bbea7794c997b38a0685c24793f168a" resname="A score needs weights or a formula, not both and not neither.">
+        <source>A score needs weights or a formula, not both and not neither.</source>
+        <target>Un score a besoin de pondérations ou d’une formule — pas les deux, et pas aucun.</target>
+      </trans-unit>
+      <trans-unit id="b3d910f847d8c3a343766488a8461397ffaacba3" resname="A simple start: eligibility, fairness, the tie breaks">
+        <source>A simple start: eligibility, fairness, the tie breaks</source>
+        <target>Un départ simple : éligibilité, équité, départages</target>
+      </trans-unit>
+      <trans-unit id="d33d4199286e31961e81dba56b5e2d249e659382" resname="A weight is not a number.">
+        <source>A weight is not a number.</source>
+        <target>Une pondération n’est pas un nombre.</target>
+      </trans-unit>
+      <trans-unit id="ff5491aac82a50be52d8bf3a77fb8acb2f351b4a" resname="A weighted criterion cannot be used in a score.">
+        <source>A weighted criterion cannot be used in a score.</source>
+        <target>Un critère pondéré ne peut pas être utilisé dans un score.</target>
+      </trans-unit>
       <trans-unit id="c3cd636a585b20c40ac2df5ffb403e83cb2eef51" resname="Actions">
         <source>Actions</source>
         <target>Actions</target>
+      </trans-unit>
+      <trans-unit id="a733b809d2f1233496ab516eed0f3ef75cf3791a" resname="Active">
+        <source>Active</source>
+        <target>Active</target>
+      </trans-unit>
+      <trans-unit id="371c6d2a03c53baee6b3b4f173d09f9b18fb321d" resname="Active version">
+        <source>Active version</source>
+        <target>Version active</target>
+      </trans-unit>
+      <trans-unit id="61cc55aa0453184734c3fa0b621eda6fa874bd83" resname="Add">
+        <source>Add</source>
+        <target>Ajouter</target>
+      </trans-unit>
+      <trans-unit id="90d24ab49426f19e75a2b6c3fd9196603c2e0852" resname="Add a step">
+        <source>Add a step</source>
+        <target>Ajouter une étape</target>
       </trans-unit>
       <trans-unit id="79ba5e1b3f99abfd54ef8d839ba12bd2ac4d79cb" resname="After">
         <source>After</source>
@@ -45,6 +121,14 @@
         <source>All factors</source>
         <target>Tous les facteurs</target>
       </trans-unit>
+      <trans-unit id="e6909858eada01f5f6c2b5d593eff6379ce6f709" resname="All orders">
+        <source>All orders</source>
+        <target>Toutes les commandes</target>
+      </trans-unit>
+      <trans-unit id="c7fa083e5bd2cec80a58849f9381be08214e9ce0" resname="All policies">
+        <source>All policies</source>
+        <target>Toutes les politiques</target>
+      </trans-unit>
       <trans-unit id="eea19b85a2e4ba071d54a0f458c9777e0cb80d84" resname="Allocation criteria">
         <source>Allocation criteria</source>
         <target>Critères de répartition</target>
@@ -52,6 +136,10 @@
       <trans-unit id="afc121a6e3a18f9b9c852d00d0494e26810be678" resname="Allocation factors">
         <source>Allocation factors</source>
         <target>Facteurs de répartition</target>
+      </trans-unit>
+      <trans-unit id="32da797215856ac5c4534b8f7155ccd2b42aeb5e" resname="Allocation policies">
+        <source>Allocation policies</source>
+        <target>Politiques de répartition</target>
       </trans-unit>
       <trans-unit id="56459a494129f6e82102cff0dc9629b9317cf211" resname="Always applied">
         <source>Always applied</source>
@@ -61,9 +149,21 @@
         <source>Approved policy in force</source>
         <target>Politique approuvée en vigueur</target>
       </trans-unit>
+      <trans-unit id="2233bfd2f569808c07d181a8c953edc733485c27" resname="At least">
+        <source>At least</source>
+        <target>Au moins</target>
+      </trans-unit>
+      <trans-unit id="b7ff6c8662e2b7c4ac75ca0560a6904f05eb0097" resname="At most">
+        <source>At most</source>
+        <target>Au plus</target>
+      </trans-unit>
       <trans-unit id="031bb1b6c14e29faf1da911a0d1560effa0ea191" resname="Badge preference">
         <source>Badge preference</source>
         <target>Préférence de badge</target>
+      </trans-unit>
+      <trans-unit id="e1abac675756cbdb456fc6818f0449085888aa04" resname="Badge preference band (orders owed, 0 = off)">
+        <source>Badge preference band (orders owed, 0 = off)</source>
+        <target>Marge de préférence de badge (commandes dues, 0 = désactivée)</target>
       </trans-unit>
       <trans-unit id="272744b0517dd9353f5fe7c1721a3db9e5ac4b8b" resname="Band (orders owed): %band%">
         <source>Band (orders owed): %band%</source>
@@ -81,6 +181,10 @@
         <source>Bounds only apply to a number.</source>
         <target>Les bornes ne s’appliquent qu’à un nombre.</target>
       </trans-unit>
+      <trans-unit id="f455715576215deaee673eeb2ed29a6ca782a32a" resname="Bring every criterion to the same scale (0 to 1) before weighing">
+        <source>Bring every criterion to the same scale (0 to 1) before weighing</source>
+        <target>Ramener chaque critère à la même échelle (0 à 1) avant de pondérer</target>
+      </trans-unit>
       <trans-unit id="cfadbd7a577133041a60f331a0e2ad6af20f3f8b" resname="By">
         <source>By</source>
         <target>Par</target>
@@ -89,17 +193,41 @@
         <source>Candidates</source>
         <target>Candidats</target>
       </trans-unit>
+      <trans-unit id="a3c686e711e4720f99b4562bb3dbaae7ab658cf2" resname="Category">
+        <source>Category</source>
+        <target>Catégorie</target>
+      </trans-unit>
       <trans-unit id="214c8ad1e6397e868c3a4e1b988b6605570f6888" resname="Changing a value can change what an active policy decides. Every change is recorded: who, which partner, from what, to what, and when.">
         <source>Changing a value can change what an active policy decides. Every change is recorded: who, which partner, from what, to what, and when.</source>
         <target>Changer une valeur peut changer ce que décide une politique active. Chaque changement est enregistré : qui, quel partenaire, de quoi, vers quoi, et quand.</target>
+      </trans-unit>
+      <trans-unit id="1ae9839f0c8d94aaa85c9a178ee90f5ce53ae03e" resname="Choose a category.">
+        <source>Choose a category.</source>
+        <target>Choisissez une catégorie.</target>
+      </trans-unit>
+      <trans-unit id="ae4c84c2b2350bce0ecb94f5342706f3b0771837" resname="Choose a kind of step.">
+        <source>Choose a kind of step.</source>
+        <target>Choisissez un type d’étape.</target>
       </trans-unit>
       <trans-unit id="51bc187a911706e541df4faa78fd30d0fc8e01e9" resname="Choose a type: a number or yes/no.">
         <source>Choose a type: a number or yes/no.</source>
         <target>Choisissez un type : un nombre ou oui/non.</target>
       </trans-unit>
+      <trans-unit id="7f7b4d37bed3f62ba83cdf4bcb4b21fd05e0255d" resname="Choose what happens to a partner whose value is unknown.">
+        <source>Choose what happens to a partner whose value is unknown.</source>
+        <target>Choisissez ce qu’il advient d’un partenaire dont la valeur est inconnue.</target>
+      </trans-unit>
+      <trans-unit id="b7157de1b99eb9b70129233adb82ebdbf5bead57" resname="Choose where it applies.">
+        <source>Choose where it applies.</source>
+        <target>Choisissez où elle s’applique.</target>
+      </trans-unit>
       <trans-unit id="481eafc59eb3fa8ebf35ba2b35f4727c4ce05809" resname="Choose yes or no. Leave « — » for a partner that takes the default value.">
         <source>Choose yes or no. Leave « — » for a partner that takes the default value.</source>
         <target>Choisissez oui ou non. Laissez « — » pour un partenaire qui prend la valeur par défaut.</target>
+      </trans-unit>
+      <trans-unit id="8f979ec1c161b5af3c190bb70e227b8e19533107" resname="Chosen least recently">
+        <source>Chosen least recently</source>
+        <target>Choisi il y a le plus longtemps</target>
       </trans-unit>
       <trans-unit id="adac69379a626c2436948a4ef1792c7d719ef929" resname="Code">
         <source>Code</source>
@@ -109,6 +237,10 @@
         <source>Cold start</source>
         <target>Démarrage à zéro</target>
       </trans-unit>
+      <trans-unit id="aa8609c0da12a418199e5458b162969984cb4c4a" resname="Condition: keeps only the partners who meet it">
+        <source>Condition: keeps only the partners who meet it</source>
+        <target>Condition : ne garde que les partenaires qui la remplissent</target>
+      </trans-unit>
       <trans-unit id="f738231ade135f651e9fbe736139e30740c0318a" resname="Could serve">
         <source>Could serve</source>
         <target>Pouvaient servir</target>
@@ -116,6 +248,10 @@
       <trans-unit id="cdc4fdbf3c16dbdf7f3ba8bc08dd3a9d02e278b2" resname="Create the factor">
         <source>Create the factor</source>
         <target>Créer le facteur</target>
+      </trans-unit>
+      <trans-unit id="838913433e2bbec0c4749945608fbbe40130351a" resname="Create the policy">
+        <source>Create the policy</source>
+        <target>Créer la politique</target>
       </trans-unit>
       <trans-unit id="5c8283a4bacd9fee928a3fe7ec119656180cd9f6" resname="Criterion">
         <source>Criterion</source>
@@ -129,9 +265,25 @@
         <source>Declared preparation time</source>
         <target>Délai de préparation déclaré</target>
       </trans-unit>
+      <trans-unit id="808d7dca8a74d84af27a2d6602c3d786de45fe1e" resname="Default">
+        <source>Default</source>
+        <target>Par défaut</target>
+      </trans-unit>
       <trans-unit id="bdffe654f8554300a98d2acefcbbf1d894339b2b" resname="Default value">
         <source>Default value</source>
         <target>Valeur par défaut</target>
+      </trans-unit>
+      <trans-unit id="bf1be2b7ad07bae2fe92475d10173eb638774def" resname="Definition">
+        <source>Definition</source>
+        <target>Définition</target>
+      </trans-unit>
+      <trans-unit id="0c50b25963016faf45bca4814a758e880dfc68ba" resname="Delete the draft">
+        <source>Delete the draft</source>
+        <target>Supprimer le brouillon</target>
+      </trans-unit>
+      <trans-unit id="6271b7af76fde0797f08d88930cfe089bc6907a0" resname="Delete this draft? Its versions already published are kept.">
+        <source>Delete this draft? Its versions already published are kept.</source>
+        <target>Supprimer ce brouillon ? Les versions déjà publiées sont conservées.</target>
       </trans-unit>
       <trans-unit id="b7c9b8005f4c71256f8ed882e9965eac90d4f7fb" resname="Delivery speed">
         <source>Delivery speed</source>
@@ -149,6 +301,18 @@
         <source>Dispatch speed</source>
         <target>Rapidité d’expédition</target>
       </trans-unit>
+      <trans-unit id="23d33e22acfcb9ecddb4a85f10607dc4ff49e23c" resname="Draft">
+        <source>Draft</source>
+        <target>Brouillon</target>
+      </trans-unit>
+      <trans-unit id="eacf6a332f8da7f8a0f2e39e09f890709d45a47e" resname="Draft deleted.">
+        <source>Draft deleted.</source>
+        <target>Brouillon supprimé.</target>
+      </trans-unit>
+      <trans-unit id="7b19cc5d299badb541412ce9ea54a48c7bff5d25" resname="Draft saved.">
+        <source>Draft saved.</source>
+        <target>Brouillon enregistré.</target>
+      </trans-unit>
       <trans-unit id="5271fdc2c225b5656b30dbf5f8e361cfa71204d9" resname="Each of these would judge a partner by its performance or its sales. The owner refused them: the allocator shares out the opportunities, it does not rank the partners.">
         <source>Each of these would judge a partner by its performance or its sales. The owner refused them: the allocator shares out the opportunities, it does not rank the partners.</source>
         <target>Chacun de ces critères jugerait un partenaire sur ses performances ou ses ventes. Le propriétaire les a refusés : le répartiteur partage les opportunités, il ne classe pas les partenaires.</target>
@@ -161,9 +325,21 @@
         <source>Eligible</source>
         <target>Éligible</target>
       </trans-unit>
+      <trans-unit id="1cd034c14fd17ab1b2a9200a1918e2fd6fbf6a61" resname="Eligible opportunities before « never chosen » counts">
+        <source>Eligible opportunities before « never chosen » counts</source>
+        <target>Opportunités éligibles avant que « jamais choisi » compte</target>
+      </trans-unit>
       <trans-unit id="3615231a86628f15cfebf10c3001bda6a932da90" resname="Every opportunity">
         <source>Every opportunity</source>
         <target>Toutes les opportunités</target>
+      </trans-unit>
+      <trans-unit id="6b0bf891218a18cdd96cf3857e2b56c43031a4d4" resname="Exactly">
+        <source>Exactly</source>
+        <target>Exactement</target>
+      </trans-unit>
+      <trans-unit id="6f63c6b53d34e42e591e7bc99192a6116f907bc3" resname="Excluded by the step">
+        <source>Excluded by the step</source>
+        <target>Exclu par l’étape</target>
       </trans-unit>
       <trans-unit id="6ee5bbfc2f6b928ed270c90ce04dd6621d33cfc1" resname="Excluded, and why">
         <source>Excluded, and why</source>
@@ -189,9 +365,33 @@
         <source>Find a partner</source>
         <target>Chercher un partenaire</target>
       </trans-unit>
+      <trans-unit id="803a00f8441204848d7818ab9680282acaf5f214" resname="Fixed draw">
+        <source>Fixed draw</source>
+        <target>Tirage fixe</target>
+      </trans-unit>
+      <trans-unit id="88ad137cbd4fb20742803f4571ba23409c3b4bb8" resname="For example: 2 * fairness + factor_priority. Names: fairness, cold_start, locality, lead_time, capacity_margin, badge_preference, quota, and factor_ followed by the code of a factor; operations + − * / ^ and min, max, abs, sqrt, log, if.">
+        <source>For example: 2 * fairness + factor_priority. Names: fairness, cold_start, locality, lead_time, capacity_margin, badge_preference, quota, and factor_ followed by the code of a factor; operations + − * / ^ and min, max, abs, sqrt, log, if.</source>
+        <target>Par exemple : 2 * fairness + factor_priority. Noms : fairness, cold_start, locality, lead_time, capacity_margin, badge_preference, quota, et factor_ suivi du code d’un facteur ; opérations + − * / ^ et min, max, abs, sqrt, log, if.</target>
+      </trans-unit>
+      <trans-unit id="720f58fb1f9353ab3c904b888ccb774c40393e06" resname="Formula">
+        <source>Formula</source>
+        <target>Formule</target>
+      </trans-unit>
+      <trans-unit id="3f66052a107eaf9bae7cad0f61fb462f47ec2c47" resname="From">
+        <source>From</source>
+        <target>Du</target>
+      </trans-unit>
       <trans-unit id="84544bdecdb850fa6282b1d19befdb3b6798691b" resname="Gap between the share of orders and the share of opportunities">
         <source>Gap between the share of orders and the share of opportunities</source>
         <target>Écart entre la part des commandes et la part des opportunités</target>
+      </trans-unit>
+      <trans-unit id="ec7fa2ebbb72e4a0feed307b7e8d64e56ae39e3f" resname="How « behind its fair share » is measured">
+        <source>How « behind its fair share » is measured</source>
+        <target>Comment se mesure « le retard sur sa juste part »</target>
+      </trans-unit>
+      <trans-unit id="7e5a975b6add84fd53e3710a9ceac15eb06663b7" resname="Identity">
+        <source>Identity</source>
+        <target>Identité</target>
       </trans-unit>
       <trans-unit id="20716e9262a74a73cc0400f93d1a8ceab0472e49" resname="In use">
         <source>In use</source>
@@ -209,13 +409,29 @@
         <source>It never changes: a policy names the factor by it.</source>
         <target>Il ne change jamais : une politique désigne le facteur par lui.</target>
       </trans-unit>
+      <trans-unit id="7a24187dea9551979745fa4b3dacfacb55114759" resname="It uses criteria the original fairness policy refused, because they rank a partner rather than share the opportunities: %list%. The owner allowed them, with this warning.">
+        <source>It uses criteria the original fairness policy refused, because they rank a partner rather than share the opportunities: %list%. The owner allowed them, with this warning.</source>
+        <target>Elle utilise des critères que la politique d’équité d’origine refusait, parce qu’ils classent un partenaire au lieu de partager les opportunités : %list%. Le propriétaire les a permis, avec cet avertissement.</target>
+      </trans-unit>
+      <trans-unit id="a2f0ba67778ea32a3a9b91052c6e5582981d0da9" resname="Kind of step">
+        <source>Kind of step</source>
+        <target>Type d’étape</target>
+      </trans-unit>
       <trans-unit id="0644a6f6bdbfeacb808372671f13f72b5487040d" resname="Kinds of fulfilment allowed">
         <source>Kinds of fulfilment allowed</source>
         <target>Modes d’exécution autorisés</target>
       </trans-unit>
+      <trans-unit id="5750408e1c2ac90c775564a8c90b6ebe3d8926b4" resname="Last: kept only if nobody has a value">
+        <source>Last: kept only if nobody has a value</source>
+        <target>En dernier : gardé seulement si personne n’a de valeur</target>
+      </trans-unit>
       <trans-unit id="72c3a7d765413185ff1d8bdc90473baae6190e0f" resname="Latest changes">
         <source>Latest changes</source>
         <target>Derniers changements</target>
+      </trans-unit>
+      <trans-unit id="36b655014e2d3c4099de559fc7ddcaf04dc0a73b" resname="Left empty: keeps the partners whose value is above zero — for a yes/no factor, those with yes.">
+        <source>Left empty: keeps the partners whose value is above zero — for a yes/no factor, those with yes.</source>
+        <target>Laissé vide : garde les partenaires dont la valeur est au-dessus de zéro — pour un facteur oui/non, ceux qui ont oui.</target>
       </trans-unit>
       <trans-unit id="ea9676003762818513c636984faeaa0ae356839a" resname="Line">
         <source>Line</source>
@@ -224,6 +440,10 @@
       <trans-unit id="b058a9b22f579cab7ac16513a1de431a941a51e5" resname="Locality">
         <source>Locality</source>
         <target>Localité</target>
+      </trans-unit>
+      <trans-unit id="d830950cd01d06fa989fcd86803d9856eb610a28" resname="Lower-case letters, digits and dashes, starting with a letter — for example ramadan-2027.">
+        <source>Lower-case letters, digits and dashes, starting with a letter — for example ramadan-2027.</source>
+        <target>Lettres minuscules, chiffres et tirets, en commençant par une lettre — par exemple ramadan-2027.</target>
       </trans-unit>
       <trans-unit id="ca6396812bde667899e0c3658e32a4295ebdf427" resname="Lower-case letters, digits and underscores, starting with a letter — for example women_cooperative. It never changes afterwards.">
         <source>Lower-case letters, digits and underscores, starting with a letter — for example women_cooperative. It never changes afterwards.</source>
@@ -237,6 +457,18 @@
         <source>Minimum (optional)</source>
         <target>Minimum (facultatif)</target>
       </trans-unit>
+      <trans-unit id="f7080c0df2e10eace8412d93fe906b8fdbf20c52" resname="Move or remove step %n%">
+        <source>Move or remove step %n%</source>
+        <target>Déplacer ou retirer l’étape %n%</target>
+      </trans-unit>
+      <trans-unit id="f117d02c8f20c84da6691a29c97af061df32d2e2" resname="Move step %n% down">
+        <source>Move step %n% down</source>
+        <target>Descendre l’étape %n%</target>
+      </trans-unit>
+      <trans-unit id="ad5cd507fd34b393e69d5a13adddd1ae10286a2d" resname="Move step %n% up">
+        <source>Move step %n% up</source>
+        <target>Monter l’étape %n%</target>
+      </trans-unit>
       <trans-unit id="709a23220f2c3d64d1e1d6d18c4d5280f8d82fca" resname="Name">
         <source>Name</source>
         <target>Nom</target>
@@ -245,9 +477,21 @@
         <source>Name in a policy</source>
         <target>Nom dans une politique</target>
       </trans-unit>
+      <trans-unit id="9e3794a419a1b317bec2c398075e2258f986eda9" resname="Names and purpose">
+        <source>Names and purpose</source>
+        <target>Noms et objet</target>
+      </trans-unit>
+      <trans-unit id="e13f3eff51393ca9179585c293e832cc3212912b" resname="Names saved.">
+        <source>Names saved.</source>
+        <target>Noms enregistrés.</target>
+      </trans-unit>
       <trans-unit id="097013f5be30f34c4a9640929317ab8d07549c31" resname="Nearness">
         <source>Nearness</source>
         <target>Proximité</target>
+      </trans-unit>
+      <trans-unit id="d659fc3f17639c268105111b89c0acbbe6216701" resname="Neutral: neither rewarded nor punished">
+        <source>Neutral: neither rewarded nor punished</source>
+        <target>Neutre : ni récompensé ni pénalisé</target>
       </trans-unit>
       <trans-unit id="fa12d97189998a44e47f6f2c6ff470d5bf120690" resname="Never automatic: it is run by hand. Its setting is reserved, and nothing reads it (value: %value%).">
         <source>Never automatic: it is run by hand. Its setting is reserved, and nothing reads it (value: %value%).</source>
@@ -257,13 +501,25 @@
         <source>Never used to choose a partner</source>
         <target>Jamais utilisés pour choisir un partenaire</target>
       </trans-unit>
+      <trans-unit id="c0e2e53a8cba44211738fbe0de9b1ba742ae6360" resname="New draft from this version">
+        <source>New draft from this version</source>
+        <target>Nouveau brouillon à partir de cette version</target>
+      </trans-unit>
       <trans-unit id="9d6e11861d38b50decfcf4cdfb33e4393cde2098" resname="New factor">
         <source>New factor</source>
         <target>Nouveau facteur</target>
       </trans-unit>
+      <trans-unit id="c89269b723af4bb8b46d54b733f5d547a28c61af" resname="New policy">
+        <source>New policy</source>
+        <target>Nouvelle politique</target>
+      </trans-unit>
       <trans-unit id="816c52fd2bdd94a63cd0944823a6c0aa9384c103" resname="No">
         <source>No</source>
         <target>Non</target>
+      </trans-unit>
+      <trans-unit id="40fe7a2732f482c4fb207b73a0b458e783c17d1e" resname="No draft. To change this policy, make a new draft from one of its versions.">
+        <source>No draft. To change this policy, make a new draft from one of its versions.</source>
+        <target>Aucun brouillon. Pour changer cette politique, créez un nouveau brouillon à partir de l’une de ses versions.</target>
       </trans-unit>
       <trans-unit id="f184d5debdfec1b35042fdd19b3a54f9c59d923c" resname="No factor yet. TWIZA names its own: create the first one.">
         <source>No factor yet. TWIZA names its own: create the first one.</source>
@@ -285,6 +541,10 @@
         <source>Not recording</source>
         <target>Enregistrement arrêté</target>
       </trans-unit>
+      <trans-unit id="eb480f0fc7f35c4a47a71b4e0ed9732522e91711" resname="Note for this version">
+        <source>Note for this version</source>
+        <target>Note pour cette version</target>
+      </trans-unit>
       <trans-unit id="b7baa1d40c4ea29afc9098732bffee2a861a6c44" resname="Number">
         <source>Number</source>
         <target>Nombre</target>
@@ -304,6 +564,14 @@
       <trans-unit id="bc565972b56cdb5047221b02cb7961eb2ea886c1" resname="Observed opportunities: %count%">
         <source>Observed opportunities: %count%</source>
         <target>Opportunités observées : %count%</target>
+      </trans-unit>
+      <trans-unit id="1e0ac97321d13d2910a8a8999e99967c0bf3dfd8" resname="Of a category">
+        <source>Of a category</source>
+        <target>D’une catégorie</target>
+      </trans-unit>
+      <trans-unit id="a1251e491c241cb8f15aec663b41d40b89dcaa9e" resname="Of a product">
+        <source>Of a product</source>
+        <target>D’un produit</target>
       </trans-unit>
       <trans-unit id="e3de5ab0ca4c69dbf00e86d2558843e8d806bb49" resname="Off">
         <source>Off</source>
@@ -341,6 +609,10 @@
         <source>Order</source>
         <target>Commande</target>
       </trans-unit>
+      <trans-unit id="cded093321ddaa4c0eaf56ef36f84dd53a9527be" resname="Orders">
+        <source>Orders</source>
+        <target>Commandes</target>
+      </trans-unit>
       <trans-unit id="31b5d4505288eca8da3928da27f5326ceb75b9cf" resname="Orders per eligible opportunity">
         <source>Orders per eligible opportunity</source>
         <target>Commandes par opportunité éligible</target>
@@ -353,6 +625,10 @@
         <source>Partner</source>
         <target>Partenaire</target>
       </trans-unit>
+      <trans-unit id="2b58c89d1ac3b5f51551d4312bb76735a7d11ce8" resname="Partner number">
+        <source>Partner number</source>
+        <target>Numéro du partenaire</target>
+      </trans-unit>
       <trans-unit id="adec1a33cc15f3b17c3b9fcb7335f7ebd5709cea" resname="Partners with a value">
         <source>Partners with a value</source>
         <target>Partenaires ayant une valeur</target>
@@ -361,17 +637,45 @@
         <source>Partners: %count%</source>
         <target>Partenaires : %count%</target>
       </trans-unit>
+      <trans-unit id="42f320469202a50e338a1b81aa5ec8c0b50f6e1c" resname="Performance — with a warning">
+        <source>Performance — with a warning</source>
+        <target>Performance — avec un avertissement</target>
+      </trans-unit>
+      <trans-unit id="6400ca71ff1956488efff0389d125431e76e5851" resname="Policy created, with a first draft to edit.">
+        <source>Policy created, with a first draft to edit.</source>
+        <target>Politique créée, avec un premier brouillon à modifier.</target>
+      </trans-unit>
       <trans-unit id="25ab78d4d5cddbfcf05f339b8d46db039b4c4098" resname="Policy in force:">
         <source>Policy in force:</source>
         <target>Politique en vigueur :</target>
+      </trans-unit>
+      <trans-unit id="886cbff9d9df761ec642945e519631a23ed173a2" resname="Priority">
+        <source>Priority</source>
+        <target>Priorité</target>
       </trans-unit>
       <trans-unit id="dd3b86d1ef21b9fb2e1edc30f524e7afb491b1ad" resname="Product">
         <source>Product</source>
         <target>Produit</target>
       </trans-unit>
+      <trans-unit id="c1c35f4521f3849e68cdf46524d5201ff1cb6320" resname="Product number">
+        <source>Product number</source>
+        <target>Numéro du produit</target>
+      </trans-unit>
+      <trans-unit id="483bf2075c12023a5e849d12a42027be89c5e94b" resname="Published">
+        <source>Published</source>
+        <target>Publiée</target>
+      </trans-unit>
       <trans-unit id="1e5ff9e500c20c682a037a3a5ced18064af0eb10" resname="Qty">
         <source>Qty</source>
         <target>Qté</target>
+      </trans-unit>
+      <trans-unit id="d167e90a356b2d3ee2189b5f1481bfa44390b82d" resname="Quota (target shares)">
+        <source>Quota (target shares)</source>
+        <target>Quota (parts visées)</target>
+      </trans-unit>
+      <trans-unit id="dffda18f4bffd76b6a9331c9061c10519484b110" resname="Rank: keeps the best on one criterion">
+        <source>Rank: keeps the best on one criterion</source>
+        <target>Classement : garde les meilleurs sur un critère</target>
       </trans-unit>
       <trans-unit id="05742f44b96a7fbc82b0a316bdfa69543e0029bb" resname="Rate of faults blamed on the seller">
         <source>Rate of faults blamed on the seller</source>
@@ -389,13 +693,41 @@
         <source>Reliability in carrying out orders</source>
         <target>Fiabilité dans l’exécution des commandes</target>
       </trans-unit>
+      <trans-unit id="e963907dac5cd5c017869b4c96c18021c9bd058b" resname="Remove">
+        <source>Remove</source>
+        <target>Retirer</target>
+      </trans-unit>
+      <trans-unit id="ee60d5b7f4c048f3caf3c42412e2e2ba4abf83b6" resname="Remove step %n%">
+        <source>Remove step %n%</source>
+        <target>Retirer l’étape %n%</target>
+      </trans-unit>
+      <trans-unit id="37d1213e53ce4a23e245fef9c9481e57d4bf2890" resname="Retired">
+        <source>Retired</source>
+        <target>Retirée</target>
+      </trans-unit>
+      <trans-unit id="3add0fb5e1ec59b7394f7d8ffbcda62211e345d5" resname="Save the draft">
+        <source>Save the draft</source>
+        <target>Enregistrer le brouillon</target>
+      </trans-unit>
       <trans-unit id="6a6d7e155253ea50b15462de164216d96c787bb8" resname="Save the factor">
         <source>Save the factor</source>
         <target>Enregistrer le facteur</target>
       </trans-unit>
+      <trans-unit id="e2ebc8894b9017a9e6c202d4982abcf18ce42c31" resname="Save the names">
+        <source>Save the names</source>
+        <target>Enregistrer les noms</target>
+      </trans-unit>
       <trans-unit id="5f1dedbfb2ae6ccfa255ed8901c0171167c40311" resname="Save the values">
         <source>Save the values</source>
         <target>Enregistrer les valeurs</target>
+      </trans-unit>
+      <trans-unit id="431b235cf1e29280246864c6527d413b7b0a7e61" resname="Save this text as the draft">
+        <source>Save this text as the draft</source>
+        <target>Enregistrer ce texte comme brouillon</target>
+      </trans-unit>
+      <trans-unit id="2fd101f0e24751b28f38c766124ed7ea31c43c1c" resname="Score: weights or a formula">
+        <source>Score: weights or a formula</source>
+        <target>Score : pondérations ou formule</target>
       </trans-unit>
       <trans-unit id="56564dcb2a15c30e0817c3d6c0d124827af84d9a" resname="Seen">
         <source>Seen</source>
@@ -413,6 +745,10 @@
         <source>Shadow replay</source>
         <target>Rejeu dans l’ombre</target>
       </trans-unit>
+      <trans-unit id="a99498ff46f60e0a5c9e924e5e8fbf68e2551a24" resname="Share (%)">
+        <source>Share (%)</source>
+        <target>Part (%)</target>
+      </trans-unit>
       <trans-unit id="8ac3ff3b209214ab200f9016b19d2b5e34be8f41" resname="Shortfall against the expected share">
         <source>Shortfall against the expected share</source>
         <target>Retard sur la part attendue</target>
@@ -429,6 +765,10 @@
         <source>Stage</source>
         <target>Étape</target>
       </trans-unit>
+      <trans-unit id="62a53f0baa7a1aeba8773607fcb96ff01c5dac26" resname="Start from">
+        <source>Start from</source>
+        <target>Partir de</target>
+      </trans-unit>
       <trans-unit id="a72502067518684f9deeec70cf119fd26326cd33" resname="State">
         <source>State</source>
         <target>État</target>
@@ -436,6 +776,14 @@
       <trans-unit id="dc416e1088e4bf094dfc9abe0210e0288f5a169e" resname="Step">
         <source>Step</source>
         <target>Étape</target>
+      </trans-unit>
+      <trans-unit id="d4cb889a868cdda68ea05854815f7ace61f4d959" resname="Step %n%">
+        <source>Step %n%</source>
+        <target>Étape %n%</target>
+      </trans-unit>
+      <trans-unit id="6ec5b27f436e067a80631e481332bfe05798c12d" resname="Step %n%: %text%">
+        <source>Step %n%: %text%</source>
+        <target>Étape %n% : %text%</target>
       </trans-unit>
       <trans-unit id="1505b321b666d88e67e1eaba9896ce7f0b19bdca" resname="Still level: the partner chosen least recently, then a fixed draw that gives the same answer every time.">
         <source>Still level: the partner chosen least recently, then a fixed draw that gives the same answer every time.</source>
@@ -449,6 +797,18 @@
         <source>TWIZA Allocation</source>
         <target>TWIZA Répartition</target>
       </trans-unit>
+      <trans-unit id="3663d5e0511c8a8b5573aadb6a6d8aa9a252f88f" resname="TWIZA factors">
+        <source>TWIZA factors</source>
+        <target>Facteurs TWIZA</target>
+      </trans-unit>
+      <trans-unit id="208c77117404596fd2df6fb18fd606ad4b52ae28" resname="The active version, step by step">
+        <source>The active version, step by step</source>
+        <target>La version active, étape par étape</target>
+      </trans-unit>
+      <trans-unit id="b9f74de72a96018446a44978bedd3b1b0e78ab57" resname="The code is invalid: 2 to 63 lower-case letters, digits and dashes, starting with a letter.">
+        <source>The code is invalid: 2 to 63 lower-case letters, digits and dashes, starting with a letter.</source>
+        <target>Le code n’est pas valide : 2 à 63 lettres minuscules, chiffres et tirets, en commençant par une lettre.</target>
+      </trans-unit>
       <trans-unit id="5e049deeef55f7e78afc0915c35f1029602acd0f" resname="The code is invalid: 2 to 63 lower-case letters, digits and underscores, starting with a letter.">
         <source>The code is invalid: 2 to 63 lower-case letters, digits and underscores, starting with a letter.</source>
         <target>Le code n’est pas valide : 2 à 63 lettres minuscules, chiffres et tirets bas, en commençant par une lettre.</target>
@@ -457,6 +817,10 @@
         <source>The criteria are the solidarity policy the owner approved. They apply in order: each step keeps the best placed partners and hands them to the next. No score is added up, so the reason a partner was not chosen can always be told. This screen shows them; it changes nothing. Changing a criterion is a new version of the policy, decided by the owner.</source>
         <target>Les critères sont la politique solidaire approuvée par le propriétaire. Ils s’appliquent dans l’ordre : chaque étape garde les partenaires les mieux placés et les passe à la suivante. Aucun score n’est additionné, si bien qu’on peut toujours dire pourquoi un partenaire n’a pas été choisi. Cet écran les montre ; il ne change rien. Changer un critère, c’est une nouvelle version de la politique, décidée par le propriétaire.</target>
       </trans-unit>
+      <trans-unit id="a0bb0178c39d072b55c7ba930e59ec4e452cfa6c" resname="The criteria of the fairness policy">
+        <source>The criteria of the fairness policy</source>
+        <target>Les critères de la politique d’équité</target>
+      </trans-unit>
       <trans-unit id="09a558aa395ce9f57cdd1b2390fd50df06930f1f" resname="The criteria only change who is chosen where several eligible partners compete.">
         <source>The criteria only change who is chosen where several eligible partners compete.</source>
         <target>Les critères ne changent le choix que là où plusieurs partenaires éligibles sont en concurrence.</target>
@@ -464,6 +828,18 @@
       <trans-unit id="0c978fae56667cda0bc5925b6875d23daa7a0a1d" resname="The criteria, in the order they apply">
         <source>The criteria, in the order they apply</source>
         <target>Les critères, dans l’ordre où ils s’appliquent</target>
+      </trans-unit>
+      <trans-unit id="dc15fa92f64283c7b89121f7ae808d6ee14df516" resname="The criterion is unknown.">
+        <source>The criterion is unknown.</source>
+        <target>Le critère est inconnu.</target>
+      </trans-unit>
+      <trans-unit id="cfb45c938b04e3464d6a9bb7b3387c70227384be" resname="The default policy always applies to every order: its scope does not change.">
+        <source>The default policy always applies to every order: its scope does not change.</source>
+        <target>La politique par défaut s’applique toujours à toutes les commandes : son champ ne change pas.</target>
+      </trans-unit>
+      <trans-unit id="95c885c2eb9e048b120f134acf62da9b177acadc" resname="The default policy applies to every order that no other active policy covers.">
+        <source>The default policy applies to every order that no other active policy covers.</source>
+        <target>La politique par défaut s’applique à toute commande qu’aucune autre politique active ne couvre.</target>
       </trans-unit>
       <trans-unit id="344844d49808e10d16c9a26e129b4f8123e0bb78" resname="The default value is above the maximum.">
         <source>The default value is above the maximum.</source>
@@ -481,6 +857,14 @@
         <source>The default value must be yes or no.</source>
         <target>La valeur par défaut doit être oui ou non.</target>
       </trans-unit>
+      <trans-unit id="1445176dec47b1cd87e11b39e0e218e0abda667d" resname="The definition is written in a shape this version does not know.">
+        <source>The definition is written in a shape this version does not know.</source>
+        <target>La définition est écrite dans une forme que cette version ne connaît pas.</target>
+      </trans-unit>
+      <trans-unit id="2c59c6af1a8c64e4c7ffad42dfb9eead245eeb9d" resname="The draft as text (JSON), for those who prefer it">
+        <source>The draft as text (JSON), for those who prefer it</source>
+        <target>Le brouillon en texte (JSON), pour qui le préfère</target>
+      </trans-unit>
       <trans-unit id="38945715a27e0aa440c2520d994f17c61cc3d2b6" resname="The factors">
         <source>The factors</source>
         <target>Les facteurs</target>
@@ -489,9 +873,21 @@
         <source>The fair allocator: which partners could have served each real order, the frozen solidarity policy replayed in the shadow, and the operational allocator, off until the owner opens it.</source>
         <target>Le répartiteur équitable : quels partenaires auraient pu servir chaque vraie commande, la politique solidaire figée rejouée dans l’ombre, et le répartiteur opérationnel, éteint tant que le propriétaire ne l’ouvre pas.</target>
       </trans-unit>
+      <trans-unit id="d702f6cb69043aa37b9dc7c0b16650ff2ebf261b" resname="The first step must be the eligibility condition: an ineligible partner is never chosen.">
+        <source>The first step must be the eligibility condition: an ineligible partner is never chosen.</source>
+        <target>La première étape doit être la condition d’éligibilité : un partenaire non éligible n’est jamais choisi.</target>
+      </trans-unit>
       <trans-unit id="be463c460c12fe4be58acb35893c2183511b7cdb" resname="The five settings">
         <source>The five settings</source>
         <target>Les cinq réglages</target>
+      </trans-unit>
+      <trans-unit id="a47033d7ca3e1ecb3ae4c3241a7555fabd2c80ce" resname="The formula cannot be read: %detail%.">
+        <source>The formula cannot be read: %detail%.</source>
+        <target>La formule ne peut pas être lue : %detail%.</target>
+      </trans-unit>
+      <trans-unit id="05160cc0fefe649bc4c940f230899efc57e8766d" resname="The formula is empty.">
+        <source>The formula is empty.</source>
+        <target>La formule est vide.</target>
       </trans-unit>
       <trans-unit id="98a6704f8b9db6b8c996fe2c70eba7dc45b50df7" resname="The main rule: the partner most behind its fair share comes first — the orders it should have had, given the opportunities it was eligible for, minus those it had.">
         <source>The main rule: the partner most behind its fair share comes first — the orders it should have had, given the opportunities it was eligible for, minus those it had.</source>
@@ -529,9 +925,29 @@
         <source>The partner with the most capacity beyond the quantity asked comes first.</source>
         <target>Le partenaire qui a le plus de capacité au-delà de la quantité demandée passe devant.</target>
       </trans-unit>
+      <trans-unit id="09d02af739d1851714dc760da49721489a707797" resname="The period ends before it begins.">
+        <source>The period ends before it begins.</source>
+        <target>La période se termine avant de commencer.</target>
+      </trans-unit>
+      <trans-unit id="59c603a31b38f9e035013d37c2e9f5e8ad6fa9d7" resname="The policies">
+        <source>The policies</source>
+        <target>Les politiques</target>
+      </trans-unit>
       <trans-unit id="34ab8bdb682bf253c7bec3e987430a4e64099e1d" resname="The policy running now is not the approved one: the operational allocator refuses to allocate until they match again.">
         <source>The policy running now is not the approved one: the operational allocator refuses to allocate until they match again.</source>
         <target>La politique qui tourne n’est pas celle qui a été approuvée : le répartiteur opérationnel refuse de répartir tant qu’elles ne concordent pas.</target>
+      </trans-unit>
+      <trans-unit id="9ecea4e5dd59d4a769e6f84f319cebed6b47c82c" resname="The quota shares add up to more than 100%.">
+        <source>The quota shares add up to more than 100%.</source>
+        <target>Les parts du quota dépassent 100 % au total.</target>
+      </trans-unit>
+      <trans-unit id="5a9f4e34c31c3476b2575632b4a3d2072d84efc6" resname="The share of orders each partner should receive, in percent. A partner below its target comes first.">
+        <source>The share of orders each partner should receive, in percent. A partner below its target comes first.</source>
+        <target>La part des commandes que chaque partenaire devrait recevoir, en pourcentage. Un partenaire sous sa cible passe devant.</target>
+      </trans-unit>
+      <trans-unit id="6ce7e18c5b879060a484d4056428b308aa795184" resname="The text is not valid JSON: nothing was saved.">
+        <source>The text is not valid JSON: nothing was saved.</source>
+        <target>Le texte n’est pas un JSON valide : rien n’a été enregistré.</target>
       </trans-unit>
       <trans-unit id="e71ae01782974259472955cf6b03443090461d46" resname="This action requires a POST request.">
         <source>This action requires a POST request.</source>
@@ -541,9 +957,53 @@
         <source>This code is already used by another factor.</source>
         <target>Ce code est déjà utilisé par un autre facteur.</target>
       </trans-unit>
+      <trans-unit id="85926b6e9c0e55d8e94927d1217fc18619019e08" resname="This code is already used by another policy.">
+        <source>This code is already used by another policy.</source>
+        <target>Ce code est déjà utilisé par une autre politique.</target>
+      </trans-unit>
+      <trans-unit id="a97b36435195f8dcf47e6a63d4f2a1e48b2e4382" resname="This criterion cannot be used in this kind of step.">
+        <source>This criterion cannot be used in this kind of step.</source>
+        <target>Ce critère ne peut pas être utilisé dans ce type d’étape.</target>
+      </trans-unit>
+      <trans-unit id="993efaa7930021db1d778acce2a262721c7d7104" resname="This draft cannot be published yet:">
+        <source>This draft cannot be published yet:</source>
+        <target>Ce brouillon ne peut pas encore être publié :</target>
+      </trans-unit>
+      <trans-unit id="931603926f084a289c955abe61a4dca5b27aef83" resname="This draft is complete. Its identity would be:">
+        <source>This draft is complete. Its identity would be:</source>
+        <target>Ce brouillon est complet. Son identité serait :</target>
+      </trans-unit>
       <trans-unit id="5f6ef04d25d0c82ac428a8796bf0eeaa1f4932fd" resname="This factor does not exist.">
         <source>This factor does not exist.</source>
         <target>Ce facteur n’existe pas.</target>
+      </trans-unit>
+      <trans-unit id="4cd57fb9e5b0feb4db02a28ead0a946391ce9c67" resname="This policy already has a draft: edit it, or delete it first.">
+        <source>This policy already has a draft: edit it, or delete it first.</source>
+        <target>Cette politique a déjà un brouillon : modifiez-le, ou supprimez-le d’abord.</target>
+      </trans-unit>
+      <trans-unit id="3b05ade1d0204a8d17d3814eb750bdcf890339b9" resname="This policy does not exist.">
+        <source>This policy does not exist.</source>
+        <target>Cette politique n’existe pas.</target>
+      </trans-unit>
+      <trans-unit id="321ad9c9f6febadc1ca7f8534b744bfe8c2c611b" resname="This policy has no draft to edit.">
+        <source>This policy has no draft to edit.</source>
+        <target>Cette politique n’a pas de brouillon à modifier.</target>
+      </trans-unit>
+      <trans-unit id="ecd1e323ec3bfa074d253c7ae6d4a7283e14516e" resname="This policy is active: where it applies is the owner’s to change, when activating.">
+        <source>This policy is active: where it applies is the owner’s to change, when activating.</source>
+        <target>Cette politique est active : où elle s’applique, c’est au propriétaire de le changer, à l’activation.</target>
+      </trans-unit>
+      <trans-unit id="31d42d57997072dee9fa688379d1bc80739bbce5" resname="This product does not exist.">
+        <source>This product does not exist.</source>
+        <target>Ce produit n’existe pas.</target>
+      </trans-unit>
+      <trans-unit id="a7900216864cc36a986e41c090944f3d147d381c" resname="This step is not readable.">
+        <source>This step is not readable.</source>
+        <target>Cette étape n’est pas lisible.</target>
+      </trans-unit>
+      <trans-unit id="bbce1092b760886ca658f2995045b94658e45cb8" resname="This version does not exist.">
+        <source>This version does not exist.</source>
+        <target>Cette version n’existe pas.</target>
       </trans-unit>
       <trans-unit id="f6f9985835037a18828910eb141c0070c7a1b914" resname="Threshold (eligible opportunities): %count%">
         <source>Threshold (eligible opportunities): %count%</source>
@@ -552,6 +1012,10 @@
       <trans-unit id="ecb400ca0a6bb7ff4e60bbbd0105c25ab4ce6914" resname="Tie break">
         <source>Tie break</source>
         <target>Départage</target>
+      </trans-unit>
+      <trans-unit id="ae79ea1e9c6391a9ed83a2e18a031b835feec0c9" resname="To">
+        <source>To</source>
+        <target>Au</target>
       </trans-unit>
       <trans-unit id="bd1dbeb201a0263deb4abc7a59ad255c3791c7a5" resname="Trial scope">
         <source>Trial scope</source>
@@ -585,9 +1049,33 @@
         <source>Values saved.</source>
         <target>Valeurs enregistrées.</target>
       </trans-unit>
+      <trans-unit id="2da600bf9404843107a9531694f654e5662959e0" resname="Version">
+        <source>Version</source>
+        <target>Version</target>
+      </trans-unit>
+      <trans-unit id="a239107ef28f6efe13d8ea83e502da9aa8c43fbb" resname="Versions">
+        <source>Versions</source>
+        <target>Versions</target>
+      </trans-unit>
+      <trans-unit id="7ac13892ec5c54e1d74c8c99301f12905292c860" resname="Warning: this policy judges partners by their performance.">
+        <source>Warning: this policy judges partners by their performance.</source>
+        <target>Attention : cette politique juge les partenaires sur leurs performances.</target>
+      </trans-unit>
+      <trans-unit id="69c0b81540bd6771fbae52b1e5922cfd40155633" resname="Weight">
+        <source>Weight</source>
+        <target>Pondération</target>
+      </trans-unit>
+      <trans-unit id="c4f103df2a6e39414ee0d1e52d7fd716157ea60b" resname="Weights">
+        <source>Weights</source>
+        <target>Pondérations</target>
+      </trans-unit>
       <trans-unit id="ca032b5844df22ede2117e0697547ac14af77ed3" resname="What it does">
         <source>What it does</source>
         <target>Ce qu’il fait</target>
+      </trans-unit>
+      <trans-unit id="9d49f2ceba527eb5f93d71531b61ac9201139c35" resname="What it is for">
+        <source>What it is for</source>
+        <target>À quoi elle sert</target>
       </trans-unit>
       <trans-unit id="57e2a7ce058d2d59e7b977fd8b44ce2d3848090a" resname="What it means">
         <source>What it means</source>
@@ -604,6 +1092,22 @@
       <trans-unit id="29c2af8496d6a1023f7d96c47e8c9c8c77cf222b" resname="When partners are almost level on fairness, a holder of a preferring badge comes first. It never overturns a clear gap.">
         <source>When partners are almost level on fairness, a holder of a preferring badge comes first. It never overturns a clear gap.</source>
         <target>Quand des partenaires sont presque à égalité sur l’équité, le détenteur d’un badge préférentiel passe devant. Cela ne renverse jamais un écart net.</target>
+      </trans-unit>
+      <trans-unit id="f875dcf4ee91784cbf63e1303a265fbe1050217b" resname="Where an active policy applies is the owner’s to change (when activating).">
+        <source>Where an active policy applies is the owner’s to change (when activating).</source>
+        <target>Où s’applique une politique active, c’est au propriétaire de le changer (à l’activation).</target>
+      </trans-unit>
+      <trans-unit id="f32914e5a40e3ed0f885c094878663afc6e5a5f8" resname="Where it applies">
+        <source>Where it applies</source>
+        <target>Où elle s’applique</target>
+      </trans-unit>
+      <trans-unit id="dac220998851d047f613116a4ce4ba63727097c7" resname="Where it applies was updated.">
+        <source>Where it applies was updated.</source>
+        <target>Le champ d’application a été mis à jour.</target>
+      </trans-unit>
+      <trans-unit id="b962d8b119328af2de3692223eabfb2c9df247bb" resname="Where several active policies cover an order, the highest priority applies; the default policy covers the rest.">
+        <source>Where several active policies cover an order, the highest priority applies; the default policy covers the rest.</source>
+        <target>Quand plusieurs politiques actives couvrent une commande, la plus haute priorité s’applique ; la politique par défaut couvre le reste.</target>
       </trans-unit>
       <trans-unit id="f2587084f95493afc87c9cd75085b687e2c99fbc" resname="Where the criteria make a difference">
         <source>Where the criteria make a difference</source>
@@ -625,6 +1129,10 @@
         <source>Write a number. Leave a field empty for a partner that takes the default value.</source>
         <target>Écrivez un nombre. Laissez le champ vide pour un partenaire qui prend la valeur par défaut.</target>
       </trans-unit>
+      <trans-unit id="d92853b354e9df3131962e47cb428c88a6db0922" resname="Written as">
+        <source>Written as</source>
+        <target>Écrit sous forme de</target>
+      </trans-unit>
       <trans-unit id="5397e0583f14f6c88de06b1ef28f460a1fb5b0ae" resname="Yes">
         <source>Yes</source>
         <target>Oui</target>
@@ -644,6 +1152,46 @@
       <trans-unit id="f7db228ba7419ec8277f9a90fae267e547b2c1cd" resname="compared in the shadow only">
         <source>compared in the shadow only</source>
         <target>comparé dans l’ombre seulement</target>
+      </trans-unit>
+      <trans-unit id="7b3dde9623bdd5e5a2da156446fed97db67564b4" resname="it is too long">
+        <source>it is too long</source>
+        <target>elle est trop longue</target>
+      </trans-unit>
+      <trans-unit id="4e084a41c56ec5b87bcb0c697159e150cf82c77a" resname="it nests too many brackets">
+        <source>it nests too many brackets</source>
+        <target>elle imbrique trop de parenthèses</target>
+      </trans-unit>
+      <trans-unit id="8045b3e73b5d813a12c426308a6c341d697fc25e" resname="it stops too early">
+        <source>it stops too early</source>
+        <target>elle s’arrête trop tôt</target>
+      </trans-unit>
+      <trans-unit id="b637af313ceb2771077e7cd48cf07e0ee56707e2" resname="the character « %x% » is not allowed">
+        <source>the character « %x% » is not allowed</source>
+        <target>le caractère « %x% » n’est pas permis</target>
+      </trans-unit>
+      <trans-unit id="de4af1878754d1dfa6c6370eeb38da6ab360088f" resname="« %x% » has the wrong number of values">
+        <source>« %x% » has the wrong number of values</source>
+        <target>« %x% » n’a pas le bon nombre de valeurs</target>
+      </trans-unit>
+      <trans-unit id="0caee8d60d2227fb2c91126198ab24aee0c50a6f" resname="« %x% » is missing">
+        <source>« %x% » is missing</source>
+        <target>« %x% » manque</target>
+      </trans-unit>
+      <trans-unit id="ac09603dd64f310fc9c22f369419f3da38121fb7" resname="« %x% » is not a criterion">
+        <source>« %x% » is not a criterion</source>
+        <target>« %x% » n’est pas un critère</target>
+      </trans-unit>
+      <trans-unit id="329482e73768e6e37c23f94fe9bced02ede9ea80" resname="« %x% » is not a function">
+        <source>« %x% » is not a function</source>
+        <target>« %x% » n’est pas une fonction</target>
+      </trans-unit>
+      <trans-unit id="0b0a44344ef1c8cca0728e15587bbdeca2d41065" resname="« %x% » is not expected here">
+        <source>« %x% » is not expected here</source>
+        <target>« %x% » n’est pas attendu ici</target>
+      </trans-unit>
+      <trans-unit id="85b8c4d2b78554a99d1bb7f13d80093304b1ae14" resname="« %x% » needs brackets">
+        <source>« %x% » needs brackets</source>
+        <target>« %x% » a besoin de parenthèses</target>
       </trans-unit>
     </body>
   </file>
