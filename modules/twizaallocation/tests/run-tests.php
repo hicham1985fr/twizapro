@@ -4910,4 +4910,98 @@ $r->test('1121. Trying a policy on the observed demands — read only, the alloc
     $r->assert(strpos($tpl, "there is nothing to compare") !== false, 'and does not call « the same » what could not be compared');
 });
 
+$r->test('1122. The owner publishes, activates and rolls back; the allocator runs what is in force, held to its identity (ADR-344 step 6, owner 2026-10-20)', function (TestRunner $r) {
+    $O = \Twiza\Allocation\Application\Allocation\OwnerRule::class;
+    $R = \Twiza\Allocation\Domain\Policy\Builder\PolicyResolver::class;
+    $A = \Twiza\Allocation\Application\Allocation\ActivePolicySource::class;
+    $Def = \Twiza\Allocation\Domain\Policy\Builder\PolicyDefinition::class;
+
+    /* ── 1. WHO THE OWNER IS ── */
+    $r->assert($O::isOwnerProfile($O::adminProfile(), true), 'an active SuperAdmin account is an owner (owner, 2026-10-20)');
+    $r->assert(!$O::isOwnerProfile($O::adminProfile(), false), 'an inactive one is not');
+    $r->assert(!$O::isOwnerProfile($O::adminProfile() + 1, true), 'nor any other profile');
+    $r->assert(!$O::isOwner(null), 'nor nobody');
+    $r->assertSame(1, $O::adminProfile(), 'PrestaShop\'s administrator profile');
+
+    /* ── 2. WHICH VERSION APPLIES ── */
+    $when = '2027-03-01 10:00:00';
+    $def = ['id_ts_allocation_policy' => 1, 'is_default' => 1, 'id_ts_allocation_policy_activation' => 1, 'id_ts_allocation_policy_version' => 1];
+    $a = ['id_ts_allocation_policy' => 2, 'is_default' => 0, 'id_ts_allocation_policy_activation' => 5, 'id_ts_allocation_policy_version' => 20];
+    $b = ['id_ts_allocation_policy' => 3, 'is_default' => 0, 'id_ts_allocation_policy_activation' => 6, 'id_ts_allocation_policy_version' => 30];
+    $cat = static function (int $id, int $prio, array $extra = []): array { return ['scope_type' => 'category', 'id_target' => $id, 'priority' => $prio, 'active' => 1] + $extra; };
+    $v = static function ($row): ?int { return $row === null ? null : (int) $row['id_ts_allocation_policy_version']; };
+    $r->assertSame(1, $v($R::choose([$def, $a], [2 => [$cat(40, 10)]], 7, [2], $when)), 'nothing covers it: the default');
+    $r->assertSame(20, $v($R::choose([$def, $a], [2 => [$cat(40, 10)]], 7, [2, 40], $when)), 'a covering scope wins over the default');
+    $r->assertSame(1, $v($R::choose([$def, $a], [], 7, [40], $when)), 'a policy without a scope covers nothing');
+    $r->assertSame(30, $v($R::choose([$def, $a, $b], [2 => [$cat(40, 10)], 3 => [$cat(40, 20)]], 7, [40], $when)), 'the higher priority wins');
+    $r->assertSame(30, $v($R::choose([$a, $def, $b], [2 => [$cat(40, 10)], 3 => [$cat(40, 10)]], 7, [40], $when)), 'on equal priority, the later activation');
+    $r->assertSame(30, $v($R::choose([$b, $a, $def], [2 => [$cat(40, 10)], 3 => [$cat(40, 10)]], 7, [40], $when)), 'whatever the order of the rows');
+    $r->assertSame(1, $v($R::choose([$def, $a], [2 => [$cat(40, 10, ['date_to' => '2027-02-01 00:00:00'])]], 7, [40], $when)), 'a period over: the default again');
+    $r->assertSame(null, $v($R::choose([$a], [2 => [$cat(40, 10)]], 7, [2], $when)), 'no default in force and nothing covers it: nothing');
+    $res = strip_php_comments((string) file_get_contents(twiza_allocation_dir() . '/src/Domain/Policy/Builder/PolicyResolver.php'));
+    $r->assert(strpos($res, 'ScopeMatch::covers(') !== false && strpos($res, 'Db') === false, 'pure, and through the same ScopeMatch as the replay');
+
+    /* ── 3. WHAT RUNS, AND THE IDENTITY IT IS HELD TO ── */
+    $F = new \Twiza\Allocation\Infrastructure\Persistence\FactorRepository(new \InMemoryDb());
+    $none = $A::build(null, $F);
+    $r->assertSame([null, $A::NO_POLICY], [$none['policy'], $none['refusal']], 'nothing in force: a refusal, never a fallback');
+    $v1 = \Twiza\Allocation\Domain\Policy\Builder\V1Definition::from();
+    $legacy = ['id_ts_allocation_policy_version' => 1, 'identity' => $v1->identity(), 'definition' => $v1->toJson(),
+        'legacy_identity' => \Twiza\Allocation\Application\Allocation\OperationalAllocationService::APPROVED_POLICY_IDENTITY];
+    $run = $A::build($legacy, $F);
+    $r->assert($run['policy'] instanceof \Twiza\Allocation\Domain\Policy\V1\SolidarityV1Policy, 'SOLIDARITY_V1 runs as the frozen code, not through the engine');
+    $r->assertSame([$run['policy']->identity(), ''], [$run['expected'], $run['refusal']], 'held to the identity the owner froze, which it has');
+    $r->assertSame($A::DRIFTED, $A::build(['identity' => str_repeat('0', 64)] + $legacy, $F)['refusal'], 'a legacy version whose definition moved is refused');
+    $starter = $Def::fromArray(\Twiza\Allocation\Application\Allocation\PolicyForm::starter());
+    $composed = ['id_ts_allocation_policy_version' => 9, 'identity' => $starter->identity(), 'definition' => $starter->toJson(), 'legacy_identity' => null];
+    $run = $A::build($composed, $F);
+    $r->assert($run['policy'] instanceof \Twiza\Allocation\Application\Allocation\FactorAwarePolicy, 'any other version runs through the engine, reading the factors');
+    $r->assertSame([$starter->identity(), $starter->identity(), ''], [$run['policy']->identity(), $run['expected'], $run['refusal']],
+        'held to the identity fixed when it was published');
+    $r->assertSame($A::DRIFTED, $A::build(['definition' => str_replace('stable_hash', 'least_recently_allocated', $starter->toJson())] + $composed, $F)['refusal'],
+        'a definition changed after publication is refused, never repaired');
+    $r->assertSame($A::DRIFTED, $A::build(['definition' => '{not json'] + $composed, $F)['refusal'], 'and so is an unreadable one');
+    $r->assertSame(\Twiza\Allocation\Domain\Policy\Builder\PolicyEngine::VERSION, $run['policy']->version(), 'its decisions name the engine version');
+
+    /* ── 4. THE OWNER'S ACTS ── */
+    $lc = strip_php_comments((string) file_get_contents(twiza_allocation_dir() . '/src/Infrastructure/Persistence/PolicyLifecycleRepository.php'));
+    $pub = php_method_body($lc, 'publish');
+    $r->assert(strpos($pub, "AND `status` = \\'draft\\'") !== false && strpos($pub, 'PolicyDefinition::errors($data) !== []') !== false,
+        'only a valid draft is published: the status is in the UPDATE\'s own WHERE');
+    $r->assert(strpos($pub, "'identity' => pSQL(\$identity)") !== false && strpos($pub, "'identical_to_version:'") !== false,
+        'its identity is fixed then, and a copy of a published version is refused');
+    $act = php_method_body($lc, 'activate');
+    $r->assert(strpos($act, 'STATUS_PUBLISHED') !== false && strpos($act, "'reason_required'") !== false && strpos($act, "'identity_mismatch'") !== false,
+        'only a published version, with a reason, still matching its identity, is activated');
+    $r->assert(strpos($act, "(int) \$version['id_ts_allocation_policy'] !== \$idPolicy") !== false, 'and only for its own policy');
+    $r->assert(strpos($act, 'SELECT @@in_transaction') !== false && strpos($act, "'ROLLBACK'") !== false,
+        'closing the old and opening the new are one transaction — joining the caller\'s when there is one');
+    $r->assert(strpos(php_method_body($lc, 'deactivate'), "'default_stays_active'") !== false, 'the default policy is never left without a version in force');
+    $r->assertSame(1, substr_count($lc, '->update(PolicyRepository::TABLE_ACTIVATION'), 'an activation is updated in one place only');
+    $r->assert(strpos(php_method_body($lc, 'close'), 'self::OPEN') !== false && strpos($lc, '->delete(') === false,
+        'which closes the open row and nothing else; nothing is ever deleted');
+    $ctl = strip_php_comments((string) file_get_contents(twiza_allocation_dir() . '/controllers/admin/AdminTwizaAllocationPoliciesController.php'));
+    $r->assert(strpos($ctl, 'OwnerRule::isOwner($this->context->employee)') !== false && strpos($ctl, "addLog('twizaallocation: policy ' . \$action . ' refused, not an owner', 2") !== false,
+        'the screen asks OwnerRule, and logs a refusal');
+    $fac = strip_php_comments((string) file_get_contents(twiza_allocation_dir() . '/controllers/admin/AdminTwizaAllocationFactorsController.php'));
+    $r->assert(strpos($fac, "\$this->inForce((string) \$factor['code']) && !OwnerRule::isOwner(\$this->context->employee)") !== false,
+        'a factor read by a policy in force is changed by an owner only (owner, 2026-10-20)');
+    $src = strip_php_comments((string) file_get_contents(twiza_allocation_dir() . '/src/Application/Allocation/ActivePolicySource.php'));
+    $r->assert(strpos(php_method_body($src, 'factorCodesInForce'), '->criteria()') !== false, 'every criterion of a version in force counts, formulas included');
+
+    /* ── 5. THE ALLOCATOR ── */
+    $svc = strip_php_comments((string) file_get_contents(twiza_allocation_dir() . '/src/Application/Allocation/OperationalAllocationService.php'));
+    $r->assert(strpos($svc, '$this->source = $policy === null ? ($source ?: new ActivePolicySource()) : null;') !== false,
+        'no policy handed in: the one in force for each demand');
+    $r->assert(strpos($svc, '$this->source->forOpportunity($opportunity)') !== false && substr_count($svc, '$this->identityRefusal()') === 2,
+        'held to its identity, as the frozen policy always was');
+    $r->assert(strpos($svc, "'policy_version' => \$this->policyVersion()") !== false, 'and each decision records which code decided');
+
+    /* ── 6. SCHEMA ── */
+    $sql = strip_sql_comments((string) file_get_contents(twiza_allocation_dir() . '/sql/install.sql'));
+    $r->assert(strpos($sql, '`deactivation_reason` TEXT NULL') !== false, 'taking a version out of force says why, on a fresh install');
+    $up = (string) file_get_contents(twiza_allocation_dir() . '/upgrade/upgrade-1.4.0.php');
+    $r->assert(strpos($up, "LIKE \\'deactivation_reason\\'") !== false, 'and the upgrade adds it only where absent');
+});
+
 exit($r->summary());
