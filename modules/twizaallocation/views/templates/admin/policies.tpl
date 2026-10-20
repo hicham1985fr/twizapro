@@ -132,11 +132,50 @@
             <button type="submit" name="submitTsPolicyNewDraft" value="1" class="btn btn-default btn-sm">{l s='New draft from this version' d='Modules.Twizaallocation.Admin'}</button>
           </form>
           {/if}
+          {if $ts_owner && $v.status == 'published' && (!$ts_active || $ts_active.id_ts_allocation_policy_version != $v.id_ts_allocation_policy_version)}
+          <form method="post" action="{$ts_form_action|escape:'html':'UTF-8'}&amp;id_ts_allocation_policy={$P.id_ts_allocation_policy|intval}" class="ts-activate-form">
+            <input type="hidden" name="id_version" value="{$v.id_ts_allocation_policy_version|intval}">
+            <label for="ts-areason-{$v.id_ts_allocation_policy_version|intval}">{if $ts_active}{l s='Why put this version back in force?' d='Modules.Twizaallocation.Admin'}{else}{l s='Why put this version in force?' d='Modules.Twizaallocation.Admin'}{/if}</label>
+            <input type="text" class="form-control input-sm" id="ts-areason-{$v.id_ts_allocation_policy_version|intval}" name="reason" maxlength="2000" required>
+            <button type="submit" name="submitTsPolicyActivate" value="1" class="btn btn-primary btn-sm">{if $ts_active}{l s='Activate this version instead' d='Modules.Twizaallocation.Admin'}{else}{l s='Activate this version' d='Modules.Twizaallocation.Admin'}{/if}</button>
+          </form>
+          {/if}
         </td>
       </tr>
       {/foreach}
     </tbody>
   </table>
+
+  {if $ts_owner && $ts_active && !$P.is_default}
+  <form method="post" action="{$ts_form_action|escape:'html':'UTF-8'}&amp;id_ts_allocation_policy={$P.id_ts_allocation_policy|intval}" class="ts-activate-form">
+    <label for="ts-dreason">{l s='Why take this policy out of force?' d='Modules.Twizaallocation.Admin'}</label>
+    <input type="text" class="form-control input-sm" id="ts-dreason" name="reason" maxlength="2000" required>
+    <button type="submit" name="submitTsPolicyDeactivate" value="1" class="btn btn-default btn-sm">{l s='Take it out of force' d='Modules.Twizaallocation.Admin'}</button>
+    <p class="help-block">{l s='The orders it covers go back to the default policy at once.' d='Modules.Twizaallocation.Admin'}</p>
+  </form>
+  {/if}
+  {if !$ts_owner}<p class="help-block">{l s='Publishing, activating and going back to an earlier version are an owner’s acts — a SuperAdmin account.' d='Modules.Twizaallocation.Admin'}</p>{/if}
+
+  {if $ts_history|@count > 0}
+  <h2 class="ts-alloc-sub">{l s='When each version was in force' d='Modules.Twizaallocation.Admin'}</h2>
+  <table class="table">
+    <caption class="sr-only">{l s='When each version was in force' d='Modules.Twizaallocation.Admin'}</caption>
+    <thead><tr>
+      <th scope="col">{l s='Version' d='Modules.Twizaallocation.Admin'}</th>
+      <th scope="col">{l s='In force from' d='Modules.Twizaallocation.Admin'}</th>
+      <th scope="col">{l s='Until' d='Modules.Twizaallocation.Admin'}</th>
+    </tr></thead>
+    <tbody>
+      {foreach from=$ts_history item=h}
+      <tr>
+        <th scope="row">v{$h.version|intval}</th>
+        <td><small>{$h.from|escape:'html':'UTF-8'} — {$h.by|escape:'html':'UTF-8'}</small><br>{$h.reason|escape:'html':'UTF-8'}</td>
+        <td>{if $h.to}<small>{$h.to|escape:'html':'UTF-8'} — {$h.to_by|escape:'html':'UTF-8'}</small><br>{if $h.replaced_by}{l s='Replaced by version %n%.' d='Modules.Twizaallocation.Admin' sprintf=['%n%' => $h.replaced_by]}{else}{$h.to_reason|escape:'html':'UTF-8'}{/if}{else}<span class="badge badge-success">{l s='In force' d='Modules.Twizaallocation.Admin'}</span>{/if}</td>
+      </tr>
+      {/foreach}
+    </tbody>
+  </table>
+  {/if}
 
   {if $ts_active_steps|@count > 0}
   <h2 class="ts-alloc-sub">{l s='The active version, step by step' d='Modules.Twizaallocation.Admin'}</h2>
@@ -153,7 +192,9 @@
   {if $P.is_default}
     <p class="help-block">{l s='The default policy applies to every order that no other active policy covers.' d='Modules.Twizaallocation.Admin'}</p>
   {elseif !$ts_scope_editable}
-    <p class="help-block">{l s='This policy is active: where it applies is the owner’s to change, when activating.' d='Modules.Twizaallocation.Admin'}</p>
+    <p class="help-block">{l s='This policy is active: where it applies can be changed by an owner — a SuperAdmin account — only.' d='Modules.Twizaallocation.Admin'}</p>
+  {elseif $ts_active}
+    <div class="alert alert-warning" role="status">{l s='This policy is in force: a change to where it applies takes effect on the next orders at once.' d='Modules.Twizaallocation.Admin'}</div>
   {else}
     <p class="help-block">{l s='Where several active policies cover an order, the highest priority applies; the default policy covers the rest.' d='Modules.Twizaallocation.Admin'}</p>
   {/if}
@@ -235,6 +276,14 @@
       </div>
     {else}
       <div class="alert alert-success" role="status">{l s='This draft is complete. Its identity would be:' d='Modules.Twizaallocation.Admin'} <code>{$ts_draft_identity|truncate:12:'':true|escape:'html':'UTF-8'}</code></div>
+      {if $ts_owner}
+      <form method="post" action="{$ts_form_action|escape:'html':'UTF-8'}&amp;id_ts_allocation_policy={$P.id_ts_allocation_policy|intval}" class="ts-inline-form">
+        <p class="help-block">{l s='Publishing fixes this version for good. It decides nothing until it is activated. Try it on the observed demands first.' d='Modules.Twizaallocation.Admin'}</p>
+        <button type="submit" name="submitTsPolicyPublish" value="1" class="btn btn-primary">{l s='Publish this version' d='Modules.Twizaallocation.Admin'}</button>
+      </form>
+      {else}
+      <p class="help-block">{l s='Only an owner — a SuperAdmin account — can publish it.' d='Modules.Twizaallocation.Admin'}</p>
+      {/if}
     {/if}
 
     {if $ts_performance_used|@count > 0}
