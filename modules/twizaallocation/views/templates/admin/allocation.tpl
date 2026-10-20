@@ -26,6 +26,13 @@
     {l s='The criteria are the solidarity policy the owner approved. They apply in order: each step keeps the best placed partners and hands them to the next. No score is added up, so the reason a partner was not chosen can always be told. This screen shows them; it changes nothing. Changing a criterion is a new version of the policy, decided by the owner.' d='Modules.Twizaallocation.Admin'}
   </p>
 
+  {if isset($ts_default_is_v1) && !$ts_default_is_v1}
+    <div class="alert alert-warning" role="status">{l s='The default policy no longer runs these criteria: the owner put another of its versions in force.' d='Modules.Twizaallocation.Admin'} <a href="{$ts_policies_url|escape:'html':'UTF-8'}">{l s='See the policies in force' d='Modules.Twizaallocation.Admin'}</a></div>
+  {/if}
+  {if isset($ts_other_policies) && $ts_other_policies|@count > 0}
+    <div class="alert alert-info" role="status">{l s='Other policies are in force for part of the orders: %list%. These criteria apply to the rest.' d='Modules.Twizaallocation.Admin' sprintf=['%list%' => $ts_other_policies_text]} <a href="{$ts_policies_url|escape:'html':'UTF-8'}">{l s='See the policies in force' d='Modules.Twizaallocation.Admin'}</a></div>
+  {/if}
+
   {if !$ts_criteria.policy.matches}
     <div class="alert alert-danger" role="alert">
       {l s='The policy running now is not the approved one: the operational allocator refuses to allocate until they match again.' d='Modules.Twizaallocation.Admin'}

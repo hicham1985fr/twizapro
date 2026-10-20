@@ -48,11 +48,42 @@ class AdminTwizaAllocationController extends ModuleAdminController
         $this->context->smarty->assign([
             'ts_criteria' => $criteria,
             'ts_opportunities' => $this->opportunityPanel(),
-        ]);
+        ] + $this->policiesInForce());
 
         $this->content .= $this->context->smarty->fetch(_PS_MODULE_DIR_ . 'twizaallocation/views/templates/admin/allocation.tpl');
 
         parent::initContent();
+    }
+
+    /**
+     * ADR-344 step 6 — the criteria above are SOLIDARITY_V1's. Say so when
+     * other policies are in force for part of the orders, or when the
+     * default policy no longer runs V1, and point to where they are.
+     *
+     * @return array<string, mixed>
+     */
+    private function policiesInForce(): array
+    {
+        $read = new \Twiza\Allocation\Infrastructure\Persistence\PolicyRepository();
+        $edit = new \Twiza\Allocation\Infrastructure\Persistence\PolicyEditRepository();
+        $idLang = (int) $this->context->language->id;
+        $default = (int) Configuration::get('PS_LANG_DEFAULT');
+        $others = [];
+        $defaultIsV1 = true;
+
+        foreach ($read->tablesExist() ? $read->activeVersions() : [] as $row) {
+            if ((int) $row['is_default'] === 1) {
+                $defaultIsV1 = trim((string) ($row['legacy_identity'] ?? '')) !== '';
+                continue;
+            }
+
+            $policy = (array) $edit->policy((int) $row['id_ts_allocation_policy']);
+            $names = (array) ($policy['names'] ?? []);
+            $others[] = (string) (($names[$idLang] ?? '') !== '' ? $names[$idLang] : ($names[$default] ?? $row['code']));
+        }
+
+        return ['ts_other_policies' => $others, 'ts_other_policies_text' => implode(', ', $others), 'ts_default_is_v1' => $defaultIsV1,
+            'ts_policies_url' => $this->context->link->getAdminLink('AdminTwizaAllocationPolicies')];
     }
 
     /**
