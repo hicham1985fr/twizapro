@@ -39,9 +39,12 @@ use Twiza\Allocation\Infrastructure\Persistence\PolicyRepository;
 
 class TwizaAllocation extends Module
 {
-    public const MODULE_VERSION = '1.1.0';
+    public const MODULE_VERSION = '1.2.0';
 
     public const TAB_CLASS = 'AdminTwizaAllocation';
+
+    /** 1.2.0 (ADR-344 step 3) — TWIZA's own factors, and their values per partner. */
+    public const FACTORS_TAB_CLASS = 'AdminTwizaAllocationFactors';
 
     /** Its screen stands with the other TWIZA settings. */
     public const PARENT_TABS = ['AdminTsParentSetup', 'AdminTwizaSolidarity'];
@@ -51,7 +54,9 @@ class TwizaAllocation extends Module
         /* 1.1.0 (ADR-344) — policies built in the back office, and TWIZA's factors. */
         'ts_allocation_policy', 'ts_allocation_policy_lang', 'ts_allocation_policy_version',
         'ts_allocation_policy_scope', 'ts_allocation_policy_activation',
-        'ts_allocation_factor', 'ts_allocation_factor_lang', 'ts_allocation_factor_value'];
+        'ts_allocation_factor', 'ts_allocation_factor_lang', 'ts_allocation_factor_value',
+        /* 1.2.0 — every change to a factor value. */
+        'ts_allocation_factor_value_log'];
 
     public const HOOKS = [
         /* Every order is observed — BEFORE twizasolidarity reserves its
@@ -100,16 +105,19 @@ class TwizaAllocation extends Module
             && $this->installInputsHook()
             && $this->registerHook(self::HOOKS)
             && $this->orderHooks()
-            && $this->installTab();
+            && $this->installTab()
+            && $this->installFactorsTab();
     }
 
     /** The tables are evidence: an uninstall never drops them. */
     public function uninstall()
     {
-        $idTab = (int) Tab::getIdFromClassName(self::TAB_CLASS);
+        foreach ([self::TAB_CLASS, self::FACTORS_TAB_CLASS] as $class) {
+            $idTab = (int) Tab::getIdFromClassName($class);
 
-        if ($idTab > 0) {
-            (new Tab($idTab))->delete();
+            if ($idTab > 0) {
+                (new Tab($idTab))->delete();
+            }
         }
 
         return parent::uninstall();
@@ -255,6 +263,46 @@ class TwizaAllocation extends Module
         }
 
         $this->inheritAccess('AdminTwizaSolidarity', self::TAB_CLASS);
+
+        return true;
+    }
+
+    /** « Facteurs de répartition », beside « Répartiteur équitable », with the same rights. */
+    public function installFactorsTab(): bool
+    {
+        $idParent = (int) (new Tab((int) Tab::getIdFromClassName(self::TAB_CLASS)))->id_parent;
+
+        if ($idParent < 1) {
+            foreach (self::PARENT_TABS as $parent) {
+                $idParent = (int) Tab::getIdFromClassName($parent);
+
+                if ($idParent > 0) {
+                    break;
+                }
+            }
+        }
+
+        $idTab = (int) Tab::getIdFromClassName(self::FACTORS_TAB_CLASS);
+        $tab = new Tab($idTab > 0 ? $idTab : null);
+        $tab->class_name = self::FACTORS_TAB_CLASS;
+        $tab->module = $this->name;
+        $tab->id_parent = $idParent;
+        $tab->active = 1;
+        $tab->icon = 'tune';
+        $tab->name = [];
+
+        $names = ['fr' => 'Facteurs de répartition', 'ar' => 'عوامل التوزيع', 'en' => 'Allocation factors'];
+
+        foreach (Language::getLanguages(false) as $language) {
+            $iso = strtolower((string) $language['iso_code']);
+            $tab->name[(int) $language['id_lang']] = $names[$iso] ?? $names['en'];
+        }
+
+        if (!($idTab > 0 ? $tab->update() : $tab->add())) {
+            return false;
+        }
+
+        $this->inheritAccess('AdminTwizaSolidarity', self::FACTORS_TAB_CLASS);
 
         return true;
     }

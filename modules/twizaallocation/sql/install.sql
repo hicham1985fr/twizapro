@@ -370,6 +370,8 @@ CREATE TABLE IF NOT EXISTS `PREFIX_ts_allocation_factor` (
   `value_type` VARCHAR(16) NOT NULL,
   `choices` TEXT NULL,
   `default_value` VARCHAR(64) NULL DEFAULT NULL,
+  `min_value` DECIMAL(20,6) NULL DEFAULT NULL,
+  `max_value` DECIMAL(20,6) NULL DEFAULT NULL,
   `active` TINYINT(1) UNSIGNED NOT NULL DEFAULT 1,
   `created_by_employee` INT UNSIGNED NULL DEFAULT NULL,
   `date_add` DATETIME NOT NULL,
@@ -396,4 +398,19 @@ CREATE TABLE IF NOT EXISTS `PREFIX_ts_allocation_factor_value` (
   `date_upd` DATETIME NOT NULL,
   PRIMARY KEY (`id_ts_allocation_factor_value`),
   UNIQUE KEY `uq_ts_factor_value` (`id_ts_allocation_factor`, `id_ts_cooperative`)
+) ENGINE=ENGINE_TYPE DEFAULT CHARSET=utf8mb4;
+
+/* 1.2.0 (ADR-344 step 3) — every change to a factor value, appended and never
+   rewritten: who set which partner's value, from what, to what, and when. A
+   value can move what an active policy decides, so its history is kept. */
+CREATE TABLE IF NOT EXISTS `PREFIX_ts_allocation_factor_value_log` (
+  `id_ts_allocation_factor_value_log` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `id_ts_allocation_factor` INT UNSIGNED NOT NULL,
+  `id_ts_cooperative` INT UNSIGNED NOT NULL,
+  `old_value` VARCHAR(64) NULL DEFAULT NULL,
+  `new_value` VARCHAR(64) NULL DEFAULT NULL,
+  `id_employee` INT UNSIGNED NULL DEFAULT NULL,
+  `date_add` DATETIME NOT NULL,
+  PRIMARY KEY (`id_ts_allocation_factor_value_log`),
+  KEY `idx_ts_factor_log_factor` (`id_ts_allocation_factor`, `id_ts_cooperative`)
 ) ENGINE=ENGINE_TYPE DEFAULT CHARSET=utf8mb4;
