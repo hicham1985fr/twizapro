@@ -10795,3 +10795,81 @@ units show.
 
 **Not changed.** No criterion, no parameter and no setting. The
 operational allocator stays OFF. **Nothing went to twiza.ma.**
+
+### ADR-344 — Allocation policies are composed in the back office, with SOLIDARITY_V1 as the default (2026-10-19)
+
+**The request.** The owner, 2026-10-19:
+
+> « نريد سياسة توزيع متغيرة حسب ما نراه مناسب… ينبغي أن يكون للإدارة القدرة على صياغة صيغة جديدة كل مرة تتناسب ورؤية Twiza… بأقصى حد من المرونة، فدور تويزا هو خلق سياسة توزيع في كل مرة تتناسب مع أحوال ومتغيرات عدة قد تكون غائبة عن النظام نفسه ».
+
+An equal split is not the only fair split. A default fair formula stays, and
+TWIZA composes new ones as it sees fit.
+
+**What it reverses.** Two earlier owner decisions:
+- **The single frozen policy** (P17-E1…E5, the approved-identity gate),
+  which becomes a set of policies with versions;
+- **E-B, lexicographic and never weighted,** which becomes « rank steps
+  and/or weighted or formula steps ».
+
+SOLIDARITY_V1 itself is unchanged and stays lexicographic. The guard
+`allocation_weights_introduced` now exempts `Domain/Policy/Builder/` only.
+
+**The owner's answers** (2026-10-19, asked in Arabic):
+1. **The seven performance criteria P17-E0 refused** (acceptance rate,
+   execution reliability, dispatch speed, delivery speed, seller fault rate,
+   realised turnover, customer satisfaction) are **allowed, with a visible
+   warning** wherever a policy uses one.
+2. **Activating a policy is the owner's alone.** Any authorised employee may
+   draft and test.
+3. **Several policies by scope:** a default one, plus policies for a
+   category, a product or a period (a campaign), with an explicit priority.
+
+**What stays.** Flexibility is in what a policy says, not in how it comes to
+apply:
+- **Tested first:** every policy is tried against the observed
+  opportunities and the scenarios before it applies.
+- **Immutable once published:** a change is a new version, whose identity is
+  the sha256 of its canonical definition. Every decision carries that
+  identity.
+- **Logged:** every activation is an append-only row, and can be rolled back.
+- **Eligibility first:** every policy begins with eligibility, so an
+  inactive offer, an unverified partner or a missing required badge is never
+  chosen (`eligibility_must_come_first`). This is a proposal put to the
+  owner with step 1, not one of the owner's answers.
+- **Missing values:** a criterion that cannot be measured for a partner
+  counts as neutral by default. Each policy may choose `exclude` or `last`
+  instead.
+- **The operational allocator stays OFF** until the owner opens it.
+
+**Step 1 (twizaallocation 1.1.0).**
+- **Eight tables:**
+  - `ts_allocation_policy` and `_lang`;
+  - `ts_allocation_policy_version` (a draft may change, a published version
+    never does);
+  - `ts_allocation_policy_scope`;
+  - `ts_allocation_policy_activation` (append-only);
+  - `ts_allocation_factor`, `_lang` and `_value`: TWIZA's own factors, what
+    the system cannot know.
+- **Quotas have no table.** They are part of a definition, so they are
+  versioned with it.
+- **The definition** (`PolicyDefinition`, schema 1) is an ordered list of
+  steps, each one of `filter`, `collapse`, `rank`, `score` (weights or a
+  formula) or `tie_break`. It rests on the criteria of `CriterionCatalogue`:
+  - the built-in criteria;
+  - the seven performance criteria, flagged;
+  - `factor:<code>`.
+- **SOLIDARITY_V1 as version 1.** `V1Definition` translates it from its own
+  parameters. It is seeded as version 1 of the default policy, published,
+  active and scoped to everything, with `legacy_identity` = the approved
+  identity of the frozen policy.
+- **No behaviour change:** the operational allocator does not read these
+  tables yet. It keeps the frozen V1 and its gate until step 6.
+- **Test:** 1117.
+
+**Steps to come**, each approved before it runs:
+2. the engine and a safe formula language, with V1 parity proved through it;
+3. TWIZA's factors and quotas;
+4. the policy editor, FR and AR;
+5. simulation and comparison in the back office;
+6. publishing, owner-only activation and rollback;
+7. tests, documentation and the Arabic guide.
