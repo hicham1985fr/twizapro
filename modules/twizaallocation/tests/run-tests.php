@@ -4417,4 +4417,88 @@ $r->test('1116. The criteria screen speaks French and Arabic, offers no control,
     $r->assertSame([], $unscoped, 'every CSS rule is scoped to .ts-alloc');
 });
 
+$r->test('1117. Policies built in the back office — the model, the definition and SOLIDARITY_V1 as version 1 (ADR-344 step 1, owner 2026-10-19)', function (TestRunner $r) {
+    $Def = \Twiza\Allocation\Domain\Policy\Builder\PolicyDefinition::class;
+    $Cat = \Twiza\Allocation\Domain\Policy\Builder\CriterionCatalogue::class;
+    $V1 = \Twiza\Allocation\Domain\Policy\Builder\V1Definition::class;
+    $P = \Twiza\Allocation\Domain\Policy\V1\SolidarityV1Policy::class;
+
+    /* ── 1. THE TABLES ── */
+    $sql = strip_sql_comments((string) file_get_contents(twiza_allocation_dir() . '/sql/install.sql'));
+    $new = ['ts_allocation_policy', 'ts_allocation_policy_lang', 'ts_allocation_policy_version', 'ts_allocation_policy_scope',
+        'ts_allocation_policy_activation', 'ts_allocation_factor', 'ts_allocation_factor_lang', 'ts_allocation_factor_value'];
+    foreach ($new as $t) {
+        $r->assert(strpos($sql, 'CREATE TABLE IF NOT EXISTS `PREFIX_' . $t . '`') !== false, $t . ' is created, IF NOT EXISTS');
+    }
+    $main = strip_php_comments((string) file_get_contents(twiza_allocation_dir() . '/twizaallocation.php'));
+    foreach ($new as $t) {
+        $r->assert(strpos($main, "'" . $t . "'") !== false, $t . ' is one of the module\'s tables');
+    }
+    $r->assert(stripos(php_method_body($main, 'uninstall'), 'DROP') === false, 'an uninstall drops none of them');
+    $r->assert(strpos($main, '&& $this->seedDefaultPolicy()') !== false, 'install records the default policy');
+
+    /* ── 2. V1 IS TRANSLATED FROM ITS OWN PARAMETERS ── */
+    $v1 = $V1::from();
+    $kinds = array_map(static function (array $s): string { return $s['kind'] . ':' . $s['criterion']; }, $v1->steps());
+    $r->assertSame(['filter:eligibility', 'collapse:one_per_partner', 'rank:cold_start', 'rank:fairness', 'rank:locality',
+        'tie_break:least_recently_allocated', 'tie_break:stable_hash'], $kinds, 'V1 is seven steps, in the order choose() applies them');
+    $params = (new $P())->parameters();
+    $steps = $v1->steps();
+    $r->assertSame($params['cold_start_threshold'], $steps[2]['params']['threshold'], 'the cold-start threshold is the policy\'s');
+    $r->assertSame($params['deficit_formula'], $steps[3]['params']['formula'], 'the fairness formula is the policy\'s');
+    $r->assertSame((new $P())->version(), $steps[6]['params']['salt'], 'the tie-break hash is salted as StableTieBreak is');
+    $moved = $V1::from(new $P(['locality_before_fairness' => true, 'use_lead_time' => true, 'use_capacity_margin' => true]));
+    $mk = array_map(static function (array $s): string { return $s['criterion']; }, $moved->steps());
+    $r->assertSame(['eligibility', 'one_per_partner', 'locality', 'cold_start', 'fairness', 'lead_time', 'capacity_margin',
+        'least_recently_allocated', 'stable_hash'], $mk, 'a moved parameter moves the definition: it is read, never retyped');
+    $r->assert($moved->identity() !== $v1->identity(), 'and its identity changes');
+
+    /* ── 3. A DEFINITION'S IDENTITY IS ITS CONTENT ── */
+    $a = $Def::fromArray(['schema' => 1, 'steps' => [['kind' => 'filter', 'criterion' => 'eligibility'],
+        ['kind' => 'score', 'terms' => [['criterion' => 'fairness', 'weight' => 2], ['criterion' => 'factor:priority', 'weight' => 1]]]]]);
+    $b = $Def::fromArray(['steps' => [['criterion' => 'eligibility', 'kind' => 'filter'],
+        ['terms' => [['weight' => 2, 'criterion' => 'fairness'], ['weight' => 1, 'criterion' => 'factor:priority']], 'kind' => 'score']], 'schema' => 1]);
+    $r->assertSame($a->identity(), $b->identity(), 'the same policy written in another key order has one identity');
+    $c = $Def::fromArray(['schema' => 1, 'steps' => [['kind' => 'filter', 'criterion' => 'eligibility'],
+        ['kind' => 'score', 'terms' => [['criterion' => 'fairness', 'weight' => 3], ['criterion' => 'factor:priority', 'weight' => 1]]]]]);
+    $r->assert($a->identity() !== $c->identity(), 'one changed weight is another identity');
+    $swapped = $Def::fromArray(['schema' => 1, 'steps' => [['kind' => 'filter', 'criterion' => 'eligibility'],
+        ['kind' => 'rank', 'criterion' => 'locality'], ['kind' => 'rank', 'criterion' => 'fairness']]]);
+    $straight = $Def::fromArray(['schema' => 1, 'steps' => [['kind' => 'filter', 'criterion' => 'eligibility'],
+        ['kind' => 'rank', 'criterion' => 'fairness'], ['kind' => 'rank', 'criterion' => 'locality']]]);
+    $r->assert($swapped->identity() !== $straight->identity(), 'and the order of steps is part of the policy');
+    $r->assertSame($a->identity(), $Def::fromJson($a->toJson())->identity(), 'a stored definition reads back to the same identity');
+
+    /* ── 4. WHAT A DEFINITION MAY SAY ── */
+    $err = static function (array $d) use ($Def): array { return $Def::errors($d); };
+    $r->assert(in_array('eligibility_must_come_first', $err(['schema' => 1, 'steps' => [['kind' => 'rank', 'criterion' => 'fairness']]]), true),
+        'every policy begins with eligibility: an ineligible partner is never chosen');
+    $r->assert(in_array('step_2:criterion_unknown', $err(['schema' => 1, 'steps' => [['kind' => 'filter', 'criterion' => 'eligibility'],
+        ['kind' => 'rank', 'criterion' => 'astrology']]]), true), 'an unknown criterion is refused, by name');
+    $r->assert(in_array('step_2:score_needs_terms_or_formula', $err(['schema' => 1, 'steps' => [['kind' => 'filter', 'criterion' => 'eligibility'],
+        ['kind' => 'score']]]), true), 'a score step needs weights or a formula');
+    $r->assert(in_array('schema_unknown', $err(['schema' => 2, 'steps' => [['kind' => 'filter', 'criterion' => 'eligibility']]]), true),
+        'a schema it does not know is refused');
+    $perf = $Def::fromArray(['schema' => 1, 'steps' => [['kind' => 'filter', 'criterion' => 'eligibility'],
+        ['kind' => 'rank', 'criterion' => 'delivery_speed'], ['kind' => 'score', 'formula' => 'fairness + 1']]]);
+    $r->assertSame(['delivery_speed'], $perf->performanceCriteria(), 'a performance criterion is allowed, and named for its warning (owner)');
+    $r->assertSame(\Twiza\Allocation\Domain\Policy\FeatureAdmissibility::refusedCodes(), $Cat::performance(),
+        'the performance criteria are the seven P17-E0 refused');
+    $r->assert($Cat::isKnown('factor:women_cooperative') && !$Cat::isKnown('factor:Bad Code'), 'a TWIZA factor is named factor:<code>');
+
+    /* ── 5. A PUBLISHED VERSION IS NEVER WRITTEN AGAIN ── */
+    $repo = strip_php_comments((string) file_get_contents(twiza_allocation_dir() . '/src/Infrastructure/Persistence/PolicyRepository.php'));
+    $r->assert(stripos($repo, 'UPDATE') === false && strpos($repo, '->update(') === false && stripos($repo, 'DELETE') === false,
+        'the repository updates and deletes nothing in step 1');
+    $r->assert(strpos(php_method_body($repo, 'seedDefault'), '$this->findByCode(V1Definition::POLICY_CODE)') !== false,
+        'and seeding is idempotent: a seeded policy is left as it is');
+    $r->assert(strpos($repo, "'legacy_identity' => pSQL(OperationalAllocationService::APPROVED_POLICY_IDENTITY)") !== false,
+        'version 1 keeps the approved identity of the frozen policy beside its own');
+
+    /* ── 6. NOTHING DECIDES DIFFERENTLY YET ── */
+    $svc = strip_php_comments((string) file_get_contents(twiza_allocation_dir() . '/src/Application/Allocation/OperationalAllocationService.php'));
+    $r->assert(strpos($svc, 'PolicyRepository') === false && strpos($svc, 'PolicyDefinition') === false,
+        'the operational allocator does not read the new tables: it still runs the frozen V1 (until step 6)');
+});
+
 exit($r->summary());
