@@ -1461,13 +1461,13 @@
         <source>The default policy no longer runs these criteria: the owner put another of its versions in force.</source>
         <target>لم تعد السياسة الافتراضية تطبّق هذه المعايير: فقد جعل المالك إصدارًا آخر منها ساريًا.</target>
       </trans-unit>
-      <trans-unit id="75f7bc6c3cd0683d4e5679954a088a27c0d7dea3" resname="See the policies in force">
-        <source>See the policies in force</source>
-        <target>عرض السياسات السارية</target>
-      </trans-unit>
       <trans-unit id="8f7e3bb66149406cde81f196832aa81a86177581" resname="Other policies are in force for part of the orders: %list%. These criteria apply to the rest.">
         <source>Other policies are in force for part of the orders: %list%. These criteria apply to the rest.</source>
         <target>تسري سياسات أخرى على جزء من الطلبات: %list%. وتُطبَّق هذه المعايير على ما تبقّى.</target>
+      </trans-unit>
+      <trans-unit id="59a4a964f8f184065f29959d3bc315647d5d7183" resname="They are listed in « Allocation policies », under the same menu.">
+        <source>They are listed in « Allocation policies », under the same menu.</source>
+        <target>تجدها في « سياسات التوزيع »، في القائمة نفسها.</target>
       </trans-unit>
     </body>
   </file>
