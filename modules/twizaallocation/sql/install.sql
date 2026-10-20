@@ -271,3 +271,129 @@ CREATE TABLE IF NOT EXISTS `PREFIX_ts_allocation_decision` (
   KEY `idx_ts_decision_cooperative` (`selected_id_ts_cooperative`, `outcome`),
   KEY `idx_ts_decision_policy` (`policy_id`)
 ) ENGINE=ENGINE_TYPE DEFAULT CHARSET=utf8mb4;
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   ADR-344 — POLICIES BUILT IN THE BACK OFFICE (twizaallocation 1.1.0)
+
+   The owner, 2026-10-19: TWIZA crafts an allocation policy each time it sees
+   fit, with as much freedom as it needs; SOLIDARITY_V1 stays the default.
+   Freedom in what a policy says; none in how it comes to apply:
+
+     · a VERSION is immutable once published — a change is a new version,
+       and its identity is the sha256 of its canonical definition;
+     · every activation is a row that is never updated except to close it,
+       and activating is the owner's alone (step 6);
+     · quotas are part of a definition, so they are versioned with it.
+
+   These tables hold policies; none of them decides anything yet. The
+   operational allocator keeps running the frozen V1 until step 6.
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+CREATE TABLE IF NOT EXISTS `PREFIX_ts_allocation_policy` (
+  `id_ts_allocation_policy` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `code` VARCHAR(64) NOT NULL,
+  `is_default` TINYINT(1) UNSIGNED NOT NULL DEFAULT 0,
+  `created_by_employee` INT UNSIGNED NULL DEFAULT NULL,
+  `date_add` DATETIME NOT NULL,
+  PRIMARY KEY (`id_ts_allocation_policy`),
+  UNIQUE KEY `uq_ts_allocation_policy_code` (`code`)
+) ENGINE=ENGINE_TYPE DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS `PREFIX_ts_allocation_policy_lang` (
+  `id_ts_allocation_policy` INT UNSIGNED NOT NULL,
+  `id_lang` INT UNSIGNED NOT NULL,
+  `name` VARCHAR(128) NOT NULL,
+  `description` TEXT NULL,
+  PRIMARY KEY (`id_ts_allocation_policy`, `id_lang`)
+) ENGINE=ENGINE_TYPE DEFAULT CHARSET=utf8mb4;
+
+/* A draft may change; a published version never does. `identity` is set at
+   publication and is what every decision made under it carries. */
+CREATE TABLE IF NOT EXISTS `PREFIX_ts_allocation_policy_version` (
+  `id_ts_allocation_policy_version` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `id_ts_allocation_policy` INT UNSIGNED NOT NULL,
+  `version_number` INT UNSIGNED NOT NULL,
+  `status` VARCHAR(16) NOT NULL,
+  `definition_schema` INT UNSIGNED NOT NULL,
+  `definition` MEDIUMTEXT NOT NULL,
+  `identity` CHAR(64) NULL DEFAULT NULL,
+  `legacy_identity` VARCHAR(64) NULL DEFAULT NULL,
+  `note` TEXT NULL,
+  `created_by_employee` INT UNSIGNED NULL DEFAULT NULL,
+  `date_add` DATETIME NOT NULL,
+  `published_by_employee` INT UNSIGNED NULL DEFAULT NULL,
+  `published_at` DATETIME NULL DEFAULT NULL,
+  PRIMARY KEY (`id_ts_allocation_policy_version`),
+  UNIQUE KEY `uq_ts_policy_version_number` (`id_ts_allocation_policy`, `version_number`),
+  KEY `idx_ts_policy_version_identity` (`identity`),
+  KEY `idx_ts_policy_version_status` (`status`)
+) ENGINE=ENGINE_TYPE DEFAULT CHARSET=utf8mb4;
+
+/* Where a policy applies: everything, a category or a product, within an
+   optional period, with an explicit priority between overlapping scopes. */
+CREATE TABLE IF NOT EXISTS `PREFIX_ts_allocation_policy_scope` (
+  `id_ts_allocation_policy_scope` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `id_ts_allocation_policy` INT UNSIGNED NOT NULL,
+  `scope_type` VARCHAR(16) NOT NULL,
+  `id_target` INT UNSIGNED NULL DEFAULT NULL,
+  `date_from` DATETIME NULL DEFAULT NULL,
+  `date_to` DATETIME NULL DEFAULT NULL,
+  `priority` INT NOT NULL DEFAULT 0,
+  `active` TINYINT(1) UNSIGNED NOT NULL DEFAULT 1,
+  `created_by_employee` INT UNSIGNED NULL DEFAULT NULL,
+  `date_add` DATETIME NOT NULL,
+  PRIMARY KEY (`id_ts_allocation_policy_scope`),
+  KEY `idx_ts_policy_scope_policy` (`id_ts_allocation_policy`),
+  KEY `idx_ts_policy_scope_target` (`scope_type`, `id_target`)
+) ENGINE=ENGINE_TYPE DEFAULT CHARSET=utf8mb4;
+
+/* Append-only: an activation is closed, never rewritten. The open row of a
+   policy names the version that applies. */
+CREATE TABLE IF NOT EXISTS `PREFIX_ts_allocation_policy_activation` (
+  `id_ts_allocation_policy_activation` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `id_ts_allocation_policy` INT UNSIGNED NOT NULL,
+  `id_ts_allocation_policy_version` INT UNSIGNED NOT NULL,
+  `activated_by_employee` INT UNSIGNED NULL DEFAULT NULL,
+  `activated_at` DATETIME NOT NULL,
+  `reason` TEXT NULL,
+  `deactivated_by_employee` INT UNSIGNED NULL DEFAULT NULL,
+  `deactivated_at` DATETIME NULL DEFAULT NULL,
+  PRIMARY KEY (`id_ts_allocation_policy_activation`),
+  KEY `idx_ts_policy_activation_policy` (`id_ts_allocation_policy`, `deactivated_at`)
+) ENGINE=ENGINE_TYPE DEFAULT CHARSET=utf8mb4;
+
+/* TWIZA's own factors — what the system cannot know (owner): a priority, a
+   season's special support, « women's cooperative »… named by TWIZA. */
+CREATE TABLE IF NOT EXISTS `PREFIX_ts_allocation_factor` (
+  `id_ts_allocation_factor` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `code` VARCHAR(64) NOT NULL,
+  `value_type` VARCHAR(16) NOT NULL,
+  `choices` TEXT NULL,
+  `default_value` VARCHAR(64) NULL DEFAULT NULL,
+  `active` TINYINT(1) UNSIGNED NOT NULL DEFAULT 1,
+  `created_by_employee` INT UNSIGNED NULL DEFAULT NULL,
+  `date_add` DATETIME NOT NULL,
+  PRIMARY KEY (`id_ts_allocation_factor`),
+  UNIQUE KEY `uq_ts_allocation_factor_code` (`code`)
+) ENGINE=ENGINE_TYPE DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS `PREFIX_ts_allocation_factor_lang` (
+  `id_ts_allocation_factor` INT UNSIGNED NOT NULL,
+  `id_lang` INT UNSIGNED NOT NULL,
+  `name` VARCHAR(128) NOT NULL,
+  `description` TEXT NULL,
+  PRIMARY KEY (`id_ts_allocation_factor`, `id_lang`)
+) ENGINE=ENGINE_TYPE DEFAULT CHARSET=utf8mb4;
+
+/* One value per factor and partner. The value a decision used is copied
+   into that decision's evidence, so changing it later restates nothing. */
+CREATE TABLE IF NOT EXISTS `PREFIX_ts_allocation_factor_value` (
+  `id_ts_allocation_factor_value` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `id_ts_allocation_factor` INT UNSIGNED NOT NULL,
+  `id_ts_cooperative` INT UNSIGNED NOT NULL,
+  `value` VARCHAR(64) NOT NULL,
+  `updated_by_employee` INT UNSIGNED NULL DEFAULT NULL,
+  `date_upd` DATETIME NOT NULL,
+  PRIMARY KEY (`id_ts_allocation_factor_value`),
+  UNIQUE KEY `uq_ts_factor_value` (`id_ts_allocation_factor`, `id_ts_cooperative`)
+) ENGINE=ENGINE_TYPE DEFAULT CHARSET=utf8mb4;

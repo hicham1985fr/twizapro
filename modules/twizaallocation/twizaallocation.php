@@ -35,10 +35,11 @@ use Twiza\Allocation\Application\Allocation\Inputs;
 use Twiza\Allocation\Domain\Allocation\ObservationMode;
 use Twiza\Allocation\Domain\Allocation\OperationalAllocationGate;
 use Twiza\Allocation\Infrastructure\Persistence\AllocationEvidenceRepository;
+use Twiza\Allocation\Infrastructure\Persistence\PolicyRepository;
 
 class TwizaAllocation extends Module
 {
-    public const MODULE_VERSION = '1.0.0';
+    public const MODULE_VERSION = '1.1.0';
 
     public const TAB_CLASS = 'AdminTwizaAllocation';
 
@@ -46,7 +47,11 @@ class TwizaAllocation extends Module
     public const PARENT_TABS = ['AdminTsParentSetup', 'AdminTwizaSolidarity'];
 
     public const TABLES = ['ts_allocation_opportunity', 'ts_allocation_candidate',
-        'ts_allocation_shadow', 'ts_allocation_decision'];
+        'ts_allocation_shadow', 'ts_allocation_decision',
+        /* 1.1.0 (ADR-344) — policies built in the back office, and TWIZA's factors. */
+        'ts_allocation_policy', 'ts_allocation_policy_lang', 'ts_allocation_policy_version',
+        'ts_allocation_policy_scope', 'ts_allocation_policy_activation',
+        'ts_allocation_factor', 'ts_allocation_factor_lang', 'ts_allocation_factor_value'];
 
     public const HOOKS = [
         /* Every order is observed — BEFORE twizasolidarity reserves its
@@ -90,6 +95,7 @@ class TwizaAllocation extends Module
     {
         return parent::install()
             && $this->installTables()
+            && $this->seedDefaultPolicy()
             && $this->installConfiguration()
             && $this->installInputsHook()
             && $this->registerHook(self::HOOKS)
@@ -126,6 +132,23 @@ class TwizaAllocation extends Module
 
                 return false;
             }
+        }
+
+        return true;
+    }
+
+    /**
+     * ADR-344 — SOLIDARITY_V1 as version 1 of the default policy, published
+     * and active, because it is the policy in force. Idempotent.
+     */
+    public function seedDefaultPolicy(): bool
+    {
+        try {
+            (new PolicyRepository())->seedDefault();
+        } catch (\Throwable $e) {
+            $this->_errors[] = 'The default allocation policy could not be recorded: ' . $e->getMessage();
+
+            return false;
         }
 
         return true;
