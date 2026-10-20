@@ -96,12 +96,21 @@ final class OperationalAllocationService
      */
     private $decisions;
 
-    /** @var mixed the frozen policy; untyped because it is final and stubs replace it */
+    /** @var mixed the policy for the demand at hand; untyped because it is final and stubs replace it */
     private $policy;
 
     /**
+     * @var ActivePolicySource|null where the policy in force comes from (ADR-344 step 6);
+     *                              NULL when a policy was handed in, which then runs alone
+     */
+    private $source;
+
+    /** @var string the identity the running policy must have */
+    private $expected = self::APPROVED_POLICY_IDENTITY;
+
+    /**
      * @param mixed $materialiser
-     * @param mixed $policy
+     * @param mixed $policy a policy to run instead of the one in force (tests)
      */
     public function __construct(
         $materialiser = null,
@@ -109,7 +118,8 @@ final class OperationalAllocationService
         ?AllocationOpportunityRepository $opportunities = null,
         $decisions = null,
         $policy = null,
-        ?\Db $db = null
+        ?\Db $db = null,
+        ?ActivePolicySource $source = null
     ) {
         $this->db = $db ?: \Db::getInstance();
         $this->inputs = $inputs ?? Inputs::provider();
@@ -117,6 +127,8 @@ final class OperationalAllocationService
         $this->opportunities = $opportunities ?: new AllocationOpportunityRepository();
         $this->decisions = $decisions ?: new AllocationDecisionRepository();
         $this->policy = $policy ?: new SolidarityV1Policy();
+        /* No policy handed in: the one the owner put in force for each demand. */
+        $this->source = $policy === null ? ($source ?: new ActivePolicySource()) : null;
     }
 
     /**
@@ -142,7 +154,8 @@ final class OperationalAllocationService
             'outcome' => OperationalOutcome::OPPORTUNITY_MISSING,
             'id_assignment' => 0, 'selected' => null, 'selected_offer' => null,
             'competitive' => false, 'candidates' => 0, 'eligible' => 0, 'attempts' => 0,
-            'policy_id' => $this->policyIdentity(), 'snapshot_fingerprint' => '',
+            /* The policy in force is known once the demand is: until then, none. */
+            'policy_id' => $this->source === null ? $this->policyIdentity() : '', 'snapshot_fingerprint' => '',
             'reasons' => [], 'gate' => 'open',
             'id_opportunity' => $idOpportunity, 'id_order_detail' => 0,
         ];
@@ -166,14 +179,13 @@ final class OperationalAllocationService
             }
         }
 
-        /* ── the frozen policy, or nothing ──────────────────────────────────
+        /* ── the approved policy, or nothing ────────────────────────────────
            A decision recorded under a name whose parameters have moved is
-           worse than no decision: it claims an approval it never had. */
-        if ($this->policyIdentity() !== self::APPROVED_POLICY_IDENTITY) {
-            return ['outcome' => OperationalOutcome::LINE_NOT_ALLOCATABLE,
-                'reasons' => ['REFUSED.POLICY_IDENTITY_DRIFTED',
-                    'EXPECTED.' . self::APPROVED_POLICY_IDENTITY,
-                    'RUNNING.' . $this->policyIdentity()]] + $result;
+           worse than no decision: it claims an approval it never had. A
+           policy handed in is held to the frozen identity here; the policy
+           in force is held to its own once the demand says which it is. */
+        if ($this->source === null && ($drift = $this->identityRefusal()) !== null) {
+            return $drift + $result;
         }
 
         /* ── the partner core, or nothing (ADR-343) ──────────────────────
@@ -188,6 +200,25 @@ final class OperationalAllocationService
 
         if ($opportunity === null) {
             return ['reasons' => ['REFUSED.OPPORTUNITY_MISSING']] + $result;
+        }
+
+        /* ── the policy in force for this demand (ADR-344 step 6) ───────────
+           Activated by the owner, chosen by its scope, held to its identity. */
+        if ($this->source !== null) {
+            $inForce = $this->source->forOpportunity($opportunity);
+
+            if ($inForce['refusal'] !== '') {
+                return ['outcome' => OperationalOutcome::LINE_NOT_ALLOCATABLE,
+                    'reasons' => [$inForce['refusal'], 'VERSION.' . $inForce['version']]] + $result;
+            }
+
+            $this->policy = $inForce['policy'];
+            $this->expected = $inForce['expected'];
+            $result['policy_id'] = $this->policyIdentity();
+
+            if (($drift = $this->identityRefusal()) !== null) {
+                return $drift + $result;
+            }
         }
 
         $idOrderDetail = (int) ($opportunity['id_order_detail'] ?? 0);
@@ -433,7 +464,7 @@ final class OperationalAllocationService
                 'selected_cooperative' => $idCooperative,
                 'selected_offer' => $idOffer,
                 'policy_id' => $this->policyIdentity(),
-                'policy_version' => SolidarityV1Policy::VERSION,
+                'policy_version' => $this->policyVersion(),
                 'policy_parameters' => json_encode($this->policy->parameters()),
                 'snapshot_fingerprint' => (string) $last['snapshot_fingerprint'],
                 'candidate_count' => (int) $last['candidates'],
@@ -598,7 +629,7 @@ final class OperationalAllocationService
                 'selected_cooperative' => $result['selected'] ?? null,
                 'selected_offer' => $result['selected_offer'] ?? null,
                 'policy_id' => $this->policyIdentity(),
-                'policy_version' => SolidarityV1Policy::VERSION,
+                'policy_version' => $this->policyVersion(),
                 'policy_parameters' => json_encode($this->policy->parameters()),
                 'snapshot_fingerprint' => (string) ($result['snapshot_fingerprint'] ?? ''),
                 'candidate_count' => (int) ($result['candidates'] ?? 0),
@@ -704,6 +735,24 @@ final class OperationalAllocationService
     private function policyIdentity(): string
     {
         return (string) $this->policy->identity();
+    }
+
+    private function policyVersion(): string
+    {
+        return method_exists($this->policy, 'version') ? (string) $this->policy->version() : SolidarityV1Policy::VERSION;
+    }
+
+    /** @return array<string, mixed>|null the refusal, when the running policy is not the approved one */
+    private function identityRefusal(): ?array
+    {
+        if ($this->policyIdentity() === $this->expected) {
+            return null;
+        }
+
+        return ['outcome' => OperationalOutcome::LINE_NOT_ALLOCATABLE,
+            'reasons' => ['REFUSED.POLICY_IDENTITY_DRIFTED',
+                'EXPECTED.' . $this->expected,
+                'RUNNING.' . $this->policyIdentity()]];
     }
 
     /** The snapshot this decision was made under, so a later reader can tell. */

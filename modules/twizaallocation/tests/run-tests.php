@@ -4497,8 +4497,9 @@ $r->test('1117. Policies built in the back office — the model, the definition 
 
     /* ── 6. NOTHING DECIDES DIFFERENTLY YET ── */
     $svc = strip_php_comments((string) file_get_contents(twiza_allocation_dir() . '/src/Application/Allocation/OperationalAllocationService.php'));
-    $r->assert(strpos($svc, 'PolicyRepository') === false && strpos($svc, 'PolicyDefinition') === false,
-        'the operational allocator does not read the new tables: it still runs the frozen V1 (until step 6)');
+    $r->assert(strpos($svc, 'PolicyRepository') === false && strpos($svc, 'PolicyDefinition') === false
+        && strpos($svc, 'ActivePolicySource') !== false,
+        'since step 6 the operational allocator runs the policy in force, through ActivePolicySource only — never reading the tables itself');
 });
 
 $r->test('1118. The engine runs any composed policy, and SOLIDARITY_V1 through it decides exactly as V1 (ADR-344 step 2)', function (TestRunner $r) {
