@@ -4767,6 +4767,8 @@ $r->test('1120. The policy editor — a draft is the only thing written, a form 
         'a product scope is checked by a read, never by loading a catalogue object (proposal_module_writes_catalogue)');
     $r->assert(strpos($ctl, 'eval(') === false && strpos($ctl, 'unserialize(') === false, 'nothing typed is executed');
     $r->assert(strpos($ctl, 'performance') !== false, 'a performance criterion is warned about, not hidden (owner)');
+    $r->assert(strpos($ctl, "array_map([\$this, 'performanceName'], \$warnings)") !== false && strpos($ctl, 'self::CRITERIA[$c]') === false,
+        'and the warning names it in words, from the same template as the menus — not by its code');
     $tpl = (string) file_get_contents(twiza_allocation_dir() . '/views/templates/admin/policies.tpl');
     preg_match_all('/<(input|select|textarea)\b[^>]*>/', $tpl, $fields);
     foreach ($fields[0] as $field) {

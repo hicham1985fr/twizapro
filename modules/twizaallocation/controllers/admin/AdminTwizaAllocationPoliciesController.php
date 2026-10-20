@@ -473,9 +473,7 @@ class AdminTwizaAllocationPoliciesController extends ModuleAdminController
                 'ts_draft_errors' => array_map([$this, 'errorText'], $errors),
                 'ts_draft_identity' => $definition !== null && $errors === [] ? PolicyDefinition::fromArray($definition)->identity() : '',
                 'ts_performance_used' => $warnings,
-                'ts_performance_text' => implode(', ', array_map(function (string $c): string {
-                    return $this->module->t(self::CRITERIA[$c] ?? $c);
-                }, $warnings)),
+                'ts_performance_text' => implode(', ', array_map([$this, 'performanceName'], $warnings)),
                 'ts_active_steps' => $active === null ? [] : (array) (json_decode((string) $active['definition'], true)['steps'] ?? []),
             ];
         }
