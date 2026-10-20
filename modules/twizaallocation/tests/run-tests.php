@@ -4580,10 +4580,10 @@ $r->test('1118. The engine runs any composed policy, and SOLIDARITY_V1 through i
     $r->assertSame('B', $pick([['kind' => 'score', 'terms' => [['criterion' => 'factor:priority', 'weight' => 1], ['criterion' => 'fairness', 'weight' => 10]]]], 'exclude'),
         'a heavier fairness weight turns it round');
     $r->assertSame('B', $pick([['kind' => 'score', 'formula' => 'fairness * 10 + factor_priority']], 'exclude'), 'a formula says the same');
-    $r->assertSame('C', $pick([['kind' => 'rank', 'criterion' => 'quota', 'params' => ['targets' => ['A' => 0.5, 'C' => 0.6]]]], 'exclude'),
+    $r->assertSame('C', $pick([['kind' => 'rank', 'criterion' => 'quota', 'params' => ['targets' => ['A' => 0.4, 'C' => 0.6]]]], 'exclude'),
         'a quota: C is furthest below its target share (B, with no target, excluded)');
     $d = $Def::fromArray(['schema' => 1, 'missing_value' => 'neutral', 'steps' => [['kind' => 'filter', 'criterion' => 'eligibility'],
-        ['kind' => 'rank', 'criterion' => 'quota', 'params' => ['targets' => ['A' => 0.5, 'C' => 0.6]]]]]);
+        ['kind' => 'rank', 'criterion' => 'quota', 'params' => ['targets' => ['A' => 0.4, 'C' => 0.6]]]]]);
     $trace = (new $DP($d, $ctx))->choose($pool, $o)['trace'];
     $rank = array_values(array_filter($trace, static function (array $t): bool { return ($t['name'] ?? '') === 'RANK'; }))[0];
     $r->assert($rank['out'] === 2 && $rank['unknown'] === 1,
@@ -4602,6 +4602,92 @@ $r->test('1118. The engine runs any composed policy, and SOLIDARITY_V1 through i
     $v1src = (string) file_get_contents(twiza_allocation_dir() . '/src/Domain/Policy/V1/SolidarityV1Policy.php');
     $r->assertSame((new $P())->identity(), \Twiza\Allocation\Application\Allocation\OperationalAllocationService::APPROVED_POLICY_IDENTITY,
         'the frozen V1 is untouched: its identity is still the approved one');
+});
+
+$r->test('1119. TWIZA factors — named by TWIZA, valued per partner, every change logged, read by policies (ADR-344 step 3, owner 2026-10-20)', function (TestRunner $r) {
+    $R = \Twiza\Allocation\Domain\Policy\Builder\FactorRules::class;
+    $Def = \Twiza\Allocation\Domain\Policy\Builder\PolicyDefinition::class;
+
+    /* ── 1. WHAT A FACTOR MAY BE ── */
+    $r->assert($R::codeIsValid('women_cooperative') && !$R::codeIsValid('Women') && !$R::codeIsValid('9lives') && !$R::codeIsValid('a'),
+        'a code is lower-case, starts with a letter, two characters at least');
+    $r->assert(\Twiza\Allocation\Domain\Policy\Builder\CriterionCatalogue::isFactor('factor:women_cooperative'),
+        'and every valid code is a criterion a policy can name');
+    $r->assertSame([], $R::errors('priority', 'number', '1', '0', '5', 'Priorité'), 'a number with bounds and a default inside them');
+    $r->assert(in_array('min_above_max', $R::errors('priority', 'number', null, '5', '1', 'P'), true), 'bounds the wrong way round are refused');
+    $r->assert(in_array('default_above_max', $R::errors('priority', 'number', '9', '0', '5', 'P'), true), 'a default outside the bounds is refused');
+    $r->assert(in_array('bounds_for_number_only', $R::errors('women', 'boolean', '0', '0', null, 'W'), true), 'yes/no has no bounds');
+    $r->assert(in_array('name_required', $R::errors('women', 'boolean', null, null, null, ' '), true), 'a name in the default language is required');
+    $r->assertSame('not_yes_no', $R::valueError('boolean', '2', null, null), 'yes/no is 1 or 0');
+    $r->assertSame('below_min', $R::valueError('number', '-1', '0', null), 'a value below the minimum is refused');
+    $r->assertSame(['3.5', '1', '0', null, '10'], [$R::normalise('number', ' 3,5 '), $R::normalise('boolean', 'oui'), $R::normalise('boolean', 'non'),
+        $R::normalise('number', '  '), $R::normalise('number', '10.000')], 'what a form types becomes a stored value; empty is no value');
+
+    /* ── 2. A CODE AND A TYPE NEVER CHANGE; EVERY VALUE CHANGE IS LOGGED ── */
+    $repo = strip_php_comments((string) file_get_contents(twiza_allocation_dir() . '/src/Infrastructure/Persistence/FactorRepository.php'));
+    $update = php_method_body($repo, 'update');
+    $r->assert(strpos($update, "'code'") === false && strpos($update, "'value_type'") === false,
+        'update() cannot change a code or a type: a published policy names a factor by its code');
+    $set = php_method_body($repo, 'setValues');
+    $r->assert(substr_count($set, 'self::TABLE_LOG') === 1 && strpos($set, "'old_value'") !== false && strpos($set, "'id_employee'") !== false,
+        'every value written, changed or cleared is logged with its before, after and employee');
+    $r->assert(strpos($set, 'if ($old === $value') !== false, 'and only what actually changes is written');
+    $r->assert(stripos($repo, 'TABLE_LOG . \'` SET') === false && strpos($repo, 'delete(self::TABLE_LOG') === false,
+        'the log is never rewritten nor deleted');
+    $ctx = php_method_body($repo, 'context');
+    $r->assert(strpos($ctx, '`active` = 1') !== false && strpos($ctx, "\$f['default_value']") !== false,
+        'policies read active factors only, a partner without a value taking the default');
+
+    /* ── 3. THE SCREEN ── */
+    $ctl = strip_php_comments((string) file_get_contents(twiza_allocation_dir() . '/controllers/admin/AdminTwizaAllocationFactorsController.php'));
+    $r->assert(strpos($ctl, "\$_SERVER['REQUEST_METHOD'] !== 'POST'") !== false && strpos($ctl, '$this->access(') !== false,
+        'every write is POST and permission-checked');
+    $r->assert(substr_count($ctl, 'redirect_after') >= 2 && strpos($ctl, 'PrestaShopLogger::addLog') !== false,
+        'answered by a redirect, and logged');
+    $r->assert(strpos($ctl, '_DB_PREFIX_') === false && strpos($ctl, 'Db::getInstance') === false, 'the controller holds no SQL');
+    $r->assert(strpos($ctl, '->partners(') !== false && strpos($ctl, 'Inputs::provider()') !== false,
+        'the partners come from the partner core, through the port');
+    $core = strip_php_comments((string) file_get_contents(twiza_solidarity_dir() . '/src/Infrastructure/Allocation/CoreAllocationInputs.php'));
+    $r->assert(strpos(php_method_body($core, 'partners'), "PublicVisibility::notDemoSql('c')") !== false,
+        'and demonstration partners are not listed: they are never chosen');
+    $tpl = (string) file_get_contents(twiza_allocation_dir() . '/views/templates/admin/factors.tpl');
+    preg_match_all('/<(input|select|textarea)\b[^>]*>/', $tpl, $fields);
+    foreach ($fields[0] as $field) {
+        if (strpos($field, 'type="checkbox"') !== false || strpos($field, 'type="hidden"') !== false) { continue; }
+        preg_match('/\bid="([^"]+)"/', $field, $idm);
+        $r->assert(isset($idm[1]) && (strpos($tpl, 'for="' . $idm[1] . '"') !== false), 'every field has a label (' . ($idm[1] ?? '?') . ')');
+    }
+    $r->assert(strpos($tpl, '<script src') === false && preg_match('/https?:\/\//', $tpl) !== 1, 'no outside script, no outside address');
+    preg_match_all("/\\{l s='((?:[^'\\\\\\\\]|\\\\\\\\.)*)' d='Modules\\.Twizaallocation\\.Admin'/", $tpl, $m);
+    $sources = array_unique($m[1]);
+    preg_match_all("/=> '((?:[^'\\\\\\\\]|\\\\\\\\.)*)'/", substr($ctl, strpos($ctl, 'private const DONE'), strpos($ctl, 'private $factors') - strpos($ctl, 'private const DONE')), $c1);
+    preg_match_all("/->t\\('((?:[^'\\\\\\\\]|\\\\\\\\.)*)'/", $ctl, $c2);
+    $sources = array_values(array_unique(array_merge($sources, $c1[1], $c2[1])));
+    $r->assert(count($sources) > 60, 'the screen\'s strings are found (' . count($sources) . ')');
+    foreach (['fr-FR', 'ar-SA'] as $locale) {
+        $xlf = (string) file_get_contents(twiza_allocation_dir() . '/translations/' . $locale . '/ModulesTwizaallocationAdmin.' . $locale . '.xlf');
+        $missing = array_values(array_filter($sources, static function (string $x) use ($xlf): bool {
+            return !preg_match('/<trans-unit id="' . sha1($x) . '"[^>]*>\s*<source>[^<]*<\/source>\s*<target>[^<]+<\/target>/', $xlf);
+        }));
+        $r->assertSame([], array_slice($missing, 0, 5), 'every string has a ' . $locale . ' unit (' . count($missing) . ' missing)');
+    }
+
+    /* ── 4. QUOTAS LIVE IN THE DEFINITION, AND ADD UP ── */
+    $q = static function ($targets) use ($Def): array { return $Def::quotaErrors($targets); };
+    $r->assertSame([], $q(['1513' => 0.4, '1645' => 0.3]), 'shares between 0 and 1, adding up to 70%: accepted');
+    $r->assert(in_array('quota_shares_above_100_percent', $q(['1513' => 0.7, '1645' => 0.4]), true), 'shares above 100% are refused');
+    $r->assert(in_array('quota_share_not_between_0_and_1', $q(['1513' => 1.5]), true), 'a share above 1 is refused');
+    $r->assert(in_array('quota_targets_missing', $q([]), true), 'a quota with no target is refused');
+    $r->assert(in_array('step_2:quota_targets_missing', $Def::errors(['schema' => 1, 'steps' => [['kind' => 'filter', 'criterion' => 'eligibility'],
+        ['kind' => 'rank', 'criterion' => 'quota']]]), true), 'and the definition says which step');
+
+    /* ── 5. SCHEMA ── */
+    $sql = strip_sql_comments((string) file_get_contents(twiza_allocation_dir() . '/sql/install.sql'));
+    $r->assert(strpos($sql, 'CREATE TABLE IF NOT EXISTS `PREFIX_ts_allocation_factor_value_log`') !== false
+        && strpos($sql, '`min_value` DECIMAL(20,6) NULL') !== false, 'the value log and the bounds exist on a fresh install');
+    $up = (string) file_get_contents(twiza_allocation_dir() . '/upgrade/upgrade-1.2.0.php');
+    $r->assert(strpos($up, 'SHOW COLUMNS FROM') !== false && strpos($up, 'installFactorsTab()') !== false,
+        'and the upgrade adds them only where absent, with the screen');
 });
 
 exit($r->summary());
