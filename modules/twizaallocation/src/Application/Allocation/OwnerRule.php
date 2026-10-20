@@ -18,9 +18,15 @@ namespace Twiza\Allocation\Application\Allocation;
 
 final class OwnerRule
 {
+    /** PrestaShop's administrator profile — 1 in every installation (config/defines.inc.php). */
+    public static function adminProfile(): int
+    {
+        return defined('_PS_ADMIN_PROFILE_') ? (int) _PS_ADMIN_PROFILE_ : 1;
+    }
+
     public static function isOwnerProfile(int $idProfile, bool $active): bool
     {
-        return $active && $idProfile === (int) _PS_ADMIN_PROFILE_;
+        return $active && $idProfile === self::adminProfile();
     }
 
     /** @param \Employee|null $employee */
