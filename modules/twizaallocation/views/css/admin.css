@@ -25,7 +25,7 @@ html body .ts-alloc .btn.btn-primary:not(:disabled):focus { background-color: #0
 
 /* A link inside a line of text is told apart by more than its colour
    (WCAG 1.4.1): underlined. */
-html body .ts-alloc p a:not(.btn), html body .ts-alloc li a:not(.btn) { text-decoration: underline; }
+html body .ts-alloc p a:not(.btn), html body .ts-alloc li a:not(.btn), html body .ts-alloc .alert a:not(.btn) { text-decoration: underline; }
 
 /* ADR-344 step 6 — an owner's act sits under its own label, never as a bare button. */
 html body .ts-alloc .ts-activate-form { margin: .5em 0; max-width: 34em; }
