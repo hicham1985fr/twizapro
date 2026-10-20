@@ -1193,6 +1193,134 @@
         <source>« %x% » needs brackets</source>
         <target>« %x% » تحتاج إلى أقواس</target>
       </trans-unit>
+      <trans-unit id="3e5235120386c80f282414a41dee562c74f34934" resname="Try it on the observed demands">
+        <source>Try it on the observed demands</source>
+        <target>تجربتها على الطلبات المرصودة</target>
+      </trans-unit>
+      <trans-unit id="a0b2c5ecb480227464ad429b14dc304746a39614" resname="Each demand TWIZA has observed is put to two policies: the version you choose, and the one in force. Nothing is written, nobody is told, no order changes hands.">
+        <source>Each demand TWIZA has observed is put to two policies: the version you choose, and the one in force. Nothing is written, nobody is told, no order changes hands.</source>
+        <target>يُعرض كل طلب رصدته تويزا على سياستين: الإصدار الذي تختاره، والسياسة السارية. لا يُكتب شيء، ولا يُبلَّغ أحد، ولا ينتقل أيّ طلب من يد إلى يد.</target>
+      </trans-unit>
+      <trans-unit id="f6987dd6b09efca7766d26f59b2d46466928491d" resname="The candidates are those of today — today’s catalogue, stock and history: the same demands, as if they arrived now.">
+        <source>The candidates are those of today — today’s catalogue, stock and history: the same demands, as if they arrived now.</source>
+        <target>المرشّحون هم مرشّحو اليوم، بحسب كتالوج اليوم ومخزونه وسجلّه: الطلبات نفسها كأنها تصل الآن.</target>
+      </trans-unit>
+      <trans-unit id="3d557d07ea742442c896df0e4859d1654224f2d0" resname="Try the draft">
+        <source>Try the draft</source>
+        <target>تجربة المسوّدة</target>
+      </trans-unit>
+      <trans-unit id="3b20b340b700589b7104adf5cd616ab5c834ef79" resname="Try version">
+        <source>Try version</source>
+        <target>تجربة الإصدار</target>
+      </trans-unit>
+      <trans-unit id="5de2617a3f47cb5582e3f49a1d43e57378c591ab" resname="Version %tried% beside %base% v%n%">
+        <source>Version %tried% beside %base% v%n%</source>
+        <target>الإصدار %tried% بجانب %base% v%n%</target>
+      </trans-unit>
+      <trans-unit id="1f21694e2c0ff9d86b31951b18c1d3e2e38748a1" resname="This policy does not say yet where it applies: it is tried on every demand.">
+        <source>This policy does not say yet where it applies: it is tried on every demand.</source>
+        <target>لم تحدّد هذه السياسة بعدُ أين تُطبَّق: فهي تُجرَّب على كل الطلبات.</target>
+      </trans-unit>
+      <trans-unit id="06f99bcbf51bb27998a5f9ed528f9cfb444776b1" resname="Only the demands its scope covers are tried: %n% others are left out.">
+        <source>Only the demands its scope covers are tried: %n% others are left out.</source>
+        <target>لا تُجرَّب إلا الطلبات التي يشملها نطاقها، وتُترك %n% أخرى.</target>
+      </trans-unit>
+      <trans-unit id="ca0921bb7661cb5971891c27b5e5e3b5c8725aae" resname="Only the %n% most recent demands are tried.">
+        <source>Only the %n% most recent demands are tried.</source>
+        <target>لا تُجرَّب إلا أحدث %n% طلبًا.</target>
+      </trans-unit>
+      <trans-unit id="29af9ede18f39a795ceb6f411d24b7b4050ebcb3" resname="No observed demand falls where this policy applies: there is nothing to compare.">
+        <source>No observed demand falls where this policy applies: there is nothing to compare.</source>
+        <target>لا يقع أيّ طلب مرصود حيث تُطبَّق هذه السياسة: لا شيء للمقارنة.</target>
+      </trans-unit>
+      <trans-unit id="7b54c9c135235e6004b4ccf159e5458ad0b66f0c" resname="None of these demands had a partner able to supply it: there is nothing to compare.">
+        <source>None of these demands had a partner able to supply it: there is nothing to compare.</source>
+        <target>لم يكن لأيّ من هذه الطلبات شريك قادر على توريده: لا شيء للمقارنة.</target>
+      </trans-unit>
+      <trans-unit id="e73d24cf72b3a65e7b3af9c1097e9aaef934305e" resname="On these demands, the two choose exactly the same partners.">
+        <source>On these demands, the two choose exactly the same partners.</source>
+        <target>على هذه الطلبات، تختار السياستان الشركاء أنفسهم تمامًا.</target>
+      </trans-unit>
+      <trans-unit id="12b71c3e0fe5f7c0b8d17cc03186e281412da4a8" resname="Summary">
+        <source>Summary</source>
+        <target>الخلاصة</target>
+      </trans-unit>
+      <trans-unit id="638303fe29246fb61898cc86df62539e12661a07" resname="Demands tried">
+        <source>Demands tried</source>
+        <target>الطلبات المجرَّبة</target>
+      </trans-unit>
+      <trans-unit id="178e088c860b92c288b28a02b0bb99d97c9aa5d8" resname="With no partner able to supply">
+        <source>With no partner able to supply</source>
+        <target>بلا شريك قادر على التوريد</target>
+      </trans-unit>
+      <trans-unit id="8619b47e33b02f22cf01a42a843b5769ae47533f" resname="With a single possible partner">
+        <source>With a single possible partner</source>
+        <target>بشريك واحد ممكن</target>
+      </trans-unit>
+      <trans-unit id="fcf0634ece73965019942f79d6c72d952b1768c6" resname="With several possible partners">
+        <source>With several possible partners</source>
+        <target>بعدّة شركاء ممكنين</target>
+      </trans-unit>
+      <trans-unit id="b46a0e347d4518e554aabe4bb11a4ac6eae3d114" resname="Same partner chosen">
+        <source>Same partner chosen</source>
+        <target>اختير الشريك نفسه</target>
+      </trans-unit>
+      <trans-unit id="22f62a48c3e502a2155e7a5a97b2f4b98094c7a4" resname="A different partner chosen">
+        <source>A different partner chosen</source>
+        <target>اختير شريك آخر</target>
+      </trans-unit>
+      <trans-unit id="1634cd91b2ff895535c00423f315e3bd500961be" resname="The policy failed">
+        <source>The policy failed</source>
+        <target>أخفقت السياسة</target>
+      </trans-unit>
+      <trans-unit id="3e80a4e6378760f8e772aee9489c8ee637233f15" resname="Who would receive what">
+        <source>Who would receive what</source>
+        <target>من سيتلقّى ماذا</target>
+      </trans-unit>
+      <trans-unit id="dcc4b85a029e51efb19c8f4cbacafeb388af63ff" resname="Could supply">
+        <source>Could supply</source>
+        <target>كان قادرًا على التوريد</target>
+      </trans-unit>
+      <trans-unit id="377013e33aa692ea0c0257dc9b5906cab3b0837e" resname="In force">
+        <source>In force</source>
+        <target>السارية</target>
+      </trans-unit>
+      <trans-unit id="a4f17df83e069cc16f8e324b8947b5da2f4e90f1" resname="Tried">
+        <source>Tried</source>
+        <target>المجرَّبة</target>
+      </trans-unit>
+      <trans-unit id="64fbd995d3b6b156ee26ae3c03e6516434c34c12" resname="Change">
+        <source>Change</source>
+        <target>الفرق</target>
+      </trans-unit>
+      <trans-unit id="3bcb6e1efad40ba991ce49ce61644cb9b306548a" resname="The demands where they differ">
+        <source>The demands where they differ</source>
+        <target>الطلبات التي تختلفان فيها</target>
+      </trans-unit>
+      <trans-unit id="5dfc68721f3d071b69d27ebcd8245d0506b058de" resname="Demand">
+        <source>Demand</source>
+        <target>الطلب</target>
+      </trans-unit>
+      <trans-unit id="e767a54b40783032da357b4802b1f1e2088b1cc8" resname="Possible partners">
+        <source>Possible partners</source>
+        <target>الشركاء الممكنون</target>
+      </trans-unit>
+      <trans-unit id="b242c5e4fc18f3099e79404b588eca4c3d4953f5" resname="The first %n% are listed.">
+        <source>The first %n% are listed.</source>
+        <target>عُرضت أول %n% منها.</target>
+      </trans-unit>
+      <trans-unit id="8847b373453ed6e328990d5a5612ea997a1cb36d" resname="This version does not belong to this policy.">
+        <source>This version does not belong to this policy.</source>
+        <target>هذا الإصدار لا ينتمي إلى هذه السياسة.</target>
+      </trans-unit>
+      <trans-unit id="03b0d973f4c02ead1bcc08740624f091c86843e4" resname="This version cannot be tried yet: correct its faults first.">
+        <source>This version cannot be tried yet: correct its faults first.</source>
+        <target>لا يمكن تجربة هذا الإصدار بعد: صحّح أخطاءه أولًا.</target>
+      </trans-unit>
+      <trans-unit id="a408c20cfa7e8ea5cccbcbd0886f0b9e76b2ad47" resname="No policy is active, so there is nothing to compare with.">
+        <source>No policy is active, so there is nothing to compare with.</source>
+        <target>لا توجد سياسة مفعَّلة، فلا شيء نقارن به.</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>
