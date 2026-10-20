@@ -8,8 +8,8 @@
  * │  Every UPDATE and DELETE on a version carries `status = 'draft'` in   │
  * │  its own WHERE, so a published version cannot be changed or removed   │
  * │  by this class even if a caller asks. A policy's scope is written only │
- * │  while it has no active version: once a policy applies to orders,     │
- * │  where it applies is the owner's to change (step 6).                  │
+ * │  while it has no active version — or by the owner (step 6): once a    │
+ * │  policy applies to orders, where it applies is the owner's to change. │
  * │                                                                        │
  * │  Publishing and activating are not here (step 6).                     │
  * └────────────────────────────────────────────────────────────────────────┘
@@ -147,20 +147,25 @@ final class PolicyEditRepository
         return is_array($row) && $row !== [] ? $row : null;
     }
 
-    /** Whether where this policy applies may still be changed here. */
-    public function scopeIsEditable(int $idPolicy): bool
+    /**
+     * Whether where this policy applies may be changed: never for the default
+     * policy; for an active one, by the owner only (OwnerRule, checked by the
+     * caller and passed here).
+     */
+    public function scopeIsEditable(int $idPolicy, bool $byOwner = false): bool
     {
         $policy = $this->db->getRow('SELECT `is_default` FROM `' . _DB_PREFIX_ . PolicyRepository::TABLE . '`
             WHERE `id_ts_allocation_policy` = ' . (int) $idPolicy);
 
         /* The default policy always applies to everything; an active policy's
            scope is the owner's (step 6). */
-        return is_array($policy) && (int) $policy['is_default'] === 0 && $this->read->activeVersion($idPolicy) === null;
+        return is_array($policy) && (int) $policy['is_default'] === 0 && ($byOwner || $this->read->activeVersion($idPolicy) === null);
     }
 
-    public function addScope(int $idPolicy, string $type, ?int $idTarget, ?string $from, ?string $to, int $priority, int $idEmployee): bool
+    public function addScope(int $idPolicy, string $type, ?int $idTarget, ?string $from, ?string $to, int $priority, int $idEmployee,
+        bool $byOwner = false): bool
     {
-        if (!$this->scopeIsEditable($idPolicy)) {
+        if (!$this->scopeIsEditable($idPolicy, $byOwner)) {
             return false;
         }
 
@@ -177,9 +182,9 @@ final class PolicyEditRepository
         ], true);
     }
 
-    public function removeScope(int $idPolicy, int $idScope): bool
+    public function removeScope(int $idPolicy, int $idScope, bool $byOwner = false): bool
     {
-        if (!$this->scopeIsEditable($idPolicy)) {
+        if (!$this->scopeIsEditable($idPolicy, $byOwner)) {
             return false;
         }
 
