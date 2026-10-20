@@ -10932,3 +10932,66 @@ policy is written.
 
 **Not changed.** The operational allocator still runs the frozen V1 and
 stays OFF. No table, setting or row changed.
+
+#### ADR-344, step 3 — TWIZA's factors, and quotas (2026-10-20, twizaallocation 1.2.0)
+
+**The screen.** « Facteurs de répartition » / « عوامل التوزيع », beside
+« Répartiteur équitable », with the rights of the TWIZA screen.
+- **The list:** the factors, each with its name, its name in a policy
+  (`factor:<code>`), its type, its default, how many partners hold a value,
+  and its state.
+- **A factor:**
+  - its names and meaning in each language;
+  - its code and type, which never change after creation, because a
+    published policy names a factor by its code;
+  - its optional bounds and default;
+  - whether policies may read it;
+  - a value for each of the 196 non-demo partners, from the partner core
+    through the new port method `AllocationInputs::partners()`, with a
+    filter to find one;
+  - the latest changes.
+- **The types:** a number, with optional bounds, or yes/no. A partner without
+  a value takes the default. With no default, it has no value, and the
+  policy's rule for unknown values applies.
+
+**Every value change is logged.** `ts_allocation_factor_value_log` is
+append-only and never rewritten. It records who changed which partner's
+value, from what, to what, and when. A batch with one refused value saves
+nothing, and the refusal names the partner. Every write is POST,
+permission-checked, logged in PrestaShop's log and answered by a redirect.
+The controller holds no SQL.
+
+**Policies read factors** through `FactorRepository::context()`, which builds
+a `PolicyContext`. Only active factors are read, and a partner without a
+value takes the default.
+
+**Quotas stay in the definition** and are versioned with it. A quota step's
+`targets` map a partner to a share between 0 and 1, and the shares add up to
+at most 100% (`PolicyDefinition::quotaErrors()`). They are set in the policy
+editor (step 4).
+
+**Checks.**
+- **On twiza.pro:** the upgrade ran through `bin/console`, adding the two
+  bounds columns and the log table. The fresh-install simulator found 13
+  tables, 0 errors and 0 differences.
+- **The three views:** they were rendered in FR and AR. axe-core found 0
+  violations, after PrestaShop's turquoise (2.33:1) and grey (3.86:1) were
+  darkened on these screens only.
+- **The write path:** it was exercised by real POSTs inside a rolled-back
+  transaction:
+  - a bad code is refused;
+  - a duplicate code is refused;
+  - a value outside yes/no saves nothing;
+  - accepted values are stored and logged;
+  - a GET is refused;
+  - the rollback left 0 rows.
+- **Tests:** 1119. Test 1005 now places the demo filter precisely: once in
+  the candidate read, once in the partner list.
+
+**Not changed.** No factor exists yet, since TWIZA names its own. The
+allocator still runs the frozen V1 and stays OFF.
+
+**For the owner.** A factor value used by an ACTIVE policy changes what it
+decides without a new activation. It is logged, but it is not reviewed.
+Whether changing such a value should also be the owner's alone is an open
+question, put to the owner with this step.
