@@ -4690,4 +4690,115 @@ $r->test('1119. TWIZA factors — named by TWIZA, valued per partner, every chan
         'and the upgrade adds them only where absent, with the screen');
 });
 
+$r->test('1120. The policy editor — a draft is the only thing written, a form round trip keeps the policy, every write guarded (ADR-344 step 4, owner 2026-10-20)', function (TestRunner $r) {
+    $F = \Twiza\Allocation\Application\Allocation\PolicyForm::class;
+    $Def = \Twiza\Allocation\Domain\Policy\Builder\PolicyDefinition::class;
+    $v1 = \Twiza\Allocation\Domain\Policy\Builder\V1Definition::from();
+
+    /* ── 1. THE FORM ROUND TRIP KEEPS THE POLICY ── */
+    $back = $F::toDefinition($F::fromDefinition($v1->toArray()));
+    $r->assertSame($v1->identity(), $Def::fromArray($back)->identity(), 'SOLIDARITY_V1 through the form and back is the same policy (same identity)');
+    $starter = $F::starter();
+    $r->assertSame([], $Def::errors($starter), 'the starter is a valid policy');
+    $r->assertSame($Def::fromArray($starter)->identity(), $Def::fromArray($F::toDefinition($F::fromDefinition($starter)))->identity(),
+        'and so is its round trip');
+    $rows = $F::fromDefinition($starter)['steps'];
+    $r->assertSame($F::BLANK_ROWS, count($rows[0]['targets']), 'blank rows are offered, so a target or a term is added without a script');
+    $r->assertSame([], array_filter(array_column($F::toDefinition(['steps' => $rows])['steps'], 'params'), static function ($p) {
+        return isset($p['targets']) && $p['targets'] !== [];
+    }), 'and blank rows are dropped on the way back');
+
+    /* ── 2. WHAT A PERSON TYPES ── */
+    $q = $F::toDefinition(['steps' => [['kind' => 'filter', 'criterion' => 'eligibility'],
+        ['kind' => 'rank', 'criterion' => 'quota', 'targets' => [['partner' => '1513', 'share' => '40'], ['partner' => '1645', 'share' => '0,3']]]]]);
+    $r->assertSame(['1513' => 0.4, '1645' => 0.3], $q['steps'][1]['params']['targets'], 'a share as « 40 » or « 0,3 » is a fraction');
+    $s = $F::toDefinition(['steps' => [['kind' => 'filter', 'criterion' => 'eligibility'],
+        ['kind' => 'score', 'score_mode' => 'formula', 'expr' => ' fairness * 2 ', 'normalise' => '1']]]);
+    $r->assertSame(['kind' => 'score', 'formula' => 'fairness * 2', 'params' => ['normalise' => true]], $s['steps'][1], 'a formula score');
+    $w = $F::toDefinition(['steps' => [['kind' => 'score', 'score_mode' => 'terms',
+        'terms' => [['criterion' => 'locality', 'weight' => '2,5'], ['criterion' => '', 'weight' => '1'], ['criterion' => 'lead_time', 'weight' => 'x']]]]]);
+    $r->assertSame([['criterion' => 'locality', 'weight' => 2.5]], $w['steps'][0]['terms'], 'a term needs a criterion and a number');
+    $r->assert(in_array('eligibility_must_come_first', $Def::errors($w), true), 'and what the form makes is still validated');
+
+    /* ── 3. THE BUTTONS ── */
+    $ids = static function (array $d): array { return array_column($d['steps'], 'criterion'); };
+    $r->assertSame(['eligibility', 'fairness', 'one_per_partner', 'least_recently_allocated', 'stable_hash'], $ids($F::apply($starter, 'down:1')), 'down');
+    $r->assertSame(['eligibility', 'fairness', 'one_per_partner', 'least_recently_allocated', 'stable_hash'], $ids($F::apply($starter, 'up:2')), 'up');
+    $r->assertSame($ids($starter), $ids($F::apply($starter, 'up:0')), 'the first step does not go up');
+    $r->assertSame($ids($starter), $ids($F::apply($starter, 'down:4')), 'the last does not go down');
+    $r->assertSame(['eligibility', 'fairness', 'least_recently_allocated', 'stable_hash'], $ids($F::apply($starter, 'remove:1')), 'remove');
+    $r->assertSame(6, count($F::apply($starter, 'add')['steps']), 'add');
+    $r->assertSame($ids($starter), $ids($F::apply($starter, 'remove:99')), 'an unknown step is ignored');
+    $r->assertSame($ids($starter), $ids($F::apply($starter, 'drop table')), 'and so is an unknown button');
+
+    /* ── 4. ONLY A DRAFT IS EVER WRITTEN ── */
+    $repo = strip_php_comments((string) file_get_contents(twiza_allocation_dir() . '/src/Infrastructure/Persistence/PolicyEditRepository.php'));
+    foreach (['updateDraft', 'deleteDraft', 'draftOf'] as $m) {
+        $r->assert(strpos(php_method_body($repo, $m), 'self::DRAFT_ONLY') !== false, $m . '() matches a draft only, in its own WHERE');
+    }
+    $r->assertSame(1, substr_count($repo, '->update('), 'one UPDATE in the class, and it is the draft\'s');
+    $r->assertSame(3, substr_count($repo, '->delete('), 'three DELETEs: a text, a draft, a scope');
+    $r->assert(strpos(php_method_body($repo, 'createDraft'), "throw new \\RuntimeException('draft_exists')") !== false, 'one draft per policy at a time');
+    $r->assert(strpos(php_method_body($repo, 'createDraft'), 'PolicyRepository::STATUS_DRAFT') !== false, 'and a new version is born a draft');
+    $r->assert(stripos($repo, "'status' => PolicyRepository::STATUS_PUBLISHED") === false && stripos($repo, "'published'") === false
+        && stripos($repo, 'TABLE_ACTIVATION') === false, 'nothing here publishes or activates (step 6)');
+    $sc = php_method_body($repo, 'scopeIsEditable');
+    $r->assert(strpos($sc, "is_default'] === 0") !== false && strpos($sc, 'activeVersion($idPolicy) === null') !== false,
+        'the scope of the default policy, or of an active one, is not changed here');
+    foreach (['addScope', 'removeScope'] as $m) {
+        $r->assert(strpos(php_method_body($repo, $m), '!$this->scopeIsEditable($idPolicy)') !== false, $m . '() asks first');
+    }
+    $r->assert($F === \Twiza\Allocation\Application\Allocation\PolicyForm::class
+        && \Twiza\Allocation\Infrastructure\Persistence\PolicyEditRepository::codeIsValid('women-first')
+        && !\Twiza\Allocation\Infrastructure\Persistence\PolicyEditRepository::codeIsValid('Women')
+        && !\Twiza\Allocation\Infrastructure\Persistence\PolicyEditRepository::codeIsValid('x'), 'a policy code is lower-case letters, digits and dashes');
+    $form = strip_php_comments((string) file_get_contents(twiza_allocation_dir() . '/src/Application/Allocation/PolicyForm.php'));
+    $r->assert(strpos($form, 'Db::') === false && strpos($form, 'Tools::') === false && strpos($form, '_DB_PREFIX_') === false,
+        'the form is pure: no request, no database');
+
+    /* ── 5. THE SCREEN ── */
+    $ctl = strip_php_comments((string) file_get_contents(twiza_allocation_dir() . '/controllers/admin/AdminTwizaAllocationPoliciesController.php'));
+    $r->assert(strpos($ctl, "\$_SERVER['REQUEST_METHOD'] !== 'POST'") !== false && strpos($ctl, '$this->access(') !== false,
+        'every write is POST and permission-checked');
+    $r->assert(strpos($ctl, 'redirect_after') !== false && strpos($ctl, 'PrestaShopLogger::addLog') !== false, 'answered by a redirect, and logged');
+    $r->assert(strpos($ctl, '_DB_PREFIX_') === false && strpos($ctl, 'Db::getInstance') === false, 'the controller holds no SQL');
+    $r->assert(strpos($ctl, 'PolicyDefinition::errors(') !== false || strpos($ctl, 'Def::errors(') !== false, 'a draft is checked and its faults shown');
+    $r->assert(strpos($ctl, 'new Product(') === false && strpos($ctl, 'Product::existsInDatabase(') !== false,
+        'a product scope is checked by a read, never by loading a catalogue object (proposal_module_writes_catalogue)');
+    $r->assert(strpos($ctl, 'eval(') === false && strpos($ctl, 'unserialize(') === false, 'nothing typed is executed');
+    $r->assert(strpos($ctl, 'performance') !== false, 'a performance criterion is warned about, not hidden (owner)');
+    $tpl = (string) file_get_contents(twiza_allocation_dir() . '/views/templates/admin/policies.tpl');
+    preg_match_all('/<(input|select|textarea)\b[^>]*>/', $tpl, $fields);
+    foreach ($fields[0] as $field) {
+        if (strpos($field, 'type="checkbox"') !== false || strpos($field, 'type="hidden"') !== false || strpos($field, 'type="submit"') !== false || strpos($field, 'type="radio"') !== false) { continue; }
+        preg_match('/\bid="([^"]+)"/', $field, $idm);
+        $r->assert(isset($idm[1]) && (strpos($tpl, 'for="' . $idm[1] . '"') !== false), 'every field has a label (' . ($idm[1] ?? '?') . ')');
+    }
+    $r->assert(strpos($tpl, '<script src') === false && preg_match('/https?:\/\//', $tpl) !== 1, 'no outside script, no outside address');
+    $r->assertSame(2, preg_match_all('/<label class="radio-inline"><input type="radio"/', $tpl), 'the two score modes are radios inside their labels');
+    $r->assert(preg_match('/submitTsPolicy(Publish|Activate)/', $tpl . $ctl) !== 1, 'no publish or activate action yet (step 6)');
+    preg_match_all("/\\{l s='((?:[^'\\\\\\\\]|\\\\\\\\.)*)' d='Modules\\.Twizaallocation\\.Admin'/", $tpl, $m);
+    $sources = array_unique($m[1]);
+    $consts = substr($ctl, strpos($ctl, 'private const DONE'), strpos($ctl, 'public function __construct') - strpos($ctl, 'private const DONE'));
+    preg_match_all("/=> '((?:[^'\\\\\\\\]|\\\\\\\\.)*)'/", $consts, $c1);
+    preg_match_all("/->t\\('((?:[^'\\\\\\\\]|\\\\\\\\.)*)'/", $ctl, $c2);
+    $sources = array_values(array_unique(array_merge($sources, $c1[1], $c2[1])));
+    $sources = array_map('stripslashes', $sources);
+    $r->assert(count($sources) > 100, 'the screen\'s strings are found (' . count($sources) . ')');
+    foreach (['fr-FR', 'ar-SA'] as $locale) {
+        $xlf = (string) file_get_contents(twiza_allocation_dir() . '/translations/' . $locale . '/ModulesTwizaallocationAdmin.' . $locale . '.xlf');
+        $missing = array_values(array_filter($sources, static function (string $x) use ($xlf): bool {
+            return !preg_match('/<trans-unit id="' . sha1($x) . '"[^>]*>\s*<source>[^<]*<\/source>\s*<target>[^<]+<\/target>/', $xlf);
+        }));
+        $r->assertSame([], array_slice($missing, 0, 5), 'every string has a ' . $locale . ' unit (' . count($missing) . ' missing)');
+    }
+
+    /* ── 6. THE MODULE ── */
+    $main = strip_php_comments((string) file_get_contents(twiza_allocation_dir() . '/twizaallocation.php'));
+    $r->assert(strpos($main, "'AdminTwizaAllocationPolicies'") !== false && strpos($main, 'installPoliciesTab()') !== false, 'the screen is a tab');
+    $r->assert(strpos(php_method_body($main, 'uninstall'), 'POLICIES_TAB_CLASS') !== false, 'and uninstall removes it');
+    $r->assert(strpos((string) file_get_contents(twiza_allocation_dir() . '/upgrade/upgrade-1.3.0.php'), 'installPoliciesTab()') !== false,
+        'the 1.3.0 upgrade adds it');
+});
+
 exit($r->summary());
