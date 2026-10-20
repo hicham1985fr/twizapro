@@ -66,6 +66,15 @@ final class PolicyRepository
         return is_array($row) && $row !== [] ? $row : null;
     }
 
+    /** @return array<string, mixed>|null the policy that covers every order no other one covers */
+    public function findDefault(): ?array
+    {
+        $row = $this->db->getRow('SELECT * FROM `' . _DB_PREFIX_ . self::TABLE . '`
+            WHERE `is_default` = 1 ORDER BY `id_ts_allocation_policy` ASC');
+
+        return is_array($row) && $row !== [] ? $row : null;
+    }
+
     /** @return array<int, array<string, mixed>> every version of a policy, oldest first */
     public function versions(int $idPolicy): array
     {
