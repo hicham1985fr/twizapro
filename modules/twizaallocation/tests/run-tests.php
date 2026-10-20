@@ -4997,6 +4997,14 @@ $r->test('1122. The owner publishes, activates and rolls back; the allocator run
         'held to its identity, as the frozen policy always was');
     $r->assert(strpos($svc, "'policy_version' => \$this->policyVersion()") !== false, 'and each decision records which code decided');
 
+    $crit = strip_php_comments((string) file_get_contents(twiza_allocation_dir() . '/controllers/admin/AdminTwizaAllocationController.php'));
+    $body = php_method_body($crit, 'policiesInForce');
+    $r->assert(strpos($body, '$read->activeVersions()') !== false && strpos($body, "'legacy_identity'") !== false,
+        'the criteria screen knows when other policies are in force, or the default no longer runs V1');
+    $atpl = (string) file_get_contents(twiza_allocation_dir() . '/views/templates/admin/allocation.tpl');
+    $r->assert(strpos($atpl, '!$ts_default_is_v1') !== false && strpos($atpl, '$ts_other_policies|@count > 0') !== false,
+        'and says so, rather than presenting V1 as what decides everything');
+
     /* ── 6. SCHEMA ── */
     $sql = strip_sql_comments((string) file_get_contents(twiza_allocation_dir() . '/sql/install.sql'));
     $r->assert(strpos($sql, '`deactivation_reason` TEXT NULL') !== false, 'taking a version out of force says why, on a fresh install');
