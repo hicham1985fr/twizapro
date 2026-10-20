@@ -263,6 +263,30 @@ final class CoreAllocationInputs implements AllocationInputs
               WHERE `id_ts_cooperative` IN (' . implode(',', $ids) . ')'), 'id_ts_cooperative'));
     }
 
+    public function partners(int $idLang): array
+    {
+        $out = [];
+
+        foreach ((array) $this->db->executeS(
+            'SELECT c.`id_ts_cooperative`, c.`code`, c.`partner_kind`, c.`active`,
+                    COALESCE(NULLIF(l.`display_name`, \'\'), NULLIF(c.`display_name_fallback`, \'\'), c.`legal_name`) AS `name`
+               FROM `' . _DB_PREFIX_ . 'ts_cooperative` c
+               LEFT JOIN `' . _DB_PREFIX_ . 'ts_cooperative_lang` l
+                   ON l.`id_ts_cooperative` = c.`id_ts_cooperative` AND l.`id_lang` = ' . (int) $idLang . '
+              WHERE 1' . PublicVisibility::notDemoSql('c') . '
+              ORDER BY `name` ASC, c.`id_ts_cooperative` ASC') as $row) {
+            $out[] = [
+                'id' => (int) $row['id_ts_cooperative'],
+                'code' => (string) $row['code'],
+                'name' => (string) $row['name'],
+                'kind' => (string) $row['partner_kind'],
+                'active' => (int) $row['active'] === 1,
+            ];
+        }
+
+        return $out;
+    }
+
     private function exists(string $name): bool
     {
         return (bool) $this->db->executeS('SHOW TABLES LIKE "' . pSQL(_DB_PREFIX_ . $name) . '"');

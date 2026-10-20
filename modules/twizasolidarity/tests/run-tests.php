@@ -41227,7 +41227,10 @@ $r->test('1005. A demonstration partner is never chosen automatically — neithe
     $observer = strip_php_comments((string) file_get_contents(twiza_allocation_dir() . '/src/Application/Allocation/AllocationOpportunityObserver.php'));
     /* ADR-343 — the read is the partner core's now, answered through the port. */
     $core = strip_php_comments((string) file_get_contents($moduleDir . '/src/Infrastructure/Allocation/CoreAllocationInputs.php'));
-    $r->assertSame(1, substr_count($core, $call), 'the allocator\'s one candidate read refuses the demo marker');
+    $r->assertSame(1, substr_count(php_method_body($core, 'offerRows'), $call), 'the allocator\'s one candidate read refuses the demo marker');
+    /* ADR-344 step 3 — the factor screen's partner list leaves them out too. */
+    $r->assertSame(1, substr_count(php_method_body($core, 'partners'), $call), 'and so does the partner list of the factor screen');
+    $r->assertSame(2, substr_count($core, $call), 'nowhere else');
     $r->assertSame(1, substr_count($observer, '$this->inputs->offerRows('), 'and the observer reads its candidates through it');
     $materialiser = strip_php_comments((string) file_get_contents(twiza_allocation_dir() . '/src/Application/Allocation/CandidateMaterialiser.php'));
     $r->assert(strpos($materialiser, '$observer->discoverCandidates(') !== false, 'and the operational materialiser reads its candidates there too');

@@ -107,4 +107,13 @@ interface AllocationInputs
      * @return int[]|null NULL when the partner table is unreadable
      */
     public function existingCooperativeIds(array $cooperativeIds): ?array;
+
+    /**
+     * Every partner a policy may concern — demonstration partners left out,
+     * since they are never candidates (ADR-311) — for the factor screen
+     * (ADR-344 step 3). Ordered by name.
+     *
+     * @return array<int, array{id: int, code: string, name: string, kind: string, active: bool}>
+     */
+    public function partners(int $idLang): array;
 }
