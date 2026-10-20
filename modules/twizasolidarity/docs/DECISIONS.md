@@ -11052,3 +11052,58 @@ publishes or activates.
 
 **Still open for the owner.** Whether a factor value used by an active
 policy is the owner's alone (step 3).
+
+#### ADR-344, step 5 — trying a policy before it applies (2026-10-20)
+
+**What the owner sees.** A policy's page has a new section, « L'essayer sur
+les demandes observées / تجربتها على الطلبات المرصودة ». It tries the draft,
+or any published version, on the demands TWIZA has observed, beside the
+policy in force. The policy in force is this policy's active version, or the
+default policy's when this one is not active. The section shows:
+- **the counts:** demands tried; with no partner, one partner or several;
+  same partner chosen, a different partner chosen;
+- **who would receive what:** for each partner, how often it could supply,
+  and what each policy gives it;
+- **the demands where they differ:** the first 50, each with its product and
+  both choices.
+
+A faulty version is refused, and its faults are named. A policy with a scope
+is tried only on the demands its scope covers. A policy without one is tried
+everywhere, and the screen says so.
+
+**Why not the simulator.** `Simulation\` is the laboratory. `SimulationGuard`
+refuses to run it outside the command line, and production code may not name
+it (ADR-278). That wall is kept as it is. `PolicyReplay` lives on the
+production side. It uses exactly the allocator's own path:
+`CandidateMaterialiser`, then `ProductionSnapshotAdapter`, then `choose()`.
+What it shows is what the allocator would do, not what a model of it would
+do. The 25 synthetic scenarios stay in the laboratory, from the command line.
+
+**"Today".** The candidates are built from today's catalogue, stock and
+history: the same demands, arriving now. The screen says so. On twiza.pro
+this gives 12 demands with no partner, 26 with one and 4 with several, where
+the observation recorded 11, 23 and 8 when the demands arrived.
+
+**Read only.** Nothing is written, logged or sent. Trying is a plain read,
+with no submit and no redirect. It is bounded to the 500 most recent demands.
+A checksum of all 158 `ts_` tables before and after a replay was identical.
+
+**`ScopeMatch`.** It is pure. It answers whether a scope covers a demand: all
+orders, a category or a product, a period closed at both ends, and an
+inactive or unknown scope covers nothing. The gate in step 6 will use the
+same answer, so the replay and the gate cannot disagree about what a scope
+means.
+
+**Checks.**
+- **On twiza.pro:** V1 beside itself gives 0 differences on 42 demands. A
+  fixed-draw policy gives 3 differences, all on product #1253, where two
+  partners could supply.
+- **The four new views:** rendered in FR and AR. axe-core found 0 violations
+  across all 18 views.
+- **Tests:** 1121, with four mutations each caught. All 8 suites pass. The
+  simulator found 0 differences, and the 858 diagnostics are unchanged.
+
+**Also fixed.** The performance warning had fallen back to the bare code
+(`3cd8178c`).
+
+**Not changed.** The allocator still runs the frozen V1 and stays OFF.
