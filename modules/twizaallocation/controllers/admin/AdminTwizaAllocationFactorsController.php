@@ -15,7 +15,9 @@
 
 declare(strict_types=1);
 
+use Twiza\Allocation\Application\Allocation\ActivePolicySource;
 use Twiza\Allocation\Application\Allocation\Inputs;
+use Twiza\Allocation\Application\Allocation\OwnerRule;
 use Twiza\Allocation\Domain\Policy\Builder\FactorRules;
 use Twiza\Allocation\Infrastructure\Persistence\FactorRepository;
 
@@ -106,6 +108,16 @@ class AdminTwizaAllocationFactorsController extends ModuleAdminController
             return parent::postProcess();
         }
 
+        /* A factor a policy in force reads changes that policy's decisions
+           without a new activation: the owner's to change (owner, 2026-10-20). */
+        if ($factor !== null && $this->inForce((string) $factor['code']) && !OwnerRule::isOwner($this->context->employee)) {
+            $this->errors[] = $this->module->t('A policy in force reads this factor: only an owner — a SuperAdmin account — can change it or its values.');
+            PrestaShopLogger::addLog('twizaallocation: factor ' . $factor['code'] . ' change refused, read by a policy in force and not an owner',
+                2, null, 'TsAllocationFactor', $id, true, (int) $this->context->employee->id);
+
+            return parent::postProcess();
+        }
+
         if ($action === 'factor') {
             $this->processFactor($id, $factor);
         } else {
@@ -113,6 +125,11 @@ class AdminTwizaAllocationFactorsController extends ModuleAdminController
         }
 
         return parent::postProcess();
+    }
+
+    private function inForce(string $code): bool
+    {
+        return in_array($code, (new ActivePolicySource())->factorCodesInForce(), true);
     }
 
     /** @param array<string, mixed>|null $factor */
@@ -264,6 +281,8 @@ class AdminTwizaAllocationFactorsController extends ModuleAdminController
                 'ts_partners' => $partners,
                 'ts_log' => $this->logRows($id, $partners),
                 'ts_policy_name' => 'factor:' . $factor['code'],
+                'ts_factor_in_force' => $this->inForce((string) $factor['code']),
+                'ts_owner' => OwnerRule::isOwner($this->context->employee),
             ];
         }
 

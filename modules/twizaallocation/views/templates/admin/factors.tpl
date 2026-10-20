@@ -65,6 +65,9 @@
     {if $F}{l s='Factor' d='Modules.Twizaallocation.Admin'} — {if isset($F.names[$ts_current_lang]) && $F.names[$ts_current_lang] != ''}{$F.names[$ts_current_lang]|escape:'html':'UTF-8'}{else}{$F.names[$ts_default_lang]|default:$F.code|escape:'html':'UTF-8'}{/if}{else}{l s='New factor' d='Modules.Twizaallocation.Admin'}{/if}
   </div>
   <p><a href="{$ts_list_url|escape:'html':'UTF-8'}">← {l s='All factors' d='Modules.Twizaallocation.Admin'}</a></p>
+  {if $F && $ts_factor_in_force}
+    <div class="alert alert-warning" role="status">{if $ts_owner}{l s='A policy in force reads this factor: a change here changes its decisions on the next orders at once.' d='Modules.Twizaallocation.Admin'}{else}{l s='A policy in force reads this factor: only an owner — a SuperAdmin account — can change it or its values.' d='Modules.Twizaallocation.Admin'}{/if}</div>
+  {/if}
 
   {foreach from=$ts_languages item=lang}
     <div class="form-group">
