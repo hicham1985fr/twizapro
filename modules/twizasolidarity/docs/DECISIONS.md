@@ -11181,3 +11181,41 @@ A policy handed in (the tests) still runs alone against the frozen identity.
 **Not changed.** The operational gate stays OFF. SOLIDARITY_V1 is still the
 default policy's version in force. Nothing was published or activated on
 twiza.pro. The harnesses `e4-*` and `e5-suite.php` were not run.
+
+#### ADR-344, step 7 — documentation and the last check (2026-10-20). ADR-344 COMPLETE
+
+**One screen fix found while documenting.** Since step 6 the criteria screen
+was still presenting SOLIDARITY_V1 as what decides everything. It now says
+so in two cases:
+- when other policies are in force for part of the orders, naming them;
+- when the default policy no longer runs V1.
+
+It names « Politiques de répartition » in words: the criteria section holds
+no control, not even a link (test 1116). A first version did carry a link,
+and it was committed with that test failing (`f538b7ec`). It was corrected
+in `7c3dba48`, and every later commit runs only once the suite has passed.
+
+**Documents.**
+- `twizaallocation/docs/guide-allocation-ar.md` now covers the three screens,
+  in the words they show:
+  - factors: creating one, its values, the log, and the owner's lock;
+  - policies: versions, the five kinds of step, criteria, quotas, the
+    unknown value, the formula with an example, trying, scope and priority,
+    and the owner's acts;
+  - what a silently changed version does;
+  - new questions and technical notes.
+- `twizasolidarity/docs/RECAP-ADR-344.md`: the request, the owner's six
+  answers, the seven steps with their commits, how it is used, what was
+  checked, the files, and what remains the owner's.
+
+**State of twiza.pro, checked:**
+- 1 policy, 1 version, 1 activation, 1 scope;
+- 0 factors and 0 decisions;
+- operational OFF;
+- all 8 suites pass (twizaallocation 5 219);
+- axe-core found 0 violations on the criteria screen's three cases.
+
+**What remains the owner's:**
+- opening the operational allocator;
+- composing, publishing and activating a first policy other than V1;
+- the e4/e5 harnesses.
