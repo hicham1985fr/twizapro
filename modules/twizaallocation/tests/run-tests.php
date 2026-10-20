@@ -4501,4 +4501,107 @@ $r->test('1117. Policies built in the back office — the model, the definition 
         'the operational allocator does not read the new tables: it still runs the frozen V1 (until step 6)');
 });
 
+$r->test('1118. The engine runs any composed policy, and SOLIDARITY_V1 through it decides exactly as V1 (ADR-344 step 2)', function (TestRunner $r) {
+    $F = \Twiza\Allocation\Domain\Policy\Builder\Formula::class;
+    $Def = \Twiza\Allocation\Domain\Policy\Builder\PolicyDefinition::class;
+    $V1Def = \Twiza\Allocation\Domain\Policy\Builder\V1Definition::class;
+    $DP = \Twiza\Allocation\Domain\Policy\Builder\DefinedPolicy::class;
+    $Ctx = \Twiza\Allocation\Domain\Policy\Builder\PolicyContext::class;
+    $P = \Twiza\Allocation\Domain\Policy\V1\SolidarityV1Policy::class;
+    $Lib = \Twiza\Allocation\Simulation\V1\ScenarioLibrary::class;
+    $Run = \Twiza\Allocation\Simulation\V1\SimulationRun::class;
+
+    /* ── 1. PARITY: V1's definition decides as V1, round by round ── */
+    $variants = ['approved' => [], 'share_gap' => ['deficit_formula' => 'share_gap'], 'cold_3' => ['cold_start_threshold' => 3],
+        'locality_first' => ['locality_before_fairness' => true], 'everything' => ['locality_before_fairness' => true,
+        'use_lead_time' => true, 'use_capacity_margin' => true, 'badge_band' => 1.0]];
+    $compared = 0;
+    $differ = [];
+    foreach ($variants as $vn => $params) {
+        $v1 = new $P($params);
+        $engine = new $DP($V1Def::from($v1));
+        foreach ($Lib::names() as $name) {
+            $sc = $Lib::get($name);
+            $a = $Run::run($sc['world'], $sc['stream'], $v1, $sc['eligible_for'])['decisions'];
+            $b = $Run::run($sc['world'], $sc['stream'], $engine, $sc['eligible_for'])['decisions'];
+            foreach ($a as $i => $d) {
+                ++$compared;
+                if ($d['winner'] !== $b[$i]['winner'] || $d['reasons'] !== $b[$i]['reasons']) {
+                    $differ[] = $vn . ' ' . $name . ' round ' . $d['round'];
+                }
+            }
+        }
+    }
+    $r->assert($compared > 5000, 'the comparison is large (' . $compared . ' decisions)');
+    $r->assertSame([], array_slice($differ, 0, 5), 'the same winner and the same reasons in every round, for the approved policy and four variants');
+
+    /* ── 2. THE FORMULA LANGUAGE: arithmetic, and nothing else ── */
+    $r->assertSame(14.0, $F::parse('2 + 3 * 4')->evaluate([]), 'precedence: × before +');
+    $r->assertSame(20.0, $F::parse('(2 + 3) * 4')->evaluate([]), 'brackets');
+    $r->assertSame(-8.0, $F::parse('-2 ^ 3')->evaluate([]), 'a power binds tighter than a minus on its left');
+    $r->assertSame(7.0, $F::parse('max(fairness, 2) + min(1, factor_priority)')->evaluate(['fairness' => 6.0, 'factor:priority' => 3.0]),
+        'criteria are names; factor_x reads factor:x');
+    $r->assertSame(['fairness', 'factor:priority'], $F::parse('max(fairness, 2) + min(1, factor_priority)')->criteria(), 'and it names what it reads');
+    $r->assertSame(5.0, $F::parse('if(factor_women - 0.5, 5, 1)')->evaluate(['factor:women' => 1.0]), 'if(): true above zero');
+    $r->assertSame(null, $F::parse('fairness / (cold_start - 1)')->evaluate(['fairness' => 1.0, 'cold_start' => 1.0]),
+        'a division by zero is unknown, never a number');
+    $r->assertSame(null, $F::parse('log(fairness)')->evaluate(['fairness' => -1.0]), 'the log of a negative is unknown');
+    $r->assertSame(null, $F::parse('fairness + 1')->evaluate([]), 'a missing value is unknown, never a silent zero');
+    foreach (['system(1)', 'phpinfo()', '`ls`', '$x + 1', '1; 2', 'fairness +', 'astrology * 2', 'exec("rm")', 'FAIRNESS', '__construct()'] as $bad) {
+        $threw = false;
+        try { $F::parse($bad); } catch (\InvalidArgumentException $e) { $threw = true; }
+        $r->assert($threw, 'refused: ' . $bad);
+    }
+    $src = strip_php_comments((string) file_get_contents(twiza_allocation_dir() . '/src/Domain/Policy/Builder/Formula.php'));
+    foreach (['eval(', 'create_function', 'call_user_func', 'include', 'require', '$$', '${'] as $never) {
+        $r->assert(strpos($src, $never) === false, 'the formula code never uses ' . $never);
+    }
+    $r->assert(in_array('step_2:formula_criterion_unknown:astrology',
+        $Def::errors(['schema' => 1, 'steps' => [['kind' => 'filter', 'criterion' => 'eligibility'], ['kind' => 'score', 'formula' => 'astrology']]]), true),
+        'a broken formula is refused when the policy is written, not when an order arrives');
+
+    /* ── 3. WHAT TWIZA COMPOSES BEYOND V1 ── */
+    $o = new \Twiza\Allocation\Domain\Policy\V1\AllocationOpportunity('o1', 'p1', 1, null, null, null, 1);
+    $C = \Twiza\Allocation\Domain\Policy\V1\AllocationCandidate::class;
+    $pool = [$C::of('A', 3, 10, null, null, null, null, null, 5), $C::of('B', 1, 10, null, null, null, null, null, 5),
+        $C::of('C', 2, 10, null, null, null, null, null, 5)];
+    $ctx = new $Ctx(['factor:priority' => ['A' => 5, 'B' => 1], 'factor:women' => ['C' => true]]);
+    $pick = static function (array $steps, string $missing = 'neutral') use ($Def, $DP, $ctx, $pool, $o) {
+        $d = $Def::fromArray(['schema' => 1, 'missing_value' => $missing, 'steps' => array_merge([['kind' => 'filter', 'criterion' => 'eligibility']], $steps)]);
+        $res = (new $DP($d, $ctx))->choose($pool, $o);
+        return $res['winner'] === null ? null : $res['winner']->cooperativeId;
+    };
+    $r->assertSame('B', $pick([['kind' => 'rank', 'criterion' => 'fairness']]), 'fairness alone: the least served (B) wins');
+    $r->assertSame('A', $pick([['kind' => 'rank', 'criterion' => 'factor:priority']], 'exclude'), 'a TWIZA priority: A wins');
+    $r->assertSame('C', $pick([['kind' => 'filter', 'criterion' => 'factor:women'], ['kind' => 'rank', 'criterion' => 'fairness']], 'exclude'),
+        'a TWIZA condition (women\'s cooperative) narrows the field first');
+    $r->assertSame('A', $pick([['kind' => 'score', 'terms' => [['criterion' => 'factor:priority', 'weight' => 1], ['criterion' => 'fairness', 'weight' => 1]]]], 'exclude'),
+        'weights: priority 5 outweighs a small fairness gap');
+    $r->assertSame('B', $pick([['kind' => 'score', 'terms' => [['criterion' => 'factor:priority', 'weight' => 1], ['criterion' => 'fairness', 'weight' => 10]]]], 'exclude'),
+        'a heavier fairness weight turns it round');
+    $r->assertSame('B', $pick([['kind' => 'score', 'formula' => 'fairness * 10 + factor_priority']], 'exclude'), 'a formula says the same');
+    $r->assertSame('C', $pick([['kind' => 'rank', 'criterion' => 'quota', 'params' => ['targets' => ['A' => 0.5, 'C' => 0.6]]]], 'exclude'),
+        'a quota: C is furthest below its target share (B, with no target, excluded)');
+    $d = $Def::fromArray(['schema' => 1, 'missing_value' => 'neutral', 'steps' => [['kind' => 'filter', 'criterion' => 'eligibility'],
+        ['kind' => 'rank', 'criterion' => 'quota', 'params' => ['targets' => ['A' => 0.5, 'C' => 0.6]]]]]);
+    $trace = (new $DP($d, $ctx))->choose($pool, $o)['trace'];
+    $rank = array_values(array_filter($trace, static function (array $t): bool { return ($t['name'] ?? '') === 'RANK'; }))[0];
+    $r->assert($rank['out'] === 2 && $rank['unknown'] === 1,
+        'neutral: B, with no target, is neither rewarded nor dropped — it stays beside the best (C), and the tie break settles it');
+    $nobody = $pick([['kind' => 'filter', 'criterion' => 'factor:unknown_factor']], 'exclude');
+    $r->assert($nobody !== null, 'a TWIZA condition that matches nobody never leaves an order without a supplier');
+    $r->assertSame($pick([]), $pick([]), 'with no tie break written, the answer is still the same every time');
+    $r->assertSame('A', $pick([['kind' => 'rank', 'criterion' => 'delivery_speed'], ['kind' => 'rank', 'criterion' => 'factor:priority']], 'exclude'),
+        'a performance criterion with no measurement decides nothing (nobody measured), and the next step decides');
+
+    /* ── 4. PURE ── */
+    $eng = strip_php_comments((string) file_get_contents(twiza_allocation_dir() . '/src/Domain/Policy/Builder/PolicyEngine.php'));
+    foreach (['Db::', '_DB_PREFIX_', 'Configuration::', 'date(', 'time(', 'rand(', 'mt_rand', 'random_', 'Tools::'] as $never) {
+        $r->assert(strpos($eng, $never) === false, 'the engine never touches ' . $never);
+    }
+    $v1src = (string) file_get_contents(twiza_allocation_dir() . '/src/Domain/Policy/V1/SolidarityV1Policy.php');
+    $r->assertSame((new $P())->identity(), \Twiza\Allocation\Application\Allocation\OperationalAllocationService::APPROVED_POLICY_IDENTITY,
+        'the frozen V1 is untouched: its identity is still the approved one');
+});
+
 exit($r->summary());
