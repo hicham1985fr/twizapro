@@ -6,6 +6,20 @@ Le 2026-10-19, le propriétaire a demandé une politique de répartition qui cha
 
 Le travail s'est fait en sept étapes, chacune approuvée avant de commencer. Les étapes 1 à 7 sont faites, du 2026-10-19 au 2026-10-20 (twizaallocation 1.1.0 → 1.4.0).
 
+**Mises à jour, toutes du 2026-10-20 :**
+1. **Première version** (`b5d5dfbc`), écrite pendant l'étape 7.
+2. **Après la clôture de l'étape 7 :**
+   - les commits de l'étape 7, du premier au dernier ;
+   - l'incident d'un commit fait avec un test en échec, et sa correction (voir l'étape 7) ;
+   - la section de l'étape 7 dans `DECISIONS.md` ;
+   - l'état de twiza.pro, recontrôlé et inchangé :
+     - 1 politique, 1 version, 1 activation, 1 champ ;
+     - 0 facteur, 0 valeur, 0 ligne de journal des facteurs, 0 décision ;
+     - le module en 1.4.0 ;
+     - l'observation à `observe`, le répartiteur opérationnel à `0` ;
+     - le répartiteur en position 4 sur `actionValidateOrder`, avant twizasolidarity en 5 ;
+     - les 8 suites passent.
+
 **Ce qui ne change pas :**
 - le répartiteur opérationnel reste **éteint** ;
 - SOLIDARITY_V1 reste la version en vigueur de la politique par défaut, et tourne toujours comme le code figé qu'elle a toujours été ;
@@ -56,9 +70,12 @@ Posées en arabe, et répondues :
    - Activer ferme l'ancienne version et ouvre la nouvelle dans une seule transaction.
    - `PolicyResolver` choisit la version qui s'applique à une demande. **Le répartiteur opérationnel exécute ce qui est en vigueur**, tenu à son identité ; sinon il refuse.
    - Le champ d'une politique active, et un facteur lu par une politique en vigueur, sont au propriétaire.
-7. **La documentation et la dernière vérification** (2026-10-20).
-   - L'écran des critères dit quand d'autres politiques sont en vigueur, ou quand la politique par défaut n'applique plus V1. Il le dit en mots, sans lien : la section ne porte aucun contrôle (test 1116).
-   - Le guide en arabe est complété (ci-dessous), ainsi que ce récap.
+7. **La documentation et la dernière vérification** (`f538b7ec`…`10af39c6`).
+   - L'écran des critères dit quand d'autres politiques sont en vigueur, en les nommant, ou quand la politique par défaut n'applique plus V1. Il le dit en mots, sans lien : la section ne porte aucun contrôle (test 1116).
+   - **Un incident, corrigé.** La première version de cet avertissement portait un lien vers « Politiques de répartition ». Elle a été commitée avec le test 1116 en échec (`f538b7ec`), parce que les commits suivaient le test sans dépendre de son résultat. Elle a été corrigée dans `7c3dba48` : l'écran nomme la page en mots, et la traduction du lien retiré a été supprimée (`7d8d37bb`). Depuis, chaque commit n'est fait que si la suite passe.
+   - La règle qui souligne un lien dans une alerte (`001c431c`) est restée. Plus aucune alerte de ces écrans ne porte de lien, mais la règle protège celles qui en porteront.
+   - Le guide en arabe est complété (`b86cea93`, ci-dessous), ainsi que ce récap (`b5d5dfbc`).
+   - La section de l'étape 7 est dans `DECISIONS.md` (`10af39c6`). Elle clôt ADR-344.
 
 ## Comment on s'en sert
 
@@ -72,7 +89,18 @@ Quelle politique s'applique à une demande : celle, en vigueur, dont un champ co
 
 ## Ce qui a été vérifié
 
-- **Les suites :** les 8 passent. twizaallocation compte 5 219 assertions, avec les sujets 1117 à 1122.
+- **Les suites :** les 8 passent, recontrôlées après la clôture :
+
+  | Module | Assertions |
+  |---|---|
+  | twizasolidarity | 23 274 |
+  | twizaallocation | 5 219 (sujets 1117 à 1122 pour ADR-344) |
+  | twizauniverse | 904 |
+  | twizatags | 377 |
+  | twizabadges | 286 |
+  | twizakeywords | 158 |
+  | twizasupertags | 154 |
+  | twizatemplates | 656 |
 - **Les mutations :** 4 au sujet 1121 et 5 au sujet 1122, chacune prise.
 - **La base :**
   - le simulateur d'installation neuve : 13 tables, 0 différence ;
@@ -97,7 +125,7 @@ Quelle politique s'applique à une demande : celle, en vigueur, dont un champ co
 | `twizaallocation/upgrade/` | `upgrade-1.1.0.php` à `upgrade-1.4.0.php` |
 | `twizaallocation/tests/run-tests.php` | sujets 1117 à 1122 |
 | `twizaallocation/docs/guide-allocation-ar.md` | le guide en arabe, avec les deux nouveaux écrans |
-| `twizasolidarity/docs/DECISIONS.md` | ADR-344 et ses six sections d'étape |
+| `twizasolidarity/docs/DECISIONS.md` | ADR-344 et ses sections d'étape, de la 2 à la 7 |
 
 ## Le guide en arabe
 
