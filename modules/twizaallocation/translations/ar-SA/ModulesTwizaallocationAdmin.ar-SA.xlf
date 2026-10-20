@@ -1321,6 +1321,142 @@
         <source>No policy is active, so there is nothing to compare with.</source>
         <target>لا توجد سياسة مفعَّلة، فلا شيء نقارن به.</target>
       </trans-unit>
+      <trans-unit id="b08b9681a13b5cf8d9811a55bbf85a70a5504d6f" resname="Why put this version back in force?">
+        <source>Why put this version back in force?</source>
+        <target>لماذا تُعيد هذا الإصدار إلى السريان؟</target>
+      </trans-unit>
+      <trans-unit id="4a36404da9a179ebfcb6619ffc825f59abb26163" resname="Why put this version in force?">
+        <source>Why put this version in force?</source>
+        <target>لماذا تجعل هذا الإصدار ساريًا؟</target>
+      </trans-unit>
+      <trans-unit id="1be8d6140243ac22ce5bab008572240daa96e939" resname="Activate this version instead">
+        <source>Activate this version instead</source>
+        <target>تفعيل هذا الإصدار بدلًا منه</target>
+      </trans-unit>
+      <trans-unit id="d5c324c0d85a60e8f66d57658b043c7ceaa28658" resname="Activate this version">
+        <source>Activate this version</source>
+        <target>تفعيل هذا الإصدار</target>
+      </trans-unit>
+      <trans-unit id="7d94e3de23abbf086c006bda31945029794ea93d" resname="Why take this policy out of force?">
+        <source>Why take this policy out of force?</source>
+        <target>لماذا توقف سريان هذه السياسة؟</target>
+      </trans-unit>
+      <trans-unit id="74d02f38ab3e12013abbade33ee6d2dfbfdae278" resname="Take it out of force">
+        <source>Take it out of force</source>
+        <target>إيقاف سريانها</target>
+      </trans-unit>
+      <trans-unit id="a0edb088eae55fe8494a1b8d157702a57b39da69" resname="The orders it covers go back to the default policy at once.">
+        <source>The orders it covers go back to the default policy at once.</source>
+        <target>تعود الطلبات التي تشملها إلى السياسة الافتراضية فورًا.</target>
+      </trans-unit>
+      <trans-unit id="2e2f9a55d5cf20907fcde2fc1b78d8a503d3fd8a" resname="Publishing, activating and going back to an earlier version are an owner’s acts — a SuperAdmin account.">
+        <source>Publishing, activating and going back to an earlier version are an owner’s acts — a SuperAdmin account.</source>
+        <target>النشر والتفعيل والرجوع إلى إصدار سابق أفعالٌ للمالك، أي لحساب SuperAdmin.</target>
+      </trans-unit>
+      <trans-unit id="1f3c4191e58dd866917f321b9b2a561e3ee03263" resname="When each version was in force">
+        <source>When each version was in force</source>
+        <target>متى كان كل إصدار ساريًا</target>
+      </trans-unit>
+      <trans-unit id="ddc0e111da8e055f8d9f3730648a7be5b1fb4b8b" resname="In force from">
+        <source>In force from</source>
+        <target>سارية منذ</target>
+      </trans-unit>
+      <trans-unit id="96bdb66ba4b3ac136518a8cd97f62b29e7f12c09" resname="Until">
+        <source>Until</source>
+        <target>حتى</target>
+      </trans-unit>
+      <trans-unit id="855e257ae21f21439021b456ede8b5971161d9ff" resname="This policy is active: where it applies can be changed by an owner — a SuperAdmin account — only.">
+        <source>This policy is active: where it applies can be changed by an owner — a SuperAdmin account — only.</source>
+        <target>هذه السياسة مفعَّلة: لا يغيّر نطاقها إلا مالك، أي حساب SuperAdmin.</target>
+      </trans-unit>
+      <trans-unit id="dbfcfc35eea38abd791558f0cbcfa97dfb389aa3" resname="This policy is in force: a change to where it applies takes effect on the next orders at once.">
+        <source>This policy is in force: a change to where it applies takes effect on the next orders at once.</source>
+        <target>هذه السياسة سارية: أيّ تغيير في نطاقها يسري على الطلبات التالية فورًا.</target>
+      </trans-unit>
+      <trans-unit id="aeda88d692afe4d2b7bd61b3d22a747c7e410cfe" resname="Publishing fixes this version for good. It decides nothing until it is activated. Try it on the observed demands first.">
+        <source>Publishing fixes this version for good. It decides nothing until it is activated. Try it on the observed demands first.</source>
+        <target>النشر يثبّت هذا الإصدار نهائيًّا. ولا يقرّر شيئًا حتى يُفعَّل. جرّبه أولًا على الطلبات المرصودة.</target>
+      </trans-unit>
+      <trans-unit id="8a408b8186750e5179fbf3e56e52ffabae09d652" resname="Publish this version">
+        <source>Publish this version</source>
+        <target>نشر هذا الإصدار</target>
+      </trans-unit>
+      <trans-unit id="a4cd42cf5faaf025b5917a589f26b048097099e6" resname="Only an owner — a SuperAdmin account — can publish it.">
+        <source>Only an owner — a SuperAdmin account — can publish it.</source>
+        <target>لا ينشرها إلا مالك، أي حساب SuperAdmin.</target>
+      </trans-unit>
+      <trans-unit id="d21d466c723d02689118728a2c52b98ea4f2e958" resname="A policy in force reads this factor: a change here changes its decisions on the next orders at once.">
+        <source>A policy in force reads this factor: a change here changes its decisions on the next orders at once.</source>
+        <target>تقرأ سياسةٌ سارية هذا العامل: أيّ تغيير هنا يغيّر قراراتها في الطلبات التالية فورًا.</target>
+      </trans-unit>
+      <trans-unit id="62d4d53e5c779395546d55b8eeefc34dc75c46f6" resname="A policy in force reads this factor: only an owner — a SuperAdmin account — can change it or its values.">
+        <source>A policy in force reads this factor: only an owner — a SuperAdmin account — can change it or its values.</source>
+        <target>تقرأ سياسةٌ سارية هذا العامل: لا يغيّره هو أو قيمه إلا مالك، أي حساب SuperAdmin.</target>
+      </trans-unit>
+      <trans-unit id="34098dfe25f90ca6dbe29410a7ced818935ab2c0" resname="Only an owner — a SuperAdmin account — can publish, activate or take a policy out of force.">
+        <source>Only an owner — a SuperAdmin account — can publish, activate or take a policy out of force.</source>
+        <target>لا ينشر السياسة أو يفعّلها أو يوقفها إلا مالك، أي حساب SuperAdmin.</target>
+      </trans-unit>
+      <trans-unit id="65f60b5bffe4cf4ef5bceb8d11560d9d2bb99af2" resname="Where an active policy applies can be changed by an owner — a SuperAdmin account — only.">
+        <source>Where an active policy applies can be changed by an owner — a SuperAdmin account — only.</source>
+        <target>لا يغيّر نطاق سياسة مفعَّلة إلا مالك، أي حساب SuperAdmin.</target>
+      </trans-unit>
+      <trans-unit id="52d9be465e3253ab8e63a1c927af373093bbcd69" resname="Version published. It decides nothing until the owner activates it.">
+        <source>Version published. It decides nothing until the owner activates it.</source>
+        <target>نُشر الإصدار. ولا يقرّر شيئًا حتى يفعّله المالك.</target>
+      </trans-unit>
+      <trans-unit id="af49e766ece73d0de4056e5553256236da8abb4b" resname="Version activated: it now applies to the orders this policy covers.">
+        <source>Version activated: it now applies to the orders this policy covers.</source>
+        <target>فُعِّل الإصدار: صار يسري على الطلبات التي تشملها هذه السياسة.</target>
+      </trans-unit>
+      <trans-unit id="adf49052f147523a8de711dcf64a5b1959be71ec" resname="Policy taken out of force: the orders it covered go back to the default policy.">
+        <source>Policy taken out of force: the orders it covered go back to the default policy.</source>
+        <target>أُوقف سريان السياسة: تعود الطلبات التي كانت تشملها إلى السياسة الافتراضية.</target>
+      </trans-unit>
+      <trans-unit id="e54ce18aa152a17064035a80a3488b04975019c8" resname="Only a draft can be published.">
+        <source>Only a draft can be published.</source>
+        <target>لا يُنشر إلا المسوّدة.</target>
+      </trans-unit>
+      <trans-unit id="8e56357a73f1b36c8dedb36578a8e8774746e7d9" resname="This draft cannot be published yet: correct its faults first.">
+        <source>This draft cannot be published yet: correct its faults first.</source>
+        <target>لا يمكن نشر هذه المسوّدة بعد: صحّح أخطاءها أولًا.</target>
+      </trans-unit>
+      <trans-unit id="bea7acbad15bfee70987204b3da90a79947a611d" resname="This draft is exactly version %n%: there is nothing new to publish.">
+        <source>This draft is exactly version %n%: there is nothing new to publish.</source>
+        <target>هذه المسوّدة هي الإصدار %n% نفسه تمامًا: لا جديد للنشر.</target>
+      </trans-unit>
+      <trans-unit id="64b5fd589bce7af58a4af7456932d1dab791cd04" resname="Only a published version can be activated.">
+        <source>Only a published version can be activated.</source>
+        <target>لا يُفعَّل إلا إصدار منشور.</target>
+      </trans-unit>
+      <trans-unit id="4e5c46d5cedc857bdd19ebb238f426c1e2a50775" resname="Say why: the reason is kept with the change.">
+        <source>Say why: the reason is kept with the change.</source>
+        <target>اذكر السبب: يُحفظ السبب مع التغيير.</target>
+      </trans-unit>
+      <trans-unit id="3c0238dcddab94b3abf4344f545a9e43ea936469" resname="This version no longer matches its identity: it cannot be activated.">
+        <source>This version no longer matches its identity: it cannot be activated.</source>
+        <target>لم يعد هذا الإصدار مطابقًا لبصمته: لا يمكن تفعيله.</target>
+      </trans-unit>
+      <trans-unit id="c74840f5c4b11f6c35fb18897d4c04d075bdfe42" resname="This version is already the one in force.">
+        <source>This version is already the one in force.</source>
+        <target>هذا الإصدار هو الساري أصلًا.</target>
+      </trans-unit>
+      <trans-unit id="f7d43303ad19fe12f06e8ba61d4b73c66dddceaa" resname="The activation could not be saved: nothing changed.">
+        <source>The activation could not be saved: nothing changed.</source>
+        <target>تعذّر حفظ التفعيل: لم يتغيّر شيء.</target>
+      </trans-unit>
+      <trans-unit id="4788f75a40d02c79177bd7bbb2fac4d88a704973" resname="The default policy always stays in force: activate another of its versions instead.">
+        <source>The default policy always stays in force: activate another of its versions instead.</source>
+        <target>تبقى السياسة الافتراضية سارية دائمًا: فعّل بدلًا من ذلك إصدارًا آخر منها.</target>
+      </trans-unit>
+      <trans-unit id="893e350b9ee942a9472d35b564e101b0fbd80532" resname="This policy is not in force.">
+        <source>This policy is not in force.</source>
+        <target>هذه السياسة غير سارية.</target>
+      </trans-unit>
+      <trans-unit id="05a68cd3f9dc9587527ef490966bbb9bff9bf520" resname="Replaced by version %n%.">
+        <source>Replaced by version %n%.</source>
+        <target>حلّ محلّه الإصدار %n%.</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>
