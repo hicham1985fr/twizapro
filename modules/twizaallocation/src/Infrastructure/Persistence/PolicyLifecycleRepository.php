@@ -132,7 +132,9 @@ final class PolicyLifecycleRepository
         }
 
         try {
-            $this->close($idPolicy, $idEmployee, $now, 'Replaced by version ' . (int) $version['version_number'] . '.');
+            /* No reason of its own: it was replaced, and the next row says by
+               what — the screen words it in the reader's language. */
+            $this->close($idPolicy, $idEmployee, $now, '');
 
             if (!$this->db->insert(PolicyRepository::TABLE_ACTIVATION, [
                 'id_ts_allocation_policy' => $idPolicy,
@@ -207,7 +209,7 @@ final class PolicyLifecycleRepository
         $this->db->update(PolicyRepository::TABLE_ACTIVATION, [
             'deactivated_by_employee' => $idEmployee > 0 ? $idEmployee : null,
             'deactivated_at' => $when,
-            'deactivation_reason' => pSQL(mb_substr($reason, 0, 2000)),
+            'deactivation_reason' => $reason === '' ? null : pSQL(mb_substr($reason, 0, 2000)),
         ], '`id_ts_allocation_policy` = ' . (int) $idPolicy . self::OPEN, 0, true);
     }
 
