@@ -1457,6 +1457,18 @@
         <source>Replaced by version %n%.</source>
         <target>Remplacée par la version %n%.</target>
       </trans-unit>
+      <trans-unit id="29c739c33e2e67e03cc8229ae6f7a5205aeb0caa" resname="The default policy no longer runs these criteria: the owner put another of its versions in force.">
+        <source>The default policy no longer runs these criteria: the owner put another of its versions in force.</source>
+        <target>La politique par défaut n’applique plus ces critères : le propriétaire a mis en vigueur une autre de ses versions.</target>
+      </trans-unit>
+      <trans-unit id="75f7bc6c3cd0683d4e5679954a088a27c0d7dea3" resname="See the policies in force">
+        <source>See the policies in force</source>
+        <target>Voir les politiques en vigueur</target>
+      </trans-unit>
+      <trans-unit id="8f7e3bb66149406cde81f196832aa81a86177581" resname="Other policies are in force for part of the orders: %list%. These criteria apply to the rest.">
+        <source>Other policies are in force for part of the orders: %list%. These criteria apply to the rest.</source>
+        <target>D’autres politiques sont en vigueur pour une partie des commandes : %list%. Ces critères s’appliquent au reste.</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>
