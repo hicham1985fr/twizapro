@@ -58,7 +58,8 @@ class AdminTwizaAllocationController extends ModuleAdminController
     /**
      * ADR-344 step 6 — the criteria above are SOLIDARITY_V1's. Say so when
      * other policies are in force for part of the orders, or when the
-     * default policy no longer runs V1, and point to where they are.
+     * default policy no longer runs V1, and name the screen where they are
+     * (as text: this section holds no control, not even a link — test 1116).
      *
      * @return array<string, mixed>
      */
@@ -82,8 +83,7 @@ class AdminTwizaAllocationController extends ModuleAdminController
             $others[] = (string) (($names[$idLang] ?? '') !== '' ? $names[$idLang] : ($names[$default] ?? $row['code']));
         }
 
-        return ['ts_other_policies' => $others, 'ts_other_policies_text' => implode(', ', $others), 'ts_default_is_v1' => $defaultIsV1,
-            'ts_policies_url' => $this->context->link->getAdminLink('AdminTwizaAllocationPolicies')];
+        return ['ts_other_policies' => $others, 'ts_other_policies_text' => implode(', ', $others), 'ts_default_is_v1' => $defaultIsV1];
     }
 
     /**

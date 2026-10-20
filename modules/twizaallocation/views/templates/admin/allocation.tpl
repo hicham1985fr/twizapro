@@ -27,10 +27,10 @@
   </p>
 
   {if isset($ts_default_is_v1) && !$ts_default_is_v1}
-    <div class="alert alert-warning" role="status">{l s='The default policy no longer runs these criteria: the owner put another of its versions in force.' d='Modules.Twizaallocation.Admin'} <a href="{$ts_policies_url|escape:'html':'UTF-8'}">{l s='See the policies in force' d='Modules.Twizaallocation.Admin'}</a></div>
+    <div class="alert alert-warning" role="status">{l s='The default policy no longer runs these criteria: the owner put another of its versions in force.' d='Modules.Twizaallocation.Admin'} {l s='They are listed in « Allocation policies », under the same menu.' d='Modules.Twizaallocation.Admin'}</div>
   {/if}
   {if isset($ts_other_policies) && $ts_other_policies|@count > 0}
-    <div class="alert alert-info" role="status">{l s='Other policies are in force for part of the orders: %list%. These criteria apply to the rest.' d='Modules.Twizaallocation.Admin' sprintf=['%list%' => $ts_other_policies_text]} <a href="{$ts_policies_url|escape:'html':'UTF-8'}">{l s='See the policies in force' d='Modules.Twizaallocation.Admin'}</a></div>
+    <div class="alert alert-info" role="status">{l s='Other policies are in force for part of the orders: %list%. These criteria apply to the rest.' d='Modules.Twizaallocation.Admin' sprintf=['%list%' => $ts_other_policies_text]} {l s='They are listed in « Allocation policies », under the same menu.' d='Modules.Twizaallocation.Admin'}</div>
   {/if}
 
   {if !$ts_criteria.policy.matches}
