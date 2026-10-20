@@ -12,3 +12,13 @@
 .ts-alloc .badge.badge-danger, .bootstrap .ts-alloc .badge.badge-danger { background: #fbe9e9; border-color: #eeb3b3; color: #a12626; }
 .ts-alloc caption { color: #3c5866; caption-side: top; font-weight: 600; }
 .ts-alloc h2.ts-alloc-sub { font-size: 14px; margin: 18px 0 6px; }
+
+/* ADR-344 step 3 — the factor screen's links and buttons: PrestaShop's
+   turquoise (2.33:1) and grey (3.86:1) darkened, as on the Univers screen. */
+html body .ts-alloc a:not(.btn) { color: #0f6b80; }
+html body .ts-alloc .btn.btn-default:not(:disabled) { color: #3a4a50; }
+html body .ts-alloc .btn.btn-default:not(:disabled):hover,
+html body .ts-alloc .btn.btn-default:not(:disabled):focus { background-color: #e6eef1; border-color: #8aa0a7; color: #1f2d32; }
+html body .ts-alloc .btn.btn-primary:not(:disabled) { background-color: #0f6b80; border-color: #0f6b80; color: #fff; }
+html body .ts-alloc .btn.btn-primary:not(:disabled):hover,
+html body .ts-alloc .btn.btn-primary:not(:disabled):focus { background-color: #0b5465; border-color: #0b5465; color: #fff; }
