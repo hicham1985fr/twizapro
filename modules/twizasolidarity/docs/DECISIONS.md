@@ -11107,3 +11107,77 @@ means.
 (`3cd8178c`).
 
 **Not changed.** The allocator still runs the frozen V1 and stays OFF.
+
+#### ADR-344, step 6 — the owner publishes, activates and rolls back; the allocator runs what is in force (2026-10-20, twizaallocation 1.4.0)
+
+**Who the owner is.** The owner answered: every account with the SuperAdmin
+role. `OwnerRule` therefore holds an active employee whose profile is
+PrestaShop's administrator profile. Who holds that role is decided where
+PrestaShop decides it, in « Employés », not by a list of names kept here.
+Today that is 4 active accounts. Every owner's act is refused to anyone
+else, and the refusal is logged at severity 2.
+
+**The owner's acts** (`PolicyLifecycleRepository`):
+- **Publish:** only a valid draft can be published, with `status = 'draft'`
+  in the UPDATE's own WHERE. Its identity is fixed at that moment, and its
+  definition is stored in canonical form. A draft identical to a published
+  version is refused.
+- **Activate:** only a published version of the same policy, with a reason,
+  and still matching its identity, can be activated. Closing the open row
+  and opening the new one happen in one transaction, which joins the
+  caller's transaction when there is one (`@@in_transaction`). A policy
+  therefore never has two versions in force.
+- **Roll back:** this is activating an earlier version. The history keeps
+  both acts, with who and why, and the screen shows them.
+- **Take out of force:** any policy but the default. The default always
+  keeps a version in force.
+- **An active policy's scope:** an owner may change it. The default policy's
+  scope never changes.
+- **Factors:** a factor that a policy in force reads (its values, default and
+  bounds) can be changed by an owner only. This closes the question left
+  open in step 3, by the owner's answer of 2026-10-20.
+
+**What applies to a demand** (`PolicyResolver`). It is pure, and it goes
+through the same `ScopeMatch` as the replay:
+1. a covering scope of a non-default policy in force, by priority, then the
+   latest activation, then the lowest policy id;
+2. otherwise the default policy's version in force;
+3. otherwise nothing, and the allocator refuses.
+
+**The allocator** (`ActivePolicySource`). With no policy handed in, the
+operational allocator runs the version in force for each demand, held to its
+identity as the frozen policy always was:
+- A version that carries the legacy identity (SOLIDARITY_V1) still runs as
+  the frozen `SolidarityV1Policy`, not through the engine. It is held to
+  `solidarity-v1-offline-1/1743361d8a95`, and only while its stored
+  definition is still V1's.
+- Every other version runs through the engine (`FactorAwarePolicy`, reading
+  the factors of exactly the demand's candidates). It is held to the
+  identity fixed when it was published.
+- A definition that no longer matches its identity is refused, never
+  repaired.
+
+A policy handed in (the tests) still runs alone against the frozen identity.
+
+**Checks.**
+- **Dry runs:** with V1 in force, 42 dry runs of the operational allocator
+  gave 0 differences from the frozen V1, with the same `policy_id`, and wrote
+  nothing (checksums of all `ts_` tables).
+- **Inside a rolled-back transaction:**
+  - a policy scoped to product #1253 ran for that product only, under its
+    own identity;
+  - a tampered definition was refused with `POLICY_IDENTITY_DRIFTED`;
+  - with nothing in force, the refusal was `NO_POLICY_IN_FORCE`.
+- **15 real POSTs:** owner and not owner, through publish, activate, reason,
+  already active, an active policy's scope, an identical draft, taking out
+  of force, the default, another policy's version, and a GET.
+- **The factor lock:** a factor read by a policy in force is refused to a
+  non-owner and accepted for an owner.
+- **axe-core:** 0 violations on the 22 views.
+- **Tests:** 1122, with five mutations each caught; 1120 restated. All 8
+  suites pass. The simulator found 0 differences, and the 858 diagnostics
+  are unchanged.
+
+**Not changed.** The operational gate stays OFF. SOLIDARITY_V1 is still the
+default policy's version in force. Nothing was published or activated on
+twiza.pro. The harnesses `e4-*` and `e5-suite.php` were not run.
