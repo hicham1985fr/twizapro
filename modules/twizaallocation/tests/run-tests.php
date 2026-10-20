@@ -4744,10 +4744,10 @@ $r->test('1120. The policy editor — a draft is the only thing written, a form 
     $r->assert(stripos($repo, "'status' => PolicyRepository::STATUS_PUBLISHED") === false && stripos($repo, "'published'") === false
         && stripos($repo, 'TABLE_ACTIVATION') === false, 'nothing here publishes or activates (step 6)');
     $sc = php_method_body($repo, 'scopeIsEditable');
-    $r->assert(strpos($sc, "is_default'] === 0") !== false && strpos($sc, 'activeVersion($idPolicy) === null') !== false,
-        'the scope of the default policy, or of an active one, is not changed here');
+    $r->assert(strpos($sc, "is_default'] === 0") !== false && strpos($sc, '($byOwner || $this->read->activeVersion($idPolicy) === null)') !== false,
+        'the default policy\'s scope never changes, and an active one\'s only by the owner (step 6)');
     foreach (['addScope', 'removeScope'] as $m) {
-        $r->assert(strpos(php_method_body($repo, $m), '!$this->scopeIsEditable($idPolicy)') !== false, $m . '() asks first');
+        $r->assert(strpos(php_method_body($repo, $m), '!$this->scopeIsEditable($idPolicy, $byOwner)') !== false, $m . '() asks first');
     }
     $r->assert($F === \Twiza\Allocation\Application\Allocation\PolicyForm::class
         && \Twiza\Allocation\Infrastructure\Persistence\PolicyEditRepository::codeIsValid('women-first')
@@ -4779,7 +4779,8 @@ $r->test('1120. The policy editor — a draft is the only thing written, a form 
     }
     $r->assert(strpos($tpl, '<script src') === false && preg_match('/https?:\/\//', $tpl) !== 1, 'no outside script, no outside address');
     $r->assertSame(2, preg_match_all('/<label class="radio-inline"><input type="radio"/', $tpl), 'the two score modes are radios inside their labels');
-    $r->assert(preg_match('/submitTsPolicy(Publish|Activate)/', $tpl . $ctl) !== 1, 'no publish or activate action yet (step 6)');
+    $r->assert(strpos($ctl, "in_array(\$action, ['submitTsPolicyPublish', 'submitTsPolicyActivate', 'submitTsPolicyDeactivate'], true) && !\$this->isOwner()") !== false,
+        'publishing, activating and taking out of force are refused to anyone but an owner (step 6)');
     preg_match_all("/\\{l s='((?:[^'\\\\\\\\]|\\\\\\\\.)*)' d='Modules\\.Twizaallocation\\.Admin'/", $tpl, $m);
     $sources = array_unique($m[1]);
     $consts = substr($ctl, strpos($ctl, 'private const DONE'), strpos($ctl, 'public function __construct') - strpos($ctl, 'private const DONE'));
