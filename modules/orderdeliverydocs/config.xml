@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<module>
+    <name>orderdeliverydocs</name>
+    <displayName><![CDATA[Order Delivery Documents]]></displayName>
+    <version><![CDATA[1.0.0]]></version>
+    <description><![CDATA[Upload and manage PDF delivery documents from external carriers on order pages.]]></description>
+    <author><![CDATA[Twiza]]></author>
+    <tab><![CDATA[shipping_logistics]]></tab>
+    <is_configurable>0</is_configurable>
+    <need_instance>0</need_instance>
+    <limited_countries></limited_countries>
+</module>

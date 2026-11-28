@@ -1,0 +1,27 @@
+#orderDeliveryDocsCard .card-header {
+    background-color: #25b9d7;
+    color: #fff;
+}
+#orderDeliveryDocsCard .card-header-title {
+    font-size: 1rem;
+    margin: 0;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+#orderDeliveryDocsCard .card-header-title .material-icons {
+    font-size: 20px;
+}
+#orderDeliveryDocsCard .table th {
+    font-size: 0.8rem;
+    text-transform: uppercase;
+    color: #6c757d;
+    border-top: none;
+}
+#orderDeliveryDocsCard .table td {
+    vertical-align: middle;
+    font-size: 0.875rem;
+}
+#orderDeliveryDocsCard .custom-file-label::after {
+    content: attr(data-browse);
+}
