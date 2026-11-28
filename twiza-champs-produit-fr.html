@@ -1,0 +1,820 @@
+<!doctype html>
+<html lang="fr" dir="ltr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="description" content="Chaque champ des trois écrans qui créent ou décrivent un produit : sa définition, s&#039;il est obligatoire, et la règle qui le refuse.">
+  <title>Les champs d'un produit TWIZA</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=IBM+Plex+Sans:wght@300;400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+  <style>
+    html { -webkit-text-size-adjust: 100%; }
+    img { max-width: 100%; }
+    .langswitch { position: fixed; inset-block-start: 0; inset-inline-end: 0;
+      z-index: 5; padding: .35rem .8rem; font-size: .8rem;
+      font-family: "IBM Plex Mono", ui-monospace, monospace;
+      background: var(--surface); color: var(--accent);
+      border-inline-start: 1px solid var(--line);
+      border-block-end: 1px solid var(--line); text-decoration: none; }
+    .langswitch:hover { background: var(--surface-2); }
+  </style>
+</head>
+<body>
+<a class="langswitch" href="twiza-champs-produit-ar.html">AR</a>
+<style>
+  :root {
+    --ground: #faf8f5;
+    --surface: #ffffff;
+    --surface-2: #f3efe8;
+    --ink: #1c1b18;
+    --ink-2: #4a453d;
+    --muted: #6f6a60;
+    --line: #e3ddd2;
+    --line-strong: #cec6b7;
+    --accent: #b96c14;
+    --req: #9c3126;
+    --req-bg: #f8e9e6;
+    --cond: #85590c;
+    --cond-bg: #fbf1de;
+    --opt: #4c5a66;
+    --opt-bg: #eceff2;
+    --gap-bg: #efeaf3;
+    --gap-ink: #5b4b74;
+
+    --step: 1.5rem;
+    --measure: 66ch;
+  }
+
+  :root:not([data-theme="light"]) { color-scheme: light; }
+
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --ground: #171613;
+      --surface: #201e1a;
+      --surface-2: #2a2723;
+      --ink: #f3eee5;
+      --ink-2: #d3ccbf;
+      --muted: #9d968a;
+      --line: #332f29;
+      --line-strong: #4a443b;
+      --accent: #e0972f;
+      --req: #e79488;
+      --req-bg: #3a201c;
+      --cond: #e0b463;
+      --cond-bg: #362a14;
+      --opt: #a9bccc;
+      --opt-bg: #232b32;
+      --gap-bg: #2b2436;
+      --gap-ink: #c3aede;
+      color-scheme: dark;
+    }
+  }
+
+  :root[data-theme="dark"] {
+    --ground: #171613;
+    --surface: #201e1a;
+    --surface-2: #2a2723;
+    --ink: #f3eee5;
+    --ink-2: #d3ccbf;
+    --muted: #9d968a;
+    --line: #332f29;
+    --line-strong: #4a443b;
+    --accent: #e0972f;
+    --req: #e79488;
+    --req-bg: #3a201c;
+    --cond: #e0b463;
+    --cond-bg: #362a14;
+    --opt: #a9bccc;
+    --opt-bg: #232b32;
+    --gap-bg: #2b2436;
+    --gap-ink: #c3aede;
+    color-scheme: dark;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    background: var(--ground);
+    color: var(--ink);
+    font-family: "IBM Plex Sans", system-ui, -apple-system, sans-serif;
+    font-size: 15.5px;
+    line-height: 1.7;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .page {
+    max-width: 1040px;
+    margin: 0 auto;
+    padding: clamp(1.5rem, 4vw, 3.5rem) clamp(1rem, 4vw, 2.5rem) 5rem;
+    display: flex;
+    flex-direction: column;
+    gap: calc(var(--step) * 2);
+  }
+
+  .masthead {
+    display: flex;
+    flex-direction: column;
+    gap: .6rem;
+    padding-bottom: 1.6rem;
+    border-bottom: 2px solid var(--line-strong);
+  }
+
+  .eyebrow {
+    font-family: "IBM Plex Mono", ui-monospace, monospace;
+    font-size: .74rem;
+    letter-spacing: .13em;
+    text-transform: uppercase;
+    color: var(--accent);
+  }
+
+  h1 {
+    font-family: "Fraunces", Georgia, serif;
+    font-weight: 600;
+    font-variation-settings: "opsz" 100;
+    font-size: clamp(2rem, 5.2vw, 3.05rem);
+    line-height: 1.14;
+    margin: 0;
+    text-wrap: balance;
+    letter-spacing: -0.015em;
+  }
+
+  .standfirst {
+    max-width: var(--measure);
+    color: var(--ink-2);
+    font-size: 1.02rem;
+    margin: 0;
+  }
+
+  .flow {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 1px;
+    background: var(--line);
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    overflow: hidden;
+  }
+
+  .flow-step {
+    background: var(--surface);
+    padding: 1.15rem 1.25rem;
+    display: flex;
+    flex-direction: column;
+    gap: .35rem;
+  }
+
+  .flow-num {
+    font-family: "IBM Plex Mono", ui-monospace, monospace;
+    font-size: .76rem;
+    color: var(--accent);
+    letter-spacing: .09em;
+    text-transform: uppercase;
+  }
+
+  .flow-name {
+    font-family: "Fraunces", Georgia, serif;
+    font-variation-settings: "opsz" 30;
+    font-weight: 600;
+    font-size: 1.08rem;
+    line-height: 1.35;
+  }
+
+  .flow-note { font-size: .88rem; color: var(--muted); line-height: 1.6; }
+
+  section { display: flex; flex-direction: column; gap: 1rem; }
+
+  h2 {
+    font-family: "Fraunces", Georgia, serif;
+    font-variation-settings: "opsz" 60;
+    font-weight: 600;
+    font-size: clamp(1.4rem, 3vw, 1.8rem);
+    line-height: 1.3;
+    margin: 0;
+    text-wrap: balance;
+    display: flex;
+    align-items: baseline;
+    gap: .6rem;
+    flex-wrap: wrap;
+  }
+
+  h2 .h2-index {
+    font-family: "IBM Plex Mono", monospace;
+    font-size: .78rem;
+    color: var(--accent);
+    letter-spacing: .09em;
+  }
+
+  .where {
+    font-family: "IBM Plex Mono", ui-monospace, monospace;
+    font-size: .8rem;
+    color: var(--muted);
+    word-break: break-word;
+  }
+
+  .lede { max-width: var(--measure); margin: 0; color: var(--ink-2); }
+
+  .scroll {
+    overflow-x: auto;
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    background: var(--surface);
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: .93rem;
+    min-width: 740px;
+  }
+
+  thead th {
+    background: var(--surface-2);
+    font-weight: 600;
+    font-size: .81rem;
+    letter-spacing: .03em;
+    text-transform: uppercase;
+    color: var(--muted);
+    text-align: left;
+    padding: .7rem .9rem;
+    border-bottom: 1px solid var(--line-strong);
+    white-space: nowrap;
+  }
+
+  tbody td {
+    padding: .8rem .9rem;
+    border-bottom: 1px solid var(--line);
+    vertical-align: top;
+    line-height: 1.6;
+  }
+
+  tbody tr:last-child td { border-bottom: 0; }
+
+  tbody tr.group td {
+    background: var(--surface-2);
+    font-family: "Fraunces", Georgia, serif;
+    font-variation-settings: "opsz" 20;
+    font-weight: 600;
+    font-size: .93rem;
+    color: var(--ink-2);
+    padding-block: .5rem;
+  }
+
+  .field {
+    font-family: "IBM Plex Mono", ui-monospace, monospace;
+    font-size: .82rem;
+    display: block;
+    word-break: break-word;
+  }
+
+  .field-label { display: block; font-size: .84rem; color: var(--muted); margin-top: .15rem; }
+
+  td.rule { color: var(--ink-2); font-size: .9rem; }
+
+  .pill {
+    display: inline-block;
+    padding: .1rem .55rem;
+    border-radius: 3px;
+    font-size: .77rem;
+    font-weight: 500;
+    white-space: nowrap;
+    line-height: 1.8;
+    border: 1px solid transparent;
+  }
+
+  .pill--req  { background: var(--req-bg);  color: var(--req);  border-color: currentColor; }
+  .pill--cond { background: var(--cond-bg); color: var(--cond); border-color: currentColor; }
+  .pill--opt  { background: var(--opt-bg);  color: var(--opt); }
+  .pill--gap  { background: var(--gap-bg);  color: var(--gap-ink); border-color: currentColor; }
+
+  .legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .5rem 1.4rem;
+    font-size: .88rem;
+    color: var(--muted);
+    padding: .9rem 1.1rem;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 4px;
+  }
+
+  .legend-item { display: flex; align-items: center; gap: .5rem; }
+
+  .callout {
+    border-left: 3px solid var(--accent);
+    background: var(--surface);
+    padding: 1.1rem 1.25rem;
+    display: flex;
+    flex-direction: column;
+    gap: .5rem;
+  }
+
+  .callout h3 {
+    font-family: "Fraunces", Georgia, serif;
+    font-variation-settings: "opsz" 20;
+    font-weight: 600;
+    font-size: 1.04rem;
+    margin: 0;
+  }
+
+  .callout p { margin: 0; color: var(--ink-2); font-size: .93rem; max-width: var(--measure); }
+
+  code {
+    font-family: "IBM Plex Mono", ui-monospace, monospace;
+    font-size: .85em;
+    background: var(--surface-2);
+    padding: .05em .35em;
+    border-radius: 3px;
+  }
+
+  .reality {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(155px, 1fr));
+    gap: 1px;
+    background: var(--line);
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    overflow: hidden;
+  }
+
+  .stat {
+    background: var(--surface);
+    padding: 1rem 1.1rem;
+    display: flex;
+    flex-direction: column;
+    gap: .1rem;
+  }
+
+  .stat-num {
+    font-family: "IBM Plex Mono", monospace;
+    font-size: 1.5rem;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.2;
+  }
+
+  .stat-num.warn { color: var(--cond); }
+  .stat-label { font-size: .84rem; color: var(--muted); line-height: 1.5; }
+
+  footer {
+    border-top: 1px solid var(--line);
+    padding-top: 1.2rem;
+    color: var(--muted);
+    font-size: .85rem;
+    max-width: var(--measure);
+  }
+
+  a { color: var(--accent); }
+</style>
+
+<div class="page">
+
+  <header class="masthead">
+    <div class="eyebrow">twizasolidarity · 1.22.0 · schéma 32</div>
+    <h1>Les champs d'un produit TWIZA</h1>
+    <p class="standfirst">
+      Trois écrans créent ou décrivent un produit, et chacun a ses propres règles. Ce tableau
+      dit, pour chaque champ : ce qu'il signifie, s'il est obligatoire, et quelle règle le
+      refuse en cas d'erreur. Tout ce qui suit est lu dans le code et dans la base, pas de mémoire.
+    </p>
+  </header>
+
+  <div class="flow">
+    <div class="flow-step">
+      <span class="flow-num">1 · Proposition</span>
+      <span class="flow-name">Une coopérative propose un produit</span>
+      <span class="flow-note">Un produit qui n'existe pas encore au catalogue. La coopérative le décrit, TWIZA décide de le porter ou non. Table vide aujourd'hui : zéro proposition.</span>
+    </div>
+    <div class="flow-step">
+      <span class="flow-num">2 · Produit</span>
+      <span class="flow-name">PrestaShop crée le produit</span>
+      <span class="flow-note">La fiche que voit le client : nom, description, prix de vente, image, catégorie. C'est ce que vous faites au quotidien. 972 produits aujourd'hui.</span>
+    </div>
+    <div class="flow-step">
+      <span class="flow-num">3 · Offre</span>
+      <span class="flow-name">Une offre relie une coopérative à un produit</span>
+      <span class="flow-note">Les conditions d'approvisionnement : à quel prix TWIZA achète, en combien de jours, en quelle quantité. 909 offres, dont trois actives.</span>
+    </div>
+  </div>
+
+  <div class="legend">
+    <span class="legend-item"><span class="pill pill--req">Obligatoire</span> l'enregistrement est refusé sans lui</span>
+    <span class="legend-item"><span class="pill pill--cond">Conditionnel</span> devient obligatoire selon un autre champ</span>
+    <span class="legend-item"><span class="pill pill--opt">Facultatif</span> peut rester vide</span>
+    <span class="legend-item"><span class="pill pill--gap">Sans écran</span> requis pour fonctionner, aucun champ pour le saisir</span>
+  </div>
+
+  <!-- ═══════════════ 2. PrestaShop ═══════════════ -->
+  <section>
+    <h2><span class="h2-index">2</span> Produit PrestaShop</h2>
+    <div class="where">Catalogue › Produits › Ajouter un nouveau produit</div>
+    <p class="lede">
+      Au niveau de la base, <strong>un seul champ</strong> est déclaré obligatoire dans la
+      définition de <code>Product</code> : le prix. Tout le reste est techniquement facultatif —
+      mais le module ou la boutique ont besoin d'une bonne partie, et c'est ce que dit la
+      colonne « Règle ».
+    </p>
+
+    <div class="scroll">
+      <table>
+        <thead>
+          <tr><th>Champ</th><th>Ce qu'il signifie</th><th>État</th><th>Règle</th></tr>
+        </thead>
+        <tbody>
+          <tr class="group"><td colspan="4">L'essentiel</td></tr>
+
+          <tr>
+            <td><span class="field">name</span><span class="field-label">Nom</span></td>
+            <td>Le nom du produit tel que le client le lit. Multilingue : français et arabe séparés.</td>
+            <td><span class="pill pill--req">Obligatoire</span></td>
+            <td class="rule">Le formulaire refuse d'enregistrer sans nom. 128 caractères au maximum. Un produit sur 972 a le nom vide — il n'est donc pas entré par le formulaire.</td>
+          </tr>
+
+          <tr>
+            <td><span class="field">price</span><span class="field-label">Prix de vente</span></td>
+            <td>Le prix hors taxe affiché en boutique.</td>
+            <td><span class="pill pill--req">Obligatoire</span></td>
+            <td class="rule">Le seul champ portant <code>required =&gt; true</code> dans la définition du produit. 17 produits sont à 0.</td>
+          </tr>
+
+          <tr>
+            <td><span class="field">link_rewrite</span><span class="field-label">URL simplifiée</span></td>
+            <td>La partie lisible de l'adresse de la fiche produit.</td>
+            <td><span class="pill pill--cond">Conditionnel</span></td>
+            <td class="rule">Dérivée du nom si elle est laissée vide, et corrigée si sa forme est invalide. À saisir seulement pour maîtriser l'URL.</td>
+          </tr>
+
+          <tr>
+            <td><span class="field">active</span><span class="field-label">Activé</span></td>
+            <td>Le produit apparaît-il en boutique.</td>
+            <td><span class="pill pill--opt">Facultatif</span></td>
+            <td class="rule">62 produits désactivés aujourd'hui. Le module affiche l'offre liée à un produit désactivé et dit explicitement qu'elle « ne fournit pas », plutôt que de la cacher.</td>
+          </tr>
+
+          <tr>
+            <td><span class="field">id_category_default</span><span class="field-label">Catégorie par défaut</span></td>
+            <td>La place du produit dans l'arborescence du catalogue.</td>
+            <td><span class="pill pill--opt">Facultatif</span></td>
+            <td class="rule">Facultatif techniquement, mais les 972 produits en ont une — sans elle, le produit n'apparaît pas à la navigation.</td>
+          </tr>
+
+          <tr>
+            <td><span class="field">description_short</span><span class="field-label">Description courte</span></td>
+            <td>Le paragraphe affiché à côté de l'image et sur la vignette.</td>
+            <td><span class="pill pill--opt">Facultatif</span></td>
+            <td class="rule">61 produits sans description courte en français, 64 en arabe.</td>
+          </tr>
+
+          <tr>
+            <td><span class="field">description</span><span class="field-label">Description</span></td>
+            <td>Le texte complet de l'onglet « Description ».</td>
+            <td><span class="pill pill--opt">Facultatif</span></td>
+            <td class="rule">24 produits sans description en français, 31 en arabe.</td>
+          </tr>
+
+          <tr class="group"><td colspan="4">Identification et références</td></tr>
+
+          <tr>
+            <td><span class="field">reference</span><span class="field-label">Référence</span></td>
+            <td>Code interne qui distingue le produit — il figure sur le bon de livraison et à l'inventaire.</td>
+            <td><span class="pill pill--opt">Facultatif</span></td>
+            <td class="rule">Facultatif pour PrestaShop, mais le diagnostic du module le compte comme un manque : <strong>899 offres dont le produit n'a pas de référence</strong>, et 962 produits sur 972 sans référence du tout.</td>
+          </tr>
+
+          <tr>
+            <td><span class="field">ean13</span> · <span class="field">upc</span> · <span class="field">isbn</span> · <span class="field">mpn</span><span class="field-label">Codes-barres</span></td>
+            <td>Identifiants normalisés internationaux.</td>
+            <td><span class="pill pill--opt">Facultatif</span></td>
+            <td class="rule">Vides sur les 972 produits. Sans objet pour une pièce artisanale unique.</td>
+          </tr>
+
+          <tr>
+            <td><span class="field">id_manufacturer</span><span class="field-label">Fabricant</span></td>
+            <td>La marque ou le fabricant, au sens PrestaShop.</td>
+            <td><span class="pill pill--opt">Facultatif</span></td>
+            <td class="rule">Vide sur 970 produits. Chez TWIZA, la coopérative productrice est enregistrée dans l'<em>offre</em>, pas ici.</td>
+          </tr>
+
+          <tr class="group"><td colspan="4">Prix et taxe</td></tr>
+
+          <tr>
+            <td><span class="field">id_tax_rules_group</span><span class="field-label">Règle de taxe</span></td>
+            <td>La taxe appliquée au prix de vente.</td>
+            <td><span class="pill pill--cond">Conditionnel</span></td>
+            <td class="rule">La valeur 0 signifie « aucune taxe » et elle est admise (900 produits). Mais le module signale <strong>13 offres</strong> dont le produit utilise un groupe de taxes marqué, et cela <em>bloque les règlements</em> aux coopératives.</td>
+          </tr>
+
+          <tr>
+            <td><span class="field">wholesale_price</span><span class="field-label">Prix de gros</span></td>
+            <td>Le prix de revient au sens PrestaShop.</td>
+            <td><span class="pill pill--opt">Facultatif</span></td>
+            <td class="rule">Non utilisé par le module. Le prix d'achat à la coopérative vit dans l'offre — ce sont deux nombres différents.</td>
+          </tr>
+
+          <tr>
+            <td><span class="field">minimal_quantity</span><span class="field-label">Quantité minimale de commande</span></td>
+            <td>Le nombre minimum que le client peut acheter.</td>
+            <td><span class="pill pill--opt">Facultatif</span></td>
+            <td class="rule">Vaut 1 par défaut. Deux produits seulement la dépassent.</td>
+          </tr>
+
+          <tr class="group"><td colspan="4">Livraison</td></tr>
+
+          <tr>
+            <td><span class="field">weight</span><span class="field-label">Poids</span></td>
+            <td>Le poids du colis, pour un calcul de frais au poids.</td>
+            <td><span class="pill pill--opt">Facultatif</span></td>
+            <td class="rule">À zéro sur les 972 produits. Sans effet tant que la livraison est gratuite.</td>
+          </tr>
+
+          <tr>
+            <td><span class="field">width</span> · <span class="field">height</span> · <span class="field">depth</span><span class="field-label">Dimensions</span></td>
+            <td>Les mesures du colis.</td>
+            <td><span class="pill pill--opt">Facultatif</span></td>
+            <td class="rule">Ni le module ni le transporteur actuel ne les utilisent.</td>
+          </tr>
+
+          <tr class="group"><td colspan="4">Référencement</td></tr>
+
+          <tr>
+            <td><span class="field">meta_title</span> · <span class="field">meta_description</span><span class="field-label">Balises méta</span></td>
+            <td>Ce qui s'affiche dans un résultat de recherche Google.</td>
+            <td><span class="pill pill--opt">Facultatif</span></td>
+            <td class="rule">Vides sur <strong>la totalité</strong> des 972 produits. À défaut, PrestaShop reprend le nom et la description.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ═══════════════ 3. Offre ═══════════════ -->
+  <section>
+    <h2><span class="h2-index">3</span> Offre coopérative</h2>
+    <div class="where">TWIZA Solidarité › Offres coopératives › Nouvelle offre</div>
+    <p class="lede">
+      Une offre n'est ni un produit, ni du stock, ni un prix client. C'est un
+      <strong>accord d'approvisionnement</strong> : telle coopérative peut fournir tel produit
+      à des conditions données. Les règles y sont bien plus strictes que celles de PrestaShop,
+      parce qu'un chiffre faux ici, c'est une somme fausse versée à une coopérative.
+    </p>
+
+    <div class="scroll">
+      <table>
+        <thead>
+          <tr><th>Champ</th><th>Ce qu'il signifie</th><th>État</th><th>Règle</th></tr>
+        </thead>
+        <tbody>
+          <tr class="group"><td colspan="4">Qui fournit quoi</td></tr>
+
+          <tr>
+            <td><span class="field">code</span><span class="field-label">Code de l'offre</span></td>
+            <td>Le code par lequel on désigne cet accord — il figure sur le bon de livraison.</td>
+            <td><span class="pill pill--req">Obligatoire</span></td>
+            <td class="rule">De 2 à 32 caractères : <code>A-Z 0-9 _ -</code>, commençant par une lettre ou un chiffre. Les offres migrées ont la forme <code>CM-O-8-1242</code>.</td>
+          </tr>
+
+          <tr>
+            <td><span class="field">id_ts_cooperative</span><span class="field-label">Coopérative</span></td>
+            <td>Le producteur que cet accord engage.</td>
+            <td><span class="pill pill--req">Obligatoire</span></td>
+            <td class="rule">Elle doit exister. Pour activer l'offre, elle doit en plus être <em>approuvée, vérifiée et active</em> — trois conditions distinctes.</td>
+          </tr>
+
+          <tr>
+            <td><span class="field">id_product</span><span class="field-label">Produit</span></td>
+            <td>Un produit existant du catalogue PrestaShop.</td>
+            <td><span class="pill pill--req">Obligatoire</span></td>
+            <td class="rule">Il doit exister. Une offre ne crée jamais de produit — le produit la précède toujours.</td>
+          </tr>
+
+          <tr>
+            <td><span class="field">id_product_attribute</span><span class="field-label">Déclinaison</span></td>
+            <td>Une taille ou une couleur précise, quand le produit en a.</td>
+            <td><span class="pill pill--cond">Conditionnel</span></td>
+            <td class="rule">Si le produit a des déclinaisons il <strong>faut</strong> en choisir une ; s'il n'en a pas il <strong>faut</strong> laisser vide. Et la déclinaison doit appartenir au même produit.</td>
+          </tr>
+
+          <tr class="group"><td colspan="4">À quel prix, en combien de temps</td></tr>
+
+          <tr>
+            <td><span class="field">purchase_price</span><span class="field-label">Prix d'achat</span></td>
+            <td>Ce que TWIZA verse à la coopérative par unité. Ce n'est pas le prix client.</td>
+            <td><span class="pill pill--req">Obligatoire</span></td>
+            <td class="rule">Zéro est enregistré mais <strong>empêche l'activation</strong>. La migration de l'ancien module a laissé zéro sur 906 offres : c'est un marqueur « non négocié », pas un prix.</td>
+          </tr>
+
+          <tr>
+            <td><span class="field">currency_iso</span><span class="field-label">Devise</span></td>
+            <td>La devise du prix d'achat.</td>
+            <td><span class="pill pill--req">Obligatoire</span></td>
+            <td class="rule">Le dirham <code>MAD</code> uniquement dans cette version ; toute autre valeur est refusée.</td>
+          </tr>
+
+          <tr>
+            <td><span class="field">preparation_days_min</span> · <span class="field">preparation_days_max</span><span class="field-label">Délai de préparation</span></td>
+            <td>De combien à combien de jours la coopérative met à préparer la quantité.</td>
+            <td><span class="pill pill--cond">Conditionnel</span></td>
+            <td class="rule">Les deux ensemble ou aucun des deux — l'un sans l'autre est refusé. Le maximum ne peut être inférieur au minimum. Et si le mode d'approvisionnement est <code>made_to_order</code>, ils deviennent <strong>obligatoires</strong> avec au moins un jour : ce qui est fabriqué après la commande prend du temps par définition.</td>
+          </tr>
+
+          <tr>
+            <td><span class="field">minimum_quantity</span><span class="field-label">Quantité minimale</span></td>
+            <td>La plus petite quantité que la coopérative accepte de fournir en une fois.</td>
+            <td><span class="pill pill--req">Obligatoire</span></td>
+            <td class="rule">Au moins 1.</td>
+          </tr>
+
+          <tr>
+            <td><span class="field">maximum_quantity</span><span class="field-label">Quantité maximale</span></td>
+            <td>Le plafond d'une même demande.</td>
+            <td><span class="pill pill--opt">Facultatif</span></td>
+            <td class="rule">Si elle est donnée : au moins 1, et jamais inférieure à la quantité minimale.</td>
+          </tr>
+
+          <tr>
+            <td><span class="field">production_capacity_quantity</span> · <span class="field">production_capacity_period</span><span class="field-label">Capacité de production</span></td>
+            <td>Combien d'unités la coopérative peut produire par jour, par semaine ou par mois.</td>
+            <td><span class="pill pill--cond">Conditionnel</span></td>
+            <td class="rule">Les deux ensemble ou aucun : un nombre sans période n'a pas de sens, une période sans nombre ne dit rien. Le nombre vaut au moins 1. Période : jour / semaine / mois.</td>
+          </tr>
+
+          <tr class="group"><td colspan="4">Comment la marchandise arrive</td></tr>
+
+          <tr>
+            <td><span class="field">default_supply_mode</span><span class="field-label">Mode d'approvisionnement</span></td>
+            <td>Comment TWIZA obtient la marchandise : <em>dépôt-vente</em> (elle reste propriété de la coopérative jusqu'à la vente), <em>achat ferme</em>, ou <em>fabrication à la commande</em>.</td>
+            <td><span class="pill pill--req">Obligatoire</span></td>
+            <td class="rule">Vaut « dépôt-vente » par défaut. Choisir « fabrication à la commande » rend le délai de préparation obligatoire.</td>
+          </tr>
+
+          <tr>
+            <td><span class="field">fulfilment_execution_mode</span><span class="field-label">Mode d'exécution</span></td>
+            <td>Qui expédie au client : le stock TWIZA, ou la coopérative directement. Question distincte du mode d'approvisionnement.</td>
+            <td><span class="pill pill--gap">Sans écran</span></td>
+            <td class="rule">Requis pour que l'allocateur retienne l'offre, et aucun formulaire ne le propose — ni en back-office, ni dans l'espace coopérative. Une offre sans mode d'exécution est refusée par <code>EXECUTION_MODE_OUTSIDE_ROLLOUT.undeclared</code>. Il s'écrit aujourd'hui directement en base.</td>
+          </tr>
+
+          <tr class="group"><td colspan="4">État administratif</td></tr>
+
+          <tr>
+            <td><span class="field">status</span><span class="field-label">Statut de l'offre</span></td>
+            <td>Où en est l'offre dans le cycle de revue : brouillon, en revue, approuvée, suspendue, archivée.</td>
+            <td><span class="pill pill--opt">Facultatif</span></td>
+            <td class="rule">Démarre à « brouillon ». L'activation exige « approuvée ».</td>
+          </tr>
+
+          <tr>
+            <td><span class="field">eligibility_status</span><span class="field-label">Éligibilité</span></td>
+            <td>L'offre a-t-elle été examinée et jugée bonne à fournir.</td>
+            <td><span class="pill pill--opt">Facultatif</span></td>
+            <td class="rule">Démarre à « non vérifiée ». L'activation exige « éligible ».</td>
+          </tr>
+
+          <tr>
+            <td><span class="field">active</span><span class="field-label">Active</span></td>
+            <td>Cette offre compte-t-elle lorsqu'on cherche un fournisseur.</td>
+            <td><span class="pill pill--cond">Conditionnel</span></td>
+            <td class="rule">L'activation est refusée tant que tout ceci n'est pas vrai : statut approuvé, éligibilité éligible, coopérative existante, approuvée, vérifiée et active, produit existant, déclinaison cohérente, et prix d'achat supérieur à zéro.</td>
+          </tr>
+
+          <tr>
+            <td><span class="field">price_change_reason</span><span class="field-label">Motif du changement de prix</span></td>
+            <td>Une note inscrite au journal des prix à côté du nouveau chiffre.</td>
+            <td><span class="pill pill--opt">Facultatif</span></td>
+            <td class="rule">Le journal s'écrit de toute façon ; le motif le rend compréhensible un an plus tard.</td>
+          </tr>
+
+          <tr>
+            <td><span class="field">notes_internal</span><span class="field-label">Notes internes</span></td>
+            <td>Les notes de travail de l'employé.</td>
+            <td><span class="pill pill--opt">Facultatif</span></td>
+            <td class="rule">Jamais visibles par la coopérative — classées « interne » dans le document de confidentialité.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="callout">
+      <h3>Un champ requis, sans nulle part où le saisir</h3>
+      <p>
+        <code>fulfilment_execution_mode</code> est ce qui sépare une offre que l'allocateur
+        peut retenir d'une offre qu'il refuse, et aucun formulaire ne lui offre de case.
+        C'est pourquoi il a fallu l'écrire directement en base pour les deux offres de
+        Soufiane Bronze. L'ajouter au formulaire d'offre est un petit travail, et c'est la
+        première chose que je propose de corriger sur cet écran.
+      </p>
+    </div>
+  </section>
+
+  <!-- ═══════════════ 1. Proposition ═══════════════ -->
+  <section>
+    <h2><span class="h2-index">1</span> Proposition de produit par une coopérative</h2>
+    <div class="where">Espace coopérative › Vos offres de produits › Proposer un nouveau produit</div>
+    <p class="lede">
+      Le seul formulaire que <strong>vous ne remplissez pas</strong>. La coopérative décrit un
+      produit absent du catalogue, TWIZA examine et décide. En cas d'accord, un produit
+      PrestaShop et une offre en brouillon sont créés ensemble. Table vide aujourd'hui :
+      zéro proposition.
+    </p>
+
+    <div class="scroll">
+      <table>
+        <thead>
+          <tr><th>Champ</th><th>Ce qu'il signifie</th><th>État</th><th>Règle</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><span class="field">proposed_name</span><span class="field-label">Nom proposé</span></td>
+            <td>Le nom que la coopérative donne à son produit.</td>
+            <td><span class="pill pill--req">Obligatoire</span></td>
+            <td class="rule">128 caractères au maximum. Le nom définitif au catalogue est choisi par TWIZA à l'approbation.</td>
+          </tr>
+
+          <tr>
+            <td><span class="field">proposed_description</span><span class="field-label">Description</span></td>
+            <td>Le produit, sa matière, sa façon.</td>
+            <td><span class="pill pill--req">Obligatoire</span></td>
+            <td class="rule">4 000 caractères au maximum. Obligatoire à dessein : on demande à TWIZA de porter un produit qu'elle n'a jamais vu, et un nom seul n'est pas de quoi décider.</td>
+          </tr>
+
+          <tr>
+            <td><span class="field">requested_purchase_price</span><span class="field-label">Prix d'achat demandé</span></td>
+            <td>Ce que la coopérative demande par unité.</td>
+            <td><span class="pill pill--req">Obligatoire</span></td>
+            <td class="rule">Doit être <strong>strictement supérieur à zéro</strong> — contrairement à l'offre, où zéro est accepté comme marqueur de migration. Une proposition sans prix n'est pas une proposition.</td>
+          </tr>
+
+          <tr>
+            <td><span class="field">currency_iso</span><span class="field-label">Devise</span></td>
+            <td>La devise du prix demandé.</td>
+            <td><span class="pill pill--req">Obligatoire</span></td>
+            <td class="rule">Le dirham <code>MAD</code> uniquement.</td>
+          </tr>
+
+          <tr>
+            <td><span class="field">default_supply_mode</span><span class="field-label">Mode d'approvisionnement</span></td>
+            <td>Comment la coopérative propose que la marchandise arrive.</td>
+            <td><span class="pill pill--req">Obligatoire</span></td>
+            <td class="rule">« Dépôt-vente » par défaut. Les mêmes trois valeurs que dans l'offre.</td>
+          </tr>
+
+          <tr>
+            <td><span class="field">proposed_category_hint</span><span class="field-label">Catégorie suggérée</span></td>
+            <td>Où la coopérative situe son produit dans le catalogue.</td>
+            <td><span class="pill pill--opt">Facultatif</span></td>
+            <td class="rule">128 caractères. Une suggestion, pas une décision : la catégorie finale est choisie par TWIZA.</td>
+          </tr>
+
+          <tr>
+            <td><span class="field">cooperative_reference</span><span class="field-label">Référence coopérative</span></td>
+            <td>Le code sous lequel la coopérative connaît son produit dans ses propres registres.</td>
+            <td><span class="pill pill--opt">Facultatif</span></td>
+            <td class="rule">64 caractères. Pour elle seule ; la boutique ne s'en sert pas.</td>
+          </tr>
+
+          <tr>
+            <td><span class="field">preparation_days_min</span> · <span class="field">preparation_days_max</span><span class="field-label">Délai de préparation</span></td>
+            <td>En combien de jours la coopérative peut préparer.</td>
+            <td><span class="pill pill--cond">Conditionnel</span></td>
+            <td class="rule">Exactement la règle de l'offre — le formulaire appelle le même validateur plutôt qu'une seconde copie.</td>
+          </tr>
+
+          <tr>
+            <td><span class="field">production_capacity_quantity</span> · <span class="field">production_capacity_period</span><span class="field-label">Capacité de production</span></td>
+            <td>Combien d'unités par jour, par semaine ou par mois.</td>
+            <td><span class="pill pill--cond">Conditionnel</span></td>
+            <td class="rule">Les deux ensemble ou aucun, et le nombre vaut au moins 1.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section>
+    <h2>L'état réel de votre boutique</h2>
+    <p class="lede">
+      Des chiffres lus en base, pas des estimations. Ils montrent quels champs facultatifs sont
+      réellement laissés vides, et lesquels le module signale.
+    </p>
+    <div class="reality">
+      <div class="stat"><span class="stat-num">972</span><span class="stat-label">produits au catalogue</span></div>
+      <div class="stat"><span class="stat-num warn">99&#8202;%</span><span class="stat-label">sans référence</span></div>
+      <div class="stat"><span class="stat-num warn">100&#8202;%</span><span class="stat-label">sans balises méta</span></div>
+      <div class="stat"><span class="stat-num">909</span><span class="stat-label">offres coopératives</span></div>
+      <div class="stat"><span class="stat-num warn">906</span><span class="stat-label">à prix d'achat 0</span></div>
+      <div class="stat"><span class="stat-num">3</span><span class="stat-label">offres actives</span></div>
+    </div>
+  </section>
+
+  <footer>
+    Lu dans <code>Product::$definition</code>, <code>OfferValidator</code>, <code>OfferLeadTime</code>,
+    <code>ProductProposalValidator</code>, et directement en base — module twizasolidarity 1.22.0,
+    schéma 32, PrestaShop 8.2.0.
+  </footer>
+
+</div>
+</body>
+</html>

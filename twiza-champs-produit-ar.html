@@ -1,0 +1,868 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="description" content="كل حقل في الواجهات الثلاث التي تُنشئ منتوجاً أو تصفه: تعريفه، وهل هو ملزم، والقاعدة التي ترفضه.">
+  <title>صفات المنتوج في TWIZA</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Reem+Kufi:wght@500;600;700&family=IBM+Plex+Sans+Arabic:wght@300;400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+  <style>
+    html { -webkit-text-size-adjust: 100%; }
+    img { max-width: 100%; }
+    .langswitch { position: fixed; inset-block-start: 0; inset-inline-end: 0;
+      z-index: 5; padding: .35rem .8rem; font-size: .8rem;
+      font-family: "IBM Plex Mono", ui-monospace, monospace;
+      background: var(--surface); color: var(--accent);
+      border-inline-start: 1px solid var(--line);
+      border-block-end: 1px solid var(--line); text-decoration: none; }
+    .langswitch:hover { background: var(--surface-2); }
+  </style>
+</head>
+<body>
+<a class="langswitch" href="twiza-champs-produit-fr.html">FR</a>
+<style>
+  :root {
+    --ground: #faf8f5;
+    --surface: #ffffff;
+    --surface-2: #f3efe8;
+    --ink: #1c1b18;
+    --ink-2: #4a453d;
+    --muted: #6f6a60;
+    --line: #e3ddd2;
+    --line-strong: #cec6b7;
+    --accent: #b96c14;
+    --req: #9c3126;
+    --req-bg: #f8e9e6;
+    --cond: #85590c;
+    --cond-bg: #fbf1de;
+    --opt: #4c5a66;
+    --opt-bg: #eceff2;
+    --gap-bg: #efeaf3;
+    --gap-ink: #5b4b74;
+
+    --step: 1.5rem;
+    --measure: 68ch;
+  }
+
+  :root:not([data-theme="light"]) {
+    color-scheme: light;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --ground: #171613;
+      --surface: #201e1a;
+      --surface-2: #2a2723;
+      --ink: #f3eee5;
+      --ink-2: #d3ccbf;
+      --muted: #9d968a;
+      --line: #332f29;
+      --line-strong: #4a443b;
+      --accent: #e0972f;
+      --req: #e79488;
+      --req-bg: #3a201c;
+      --cond: #e0b463;
+      --cond-bg: #362a14;
+      --opt: #a9bccc;
+      --opt-bg: #232b32;
+      --gap-bg: #2b2436;
+      --gap-ink: #c3aede;
+      color-scheme: dark;
+    }
+  }
+
+  :root[data-theme="dark"] {
+    --ground: #171613;
+    --surface: #201e1a;
+    --surface-2: #2a2723;
+    --ink: #f3eee5;
+    --ink-2: #d3ccbf;
+    --muted: #9d968a;
+    --line: #332f29;
+    --line-strong: #4a443b;
+    --accent: #e0972f;
+    --req: #e79488;
+    --req-bg: #3a201c;
+    --cond: #e0b463;
+    --cond-bg: #362a14;
+    --opt: #a9bccc;
+    --opt-bg: #232b32;
+    --gap-bg: #2b2436;
+    --gap-ink: #c3aede;
+    color-scheme: dark;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    background: var(--ground);
+    color: var(--ink);
+    font-family: "IBM Plex Sans Arabic", "Segoe UI", system-ui, sans-serif;
+    font-weight: 400;
+    font-size: 15.5px;
+    line-height: 1.75;
+    direction: rtl;
+    text-align: right;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .page {
+    max-width: 1040px;
+    margin: 0 auto;
+    padding: clamp(1.5rem, 4vw, 3.5rem) clamp(1rem, 4vw, 2.5rem) 5rem;
+    display: flex;
+    flex-direction: column;
+    gap: calc(var(--step) * 2);
+  }
+
+  /* ── Masthead ─────────────────────────────────────────────── */
+
+  .masthead {
+    display: flex;
+    flex-direction: column;
+    gap: .6rem;
+    padding-bottom: 1.6rem;
+    border-bottom: 2px solid var(--line-strong);
+  }
+
+  .eyebrow {
+    font-family: "IBM Plex Mono", ui-monospace, monospace;
+    font-size: .74rem;
+    letter-spacing: .13em;
+    text-transform: uppercase;
+    color: var(--accent);
+    direction: ltr;
+    text-align: right;
+  }
+
+  h1 {
+    font-family: "Reem Kufi", "IBM Plex Sans Arabic", sans-serif;
+    font-weight: 700;
+    font-size: clamp(2rem, 5.2vw, 3.1rem);
+    line-height: 1.2;
+    margin: 0;
+    text-wrap: balance;
+    letter-spacing: -0.01em;
+  }
+
+  .standfirst {
+    max-width: var(--measure);
+    color: var(--ink-2);
+    font-size: 1.02rem;
+    margin: 0;
+  }
+
+  /* ── Lifecycle: a real sequence, so it is numbered ────────── */
+
+  .flow {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 1px;
+    background: var(--line);
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    overflow: hidden;
+  }
+
+  .flow-step {
+    background: var(--surface);
+    padding: 1.15rem 1.25rem;
+    display: flex;
+    flex-direction: column;
+    gap: .35rem;
+  }
+
+  .flow-num {
+    font-family: "IBM Plex Mono", ui-monospace, monospace;
+    font-size: .78rem;
+    color: var(--accent);
+    letter-spacing: .08em;
+  }
+
+  .flow-name {
+    font-family: "Reem Kufi", sans-serif;
+    font-weight: 600;
+    font-size: 1.06rem;
+    line-height: 1.4;
+  }
+
+  .flow-note {
+    font-size: .88rem;
+    color: var(--muted);
+    line-height: 1.6;
+  }
+
+  /* ── Sections ─────────────────────────────────────────────── */
+
+  section { display: flex; flex-direction: column; gap: 1rem; }
+
+  h2 {
+    font-family: "Reem Kufi", sans-serif;
+    font-weight: 600;
+    font-size: clamp(1.35rem, 3vw, 1.75rem);
+    line-height: 1.35;
+    margin: 0;
+    text-wrap: balance;
+    display: flex;
+    align-items: baseline;
+    gap: .6rem;
+    flex-wrap: wrap;
+  }
+
+  h2 .h2-index {
+    font-family: "IBM Plex Mono", monospace;
+    font-size: .8rem;
+    color: var(--accent);
+    letter-spacing: .08em;
+  }
+
+  .where {
+    font-family: "IBM Plex Mono", ui-monospace, monospace;
+    font-size: .8rem;
+    color: var(--muted);
+    direction: ltr;
+    text-align: right;
+    word-break: break-word;
+  }
+
+  .lede { max-width: var(--measure); margin: 0; color: var(--ink-2); }
+
+  /* ── Tables ───────────────────────────────────────────────── */
+
+  .scroll {
+    overflow-x: auto;
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    background: var(--surface);
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: .93rem;
+    min-width: 720px;
+  }
+
+  thead th {
+    background: var(--surface-2);
+    font-family: "IBM Plex Sans Arabic", sans-serif;
+    font-weight: 600;
+    font-size: .82rem;
+    letter-spacing: .02em;
+    color: var(--ink-2);
+    text-align: right;
+    padding: .7rem .9rem;
+    border-bottom: 1px solid var(--line-strong);
+    white-space: nowrap;
+  }
+
+  tbody td {
+    padding: .8rem .9rem;
+    border-bottom: 1px solid var(--line);
+    vertical-align: top;
+    line-height: 1.65;
+  }
+
+  tbody tr:last-child td { border-bottom: 0; }
+
+  tbody tr.group td {
+    background: var(--surface-2);
+    font-family: "Reem Kufi", sans-serif;
+    font-weight: 600;
+    font-size: .92rem;
+    color: var(--ink-2);
+    padding-block: .5rem;
+  }
+
+  .field {
+    font-family: "IBM Plex Mono", ui-monospace, monospace;
+    font-size: .82rem;
+    direction: ltr;
+    text-align: right;
+    display: block;
+    word-break: break-word;
+    color: var(--ink);
+  }
+
+  .field-label {
+    display: block;
+    font-size: .84rem;
+    color: var(--muted);
+    margin-top: .15rem;
+  }
+
+  td.rule { color: var(--ink-2); font-size: .9rem; }
+
+  /* ── Status pills ─────────────────────────────────────────── */
+
+  .pill {
+    display: inline-block;
+    padding: .1rem .55rem;
+    border-radius: 3px;
+    font-size: .78rem;
+    font-weight: 500;
+    white-space: nowrap;
+    line-height: 1.8;
+    border: 1px solid transparent;
+  }
+
+  .pill--req  { background: var(--req-bg);  color: var(--req);  border-color: currentColor; }
+  .pill--cond { background: var(--cond-bg); color: var(--cond); border-color: currentColor; }
+  .pill--opt  { background: var(--opt-bg);  color: var(--opt); }
+  .pill--gap  { background: var(--gap-bg);  color: var(--gap-ink); border-color: currentColor; }
+
+  .legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .5rem 1.4rem;
+    font-size: .88rem;
+    color: var(--muted);
+    padding: .9rem 1.1rem;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 4px;
+  }
+
+  .legend-item { display: flex; align-items: center; gap: .5rem; }
+
+  /* ── Callout: the verified gap ────────────────────────────── */
+
+  .callout {
+    border-inline-start: 3px solid var(--accent);
+    background: var(--surface);
+    padding: 1.1rem 1.25rem;
+    display: flex;
+    flex-direction: column;
+    gap: .5rem;
+  }
+
+  .callout h3 {
+    font-family: "Reem Kufi", sans-serif;
+    font-weight: 600;
+    font-size: 1.02rem;
+    margin: 0;
+  }
+
+  .callout p { margin: 0; color: var(--ink-2); font-size: .93rem; max-width: var(--measure); }
+
+  code {
+    font-family: "IBM Plex Mono", ui-monospace, monospace;
+    font-size: .85em;
+    background: var(--surface-2);
+    padding: .05em .35em;
+    border-radius: 3px;
+    direction: ltr;
+    display: inline-block;
+  }
+
+  /* ── Shop reality panel ───────────────────────────────────── */
+
+  .reality {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 1px;
+    background: var(--line);
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    overflow: hidden;
+  }
+
+  .stat {
+    background: var(--surface);
+    padding: 1rem 1.1rem;
+    display: flex;
+    flex-direction: column;
+    gap: .1rem;
+  }
+
+  .stat-num {
+    font-family: "IBM Plex Mono", monospace;
+    font-size: 1.5rem;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.2;
+    color: var(--ink);
+  }
+
+  .stat-num.warn { color: var(--cond); }
+
+  .stat-label { font-size: .84rem; color: var(--muted); line-height: 1.5; }
+
+  footer {
+    border-top: 1px solid var(--line);
+    padding-top: 1.2rem;
+    color: var(--muted);
+    font-size: .85rem;
+    max-width: var(--measure);
+  }
+
+  a { color: var(--accent); }
+
+  @media (max-width: 600px) {
+    body { font-size: 15px; }
+  }
+</style>
+
+<div class="page">
+
+  <header class="masthead">
+    <div class="eyebrow">twizasolidarity · 1.22.0 · schéma 32</div>
+    <h1>صفات المنتوج في TWIZA</h1>
+    <p class="standfirst">
+      ثلاث واجهات تُنشئ أو تصف منتوجاً، ولكلٍّ منها قواعدها. هذا الجدول يقول لكل حقل:
+      ما يعنيه، وهل هو ملزم أم لا، وما القاعدة التي ترفضه إن أخطأت. كل ما هنا مقروء من
+      الكود ومن قاعدة البيانات، لا من الذاكرة.
+    </p>
+  </header>
+
+  <div class="flow">
+    <div class="flow-step">
+      <span class="flow-num">١ · اقتراح</span>
+      <span class="flow-name">التعاونية تقترح منتوجاً</span>
+      <span class="flow-note">منتوج لا وجود له في الكتالوج بعد. التعاونية تصفه، وTWIZA تقرّر هل تحمله. الجدول اليوم فارغ: صفر اقتراح.</span>
+    </div>
+    <div class="flow-step">
+      <span class="flow-num">٢ · منتوج</span>
+      <span class="flow-name">بريستاشوب تُنشئ المنتوج</span>
+      <span class="flow-note">السجل الذي يراه الزبون: اسم، وصف، ثمن بيع، صورة، صنف. هذا ما تفعله يومياً. 972 منتوجاً اليوم.</span>
+    </div>
+    <div class="flow-step">
+      <span class="flow-num">٣ · عرض</span>
+      <span class="flow-name">عرض يربط تعاونية بمنتوج</span>
+      <span class="flow-note">شروط التزويد: بكم تشتري TWIZA منها، وفي كم يوم، وبأي كمية. 909 عروض اليوم، ثلاثة منها فقط نشطة.</span>
+    </div>
+  </div>
+
+  <div class="legend">
+    <span class="legend-item"><span class="pill pill--req">ملزم</span> بدونه يُرفض الحفظ</span>
+    <span class="legend-item"><span class="pill pill--cond">ملزم بشرط</span> يصير ملزماً حسب قيمة حقل آخر</span>
+    <span class="legend-item"><span class="pill pill--opt">اختياري</span> يمكن تركه فارغاً</span>
+    <span class="legend-item"><span class="pill pill--gap">بلا واجهة</span> مطلوب للتشغيل ولا حقل لإدخاله</span>
+  </div>
+
+  <!-- ═══════════════ 2. PrestaShop ═══════════════ -->
+  <section>
+    <h2><span class="h2-index">٢</span> منتوج بريستاشوب</h2>
+    <div class="where">Catalogue › Produits › Ajouter un nouveau produit</div>
+    <p class="lede">
+      على مستوى قاعدة البيانات، <strong>حقل واحد فقط</strong> مُعلَن كملزم في تعريف
+      <code>Product</code>: الثمن. كل ما عداه اختياري تقنياً — لكن أشياء كثيرة منه
+      يحتاجها الموديل أو المتجر ليعمل بشكل صحيح، وهذا ما يوضّحه عمود «القاعدة».
+    </p>
+
+    <div class="scroll">
+      <table>
+        <thead>
+          <tr>
+            <th>الحقل</th>
+            <th>ما يعنيه</th>
+            <th>الحالة</th>
+            <th>القاعدة</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr class="group"><td colspan="4">الأساسيات</td></tr>
+
+          <tr>
+            <td><span class="field">name</span><span class="field-label">الاسم</span></td>
+            <td>اسم المنتوج كما يقرأه الزبون. متعدّد اللغات: فرنسي وعربي منفصلان.</td>
+            <td><span class="pill pill--req">ملزم</span></td>
+            <td class="rule">الاستمارة ترفض الحفظ بلا اسم. 128 حرفاً كحدّ أقصى. منتوج واحد من 972 اسمه فارغ — أي أنه لم يدخل عبر الاستمارة.</td>
+          </tr>
+
+          <tr>
+            <td><span class="field">price</span><span class="field-label">ثمن البيع</span></td>
+            <td>الثمن بدون ضريبة الذي يُعرض في المتجر.</td>
+            <td><span class="pill pill--req">ملزم</span></td>
+            <td class="rule">الحقل الوحيد الحامل <code>required =&gt; true</code> في تعريف المنتوج. 17 منتوجاً ثمنها 0.</td>
+          </tr>
+
+          <tr>
+            <td><span class="field">link_rewrite</span><span class="field-label">الرابط الودّي</span></td>
+            <td>الجزء النصّي من عنوان صفحة المنتوج.</td>
+            <td><span class="pill pill--cond">ملزم بشرط</span></td>
+            <td class="rule">يُشتقّ تلقائياً من الاسم إن تُرك فارغاً، وتُصحَّح صيغته إن كانت غير صالحة. لا تحتاج كتابته إلا إن أردت التحكّم في الرابط.</td>
+          </tr>
+
+          <tr>
+            <td><span class="field">active</span><span class="field-label">مُفعَّل</span></td>
+            <td>هل يظهر المنتوج في المتجر.</td>
+            <td><span class="pill pill--opt">اختياري</span></td>
+            <td class="rule">62 منتوجاً معطّل اليوم. الموديل يعرض العرض المرتبط بمنتوج معطّل ويقول صراحةً إنه «لا يزوّد» بدل إخفائه.</td>
+          </tr>
+
+          <tr>
+            <td><span class="field">id_category_default</span><span class="field-label">الصنف الافتراضي</span></td>
+            <td>الصنف الذي ينتمي إليه المنتوج في شجرة الكتالوج.</td>
+            <td><span class="pill pill--opt">اختياري</span></td>
+            <td class="rule">اختياري تقنياً، لكن كل الـ972 منتوجاً لديها صنف — وبدونه لا يظهر المنتوج في التصفّح.</td>
+          </tr>
+
+          <tr>
+            <td><span class="field">description_short</span><span class="field-label">الوصف المختصر</span></td>
+            <td>الفقرة القصيرة التي تظهر بجانب الصورة وفي بطاقة المنتوج.</td>
+            <td><span class="pill pill--opt">اختياري</span></td>
+            <td class="rule">61 منتوجاً بلا وصف مختصر بالفرنسية، و64 بالعربية.</td>
+          </tr>
+
+          <tr>
+            <td><span class="field">description</span><span class="field-label">الوصف الكامل</span></td>
+            <td>النصّ الكامل في تبويب «الوصف» بصفحة المنتوج.</td>
+            <td><span class="pill pill--opt">اختياري</span></td>
+            <td class="rule">24 منتوجاً بلا وصف بالفرنسية، و31 بالعربية.</td>
+          </tr>
+
+          <tr class="group"><td colspan="4">التعريف والمراجع</td></tr>
+
+          <tr>
+            <td><span class="field">reference</span><span class="field-label">المرجع</span></td>
+            <td>رمز داخلي يُميّز المنتوج — يظهر على وصل التسليم وفي جرد المخزون.</td>
+            <td><span class="pill pill--opt">اختياري</span></td>
+            <td class="rule">اختياري في بريستاشوب، لكن تشخيص الموديل يعُدّه نقصاً: <strong>899 عرضاً منتوجُها بلا مرجع</strong>، و962 منتوجاً من 972 بلا مرجع أصلاً.</td>
+          </tr>
+
+          <tr>
+            <td><span class="field">ean13</span> · <span class="field">upc</span> · <span class="field">isbn</span> · <span class="field">mpn</span><span class="field-label">الباركود</span></td>
+            <td>معرّفات معيارية عالمية للمنتوج.</td>
+            <td><span class="pill pill--opt">اختياري</span></td>
+            <td class="rule">فارغة في كل الـ972 منتوجاً. لا معنى لها لمنتوج حرفي فريد.</td>
+          </tr>
+
+          <tr>
+            <td><span class="field">id_manufacturer</span><span class="field-label">المُصنِّع</span></td>
+            <td>العلامة أو الجهة المُصنِّعة في بريستاشوب.</td>
+            <td><span class="pill pill--opt">اختياري</span></td>
+            <td class="rule">فارغ في 970 منتوجاً. في TWIZA، التعاونية المنتِجة تُسجَّل في <em>العرض</em> لا هنا.</td>
+          </tr>
+
+          <tr class="group"><td colspan="4">التسعير والضريبة</td></tr>
+
+          <tr>
+            <td><span class="field">id_tax_rules_group</span><span class="field-label">مجموعة الضرائب</span></td>
+            <td>قاعدة الضريبة المطبَّقة على ثمن البيع.</td>
+            <td><span class="pill pill--cond">ملزم بشرط</span></td>
+            <td class="rule">القيمة 0 تعني «بلا ضريبة» وهي مقبولة (900 منتوج كذلك). لكن الموديل يرفع علماً على <strong>13 عرضاً</strong> منتوجها يستعمل مجموعة ضرائب مُعلَّمة، وذلك <em>يمنع التسويات المالية</em> مع التعاونيات.</td>
+          </tr>
+
+          <tr>
+            <td><span class="field">wholesale_price</span><span class="field-label">ثمن الجملة</span></td>
+            <td>ثمن التكلفة في بريستاشوب.</td>
+            <td><span class="pill pill--opt">اختياري</span></td>
+            <td class="rule">لا يستعمله الموديل. ثمن الشراء من التعاونية يُسجَّل في العرض، لا هنا — وهما رقمان مختلفان.</td>
+          </tr>
+
+          <tr>
+            <td><span class="field">minimal_quantity</span><span class="field-label">الكمية الدنيا للطلب</span></td>
+            <td>أقل عدد يستطيع الزبون شراءه.</td>
+            <td><span class="pill pill--opt">اختياري</span></td>
+            <td class="rule">القيمة الافتراضية 1. منتوجان فقط تجاوزاها.</td>
+          </tr>
+
+          <tr class="group"><td colspan="4">الشحن</td></tr>
+
+          <tr>
+            <td><span class="field">weight</span><span class="field-label">الوزن</span></td>
+            <td>وزن الطرد، يُستعمل لحساب تكلفة الشحن حسب الوزن.</td>
+            <td><span class="pill pill--opt">اختياري</span></td>
+            <td class="rule">صفر في كل الـ972 منتوجاً. غير مؤثّر ما دام الشحن مجانياً.</td>
+          </tr>
+
+          <tr>
+            <td><span class="field">width</span> · <span class="field">height</span> · <span class="field">depth</span><span class="field-label">الأبعاد</span></td>
+            <td>مقاسات الطرد.</td>
+            <td><span class="pill pill--opt">اختياري</span></td>
+            <td class="rule">لا يستعملها الموديل ولا الناقل الحالي.</td>
+          </tr>
+
+          <tr class="group"><td colspan="4">التحسين لمحرّكات البحث</td></tr>
+
+          <tr>
+            <td><span class="field">meta_title</span> · <span class="field">meta_description</span><span class="field-label">عنوان ووصف الميتا</span></td>
+            <td>ما يظهر في نتيجة البحث على غوغل.</td>
+            <td><span class="pill pill--opt">اختياري</span></td>
+            <td class="rule">فارغان في <strong>كل</strong> الـ972 منتوجاً. حين يفرغان يستعمل بريستاشوب اسم المنتوج ووصفه بدلاً منهما.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ═══════════════ 3. Offer ═══════════════ -->
+  <section>
+    <h2><span class="h2-index">٣</span> عرض تعاونية</h2>
+    <div class="where">TWIZA Solidarité › Offres coopératives › Nouvelle offre</div>
+    <p class="lede">
+      العرض ليس منتوجاً ولا مخزوناً ولا ثمناً للزبون. هو <strong>اتفاق تزويد</strong>: تعاونية
+      بعينها تستطيع تزويد منتوج بعينه بشروط محدّدة. القواعد هنا أصرم بكثير من قواعد
+      بريستاشوب، لأن رقماً خاطئاً هنا يعني دفع مبلغ خاطئ لتعاونية.
+    </p>
+
+    <div class="scroll">
+      <table>
+        <thead>
+          <tr>
+            <th>الحقل</th>
+            <th>ما يعنيه</th>
+            <th>الحالة</th>
+            <th>القاعدة</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr class="group"><td colspan="4">من يزوّد ماذا</td></tr>
+
+          <tr>
+            <td><span class="field">code</span><span class="field-label">كود العرض</span></td>
+            <td>الرمز الذي تُذكر به هذه الاتفاقية — يظهر على وصل التسليم.</td>
+            <td><span class="pill pill--req">ملزم</span></td>
+            <td class="rule">من حرفين إلى 32: <code>A-Z 0-9 _ -</code> ويبدأ بحرف أو رقم. العروض المُرحَّلة تحمل صيغة <code>CM-O-8-1242</code>.</td>
+          </tr>
+
+          <tr>
+            <td><span class="field">id_ts_cooperative</span><span class="field-label">التعاونية</span></td>
+            <td>الجهة المنتِجة التي يلزمها هذا الاتفاق.</td>
+            <td><span class="pill pill--req">ملزم</span></td>
+            <td class="rule">يجب أن تكون موجودة. ولتفعيل العرض يجب أيضاً أن تكون <em>معتمدة وموثّقة ونشطة</em> — ثلاثة شروط منفصلة.</td>
+          </tr>
+
+          <tr>
+            <td><span class="field">id_product</span><span class="field-label">المنتوج</span></td>
+            <td>منتوج موجود في كتالوج بريستاشوب.</td>
+            <td><span class="pill pill--req">ملزم</span></td>
+            <td class="rule">يجب أن يكون موجوداً. لا يُنشئ العرض منتوجاً — المنتوج يسبقه دائماً.</td>
+          </tr>
+
+          <tr>
+            <td><span class="field">id_product_attribute</span><span class="field-label">التركيبة</span></td>
+            <td>مقاس أو لون بعينه، حين يكون للمنتوج تركيبات.</td>
+            <td><span class="pill pill--cond">ملزم بشرط</span></td>
+            <td class="rule">إن كان للمنتوج تركيبات <strong>وجب</strong> اختيار واحدة؛ وإن لم تكن له <strong>وجب</strong> تركه فارغاً. والتركيبة يجب أن تخصّ نفس المنتوج.</td>
+          </tr>
+
+          <tr class="group"><td colspan="4">بكم وفي كم من الوقت</td></tr>
+
+          <tr>
+            <td><span class="field">purchase_price</span><span class="field-label">ثمن الشراء</span></td>
+            <td>ما تدفعه TWIZA للتعاونية عن الوحدة. ليس ثمن البيع للزبون.</td>
+            <td><span class="pill pill--req">ملزم</span></td>
+            <td class="rule">الصفر يُحفَظ لكنه <strong>يمنع التفعيل</strong>. الترحيل من الموديل القديم ترك صفراً في 906 عروض: تلك علامة «لم يُتفاوض عليه»، لا ثمن.</td>
+          </tr>
+
+          <tr>
+            <td><span class="field">currency_iso</span><span class="field-label">العملة</span></td>
+            <td>عملة ثمن الشراء.</td>
+            <td><span class="pill pill--req">ملزم</span></td>
+            <td class="rule">الدرهم <code>MAD</code> فقط في هذه النسخة؛ أي قيمة أخرى تُرفض.</td>
+          </tr>
+
+          <tr>
+            <td><span class="field">preparation_days_min</span> · <span class="field">preparation_days_max</span><span class="field-label">مدة التحضير</span></td>
+            <td>من كم يوم إلى كم يوم تحتاج التعاونية لتجهيز الكمية.</td>
+            <td><span class="pill pill--cond">ملزم بشرط</span></td>
+            <td class="rule">إمّا الاثنان معاً وإمّا لا شيء — واحد بلا الآخر يُرفض. الأقصى لا يقلّ عن الأدنى. وإن كان نمط التوريد <code>made_to_order</code> صارا <strong>ملزمين</strong> بمدة قصوى يوم على الأقل: ما يُصنع بعد الطلب يأخذ وقتاً بالتعريف.</td>
+          </tr>
+
+          <tr>
+            <td><span class="field">minimum_quantity</span><span class="field-label">الكمية الدنيا</span></td>
+            <td>أقلّ كمية تقبل التعاونية تزويدها دفعةً واحدة.</td>
+            <td><span class="pill pill--req">ملزم</span></td>
+            <td class="rule">1 على الأقل.</td>
+          </tr>
+
+          <tr>
+            <td><span class="field">maximum_quantity</span><span class="field-label">الكمية القصوى</span></td>
+            <td>سقف الطلب الواحد.</td>
+            <td><span class="pill pill--opt">اختياري</span></td>
+            <td class="rule">إن أُعطي فلا يقلّ عن 1 ولا عن الكمية الدنيا.</td>
+          </tr>
+
+          <tr>
+            <td><span class="field">production_capacity_quantity</span> · <span class="field">production_capacity_period</span><span class="field-label">الطاقة الإنتاجية</span></td>
+            <td>كم وحدة تستطيع التعاونية إنتاجها في اليوم أو الأسبوع أو الشهر.</td>
+            <td><span class="pill pill--cond">ملزم بشرط</span></td>
+            <td class="rule">إمّا الاثنان معاً وإمّا لا شيء: رقم بلا مدّة لا معنى له، ومدّة بلا رقم لا تقول شيئاً. الرقم 1 على الأقل. المدّة: يوم / أسبوع / شهر.</td>
+          </tr>
+
+          <tr class="group"><td colspan="4">كيف تصل البضاعة</td></tr>
+
+          <tr>
+            <td><span class="field">default_supply_mode</span><span class="field-label">نمط التوريد</span></td>
+            <td>كيف تحصل TWIZA على البضاعة: <em>إيداع</em> (البضاعة تبقى ملك التعاونية حتى تُباع)، <em>شراء ثابت</em>، أو <em>صنع عند الطلب</em>.</td>
+            <td><span class="pill pill--req">ملزم</span></td>
+            <td class="rule">القيمة الافتراضية «إيداع». اختيار «صنع عند الطلب» يجعل مدة التحضير ملزمة.</td>
+          </tr>
+
+          <tr>
+            <td><span class="field">fulfilment_execution_mode</span><span class="field-label">نمط التنفيذ</span></td>
+            <td>من يشحن للزبون: مخزون TWIZA، أم التعاونية مباشرة. سؤال مختلف عن نمط التوريد.</td>
+            <td><span class="pill pill--gap">بلا واجهة</span></td>
+            <td class="rule">مطلوب لكي يقبل المُوزِّع العرض، ولا يوجد له حقل في أي استمارة — لا في الإدارة ولا في فضاء التعاونية. عرض بلا نمط تنفيذ يُرفض بـ<code>EXECUTION_MODE_OUTSIDE_ROLLOUT.undeclared</code>. اليوم يُكتب بتدخّل مباشر في قاعدة البيانات.</td>
+          </tr>
+
+          <tr class="group"><td colspan="4">الحالة الإدارية</td></tr>
+
+          <tr>
+            <td><span class="field">status</span><span class="field-label">حالة العرض</span></td>
+            <td>موقع العرض من دورة المراجعة: مسودّة، قيد المراجعة، معتمد، موقوف، مؤرشف.</td>
+            <td><span class="pill pill--opt">اختياري</span></td>
+            <td class="rule">يبدأ «مسودّة». التفعيل يشترط «معتمد».</td>
+          </tr>
+
+          <tr>
+            <td><span class="field">eligibility_status</span><span class="field-label">الأهلية</span></td>
+            <td>هل فُحص العرض ووُجد صالحاً للتزويد.</td>
+            <td><span class="pill pill--opt">اختياري</span></td>
+            <td class="rule">يبدأ «غير مفحوص». التفعيل يشترط «مؤهّل».</td>
+          </tr>
+
+          <tr>
+            <td><span class="field">active</span><span class="field-label">نشط</span></td>
+            <td>هل يُحتسب هذا العرض عند البحث عن مزوّد.</td>
+            <td><span class="pill pill--cond">ملزم بشرط</span></td>
+            <td class="rule">التفعيل يُرفض ما لم تتحقّق كل هذه: الحالة معتمدة، الأهلية مؤهّلة، التعاونية موجودة ومعتمدة وموثّقة ونشطة، المنتوج موجود، التركيبة متّسقة، وثمن الشراء أكبر من صفر.</td>
+          </tr>
+
+          <tr>
+            <td><span class="field">price_change_reason</span><span class="field-label">سبب تغيير الثمن</span></td>
+            <td>ملاحظة تُقيَّد في سجلّ الأثمان بجانب الرقم الجديد.</td>
+            <td><span class="pill pill--opt">اختياري</span></td>
+            <td class="rule">سجلّ الأثمان يُكتب في كل الأحوال؛ السبب يجعله قابلاً للفهم بعد سنة.</td>
+          </tr>
+
+          <tr>
+            <td><span class="field">notes_internal</span><span class="field-label">ملاحظات داخلية</span></td>
+            <td>ملاحظات الموظّف.</td>
+            <td><span class="pill pill--opt">اختياري</span></td>
+            <td class="rule">لا تظهر للتعاونية أبداً — مصنّفة «داخلي» في وثيقة الخصوصية.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="callout">
+      <h3>حقل ملزم بلا مكان لإدخاله</h3>
+      <p>
+        <code>fulfilment_execution_mode</code> هو الشرط الذي يفصل بين عرض يستطيع المُوزِّع
+        اختياره وعرض يرفضه، ولا توجد له خانة في أي استمارة. لهذا اضطررتُ لكتابته مباشرة
+        في قاعدة البيانات لعرضَي Soufiane Bronze. إضافة الحقل إلى استمارة العرض عمل صغير،
+        وهو أوّل ما أقترح إصلاحه في هذه الشاشة.
+      </p>
+    </div>
+  </section>
+
+  <!-- ═══════════════ 1. Proposal ═══════════════ -->
+  <section>
+    <h2><span class="h2-index">١</span> اقتراح منتوج من تعاونية</h2>
+    <div class="where">فضاء التعاونية › عروض منتجاتكم › اقتراح منتوج جديد</div>
+    <p class="lede">
+      الاستمارة الوحيدة التي <strong>لا تملؤها أنت</strong>. التعاونية تصف منتوجاً غير موجود
+      في الكتالوج، وTWIZA تراجع وتقرّر. عند الموافقة يُنشَأ منتوج بريستاشوب وعرض مسودّة معاً.
+      الجدول فارغ اليوم: صفر اقتراح.
+    </p>
+
+    <div class="scroll">
+      <table>
+        <thead>
+          <tr>
+            <th>الحقل</th>
+            <th>ما يعنيه</th>
+            <th>الحالة</th>
+            <th>القاعدة</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><span class="field">proposed_name</span><span class="field-label">اسم المنتوج المقترح</span></td>
+            <td>ما تسمّي به التعاونية منتوجها.</td>
+            <td><span class="pill pill--req">ملزم</span></td>
+            <td class="rule">128 حرفاً كحدّ أقصى. الاسم النهائي في الكتالوج تختاره TWIZA عند الموافقة.</td>
+          </tr>
+
+          <tr>
+            <td><span class="field">proposed_description</span><span class="field-label">الوصف</span></td>
+            <td>وصف المنتوج ومادّته وطريقة صنعه.</td>
+            <td><span class="pill pill--req">ملزم</span></td>
+            <td class="rule">4000 حرف كحدّ أقصى. ملزم عمداً: يُطلب من TWIZA أن تحمل منتوجاً لم ترَه قطّ، والاسم وحده ليس شيئاً يُقرَّر على أساسه.</td>
+          </tr>
+
+          <tr>
+            <td><span class="field">requested_purchase_price</span><span class="field-label">ثمن الشراء المطلوب</span></td>
+            <td>ما تطلبه التعاونية عن الوحدة.</td>
+            <td><span class="pill pill--req">ملزم</span></td>
+            <td class="rule">يجب أن يكون <strong>أكبر من صفر</strong> — على خلاف العرض حيث يُقبل الصفر كعلامة ترحيل. اقتراح بلا ثمن ليس اقتراحاً.</td>
+          </tr>
+
+          <tr>
+            <td><span class="field">currency_iso</span><span class="field-label">العملة</span></td>
+            <td>عملة الثمن المطلوب.</td>
+            <td><span class="pill pill--req">ملزم</span></td>
+            <td class="rule">الدرهم <code>MAD</code> فقط.</td>
+          </tr>
+
+          <tr>
+            <td><span class="field">default_supply_mode</span><span class="field-label">نمط التوريد</span></td>
+            <td>كيف تقترح التعاونية أن تصل البضاعة.</td>
+            <td><span class="pill pill--req">ملزم</span></td>
+            <td class="rule">القيمة الافتراضية «إيداع». نفس القيم الثلاث المسموحة في العرض.</td>
+          </tr>
+
+          <tr>
+            <td><span class="field">proposed_category_hint</span><span class="field-label">تلميح الصنف</span></td>
+            <td>أين ترى التعاونية أن منتوجها ينتمي في الكتالوج.</td>
+            <td><span class="pill pill--opt">اختياري</span></td>
+            <td class="rule">128 حرفاً. تلميح لا قرار: الصنف النهائي تختاره TWIZA.</td>
+          </tr>
+
+          <tr>
+            <td><span class="field">cooperative_reference</span><span class="field-label">مرجع التعاونية</span></td>
+            <td>الرمز الذي تعرف به التعاونية منتوجها في دفاترها.</td>
+            <td><span class="pill pill--opt">اختياري</span></td>
+            <td class="rule">64 حرفاً. لخدمة التعاونية وحدها، لا يُستعمل في المتجر.</td>
+          </tr>
+
+          <tr>
+            <td><span class="field">preparation_days_min</span> · <span class="field">preparation_days_max</span><span class="field-label">مدة التحضير</span></td>
+            <td>في كم يوم تستطيع التعاونية التجهيز.</td>
+            <td><span class="pill pill--cond">ملزم بشرط</span></td>
+            <td class="rule">نفس قاعدة العرض حرفياً — الاستمارة تستدعي مُتحقّق العرض نفسه بدل نسخة ثانية منه.</td>
+          </tr>
+
+          <tr>
+            <td><span class="field">production_capacity_quantity</span> · <span class="field">production_capacity_period</span><span class="field-label">الطاقة الإنتاجية</span></td>
+            <td>كم وحدة في اليوم أو الأسبوع أو الشهر.</td>
+            <td><span class="pill pill--cond">ملزم بشرط</span></td>
+            <td class="rule">إمّا الاثنان معاً وإمّا لا شيء، والرقم 1 على الأقل.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section>
+    <h2>حال متجرك اليوم</h2>
+    <p class="lede">
+      أرقام مقروءة من قاعدة البيانات، لا تقديرات. تُظهر أي الحقول الاختيارية تُترك فارغة فعلاً،
+      وأيّها يشتكي منه الموديل.
+    </p>
+    <div class="reality">
+      <div class="stat"><span class="stat-num">972</span><span class="stat-label">منتوج في الكتالوج</span></div>
+      <div class="stat"><span class="stat-num warn">99&#8202;%</span><span class="stat-label">منها بلا مرجع</span></div>
+      <div class="stat"><span class="stat-num warn">100&#8202;%</span><span class="stat-label">بلا عنوان ولا وصف ميتا</span></div>
+      <div class="stat"><span class="stat-num">909</span><span class="stat-label">عرض تعاونية</span></div>
+      <div class="stat"><span class="stat-num warn">906</span><span class="stat-label">منها ثمن شرائها 0</span></div>
+      <div class="stat"><span class="stat-num">3</span><span class="stat-label">عروض نشطة فقط</span></div>
+    </div>
+  </section>
+
+  <footer>
+    مقروء من <code>Product::$definition</code>، و<code>OfferValidator</code>، و<code>OfferLeadTime</code>،
+    و<code>ProductProposalValidator</code>، ومن قاعدة البيانات مباشرةً — الوحدة twizasolidarity 1.22.0، مخطّط 32،
+    بريستاشوب 8.2.0.
+  </footer>
+
+</div>
+</body>
+</html>
