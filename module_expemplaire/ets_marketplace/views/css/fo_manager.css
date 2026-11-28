@@ -1,0 +1,34 @@
+#ets_mp_manager_shop_form span.customer_name {
+    font-size: 13px;
+    color: #666;
+    margin-top: 4px;
+    display: block;
+}
+#ets_mp_manager_shop_form .panel-footer {
+    justify-content: left;
+    -webkit-justify-content: flex-start;
+}
+.ets_mp_shop_manager_popup #ets_mp_manager_shop_form .panel-footer {
+    justify-content: space-between;
+    -webkit-justify-content: space-between;
+}
+#ets_mp_manager_shop_form .checkbox_all.checkbox {
+    margin-top: 12px;
+}
+span.close_alert {
+    position: absolute;
+    right: 10px;
+    top: 50%;
+    width: 20px;
+    height: 20px;
+    margin-top: -10px;
+    cursor: pointer;
+}
+
+span.close_alert:after {
+    content: "+";
+    font-size: 30px;
+    transform: rotate(45deg);
+    -webkit-transform: rotate(45deg);
+    display: inline-block;
+}
