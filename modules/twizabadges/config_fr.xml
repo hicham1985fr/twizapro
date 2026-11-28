@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<module>
+    <name>twizabadges</name>
+    <displayName><![CDATA[TWIZA Vignettes]]></displayName>
+    <version><![CDATA[1.8.0]]></version>
+    <description><![CDATA[Les vignettes que porte un produit, un partenaire ou une cat&eacute;gorie : leurs noms, ic&ocirc;nes, attestations et &eacute;ch&eacute;ances, et ce qu&rsquo;en voit un client.]]></description>
+    <author><![CDATA[TWIZA]]></author>
+    <tab><![CDATA[front_office_features]]></tab>
+	<confirmUninstall><![CDATA[La désinstallation retire seulement l’écran et les accroches. Chaque vignette, attribution et attestation est conservée. Continuer ?]]></confirmUninstall>
+    <is_configurable>1</is_configurable>
+    <need_instance>0</need_instance>
+</module>

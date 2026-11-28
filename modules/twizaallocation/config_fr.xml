@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<module>
+    <name>twizaallocation</name>
+    <displayName><![CDATA[TWIZA R&eacute;partition]]></displayName>
+    <version><![CDATA[1.4.0]]></version>
+    <description><![CDATA[Le r&eacute;partiteur &eacute;quitable : quels partenaires auraient pu servir chaque vraie commande, la politique solidaire fig&eacute;e rejou&eacute;e dans l&rsquo;ombre, et le r&eacute;partiteur op&eacute;rationnel, &eacute;teint tant que le propri&eacute;taire ne l&rsquo;ouvre pas.]]></description>
+    <author><![CDATA[TWIZA]]></author>
+    <tab><![CDATA[administration]]></tab>
+	<confirmUninstall><![CDATA[La désinstallation retire seulement l’écran et les crochets : les commandes ne sont plus observées. Chaque observation, recommandation et décision est conservée. Continuer ?]]></confirmUninstall>
+    <is_configurable>1</is_configurable>
+    <need_instance>0</need_instance>
+</module>

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<module>
+    <name>twizakeywords</name>
+    <displayName><![CDATA[TWIZA Mots-cl&eacute;s]]></displayName>
+    <version><![CDATA[1.2.0]]></version>
+    <description><![CDATA[Les mots de recherche invisibles qu&#039;un produit h&eacute;rite de ses cat&eacute;gories, de ses caract&eacute;ristiques, de son nom et de son univers, &eacute;crits une fois par source.]]></description>
+    <author><![CDATA[TWIZA]]></author>
+    <tab><![CDATA[search_filter]]></tab>
+	<confirmUninstall><![CDATA[La désinstallation retire seulement l'écran et les hooks. Chaque source, mot, décision et tag est conservé. Continuer ?]]></confirmUninstall>
+    <is_configurable>1</is_configurable>
+    <need_instance>0</need_instance>
+</module>

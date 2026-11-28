@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<module>
+    <name>twizasupertags</name>
+    <displayName><![CDATA[TWIZA Super Tags]]></displayName>
+    <version><![CDATA[1.6.0]]></version>
+    <description><![CDATA[Tags given to categories, chosen among the parent category&#039;s, grouped by types that say where they are shown.]]></description>
+    <author><![CDATA[TWIZA]]></author>
+    <tab><![CDATA[front_office_features]]></tab>
+	<confirmUninstall><![CDATA[Uninstalling removes the screen only. Every type, tag and assignment is kept. Continue?]]></confirmUninstall>
+    <is_configurable>1</is_configurable>
+    <need_instance>0</need_instance>
+</module>
